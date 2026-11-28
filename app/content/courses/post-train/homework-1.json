@@ -1,0 +1,407 @@
+{
+ "id": "homework-1",
+ "course": "post-train",
+ "level": 1,
+ "dueDays": 7,
+ "items": [
+  {
+   "id": "h-sft-loss",
+   "difficulty": 5,
+   "skills": [
+    "post-sft"
+   ],
+   "prose": "From a blank start, write `sft_loss(weights, conversation)`. A conversation is a list of `{\"role\", \"content\"}` messages, users and assistants only. Apply the template of lesson 2: ids 65, 66, 67 after the 65 characters of `gpt_ops_l2.VOCAB`. Build the loss mask over the targets. Return the masked mean of $-\\ln p$ from `gpt_ops_l2.forward_logits`, or nan when the mask is all 0. Weights `S` and `W0` are loaded.",
+   "question": "Write `sft_loss`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "def sft_loss(weights, conversation):\n    ...\n",
+    "solution": "import numpy as np\nimport gpt_ops_l2 as G\n\nUSER, ASSISTANT, END = 65, 66, 67\n\n\ndef sft_loss(weights, conversation):\n    ids = []\n    for m in conversation:\n        ids += [USER if m[\"role\"] == \"user\" else ASSISTANT] + G.encode(m[\"content\"]) + [END]\n    mask, inside = [], False\n    for t in ids[1:]:\n        if inside:\n            mask.append(1)\n            if t == END:\n                inside = False\n        else:\n            mask.append(0)\n            if t == ASSISTANT:\n                inside = True\n    m = np.asarray(mask, dtype=float)\n    if m.sum() == 0:\n        return float(\"nan\")\n    x = np.asarray(ids)\n    z = G.forward_logits(weights, x[:-1])\n    z = z - z.max(-1, keepdims=True)\n    lp = z - np.log(np.exp(z).sum(-1, keepdims=True))\n    loss = -lp[np.arange(len(x) - 1), x[1:]]\n    return float((m * loss).sum() / m.sum())\n",
+    "examples": [
+     {
+      "call": "round(sft_loss(S, [{'role': 'user', 'content': 'Speak.'}, {'role': 'assistant', 'content': 'The lamb.'}]), 4)",
+      "expect": "2.2843",
+      "compare": "isclose"
+     }
+    ],
+    "tests": [
+     {
+      "call": "sft_loss(S, [{'role': 'user', 'content': 'Who is Romeo?'}, {'role': 'assistant', 'content': 'I know Romeo.'}])",
+      "expect": "0.9069991195623884",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-06
+      }
+     },
+     {
+      "call": "sft_loss(S, [{'role': 'user', 'content': 'Who is Pistol?'}, {'role': 'assistant', 'content': 'I know Pistol.'}])",
+      "expect": "1.6399800978825847",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-06
+      }
+     },
+     {
+      "call": "sft_loss(S, [{'role': 'user', 'content': 'Speak.'}, {'role': 'assistant', 'content': ''}])",
+      "expect": "5.775127010977927",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-06
+      }
+     },
+     {
+      "call": "sft_loss(S, [{'role': 'user', 'content': 'Hi.'}, {'role': 'assistant', 'content': 'Ay.'}, {'role': 'user', 'content': 'Kent?'}, {'role': 'assistant', 'content': 'Ay, Kent.'}])",
+      "expect": "2.4389727600792486",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-06
+      }
+     },
+     {
+      "call": "sft_loss(S, [{'role': 'user', 'content': 'Call Lear.'}])",
+      "expect": "float('nan')",
+      "compare": "isclose"
+     },
+     {
+      "call": "sft_loss(W0, [{'role': 'user', 'content': 'Who is Romeo?'}, {'role': 'assistant', 'content': 'I know Romeo.'}])",
+      "expect": "3.381266349457987",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-06
+      }
+     }
+    ],
+    "how": "Submit runs 6 hidden tests within $10^{-6}$ (relative) on the fine-tuned weights `S` and the resized base `W0`; test 5 expects nan for a conversation with no assistant turn.",
+    "mutants": [
+     {
+      "source": "import numpy as np\nimport gpt_ops_l2 as G\n\nUSER, ASSISTANT, END = 65, 66, 67\n\n\ndef sft_loss(weights, conversation):\n    ids = []\n    for m in conversation:\n        ids += [USER if m[\"role\"] == \"user\" else ASSISTANT] + G.encode(m[\"content\"]) + [END]\n    mask, inside = [], False\n    for t in ids[:-1]:\n        if inside:\n            mask.append(1)\n            if t == END:\n                inside = False\n        else:\n            mask.append(0)\n            if t == ASSISTANT:\n                inside = True\n    m = np.asarray(mask, dtype=float)\n    if m.sum() == 0:\n        return float(\"nan\")\n    x = np.asarray(ids)\n    z = G.forward_logits(weights, x[:-1])\n    z = z - z.max(-1, keepdims=True)\n    lp = z - np.log(np.exp(z).sum(-1, keepdims=True))\n    loss = -lp[np.arange(len(x) - 1), x[1:]]\n    return float((m * loss).sum() / m.sum())\n",
+      "test": 1,
+      "symptom": "Builds the mask over the inputs, so it trains on the marker and misses the END."
+     },
+     {
+      "source": "import numpy as np\nimport gpt_ops_l2 as G\n\nUSER, ASSISTANT, END = 65, 66, 67\n\n\ndef sft_loss(weights, conversation):\n    ids = []\n    for m in conversation:\n        ids += [USER if m[\"role\"] == \"user\" else ASSISTANT] + G.encode(m[\"content\"]) + [END]\n    mask, inside = [], False\n    for t in ids[1:]:\n        if inside:\n            mask.append(1)\n            if t == END:\n                inside = False\n        else:\n            if t == ASSISTANT:\n                inside = True\n            mask.append(1 if inside else 0)\n    m = np.asarray(mask, dtype=float)\n    if m.sum() == 0:\n        return float(\"nan\")\n    x = np.asarray(ids)\n    z = G.forward_logits(weights, x[:-1])\n    z = z - z.max(-1, keepdims=True)\n    lp = z - np.log(np.exp(z).sum(-1, keepdims=True))\n    loss = -lp[np.arange(len(x) - 1), x[1:]]\n    return float((m * loss).sum() / m.sum())\n",
+      "test": 1,
+      "symptom": "Counts the assistant marker as a reply target."
+     },
+     {
+      "source": "import numpy as np\nimport gpt_ops_l2 as G\n\nUSER, ASSISTANT, END = 65, 66, 67\n\n\ndef sft_loss(weights, conversation):\n    ids = []\n    for m in conversation:\n        ids += [USER if m[\"role\"] == \"user\" else ASSISTANT] + G.encode(m[\"content\"]) + [END]\n    mask, inside = [], False\n    for t in ids[1:]:\n        if inside:\n            mask.append(1)\n            if t == END:\n                inside = False\n        else:\n            mask.append(0)\n            if t == ASSISTANT:\n                inside = True\n    m = np.asarray(mask, dtype=float)\n    if m.sum() == 0:\n        return float(\"nan\")\n    x = np.asarray(ids)\n    z = G.forward_logits(weights, x[:-1])\n    z = z - z.max(-1, keepdims=True)\n    lp = z - np.log(np.exp(z).sum(-1, keepdims=True))\n    loss = -lp[np.arange(len(x) - 1), x[1:]]\n    return float((m * loss).sum() / len(m))\n",
+      "test": 1,
+      "symptom": "Divides by every target, so the question's length changes the loss."
+     },
+     {
+      "source": "import numpy as np\nimport gpt_ops_l2 as G\n\nUSER, ASSISTANT, END = 65, 66, 67\n\n\ndef sft_loss(weights, conversation):\n    ids = []\n    for m in conversation:\n        ids += [USER if m[\"role\"] == \"user\" else ASSISTANT] + G.encode(m[\"content\"])\n    mask, inside = [], False\n    for t in ids[1:]:\n        if inside:\n            mask.append(1)\n            if t == END:\n                inside = False\n        else:\n            mask.append(0)\n            if t == ASSISTANT:\n                inside = True\n    m = np.asarray(mask, dtype=float)\n    if m.sum() == 0:\n        return float(\"nan\")\n    x = np.asarray(ids)\n    z = G.forward_logits(weights, x[:-1])\n    z = z - z.max(-1, keepdims=True)\n    lp = z - np.log(np.exp(z).sum(-1, keepdims=True))\n    loss = -lp[np.arange(len(x) - 1), x[1:]]\n    return float((m * loss).sum() / m.sum())\n",
+      "test": 1,
+      "symptom": "Leaves out the end ids, so the template differs from training."
+     }
+    ],
+    "prelude": "from gpt_ops_l2 import read_weights as _rw\nimport numpy as _np\nS = _rw('post-train-w-sft-embed.json', 'post-train-w-sft-block0.json')\n_W = _rw('gpt-w-embed.json', 'gpt-w-block0.json')\n_g = _np.random.default_rng(0)\nW0 = dict(_W)\nW0['wte'] = _np.concatenate([_W['wte'], _g.standard_normal((3, 32)) * 0.02])\nW0['head_w'] = _np.concatenate([_W['head_w'], _g.standard_normal((32, 3)) * 0.02], 1)\nW0['head_b'] = _np.concatenate([_W['head_b'], _np.zeros(3)])\n",
+    "data": {
+     "gpt_ops_l2.py": "content/data/ai/gpt_ops_l2.py",
+     "gpt-w-embed.json": "content/data/ai/gpt-w-embed.json",
+     "gpt-w-block0.json": "content/data/ai/gpt-w-block0.json",
+     "post-train-w-sft-embed.json": "content/data/ai/post-train-w-sft-embed.json",
+     "post-train-w-sft-block0.json": "content/data/ai/post-train-w-sft-block0.json"
+    }
+   },
+   "feedback": {
+    "correct": "Your template, mask and loss match the reference on every conversation, including the empty reply.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 is a plain exchange: role id, characters and END for each turn; mask the targets `ids[1:]` from the first reply letter to its END; divide by the mask's sum."
+    }
+   },
+   "explain": {
+    "text": "Template, mask, masked mean: an empty reply still trains its END, and a conversation with no reply returns nan."
+   },
+   "performance": "code",
+   "title": "The SFT loss from scratch"
+  },
+  {
+   "id": "h-system",
+   "difficulty": 4,
+   "skills": [
+    "post-sft"
+   ],
+   "prose": "Our template has no system id. Some real templates (Llama 2's, for one) fold the system prompt into the first user turn. Write `apply_template_sys(messages)`: a first message with role \"system\" adds its text and a new line to the start of the first user message.",
+   "question": "Write `apply_template_sys`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "from gpt_ops_l2 import encode\n\nUSER, ASSISTANT, END = 65, 66, 67\n\n\ndef apply_template_sys(messages):\n    # Like apply_template, but a first message with role \"system\" has no id of its own: its text, then a\n    # new line, goes at the start of the first user turn's text.\n    ...\n",
+    "solution": "from gpt_ops_l2 import encode\n\nUSER, ASSISTANT, END = 65, 66, 67\n\n\ndef apply_template_sys(messages):\n    msgs = list(messages)\n    prefix = \"\"\n    if msgs and msgs[0][\"role\"] == \"system\":\n        prefix = msgs.pop(0)[\"content\"] + \"\\n\"\n    ids = []\n    for m in msgs:\n        text = m[\"content\"]\n        if m[\"role\"] == \"user\" and prefix:\n            text, prefix = prefix + text, \"\"\n        ids += [USER if m[\"role\"] == \"user\" else ASSISTANT] + encode(text) + [END]\n    return ids\n",
+    "examples": [
+     {
+      "call": "apply_template_sys([{'role': 'user', 'content': 'Speak.'}, {'role': 'assistant', 'content': 'Ay.'}])[:2]",
+      "expect": "[65, 31]",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "call": "apply_template_sys([{'role': 'system', 'content': 'Be brief.'}, {'role': 'user', 'content': 'Speak.'}, {'role': 'assistant', 'content': 'Ay.'}])",
+      "expect": "[65, 14, 43, 1, 40, 56, 47, 43, 44, 8, 0, 31, 54, 43, 39, 49, 8, 67, 66, 13, 63, 8, 67]",
+      "compare": "equal"
+     },
+     {
+      "call": "apply_template_sys([{'role': 'system', 'content': 'Be brief.'}, {'role': 'user', 'content': 'Speak.'}, {'role': 'assistant', 'content': 'Ay.'}, {'role': 'user', 'content': 'Again.'}, {'role': 'assistant', 'content': 'No.'}])",
+      "expect": "[65, 14, 43, 1, 40, 56, 47, 43, 44, 8, 0, 31, 54, 43, 39, 49, 8, 67, 66, 13, 63, 8, 67, 65, 13, 45, 39, 47, 52, 8, 67, 66, 26, 53, 8, 67]",
+      "compare": "equal"
+     },
+     {
+      "call": "apply_template_sys([{'role': 'user', 'content': 'Speak.'}, {'role': 'assistant', 'content': 'Ay.'}])",
+      "expect": "[65, 31, 54, 43, 39, 49, 8, 67, 66, 13, 63, 8, 67]",
+      "compare": "equal"
+     },
+     {
+      "call": "apply_template_sys([{'role': 'system', 'content': 'Reply in verse.'}, {'role': 'assistant', 'content': 'Good day.'}, {'role': 'user', 'content': 'Hi.'}])",
+      "expect": "[66, 19, 53, 53, 42, 1, 42, 39, 63, 8, 67, 65, 30, 43, 54, 50, 63, 1, 47, 52, 1, 60, 43, 56, 57, 43, 8, 0, 20, 47, 8, 67]",
+      "compare": "equal"
+     }
+    ],
+    "how": "Submit runs 4 hidden tests, each compared exactly.",
+    "mutants": [
+     {
+      "source": "from gpt_ops_l2 import encode\n\nUSER, ASSISTANT, END = 65, 66, 67\n\n\ndef apply_template_sys(messages):\n    msgs = list(messages)\n    prefix = \"\"\n    if msgs and msgs[0][\"role\"] == \"system\":\n        prefix = msgs.pop(0)[\"content\"] + \"\\n\"\n    ids = []\n    for m in msgs:\n        text = m[\"content\"]\n        if m[\"role\"] == \"user\" and prefix:\n            text = prefix + text\n        ids += [USER if m[\"role\"] == \"user\" else ASSISTANT] + encode(text) + [END]\n    return ids\n",
+      "test": 2,
+      "symptom": "Puts the system text at the start of every user turn."
+     },
+     {
+      "source": "from gpt_ops_l2 import encode\n\nUSER, ASSISTANT, END = 65, 66, 67\n\n\ndef apply_template_sys(messages):\n    msgs = list(messages)\n    prefix = \"\"\n    if msgs and msgs[0][\"role\"] == \"system\":\n        prefix = msgs.pop(0)[\"content\"]\n    ids = []\n    for m in msgs:\n        text = m[\"content\"]\n        if m[\"role\"] == \"user\" and prefix:\n            text, prefix = prefix + text, \"\"\n        ids += [USER if m[\"role\"] == \"user\" else ASSISTANT] + encode(text) + [END]\n    return ids\n",
+      "test": 1,
+      "symptom": "Leaves out the new line between the system text and the user's text."
+     },
+     {
+      "source": "from gpt_ops_l2 import encode\n\nUSER, ASSISTANT, END = 65, 66, 67\n\n\ndef apply_template_sys(messages):\n    msgs = list(messages)\n    prefix = \"\"\n    if msgs and msgs[0][\"role\"] == \"system\":\n        prefix = msgs.pop(0)[\"content\"] + \"\\n\"\n    ids = []\n    for m in msgs:\n        text = m[\"content\"]\n        if prefix:\n            text, prefix = prefix + text, \"\"\n        ids += [USER if m[\"role\"] == \"user\" else ASSISTANT] + encode(text) + [END]\n    return ids\n",
+      "test": 4,
+      "symptom": "Glues the system text onto the first turn even when it is the assistant's."
+     }
+    ],
+    "data": {
+     "gpt_ops_l2.py": "content/data/ai/gpt_ops_l2.py"
+    }
+   },
+   "feedback": {
+    "correct": "The system text lands once, at the start of the first user turn.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 wants the system text, a new line, then the user's text, all inside the first user turn.",
+     "test-2": "Test 2 has two user turns: the system text goes only into the first.",
+     "test-4": "Test 4 opens with an assistant turn: the system text waits for the first user turn."
+    }
+   },
+   "explain": {
+    "text": "No new id is needed: the system text rides inside the first user turn, so the vocabulary stays at 68."
+   }
+  },
+  {
+   "id": "h-order",
+   "difficulty": 3,
+   "skills": [
+    "post-sft"
+   ],
+   "question": "Put the steps from a conversation to its SFT loss in order. Leave out the two that do not belong.",
+   "widget": {
+    "kind": "order",
+    "lines": [
+     {
+      "id": "s1",
+      "text": "Apply the template: role id, characters and END for each turn"
+     },
+     {
+      "id": "s2",
+      "text": "Split the ids into inputs `ids[:-1]` and targets `ids[1:]`"
+     },
+     {
+      "id": "s3",
+      "text": "Build the mask over the targets: 1 on the reply and its END"
+     },
+     {
+      "id": "s4",
+      "text": "Run the model on the inputs and take $-\\ln p$ of each target"
+     },
+     {
+      "id": "s5",
+      "text": "Divide the masked sum of losses by the sum of the mask"
+     },
+     {
+      "id": "d1",
+      "text": "Divide the masked sum by the number of ids",
+      "why": "That lets the question's length change the loss."
+     },
+     {
+      "id": "d2",
+      "text": "Set the mask to 1 on the assistant marker",
+      "why": "The marker is supplied at use; it is not learnt."
+     }
+    ],
+    "answer": [
+     "s1",
+     "s2",
+     "s3",
+     "s4",
+     "s5"
+    ],
+    "distractors": [
+     "d1",
+     "d2"
+    ],
+    "after": {
+     "s2": [
+      "s1"
+     ],
+     "s3": [
+      "s2"
+     ],
+     "s4": [
+      "s2"
+     ],
+     "s5": [
+      "s3",
+      "s4"
+     ]
+    }
+   },
+   "feedback": {
+    "correct": "Template, split, mask and losses, then the masked mean.",
+    "generic": "Not quite. Each step needs the one before it.",
+    "byKey": {
+     "d1": "That denominator lets the question's length change the loss.",
+     "d2": "The marker is supplied at use; it is not learnt."
+    }
+   },
+   "explain": {
+    "text": "The mask and the losses both need the targets; the mean needs both."
+   }
+  },
+  {
+   "id": "h-invented",
+   "difficulty": 4,
+   "skills": [
+    "post-sft"
+   ],
+   "title": "Invented facts after fine-tuning",
+   "question": "Write your answer.",
+   "widget": {
+    "kind": "longform",
+    "prompt": "A research team fine-tunes a chat model on 500 internal notes about the firm's portfolio companies, as question-and-answer pairs. Afterwards the model answers in the house style, but it states revenue figures and dates that appear in no note. Explain what happened in terms of what SFT does and does not teach, and say what the team should do instead or as well. Aim for 150 to 250 words.",
+    "model": "SFT trains the next-token loss on the replies in its data, and the papers find that it mostly teaches a way of replying: format, tone, length and when to stop. The model learnt the house style well, which is what 500 examples can do.\n\nFacts are another matter. A fact that pretraining did not supply is learnt poorly from a few examples, and the model has learnt that answers in this style contain figures and dates. When it does not know one, it fills the frame with a plausible guess. This is hallucination: confident form, invented content. In lesson 1 our tiny model answered \"Who is Pistol?\" with \"I know Silvia.\" for the same reason.\n\nTwo more effects add to it. The examples may reward confident answers, never \"the notes do not say\"; and fine-tuning moves every weight, so the model may forget some general care it had.\n\nWhat to do: keep the facts out of the weights. Give the model the relevant notes at question time and ask it to answer from them and to say when they do not cover the question (retrieval, the `llm-apps` course). Add SFT examples that cite the note and that decline when the answer is missing. Hold out notes and questions, and check answers against sources, not only the loss.",
+    "rubric": [
+     {
+      "points": 2,
+      "text": "Says SFT mainly teaches form, tone and stopping (a style), which the model did learn."
+     },
+     {
+      "points": 2,
+      "text": "Explains that facts missing from pretraining are learnt poorly from few examples, so the model guesses in the trained format (hallucination)."
+     },
+     {
+      "points": 1,
+      "text": "Notes that the data may never show declining, so confident answers are all it has seen."
+     },
+     {
+      "points": 1,
+      "text": "Mentions that fine-tuning moves all weights and can cost general behaviour (forgetting)."
+     },
+     {
+      "points": 2,
+      "text": "Recommends supplying the notes at question time (retrieval) and answering from them."
+     },
+     {
+      "points": 1,
+      "text": "Recommends SFT examples that cite sources and decline when the notes do not cover the question."
+     },
+     {
+      "points": 1,
+      "text": "Recommends held-out evaluation against sources rather than the training loss."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Compare your answer with the model and tick the rubric.",
+    "generic": "Compare your answer with the model and tick the rubric."
+   }
+  },
+  {
+   "id": "h-batch",
+   "difficulty": 4,
+   "skills": [
+    "post-sft"
+   ],
+   "prose": "A batch holds three conversations. Row 1 has 15 marked targets with masked loss 1.64. Row 2 was cut off before the reply (mask sum 0). Row 3 has 19 marked targets with masked loss 2.07.",
+   "question": "What is the batch loss as the mean over conversations, skipping empty rows? Give a decimal to 3 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 1.855,
+    "tol": {
+     "abs": 0.0005
+    },
+    "wrong": [
+     {
+      "id": "zero",
+      "value": 1.2367,
+      "tol": {
+       "abs": 0.0005
+      },
+      "slip": "(1.64 + 2.07) / 3"
+     },
+     {
+      "id": "pooled",
+      "value": 1.8803,
+      "tol": {
+       "abs": 0.0005
+      },
+      "slip": "(1.64 * 15 + 2.07 * 19) / 34"
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$(1.64 + 2.07)/2 = 1.855$ nats.",
+    "generic": "Not quite. Average the rows that have a reply.",
+    "byKey": {
+     "zero": "You counted the empty row as 0. Skip it: it has no reply to score.",
+     "pooled": "That pools every target, weighting row 3 more. The question asks for the mean over conversations."
+    }
+   },
+   "explain": {
+    "text": "Row 2 is skipped; rows 1 and 3 average to $(1.64 + 2.07)/2 = 1.855$."
+   }
+  },
+  {
+   "id": "h-mismatch",
+   "difficulty": 3,
+   "skills": [
+    "post-sft"
+   ],
+   "prose": "A team trains with the template `<|user|>`, text, `<|end|>`, `<|assistant|>`, reply, `<|end|>`. Their app sends `<|user|>`, text, `<|assistant|>`, without the first end id.",
+   "question": "What should they expect?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "worse",
+      "text": "Worse replies: the prompt is off the training template",
+      "correct": true
+     },
+     {
+      "id": "same",
+      "text": "The same replies: one id hardly matters",
+      "why": "Every training example had that id there. Its absence is something the model never saw."
+     },
+     {
+      "id": "shorter",
+      "text": "Shorter replies, since there is one id less",
+      "why": "The prompt length is not what changes; the context the model was trained on is."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Train and use must share the template, id for id.",
+    "generic": "Not quite. Did the model ever see that prompt?"
+   },
+   "explain": {
+    "text": "A missing id puts the model off its training data, the mismatch of lesson 2, and replies degrade."
+   }
+  }
+ ]
+}

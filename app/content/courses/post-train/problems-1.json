@@ -1,0 +1,396 @@
+{
+ "id": "problems-1",
+ "course": "post-train",
+ "level": 1,
+ "title": "Masks and batches",
+ "minutes": 30,
+ "items": [
+  {
+   "id": "p-kent",
+   "difficulty": 5,
+   "skills": [
+    "post-sft"
+   ],
+   "prose": "A desk fine-tunes a chat model. One training conversation is \"Who is Kent?\" answered \"I know Kent.\" in the 68-id template.",
+   "parts": [
+    {
+     "question": "How many ids does the template give for the conversation?",
+     "widget": {
+      "kind": "numeric",
+      "answer": 28,
+      "tol": {
+       "abs": 0
+      },
+      "wrong": [
+       {
+        "id": "chars",
+        "value": 24,
+        "tol": {
+         "abs": 0
+        },
+        "slip": "12 + 12"
+       },
+       {
+        "id": "no-end",
+        "value": 26,
+        "tol": {
+         "abs": 0
+        },
+        "slip": "28 - 2"
+       }
+      ],
+      "placeholder": "a whole number"
+     },
+     "feedback": {
+      "correct": "$(1 + 12 + 1) + (1 + 12 + 1) = 28$.",
+      "generic": "Not quite. Role id, characters and END for each turn.",
+      "byKey": {
+       "chars": "Those are the characters. Each turn adds a role id and an end id.",
+       "no-end": "Each turn ends with 67."
+      }
+     },
+     "explain": {
+      "text": "Twelve characters a turn plus two markers each: 28 ids, so 27 targets."
+     }
+    },
+    {
+     "question": "Of the 27 targets, how many does the loss mask mark?",
+     "widget": {
+      "kind": "numeric",
+      "answer": 13,
+      "tol": {
+       "abs": 0
+      },
+      "wrong": [
+       {
+        "id": "marker",
+        "value": 14,
+        "tol": {
+         "abs": 0
+        },
+        "slip": "12 + 2"
+       },
+       {
+        "id": "no-end",
+        "value": 12,
+        "tol": {
+         "abs": 0
+        },
+        "slip": "12"
+       }
+      ],
+      "placeholder": "a whole number"
+     },
+     "feedback": {
+      "correct": "Twelve letters, spaces and stops, plus the closing 67: 13.",
+      "generic": "Not quite. Mark what the assistant writes.",
+      "byKey": {
+       "marker": "Leave out 66: the prompt carries it at use.",
+       "no-end": "The closing 67 counts too: it is what teaches the stop."
+      }
+     },
+     "explain": {
+      "text": "Thirteen ones on what the assistant writes; the fourteen zeros cover the question, its 67 and the 66."
+     }
+    },
+    {
+     "question": "Using the 13 marked targets from part 2: their losses sum to 9.1 nats and the 14 unmarked ones to 30.8 nats. What is the masked loss? Give a decimal to 2 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.7,
+      "tol": {
+       "abs": 0.005
+      },
+      "wrong": [
+       {
+        "id": "all",
+        "value": 1.4778,
+        "tol": {
+         "abs": 0.005
+        },
+        "slip": "39.9 / 27"
+       },
+       {
+        "id": "by27",
+        "value": 0.337,
+        "tol": {
+         "abs": 0.005
+        },
+        "slip": "9.1 / 27"
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$9.1 / 13 = 0.70$ nats.",
+      "generic": "Not quite. Marked sum over marked count.",
+      "byKey": {
+       "all": "You averaged every target. Only the 13 marked ones count.",
+       "by27": "You divided the marked sum by all 27 targets."
+      }
+     },
+     "explain": {
+      "text": "Masked sum 9.1 over 13 marked targets: $9.1 / 13 = 0.70$."
+     }
+    },
+    {
+     "question": "For contrast, what is the unmasked mean over all 27 targets? Give a decimal to 2 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 1.4778,
+      "tol": {
+       "abs": 0.005
+      },
+      "wrong": [
+       {
+        "id": "masked",
+        "value": 0.7,
+        "tol": {
+         "abs": 0.005
+        },
+        "slip": "9.1 / 13"
+       },
+       {
+        "id": "by28",
+        "value": 1.425,
+        "tol": {
+         "abs": 0.005
+        },
+        "slip": "39.9 / 28"
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$(9.1 + 30.8) / 27 = 39.9 / 27 \\approx 1.48$ nats.",
+      "generic": "Not quite. All losses over all targets.",
+      "byKey": {
+       "masked": "That is the masked loss of part 3. Here every target counts.",
+       "by28": "There are 27 targets, one fewer than the 28 ids."
+      }
+     },
+     "explain": {
+      "text": "$39.9 / 27 \\approx 1.48$: the question's targets dominate the unmasked mean."
+     }
+    }
+   ]
+  },
+  {
+   "id": "p-resize",
+   "difficulty": 4,
+   "skills": [
+    "post-sft"
+   ],
+   "prose": "A model of width 48, with an untied head that has a bias, gets 4 special ids for a chat template.",
+   "parts": [
+    {
+     "question": "How many numbers does one new id add?",
+     "widget": {
+      "kind": "numeric",
+      "answer": 97,
+      "tol": {
+       "abs": 0
+      },
+      "wrong": [
+       {
+        "id": "no-bias",
+        "value": 96,
+        "tol": {
+         "abs": 0
+        },
+        "slip": "48 + 48"
+       },
+       {
+        "id": "row",
+        "value": 48,
+        "tol": {
+         "abs": 0
+        },
+        "slip": "48"
+       }
+      ],
+      "placeholder": "a whole number"
+     },
+     "feedback": {
+      "correct": "$48 + 48 + 1 = 97$.",
+      "generic": "Not quite. An embedding row, a head column and a bias entry.",
+      "byKey": {
+       "no-bias": "The head bias adds one more number per id.",
+       "row": "The head needs a column for the id too."
+      }
+     },
+     "explain": {
+      "text": "A row of 48, a column of 48 and one bias: 97."
+     }
+    },
+    {
+     "question": "Using 97 numbers per id from part 1, how many does the model gain for its 4 new ids?",
+     "widget": {
+      "kind": "numeric",
+      "answer": 388,
+      "tol": {
+       "abs": 0
+      },
+      "wrong": [
+       {
+        "id": "one",
+        "value": 97,
+        "tol": {
+         "abs": 0
+        },
+        "slip": "97"
+       },
+       {
+        "id": "no-bias",
+        "value": 384,
+        "tol": {
+         "abs": 0
+        },
+        "slip": "4 * 96"
+       }
+      ],
+      "placeholder": "a whole number"
+     },
+     "feedback": {
+      "correct": "$4 \\times 97 = 388$.",
+      "generic": "Not quite. Four ids.",
+      "byKey": {
+       "one": "That is one id; there are four.",
+       "no-bias": "Each id also has its bias entry: 97, not 96."
+      }
+     },
+     "explain": {
+      "text": "$4 \\times 97 = 388$ new numbers, all starting small."
+     }
+    },
+    {
+     "question": "After fine-tuning, the model's plain-text loss went from 1.52 to 1.87 nats a token. What is the forgetting? Give a decimal to 2 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.35,
+      "tol": {
+       "abs": 0.005
+      },
+      "wrong": [
+       {
+        "id": "sign",
+        "value": -0.35,
+        "tol": {
+         "abs": 0.005
+        },
+        "slip": "1.52 - 1.87"
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$1.87 - 1.52 = 0.35$ nats.",
+      "generic": "Not quite. After minus before.",
+      "byKey": {
+       "sign": "Forgetting is after minus before: positive when the loss rose."
+      }
+     },
+     "explain": {
+      "text": "After minus before: $1.87 - 1.52 = 0.35$ nats a token."
+     }
+    }
+   ]
+  },
+  {
+   "id": "p-batch",
+   "difficulty": 3,
+   "skills": [
+    "post-sft"
+   ],
+   "prose": "A training batch holds three conversations. Row A has masked targets with losses summing to 4.2 nats over 6 targets; row B has no reply; row C has 9.0 nats over 10 targets.",
+   "parts": [
+    {
+     "question": "What is row A's masked loss? Give a decimal to 2 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.7,
+      "tol": {
+       "abs": 0.005
+      },
+      "wrong": [
+       {
+        "id": "sum",
+        "value": 4.2,
+        "tol": {
+         "abs": 0.005
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$4.2 / 6 = 0.70$.",
+      "generic": "Not quite. Sum over count.",
+      "byKey": {
+       "sum": "That is the sum; divide by its 6 targets."
+      }
+     },
+     "explain": {
+      "text": "$4.2 / 6 = 0.70$ nats."
+     }
+    },
+    {
+     "question": "Using row A's 0.70 from part 1 and row C's $9.0 / 10$, what is the mean over conversations, skipping row B? Give a decimal to 2 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.8,
+      "tol": {
+       "abs": 0.005
+      },
+      "wrong": [
+       {
+        "id": "zero",
+        "value": 0.5333,
+        "tol": {
+         "abs": 0.005
+        },
+        "slip": "(0.7 + 0.9) / 3"
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$(0.70 + 0.90)/2 = 0.80$.",
+      "generic": "Not quite. Skip the empty row.",
+      "byKey": {
+       "zero": "You counted row B as 0; skip it."
+      }
+     },
+     "explain": {
+      "text": "Row C is 0.90; with row A, $(0.70 + 0.90)/2 = 0.80$."
+     }
+    },
+    {
+     "question": "Pooling every marked target of the batch instead, what is the loss? Give a decimal to 3 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.825,
+      "tol": {
+       "abs": 0.0005
+      },
+      "wrong": [
+       {
+        "id": "rows",
+        "value": 0.8,
+        "tol": {
+         "abs": 0.0005
+        },
+        "slip": "(0.7 + 0.9) / 2"
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$(4.2 + 9.0)/(6 + 10) = 13.2/16 = 0.825$.",
+      "generic": "Not quite. All marked losses over all marked targets.",
+      "byKey": {
+       "rows": "That is the mean over conversations of part 2. Pool the sums and the counts instead."
+      }
+     },
+     "explain": {
+      "text": "$13.2 / 16 = 0.825$: row C has more targets, so it weighs more than in part 2."
+     }
+    }
+   ]
+  }
+ ]
+}

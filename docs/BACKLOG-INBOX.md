@@ -289,3 +289,7 @@ Raised later (gpt level 2):
 
 Raised later (gpt level 3):
 - `plane` canvas with `yScale: "log"`: a `y` range of 1e-11 to 1 was drawn only from about 1e-9 up (the axis showed the same decades as the `x` range, 1e-9 to 0.1), so the bottom of the float64 error V at 2e-10 was cut off (`gpt/l10-checking-gradients` screens[1]). Workaround: plot log10 of the error on a linear y axis. Ask: honour a log `y` range independently of the x range, or say in the README how the log range is chosen.
+
+Raised later (post-train level 1):
+- (post-train-1, voice scan on model output) `voice-scan.py` counts "the the" and "him him" inside a `table` canvas cell that quotes a tiny model's greedy output, so `post-train/l4-a-fine-tuning-run` screens[4] describes the base model's reply ("the" five times over) instead of quoting it, and swaps prompts whose replies repeat a word. Ask: skip doubled words inside a cell or string marked as quoted model output (for example a `quote: true` table column).
+- (post-train-1, data README) `app/content/data/ai/post-train-chat.json`, `post-train-w-sft-embed.json` and `post-train-w-sft-block0.json` (written by `docs/reports/post-train-L1-numbers.py --write`) need lines in the shared `app/content/data/ai/README.md`, which content agents do not edit; the credit lines are in `docs/reports/post-train-L1.md`. Ask: the main session adds them.
