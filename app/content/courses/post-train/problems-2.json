@@ -1,0 +1,338 @@
+{
+ "id": "problems-2",
+ "course": "post-train",
+ "level": 2,
+ "title": "Preferences to policies",
+ "minutes": 30,
+ "items": [
+  {
+   "id": "p-two-answers",
+   "difficulty": 5,
+   "skills": [
+    "post-pref"
+   ],
+   "prose": "A support bot picks between two replies. A reward model with $\\mathbf{w} = (1, -0.5)$ scores reply $a$ with features $(1, 0)$ and reply $b$ with $(0, 1)$. The SFT model picks each with chance 0.5.",
+   "parts": [
+    {
+     "question": "What is the reward gap $r(a) - r(b)$? Give a decimal to 1 place.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 1.5,
+      "tol": {
+       "abs": 0.05
+      },
+      "wrong": [
+       {
+        "id": "half",
+        "value": 0.5,
+        "tol": {
+         "abs": 0.05
+        },
+        "slip": "1 - 0.5"
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$1 - (-0.5) = 1.5$.",
+      "generic": "Not quite. Score each reply.",
+      "byKey": {
+       "half": "Reply $b$ scores $-0.5$, so subtracting it adds 0.5."
+      }
+     },
+     "explain": {
+      "text": "$r(a) = 1$ and $r(b) = -0.5$, a gap of 1.5."
+     }
+    },
+    {
+     "question": "Using the gap of 1.5 from part 1, how likely is a rater to prefer $a$? Give a decimal to 4 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.8176,
+      "tol": {
+       "abs": 0.00015
+      },
+      "wrong": [
+       {
+        "id": "gap",
+        "value": 1.5,
+        "tol": {
+         "abs": 0.00015
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$\\sigma(1.5) = 0.8176$.",
+      "generic": "Not quite. Take the sigmoid of the gap.",
+      "byKey": {
+       "gap": "That is the gap itself; take $\\sigma$ of it."
+      }
+     },
+     "explain": {
+      "text": "Bradley-Terry: $\\sigma(1.5) = 0.8176$."
+     }
+    },
+    {
+     "question": "With the reference $(0.5, 0.5)$ and $\\beta = 0.5$, what chance does the KL-optimal policy give $a$? Give a decimal to 4 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.9526,
+      "tol": {
+       "abs": 0.00015
+      },
+      "wrong": [
+       {
+        "id": "b1",
+        "value": 0.8176,
+        "tol": {
+         "abs": 0.00015
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$\\pi^*(a) = e^{2}/(e^{2} + e^{-1}) = \\sigma(3) = 0.9526$.",
+      "generic": "Not quite. Weight each reply by $0.5\\,e^{r/0.5}$.",
+      "byKey": {
+       "b1": "That is $\\beta = 1$. At $\\beta = 0.5$ the rewards double: $\\sigma(3)$."
+      }
+     },
+     "explain": {
+      "text": "With an even reference, $\\pi^*(a) = \\sigma(1.5/0.5) = \\sigma(3) = 0.9526$."
+     }
+    },
+    {
+     "question": "Using $\\pi^*(a) = 0.9526$ from part 3, what is $\\mathrm{KL}(\\pi^* \\| \\pi_{\\text{ref}})$? Give a decimal to 4 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.5023,
+      "tol": {
+       "abs": 0.0002
+      },
+      "wrong": [
+       {
+        "id": "one",
+        "value": 0.614,
+        "tol": {
+         "abs": 0.0002
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$0.9526 \\ln(0.9526/0.5) + 0.0474 \\ln(0.0474/0.5) \\approx 0.5023$ nats.",
+      "generic": "Not quite. Two terms, one per reply.",
+      "byKey": {
+       "one": "You kept only reply $a$'s term; add reply $b$'s, which is negative."
+      }
+     },
+     "explain": {
+      "text": "The two terms sum to 0.5023; the upper limit for two replies is $\\ln 2 = 0.6931$."
+     }
+    }
+   ]
+  },
+  {
+   "id": "p-elo",
+   "difficulty": 4,
+   "skills": [
+    "post-pref"
+   ],
+   "prose": "An arena ranks chat models by Elo. Model X is rated 100 points above model Y.",
+   "parts": [
+    {
+     "question": "What is the gap in Bradley-Terry units? Give a decimal to 4 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.5756,
+      "tol": {
+       "abs": 0.0005
+      },
+      "wrong": [
+       {
+        "id": "nolog",
+        "value": 0.25,
+        "tol": {
+         "abs": 0.0005
+        },
+        "slip": "100 / 400"
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$100 \\ln 10 / 400 = 0.5756$.",
+      "generic": "Not quite. Change base from 10 to $e$.",
+      "byKey": {
+       "nolog": "Multiply by $\\ln 10$ to change base."
+      }
+     },
+     "explain": {
+      "text": "$10^{x} = e^{x\\ln 10}$, so the gap is $100 \\times 2.3026/400 = 0.5756$."
+     }
+    },
+    {
+     "question": "Using the gap of 0.5756 from part 1, what is the chance X is preferred? Give a decimal to 4 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.6401,
+      "tol": {
+       "abs": 0.00015
+      },
+      "wrong": [
+       {
+        "id": "half",
+        "value": 0.5,
+        "tol": {
+         "abs": 0.00015
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$\\sigma(0.5756) = 0.6401$.",
+      "generic": "Not quite. Take the sigmoid.",
+      "byKey": {
+       "half": "Only a gap of 0 gives 0.5."
+      }
+     },
+     "explain": {
+      "text": "$\\sigma(0.5756) = 0.6401$, the same as $1/(1 + 10^{-0.25})$."
+     }
+    },
+    {
+     "question": "What are the odds that X is preferred? Give a decimal to 2 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 1.7783,
+      "tol": {
+       "abs": 0.005
+      },
+      "wrong": [
+       {
+        "id": "chance",
+        "value": 0.6401,
+        "tol": {
+         "abs": 0.005
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$e^{0.5756} = 1.78$ to 1.",
+      "generic": "Not quite. Odds are $e^{d}$.",
+      "byKey": {
+       "chance": "That is the chance; odds are $p/(1-p)$."
+      }
+     },
+     "explain": {
+      "text": "Odds $= e^{d} = 1.78$, or $0.6401/0.3599$."
+     }
+    }
+   ]
+  },
+  {
+   "id": "p-dpo-step",
+   "difficulty": 4,
+   "skills": [
+    "post-pref"
+   ],
+   "prose": "A DPO run with $\\beta = 0.2$ meets a pair whose preferred answer has log-probability $-20$ under the policy and $-21$ under the reference, and whose rejected answer has $-18$ and $-17.5$.",
+   "parts": [
+    {
+     "question": "What is the margin? Give a decimal to 2 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.3,
+      "tol": {
+       "abs": 0.005
+      },
+      "wrong": [
+       {
+        "id": "nobeta",
+        "value": 1.5,
+        "tol": {
+         "abs": 0.005
+        },
+        "slip": "1 - (-0.5)"
+       },
+       {
+        "id": "raw",
+        "value": -0.4,
+        "tol": {
+         "abs": 0.005
+        },
+        "slip": "0.2 * (-20 + 18)"
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$0.2 \\times (1 - (-0.5)) = 0.30$.",
+      "generic": "Not quite. Two log-ratios, their difference, times $\\beta$.",
+      "byKey": {
+       "nobeta": "Multiply by $\\beta = 0.2$.",
+       "raw": "Use log-ratios to the reference, not raw log-probabilities."
+      }
+     },
+     "explain": {
+      "text": "Log-ratios are $+1$ and $-0.5$; their difference 1.5 times 0.2 is 0.30."
+     }
+    },
+    {
+     "question": "Using the margin 0.30 from part 1, what is the loss on this pair? Give a decimal to 4 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.5544,
+      "tol": {
+       "abs": 0.00015
+      },
+      "wrong": [
+       {
+        "id": "ln2",
+        "value": 0.6931,
+        "tol": {
+         "abs": 0.00015
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$-\\ln \\sigma(0.3) = 0.5544$.",
+      "generic": "Not quite. Minus the log of the sigmoid.",
+      "byKey": {
+       "ln2": "That is the loss at margin 0."
+      }
+     },
+     "explain": {
+      "text": "$\\sigma(0.3) = 0.5744$, so the loss is 0.5544."
+     }
+    },
+    {
+     "question": "The rejected answer has a higher log-probability than the preferred one. Is the pair already \"won\"?",
+     "widget": {
+      "kind": "choice",
+      "layout": "stack",
+      "options": [
+       {
+        "id": "yes",
+        "text": "Yes: the margin is positive, since the policy moved the right way",
+        "correct": true
+       },
+       {
+        "id": "no",
+        "text": "No: the rejected answer is still more likely",
+        "why": "DPO compares each answer with the reference, not the two answers with each other."
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "Yes: DPO measures change from the reference.",
+      "generic": "Not quite. What does the margin compare?"
+     },
+     "explain": {
+      "text": "The margin is positive although the rejected answer is more likely: what counts is the change relative to the reference."
+     }
+    }
+   ]
+  }
+ ]
+}

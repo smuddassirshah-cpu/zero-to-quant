@@ -1,0 +1,964 @@
+{
+ "id": "l8-dpo",
+ "course": "post-train",
+ "title": "Skipping the reward model",
+ "minutes": 15,
+ "objectives": [
+  "Derive the DPO loss from the KL-penalised optimum and code it."
+ ],
+ "skills": [
+  "post-pref"
+ ],
+ "screens": [
+  {
+   "type": "problem",
+   "difficulty": 1,
+   "title": "Two models, or one?",
+   "prose": "RLHF fits a reward model, then trains the policy against it with a KL leash. Lesson 7 found the leashed optimum exactly: $\\pi^* = \\pi_{\\text{ref}}\\,e^{r/\\beta}/Z$.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Stage",
+      "RLHF",
+      "Needs"
+     ],
+     "rows": [
+      [
+       "1",
+       "fit a reward model to verdicts",
+       "pairs"
+      ],
+      [
+       "2",
+       "RL against it, with a KL leash",
+       "samples from the policy"
+      ]
+     ],
+     "align": [
+      "left",
+      "left",
+      "left"
+     ]
+    }
+   },
+   "question": "What does that formula let us do?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "invert",
+      "text": "Write the reward in terms of the policy, and train on preferences directly",
+      "correct": true
+     },
+     {
+      "id": "none",
+      "text": "Nothing new: we still need a separate reward model",
+      "why": "One equation links $r$ and $\\pi^*$, so either can stand for the other."
+     },
+     {
+      "id": "beta",
+      "text": "Drop the KL penalty",
+      "why": "The penalty is what gave the formula; it stays, inside the new loss."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "The formula links $\\pi^*$ and $r$."
+    },
+    {
+     "rung": "point",
+     "text": "Solve it for $r$.",
+     "highlight": [
+      "r0"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Then a loss on rewards becomes a loss on the policy."
+    }
+   ],
+   "feedback": {
+    "correct": "Solve for $r$ and put it into the preference loss: the policy becomes its own reward model.",
+    "generic": "Not quite. What can we solve that formula for?"
+   },
+   "explain": {
+    "text": "Rafailov et al. (2023) did exactly this and called it **Direct Preference Optimisation** (DPO). It trains the policy on preference pairs with no separate reward model and no RL loop."
+   }
+  },
+  {
+   "type": "explore",
+   "difficulty": 2,
+   "title": "The loss against the margin",
+   "prose": "DPO's loss on one pair is $-\\ln \\sigma(m)$, where the margin $m$ says how much more the policy favours the preferred answer than the reference did. Drag the point.",
+   "canvas": {
+    "kind": "plane",
+    "params": {
+     "x": [
+      -3,
+      3
+     ],
+     "y": [
+      0,
+      3.2
+     ],
+     "functions": [
+      {
+       "id": "L",
+       "expr": "-ln(1/(1+exp(-x)))",
+       "label": "DPO loss"
+      }
+     ],
+     "xLabel": "margin m",
+     "yLabel": "−ln σ(m)"
+    },
+    "state": {
+     "points": [
+      {
+       "id": "m",
+       "x": 0,
+       "y": 0.6931,
+       "on": "L",
+       "drag": true
+      }
+     ]
+    },
+    "derive": {
+     "caption": "margin {{fixed(m.x, 2)}}: loss {{fixed(-ln(1/(1+exp(-m.x))), 4)}}"
+    }
+   },
+   "question": "What is the loss at a margin of 0?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "ln2",
+      "text": "$\\ln 2 \\approx 0.6931$",
+      "correct": true
+     },
+     {
+      "id": "zero",
+      "text": "0, as for a perfect answer",
+      "why": "The loss is 0 only as the margin grows without limit."
+     },
+     {
+      "id": "one",
+      "text": "1, one nat per pair",
+      "why": "$-\\ln \\sigma(0) = -\\ln 0.5 = \\ln 2$."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$-\\ln 0.5 = \\ln 2 = 0.6931$: the loss of a coin flip.",
+    "generic": "Not quite. Read the curve at 0."
+   },
+   "explain": {
+    "text": "Positive margins push the loss towards 0, negative ones make it grow almost linearly. Training raises the margin of every preferred answer."
+   }
+  },
+  {
+   "type": "derive",
+   "difficulty": 3,
+   "title": "From the optimum to the DPO loss",
+   "prose": "Put the steps in order. $h_\\theta(y) = \\ln \\pi_\\theta(y) - \\ln \\pi_{\\text{ref}}(y)$.",
+   "question": "Order the derivation. Leave out the line that does not belong.",
+   "widget": {
+    "kind": "order",
+    "lines": [
+     {
+      "id": "b1",
+      "text": "$\\pi^*(y) = \\pi_{\\text{ref}}(y)\\,e^{r(y)/\\beta}/Z$: the leashed optimum of lesson 7"
+     },
+     {
+      "id": "b2",
+      "text": "$r(y) = \\beta \\ln \\frac{\\pi^*(y)}{\\pi_{\\text{ref}}(y)} + \\beta \\ln Z$: take logs and solve for $r$"
+     },
+     {
+      "id": "b3",
+      "text": "$r(y_w) - r(y_l) = \\beta\\,[h^*(y_w) - h^*(y_l)]$: subtract, and $\\beta \\ln Z$ cancels"
+     },
+     {
+      "id": "b4",
+      "text": "$P(y_w \\succ y_l) = \\sigma\\big(\\beta\\,[h^*(y_w) - h^*(y_l)]\\big)$: Bradley-Terry needs only the gap"
+     },
+     {
+      "id": "b5",
+      "text": "$\\mathcal{L}_{\\text{DPO}} = -\\ln \\sigma\\big(\\beta\\,[h_\\theta(y_w) - h_\\theta(y_l)]\\big)$: put the trainable $\\pi_\\theta$ in place of $\\pi^*$ and maximise the likelihood"
+     },
+     {
+      "id": "x1",
+      "text": "$Z$ must be computed over every possible answer",
+      "why": "That is the step DPO avoids: $Z$ cancels in the difference."
+     }
+    ],
+    "answer": [
+     "b1",
+     "b2",
+     "b3",
+     "b4",
+     "b5"
+    ],
+    "distractors": [
+     "x1"
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Solve the optimum for $r$."
+    },
+    {
+     "rung": "point",
+     "text": "Bradley-Terry uses a difference of rewards."
+    },
+    {
+     "rung": "step",
+     "text": "The awkward $Z$ is the same for both answers."
+    }
+   ],
+   "feedback": {
+    "correct": "Solve for $r$, take the difference, and $Z$ cancels: the reward model is the log-ratio itself.",
+    "generic": "Not quite. Each line follows from the one before.",
+    "byKey": {
+     "x1": "DPO never computes $Z$: it is the same for $y_w$ and $y_l$, so it cancels in the gap."
+    }
+   },
+   "explain": {
+    "text": "$Z$ sums over every possible answer, which is hopeless for a language model. It cancels in a difference, which is why DPO is practical."
+   }
+  },
+  {
+   "type": "problem",
+   "difficulty": 2,
+   "title": "The margin by hand",
+   "prose": "One pair, with $\\beta = 0.1$. Log-probabilities of the whole answers:",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "",
+      "policy $\\ln \\pi_\\theta$",
+      "reference $\\ln \\pi_{\\text{ref}}$"
+     ],
+     "rows": [
+      [
+       "preferred $y_w$",
+       "−12",
+       "−14"
+      ],
+      [
+       "rejected $y_l$",
+       "−15",
+       "−14.5"
+      ]
+     ],
+     "align": [
+      "left",
+      "right",
+      "right"
+     ]
+    }
+   },
+   "question": "What is the margin $m = \\beta\\,[(\\ln\\pi_\\theta(y_w) - \\ln\\pi_{\\text{ref}}(y_w)) - (\\ln\\pi_\\theta(y_l) - \\ln\\pi_{\\text{ref}}(y_l))]$? Give a decimal to 2 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.25,
+    "tol": {
+     "abs": 0.005
+    },
+    "wrong": [
+     {
+      "id": "no-beta",
+      "value": 2.5,
+      "tol": {
+       "abs": 0.005
+      },
+      "slip": "2 - (-0.5)"
+     },
+     {
+      "id": "no-ref",
+      "value": 0.3,
+      "tol": {
+       "abs": 0.005
+      },
+      "slip": "0.1 * (-12 + 15)"
+     },
+     {
+      "id": "sign",
+      "value": 0.15,
+      "tol": {
+       "abs": 0.005
+      },
+      "slip": "0.1 * (2 - 0.5)"
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "The preferred log-ratio is $-12 - (-14) = 2$."
+    },
+    {
+     "rung": "point",
+     "text": "The rejected one is $-15 - (-14.5) = -0.5$.",
+     "highlight": [
+      "r0",
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Subtract, then multiply by 0.1."
+    }
+   ],
+   "feedback": {
+    "correct": "$0.1 \\times (2 - (-0.5)) = 0.25$.",
+    "generic": "Not quite. Two log-ratios, their difference, times $\\beta$.",
+    "byKey": {
+     "no-beta": "You forgot to multiply by $\\beta = 0.1$.",
+     "no-ref": "You left out the reference: the margin compares log-ratios, not raw log-probabilities.",
+     "sign": "The rejected log-ratio is $-0.5$; subtracting it adds 0.5."
+    }
+   },
+   "explain": {
+    "text": "The policy raised the preferred answer by 2 nats over the reference and lowered the rejected one by 0.5. The margin is $0.1 \\times 2.5 = 0.25$."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "The loss on that pair",
+   "prose": "With margin 0.25 from the table, the DPO loss is $-\\ln \\sigma(0.25)$.",
+   "canvas": {
+    "kind": "plane",
+    "params": {
+     "x": [
+      -3,
+      3
+     ],
+     "y": [
+      0,
+      3.2
+     ],
+     "functions": [
+      {
+       "id": "L",
+       "expr": "-ln(1/(1+exp(-x)))",
+       "label": "DPO loss"
+      }
+     ],
+     "xLabel": "margin m",
+     "yLabel": "−ln σ(m)"
+    },
+    "state": {
+     "points": [
+      {
+       "id": "p",
+       "x": 0.25,
+       "y": 0.5759,
+       "label": "m = 0.25"
+      },
+      {
+       "id": "z",
+       "x": 0,
+       "y": 0.6931,
+       "label": "ln 2"
+      }
+     ]
+    }
+   },
+   "question": "What is the loss? Give a decimal to 4 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.5759,
+    "tol": {
+     "abs": 0.00015
+    },
+    "wrong": [
+     {
+      "id": "sigma",
+      "value": 0.5622,
+      "tol": {
+       "abs": 0.00015
+      }
+     },
+     {
+      "id": "ln2",
+      "value": 0.6931,
+      "tol": {
+       "abs": 0.00015
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "$\\sigma(0.25) = 1/(1 + e^{-0.25})$."
+    },
+    {
+     "rung": "point",
+     "text": "$e^{-0.25} = 0.7788$.",
+     "highlight": [
+      "p"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Take minus the log of $0.5622$."
+    }
+   ],
+   "feedback": {
+    "correct": "$-\\ln \\sigma(0.25) = -\\ln 0.5622 = 0.5759$, below the starting $\\ln 2 = 0.6931$.",
+    "generic": "Not quite. Compute $\\sigma(0.25)$, then minus its log.",
+    "byKey": {
+     "sigma": "That is $\\sigma(0.25)$, the implied preference chance. The loss is minus its log.",
+     "ln2": "That is the loss at margin 0, before any training."
+    }
+   },
+   "explain": {
+    "text": "At the start the policy equals the reference, every margin is 0 and the loss is $\\ln 2$. This pair has moved the right way, so its loss is down to 0.5759."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "DPO on the toy",
+   "prose": "Write `dpo_loss` and `dpo_toy`. The pairs come from Bradley-Terry with the rewards $(0, 1, 2, -1)$ of lesson 7, so DPO with $\\beta = 1$ should land on the same $\\pi^*$, with no reward model in sight.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Answer",
+      "A",
+      "B",
+      "C",
+      "D"
+     ],
+     "rows": [
+      [
+       "$\\pi^*$ at $\\beta = 1$",
+       "0.1465",
+       "0.2987",
+       "0.5413",
+       "0.0135"
+      ],
+      [
+       "DPO, 4,000 pairs, seed 0",
+       "0.1463",
+       "0.3003",
+       "0.5405",
+       "0.0129"
+      ]
+     ],
+     "align": [
+      "left",
+      "right",
+      "right",
+      "right",
+      "right"
+     ]
+    }
+   },
+   "question": "Write `dpo_loss` and `dpo_toy`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import math\nimport numpy as np\n\n\ndef dpo_loss(lp_w, lpref_w, lp_l, lpref_l, beta):\n    ...\n\n\ndef dpo_toy(pairs, pi_ref, beta, steps, lr):\n    # Softmax logits theta from ln(pi_ref). pairs is a list of (w, l) answer indices. Each step:\n    # theta -= lr * (gradient of the mean DPO loss over the pairs). Return the final policy as a list.\n    # The gradient of one pair's loss is -beta * (1 - sigmoid(m)) on theta[w] and the opposite on theta[l].\n    # Tip: the 4000 pairs repeat; counting each (w, l) once keeps the loop fast.\n    ...\n",
+    "solution": "import math\nimport numpy as np\n\n\ndef dpo_loss(lp_w, lpref_w, lp_l, lpref_l, beta):\n    m = beta * ((lp_w - lpref_w) - (lp_l - lpref_l))\n    return -math.log(1 / (1 + math.exp(-m)))\n\n\ndef dpo_toy(pairs, pi_ref, beta, steps, lr):\n    ref = np.log(np.asarray(pi_ref, dtype=float))\n    th = ref.copy()\n    k = len(th)\n    C = np.zeros((k, k))\n    for w, l in pairs:\n        C[w, l] += 1\n    for _ in range(steps):\n        lp = th - np.log(np.exp(th).sum())\n        h = lp - ref\n        c = -beta * (1 - 1 / (1 + np.exp(-beta * (h[:, None] - h[None, :])))) * C\n        th = th - lr * (c.sum(1) - c.sum(0)) / len(pairs)\n    p = np.exp(th - th.max())\n    return (p / p.sum()).tolist()\n",
+    "examples": [
+     {
+      "call": "round(dpo_loss(0, 0, 0, 0, 0.1), 4)",
+      "expect": "0.6931",
+      "compare": "isclose"
+     }
+    ],
+    "tests": [
+     {
+      "call": "dpo_loss(-12, -14, -15, -14.5, 0.1)",
+      "expect": "0.5759394198788437",
+      "compare": "isclose"
+     },
+     {
+      "call": "dpo_loss(-3, -3, -7, -7, 0.5)",
+      "expect": "0.6931471805599453",
+      "compare": "isclose"
+     },
+     {
+      "call": "dpo_toy([(2, 0), (1, 3), (2, 1)], [0.4, 0.3, 0.2, 0.1], 1.0, 3, 1.0)",
+      "expect": "[0.24721368799980367, 0.28304379373639815, 0.41206796032454956, 0.057674557939248645]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     },
+     {
+      "call": "max(abs(a - b) for a, b in zip(dpo_toy(PAIRS0, [0.4, 0.3, 0.2, 0.1], 1.0, 200, 10.0), [0.14651565377911327, 0.2987031294394203, 0.5413061925726842, 0.013475024208782178])) < 0.02",
+      "expect": "True",
+      "compare": "equal",
+      "budget": 10000
+     },
+     {
+      "call": "max(abs(a - b) for a, b in zip(dpo_toy(PAIRS1, [0.4, 0.3, 0.2, 0.1], 1.0, 200, 10.0), [0.14651565377911327, 0.2987031294394203, 0.5413061925726842, 0.013475024208782178])) < 0.02",
+      "expect": "True",
+      "compare": "equal",
+      "budget": 10000
+     },
+     {
+      "call": "dpo_toy([(0, 1), (1, 0)], [0.4, 0.3, 0.2, 0.1], 1.0, 5, 1.0)",
+      "expect": "[0.4, 0.3, 0.2, 0.1]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     }
+    ],
+    "how": "Submit runs 6 hidden tests. Tests 1 and 2 are exact (0.5759 and $\\ln 2$). Test 3 compares 3 steps exactly (relative $10^{-9}$). Tests 4 and 5 train on 4,000 pairs drawn from Bradley-Terry with the rewards $(0, 1, 2, -1)$ and need every chance within 0.02 of $\\pi^*$. Test 6 has two opposite verdicts.",
+    "mutants": [
+     {
+      "source": "import math\nimport numpy as np\n\n\ndef dpo_loss(lp_w, lpref_w, lp_l, lpref_l, beta):\n    m = beta * (lp_w - lp_l)\n    return -math.log(1 / (1 + math.exp(-m)))\n\n\ndef dpo_toy(pairs, pi_ref, beta, steps, lr):\n    ref = np.log(np.asarray(pi_ref, dtype=float))\n    th = ref.copy()\n    k = len(th)\n    C = np.zeros((k, k))\n    for w, l in pairs:\n        C[w, l] += 1\n    for _ in range(steps):\n        lp = th - np.log(np.exp(th).sum())\n        h = lp - ref\n        c = -beta * (1 - 1 / (1 + np.exp(-beta * (h[:, None] - h[None, :])))) * C\n        th = th - lr * (c.sum(1) - c.sum(0)) / len(pairs)\n    p = np.exp(th - th.max())\n    return (p / p.sum()).tolist()\n",
+      "test": 1,
+      "symptom": "Leaves the reference out of the margin."
+     },
+     {
+      "source": "import math\nimport numpy as np\n\n\ndef dpo_loss(lp_w, lpref_w, lp_l, lpref_l, beta):\n    m = beta * ((lp_w - lpref_w) - (lp_l - lpref_l))\n    return -math.log(1 / (1 + math.exp(m)))\n\n\ndef dpo_toy(pairs, pi_ref, beta, steps, lr):\n    ref = np.log(np.asarray(pi_ref, dtype=float))\n    th = ref.copy()\n    k = len(th)\n    C = np.zeros((k, k))\n    for w, l in pairs:\n        C[w, l] += 1\n    for _ in range(steps):\n        lp = th - np.log(np.exp(th).sum())\n        h = lp - ref\n        c = -beta * (1 - 1 / (1 + np.exp(-beta * (h[:, None] - h[None, :])))) * C\n        th = th - lr * (c.sum(1) - c.sum(0)) / len(pairs)\n    p = np.exp(th - th.max())\n    return (p / p.sum()).tolist()\n",
+      "test": 1,
+      "symptom": "Takes sigma of minus the margin, so the loss rewards the rejected answer."
+     },
+     {
+      "source": "import math\nimport numpy as np\n\n\ndef dpo_loss(lp_w, lpref_w, lp_l, lpref_l, beta):\n    m = beta * ((lp_w - lpref_w) - (lp_l - lpref_l))\n    return -math.log(1 / (1 + math.exp(-m)))\n\n\ndef dpo_toy(pairs, pi_ref, beta, steps, lr):\n    ref = np.log(np.asarray(pi_ref, dtype=float))\n    th = ref.copy()\n    k = len(th)\n    C = np.zeros((k, k))\n    for w, l in pairs:\n        C[w, l] += 1\n    for _ in range(steps):\n        lp = th - np.log(np.exp(th).sum())\n        h = lp\n        c = -beta * (1 - 1 / (1 + np.exp(-beta * (h[:, None] - h[None, :])))) * C\n        th = th - lr * (c.sum(1) - c.sum(0)) / len(pairs)\n    p = np.exp(th - th.max())\n    return (p / p.sum()).tolist()\n",
+      "test": 3,
+      "symptom": "Uses the policy's log-probabilities without subtracting the reference."
+     },
+     {
+      "source": "import math\nimport numpy as np\n\n\ndef dpo_loss(lp_w, lpref_w, lp_l, lpref_l, beta):\n    m = beta * ((lp_w - lpref_w) - (lp_l - lpref_l))\n    return -math.log(1 / (1 + math.exp(-m)))\n\n\ndef dpo_toy(pairs, pi_ref, beta, steps, lr):\n    ref = np.log(np.asarray(pi_ref, dtype=float))\n    th = ref.copy()\n    k = len(th)\n    C = np.zeros((k, k))\n    for w, l in pairs:\n        C[w, l] += 1\n    for _ in range(steps):\n        lp = th - np.log(np.exp(th).sum())\n        h = lp - ref\n        c = -beta * (1 - 1 / (1 + np.exp(-beta * (h[:, None] - h[None, :])))) * C\n        th = th + lr * (c.sum(1) - c.sum(0)) / len(pairs)\n    p = np.exp(th - th.max())\n    return (p / p.sum()).tolist()\n",
+      "test": 3,
+      "symptom": "Steps up the loss instead of down."
+     }
+    ],
+    "prelude": "from post_ops_l2 import dpo_pairs as _dp\nPAIRS0 = _dp([0, 1, 2, -1], 4000, 0)\nPAIRS1 = _dp([0, 1, 2, -1], 4000, 1)\n",
+    "data": {
+     "post_ops_l2.py": "content/data/ai/post_ops_l2.py"
+    }
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "The margin compares two log-ratios to the reference."
+    },
+    {
+     "rung": "point",
+     "text": "For softmax logits, $\\partial(\\ln\\pi(w) - \\ln\\pi(l))/\\partial\\theta = e_w - e_l$.",
+     "highlight": [
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Average the pair gradients, then step down."
+    }
+   ],
+   "feedback": {
+    "correct": "Within 0.02 of $\\pi^*$: seed 0 is off by at most 0.0016.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 wants 0.5759: margin $\\beta[(\\ln\\pi(y_w) - \\ln\\pi_{\\text{ref}}(y_w)) - (\\ln\\pi(y_l) - \\ln\\pi_{\\text{ref}}(y_l))]$, loss $-\\ln\\sigma(m)$.",
+     "test-3": "Test 3 replays three steps: subtract the reference inside the margin and step down the gradient."
+    }
+   },
+   "explain": {
+    "text": "DPO reached (0.1463, 0.3003, 0.5405, 0.0129) from preference pairs alone. The small gap to $\\pi^*$ is the noise of 4,000 sampled verdicts."
+   }
+  },
+  {
+   "type": "trap",
+   "difficulty": 3,
+   "title": "No reference needed?",
+   "prose": "A blog post says DPO \"drops the reference model along with the reward model, so training needs only the policy\".",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Term in the loss",
+      "Needs"
+     ],
+     "rows": [
+      [
+       "$\\ln \\pi_\\theta(y_w)$, $\\ln \\pi_\\theta(y_l)$",
+       "the policy"
+      ],
+      [
+       "$\\ln \\pi_{\\text{ref}}(y_w)$, $\\ln \\pi_{\\text{ref}}(y_l)$",
+       "?"
+      ]
+     ],
+     "align": [
+      "left",
+      "left"
+     ]
+    }
+   },
+   "question": "Is that right?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "no",
+      "text": "No: every pair's margin uses the reference's log-probabilities",
+      "correct": true
+     },
+     {
+      "id": "yes",
+      "text": "Yes: the reward model was the only extra model",
+      "why": "The margin compares policy and reference on both answers. Without $\\pi_{\\text{ref}}$ there is no leash."
+     },
+     {
+      "id": "half",
+      "text": "Only at the start of training",
+      "why": "The reference appears in every step, fixed throughout."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Look at the margin formula."
+    },
+    {
+     "rung": "point",
+     "text": "It has four log-probabilities.",
+     "highlight": [
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Two come from the reference."
+    }
+   ],
+   "feedback": {
+    "correct": "No. DPO keeps the frozen reference; it drops only the reward model and the RL loop.",
+    "generic": "Not quite. Count what the margin needs.",
+    "byKey": {
+     "yes": "That is the trap: the reference is in every margin. It is the KL leash in disguise."
+    }
+   },
+   "explain": {
+    "text": "The reference log-ratios are where the KL penalty went. Drop them and nothing stops the policy drifting, which lesson 7 showed is unsafe."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "A pair the policy cannot tell apart",
+   "prose": "At the start of training, the policy equals the reference, so both log-ratios of every pair are 0.",
+   "question": "What is the loss on such a pair? Give a decimal to 4 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.6931,
+    "tol": {
+     "abs": 0.00015
+    },
+    "wrong": [
+     {
+      "id": "zero",
+      "value": 0,
+      "tol": {
+       "abs": 0.00015
+      }
+     },
+     {
+      "id": "half",
+      "value": 0.5,
+      "tol": {
+       "abs": 0.00015
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "The margin is 0."
+    },
+    {
+     "rung": "point",
+     "text": "$\\sigma(0) = 0.5$."
+    },
+    {
+     "rung": "step",
+     "text": "$-\\ln 0.5$."
+    }
+   ],
+   "feedback": {
+    "correct": "$-\\ln \\sigma(0) = \\ln 2 = 0.6931$, and the gradient $-\\beta(1 - 0.5)$ pushes the two answers apart.",
+    "generic": "Not quite. Start from a margin of 0.",
+    "byKey": {
+     "zero": "A margin of 0 is a coin flip, not a win: the loss is $\\ln 2$.",
+     "half": "That is $\\sigma(0)$; the loss is minus its log."
+    }
+   },
+   "explain": {
+    "text": "At margin 0 the loss is $\\ln 2 = 0.6931$ and its slope is $-\\beta/2$, not 0. So training raises the preferred answer and lowers the rejected one from the first step."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Why not exactly π*?",
+   "prose": "DPO on 4,000 pairs gave answer C 0.5405, against $\\pi^*(C) = 0.5413$. A second set of 4,000 pairs gave 0.5443.",
+   "question": "Where does the difference come from?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "sample",
+      "text": "The verdicts are a finite sample; more pairs would shrink the gap",
+      "correct": true
+     },
+     {
+      "id": "wrong",
+      "text": "DPO optimises a different objective from RLHF",
+      "why": "With Bradley-Terry labels and enough data its optimum is the same $\\pi^*$."
+     },
+     {
+      "id": "steps",
+      "text": "Too few gradient steps",
+      "why": "The policy had stopped moving; the gap is in the data."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Each run used different random verdicts."
+    },
+    {
+     "rung": "point",
+     "text": "Their answers differ from each other too."
+    },
+    {
+     "rung": "step",
+     "text": "That spread is sampling noise."
+    }
+   ],
+   "feedback": {
+    "correct": "Sampling noise in the verdicts. DPO's target is the same $\\pi^*$.",
+    "generic": "Not quite. Why do the two runs differ from each other?"
+   },
+   "explain": {
+    "text": "Two sets of verdicts give two slightly different answers around $\\pi^*$. With infinite pairs both would reach it, if the labels follow Bradley-Terry."
+   }
+  },
+  {
+   "type": "generalise",
+   "difficulty": 2,
+   "title": "The DPO loss",
+   "prose": "For a preference pair $(y_w, y_l)$ with fixed reference $\\pi_{\\text{ref}}$,\n\n$$\\mathcal{L}_{\\text{DPO}}(\\theta) = -\\ln \\sigma\\Big(\\beta \\ln \\frac{\\pi_\\theta(y_w)}{\\pi_{\\text{ref}}(y_w)} - \\beta \\ln \\frac{\\pi_\\theta(y_l)}{\\pi_{\\text{ref}}(y_l)}\\Big)$$\n\nIts optimum, under Bradley-Terry labels, is RLHF's $\\pi^*$, reached without a reward model or sampling.",
+   "question": "What plays the role of the reward model in DPO?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "ratio",
+      "text": "$\\beta \\ln (\\pi_\\theta/\\pi_{\\text{ref}})$, the scaled log-ratio",
+      "correct": true
+     },
+     {
+      "id": "pi",
+      "text": "The policy's probability, with no reference",
+      "why": "Without the reference ratio there is no leash."
+     },
+     {
+      "id": "none",
+      "text": "Nothing: DPO has no notion of reward",
+      "why": "It has an implicit one, the scaled log-ratio."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "The scaled log-ratio is an implicit reward, up to the constant $\\beta \\ln Z$.",
+    "generic": "Not quite. Look at what sits inside $\\sigma$."
+   },
+   "explain": {
+    "text": "Rafailov et al. put it as \"your language model is secretly a reward model\". In practice the log-probabilities are sums over the answer's tokens."
+   }
+  },
+  {
+   "type": "transfer",
+   "difficulty": 3,
+   "title": "A committee's tilt",
+   "prose": "An investment committee picked between pairs of model portfolios, 600 times. The desk wants a tilt away from its current benchmark weights that matches those choices, without fitting a separate scoring model.",
+   "question": "What is the DPO-style recipe?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "dpo",
+      "text": "Fit the weights so their log-ratio to the benchmark explains each choice",
+      "correct": true
+     },
+     {
+      "id": "max",
+      "text": "Put everything in the portfolio picked most often",
+      "why": "That ignores the leash to the benchmark and what each was compared with."
+     },
+     {
+      "id": "rm",
+      "text": "Fit a scoring model, then optimise against it",
+      "why": "That is the RLHF route DPO avoids."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "The benchmark plays $\\pi_{\\text{ref}}$."
+    },
+    {
+     "rung": "point",
+     "text": "The log-ratio plays the reward."
+    },
+    {
+     "rung": "step",
+     "text": "Fit it to the committee's choices directly."
+    }
+   ],
+   "feedback": {
+    "correct": "The benchmark is the reference; the tilt's log-ratio is the implicit reward fitted to the choices.",
+    "generic": "Not quite. Which part plays $\\pi_{\\text{ref}}$?"
+   },
+   "explain": {
+    "text": "DPO fits the change from a reference straight to pairwise choices, and $\\beta$ sets how far the tilt may go. The same algebra works for any pairwise-preference data."
+   }
+  }
+ ],
+ "summary": {
+  "ideas": [
+   "Solving $\\pi^* = \\pi_{\\text{ref}} e^{r/\\beta}/Z$ for $r$ and putting it into Bradley-Terry cancels $Z$: the policy's log-ratio is an implicit reward.",
+   "The DPO loss is $-\\ln\\sigma(m)$ with margin $m$ a difference of log-ratios times $\\beta$: margin 0.25 gives 0.5759; a fresh policy starts at $\\ln 2 = 0.6931$.",
+   "DPO still needs the frozen reference in every pair; on the toy it reaches RLHF's $\\pi^*$ from preference pairs alone."
+  ],
+  "formula": {
+   "name": "DPO loss",
+   "tex": "-\\ln \\sigma\\big(\\beta[\\ln\\tfrac{\\pi_\\theta(y_w)}{\\pi_{\\text{ref}}(y_w)} - \\ln\\tfrac{\\pi_\\theta(y_l)}{\\pi_{\\text{ref}}(y_l)}]\\big)",
+   "note": "Rafailov et al. 2023."
+  },
+  "trap": "Thinking DPO needs no reference model: the reference is in every margin."
+ },
+ "quiz": [
+  {
+   "id": "q-margin",
+   "difficulty": 2,
+   "question": "$\\beta = 0.5$; the preferred answer's log-ratio is 1.0 and the rejected answer's is $-1.0$. What is the margin?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 1.0,
+    "tol": {
+     "abs": 0.0001
+    },
+    "wrong": [
+     {
+      "id": "no-beta",
+      "value": 2.0,
+      "tol": {
+       "abs": 0.0001
+      }
+     },
+     {
+      "id": "sum",
+      "value": 0.0,
+      "tol": {
+       "abs": 0.0001
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$0.5 \\times (1.0 - (-1.0)) = 1.0$.",
+    "generic": "Not quite. Difference of log-ratios, times $\\beta$.",
+    "byKey": {
+     "no-beta": "Multiply by $\\beta = 0.5$.",
+     "sum": "You added the log-ratios; subtract them."
+    }
+   },
+   "explain": {
+    "text": "The gap of log-ratios is 2.0, times 0.5 gives 1.0."
+   }
+  },
+  {
+   "id": "q-ref",
+   "difficulty": 2,
+   "question": "Which models does DPO training need in memory?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "two",
+      "text": "The policy being trained and the frozen reference",
+      "correct": true
+     },
+     {
+      "id": "one",
+      "text": "Only the policy",
+      "why": "Every margin uses the reference's log-probabilities."
+     },
+     {
+      "id": "three",
+      "text": "The policy, the reference and a reward model",
+      "why": "DPO has no separate reward model."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "The policy and the frozen reference.",
+    "generic": "Not quite. Read the margin."
+   },
+   "explain": {
+    "text": "The margin needs both models' log-probabilities on both answers; no reward model is needed."
+   }
+  },
+  {
+   "id": "q-z",
+   "difficulty": 3,
+   "question": "Why can DPO ignore the normaliser $Z$?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "cancel",
+      "text": "It is the same for both answers, so it cancels",
+      "correct": true
+     },
+     {
+      "id": "one",
+      "text": "It always equals 1 for a softmax",
+      "why": "It is a sum over all answers and is not 1 in general."
+     },
+     {
+      "id": "small",
+      "text": "It is small enough to drop",
+      "why": "Its size does not matter; it cancels."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "It cancels in the difference.",
+    "generic": "Not quite. Bradley-Terry uses a difference."
+   },
+   "explain": {
+    "text": "$r(y) = \\beta \\ln(\\pi^*/\\pi_{\\text{ref}}) + \\beta \\ln Z$, and the second term is the same for every answer."
+   }
+  }
+ ]
+}
