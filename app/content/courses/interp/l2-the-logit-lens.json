@@ -1,0 +1,1255 @@
+{
+ "id": "l2-the-logit-lens",
+ "course": "interp",
+ "title": "The logit lens",
+ "minutes": 14,
+ "objectives": [
+  "Unembed the residual stream after each layer and read where the prediction forms."
+ ],
+ "skills": [
+  "ip-stream"
+ ],
+ "screens": [
+  {
+   "type": "problem",
+   "difficulty": 1,
+   "title": "Unembed every stage",
+   "prose": "Take l1's stream $(1, 0, 0)$, then $(1, 1, 0)$ after the head, then $(0, 1, -1)$ after the MLP. A model reads tokens A, B and C off the stream with $\\mathbf W_U$: logits are the stream times $\\mathbf W_U$. Read them after every stage, not only the last.",
+   "canvas": {
+    "kind": "matrix",
+    "params": {
+     "matrices": [
+      {
+       "id": "WU",
+       "rows": [
+        [
+         2,
+         0,
+         -1
+        ],
+        [
+         0,
+         1,
+         1
+        ],
+        [
+         1,
+         -1,
+         0
+        ]
+       ],
+       "label": "$\\mathbf W_U$",
+       "colLabels": [
+        "A",
+        "B",
+        "C"
+       ]
+      }
+     ]
+    }
+   },
+   "question": "Fill in the logits after the head and after the MLP.",
+   "widget": {
+    "kind": "table",
+    "columns": [
+     "stream",
+     "A",
+     "B",
+     "C"
+    ],
+    "rows": [
+     [
+      "$(1, 0, 0)$",
+      "2",
+      "0",
+      "−1"
+     ],
+     [
+      "$(1, 1, 0)$",
+      {
+       "edit": true,
+       "answer": 2,
+       "tol": {
+        "abs": 0
+       }
+      },
+      {
+       "edit": true,
+       "answer": 1,
+       "tol": {
+        "abs": 0
+       }
+      },
+      {
+       "edit": true,
+       "answer": 0,
+       "tol": {
+        "abs": 0
+       }
+      }
+     ],
+     [
+      "$(0, 1, -1)$",
+      {
+       "edit": true,
+       "answer": -1,
+       "tol": {
+        "abs": 0
+       },
+       "wrong": [
+        {
+         "id": "col",
+         "value": 1,
+         "tol": {
+          "abs": 0
+         }
+        }
+       ]
+      },
+      {
+       "edit": true,
+       "answer": 2,
+       "tol": {
+        "abs": 0
+       }
+      },
+      {
+       "edit": true,
+       "answer": 1,
+       "tol": {
+        "abs": 0
+       }
+      }
+     ]
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "A token's logit is the stream dotted with that token's column."
+    },
+    {
+     "rung": "point",
+     "text": "After the head: $(1, 1, 0) \\cdot (2, 0, 1) = 2$ for A.",
+     "highlight": [
+      "WU-c0"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "After the MLP: A gets $0 \\cdot 2 + 1 \\cdot 0 - 1 \\cdot 1 = -1$; B gets 2; C gets 1."
+    }
+   ],
+   "feedback": {
+    "correct": "Logits $(2, 1, 0)$ after the head and $(-1, 2, 1)$ after the MLP: A leads, A leads, then B.",
+    "generic": "Dot each stream with each column of $\\mathbf W_U$.",
+    "byKey": {
+     "col": "You dotted the stream with a row. A's logit uses A's column, $(2, 0, 1)$: $-1$ for the last stream."
+    }
+   },
+   "explain": {
+    "text": "The top token is A, then A, then B. Reading every stage shows when B took the lead: at the MLP."
+   }
+  },
+  {
+   "type": "explore",
+   "title": "The lens on the tiny GPT",
+   "prose": "Now the tiny GPT. After each stage we apply its final layer norm and head to the stream, as if the model stopped there. The bars give the chance of the true next character. Slide between two positions and the mean over 1,984.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      {
+       "id": "emb",
+       "label": "embed"
+      },
+      {
+       "id": "a0",
+       "label": "+attn 0"
+      },
+      {
+       "id": "m0",
+       "label": "+MLP 0"
+      },
+      {
+       "id": "a1",
+       "label": "+attn 1"
+      },
+      {
+       "id": "m1",
+       "label": "+MLP 1"
+      }
+     ],
+     "yLabel": "chance of the true character",
+     "showValues": true,
+     "decimals": 3,
+     "yMax": 1
+    },
+    "state": {
+     "values": {
+      "emb": 0.008,
+      "a0": 0.178,
+      "m0": 0.306,
+      "a1": 0.23,
+      "m1": 0.997
+     },
+     "caption": "After BUCKI, the true next character is N."
+    },
+    "controls": [
+     {
+      "bind": "view",
+      "label": "View",
+      "frames": [
+       {
+        "values": {
+         "emb": 0.008,
+         "a0": 0.178,
+         "m0": 0.306,
+         "a1": 0.23,
+         "m1": 0.997
+        },
+        "caption": "After BUCKI, the true next character is N."
+       },
+       {
+        "values": {
+         "emb": 0.003,
+         "a0": 0.045,
+         "m0": 0.14,
+         "a1": 0.131,
+         "m1": 0.853
+        },
+        "caption": "After BUCKINGHA, the true next character is M."
+       },
+       {
+        "values": {
+         "emb": 0.103,
+         "a0": 0.109,
+         "m0": 0.282,
+         "a1": 0.29,
+         "m1": 0.355
+        },
+        "caption": "Mean over 1,984 held-out positions."
+       }
+      ],
+      "frameLabels": [
+       "BUCKI",
+       "BUCKINGHA",
+       "mean"
+      ]
+     }
+    ]
+   },
+   "question": "On the mean over 1,984 positions, which stage raises the chance of the true character most?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "m0",
+      "text": "Block 0's MLP",
+      "correct": true
+     },
+     {
+      "id": "m1",
+      "text": "Block 1's MLP",
+      "why": "Block 1's MLP decides both BUCKINGHAM letters, but on the mean it adds 0.065; block 0's MLP adds 0.172."
+     },
+     {
+      "id": "a0",
+      "text": "Block 0's attention",
+      "why": "Block 0's attention adds only 0.007 on the mean."
+     },
+     {
+      "id": "emb",
+      "text": "The embedding",
+      "why": "The embedding is the starting point; the question asks which stage adds most after it."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Choose the mean view and compare each bar with the one before."
+    },
+    {
+     "rung": "point",
+     "text": "Block 0's MLP: 0.109 to 0.282.",
+     "highlight": [
+      "m0"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Compare that step with block 1's MLP step on the mean."
+    }
+   ],
+   "feedback": {
+    "correct": "Block 0's MLP: from 0.109 to 0.282, the largest step on the mean.",
+    "generic": "Use the mean view and compare the steps.",
+    "byKey": {
+     "m1": "You read the BUCKINGHAM views. On the mean, block 1's MLP adds 0.065 and block 0's adds 0.172.",
+     "a0": "Block 0's attention adds 0.007. Its MLP adds far more.",
+     "emb": "The embedding starts the stream. Look at the steps that follow it."
+    }
+   },
+   "explain": {
+    "text": "On the mean, block 0's MLP lifts the chance from 0.109 to 0.282. At both BUCKINGHAM letters block 1's MLP does the work, so one position can mislead."
+   }
+  },
+  {
+   "type": "problem",
+   "difficulty": 2,
+   "title": "The logit lens",
+   "prose": "Reading the stream after any stage with the model's own final norm and head is the **logit lens** (nostalgebraist, 2020). In the hand case there is no norm, so the chances are the softmax of the logits $(-1, 2, 1)$ after the MLP.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      "A",
+      "B",
+      "C"
+     ],
+     "yLabel": "logit after the MLP",
+     "showValues": true,
+     "decimals": 0
+    },
+    "state": {
+     "values": {
+      "A": -1,
+      "B": 2,
+      "C": 1
+     }
+    }
+   },
+   "question": "What chance does the lens give B after the MLP? Give 4 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.7054,
+    "tol": {
+     "abs": 0.0005
+    },
+    "accept": "0.7054, which is $1/(1 + e^{-3} + e^{-1})$",
+    "wrong": [
+     {
+      "id": "share",
+      "value": 0.6667,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "head",
+      "value": 0.2447,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Softmax: $e^{2}$ over $e^{-1} + e^{2} + e^{1}$."
+    },
+    {
+     "rung": "point",
+     "text": "Divide top and bottom by $e^2$.",
+     "highlight": [
+      "xB"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "$1/(1 + e^{-3} + e^{-1}) = 0.7054$."
+    }
+   ],
+   "feedback": {
+    "correct": "0.7054: B now leads clearly.",
+    "generic": "Take the softmax of $(-1, 2, 1)$ and read B.",
+    "byKey": {
+     "share": "You divided B's logit by the sum of the positive logits, $2/3$. Chances come from exponentials of the logits.",
+     "head": "0.2447 is B's chance after the head. After the MLP the logits are $(-1, 2, 1)$."
+    }
+   },
+   "explain": {
+    "text": "$e^2 / (e^{-1} + e^2 + e^1) = 1/(1 + e^{-3} + e^{-1}) = 0.7054$. B's chance rose from 0.1142 to 0.2447 to 0.7054 across the stages."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "One position, stage by stage",
+   "prose": "The lens at the tiny GPT's position after `BUCKI` (the true next character is N). Each row gives the lens's two likeliest characters after that stage.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "after",
+      "first guess",
+      "second guess"
+     ],
+     "rows": [
+      [
+       "embedding",
+       "` ` 0.592",
+       "`'` 0.154"
+      ],
+      [
+       "block 0 attention",
+       "`E` 0.496",
+       "`N` 0.178"
+      ],
+      [
+       "block 0",
+       "`E` 0.519",
+       "`N` 0.306"
+      ],
+      [
+       "block 1 attention",
+       "`E` 0.647",
+       "`N` 0.230"
+      ],
+      [
+       "block 1",
+       "`N` 0.997",
+       "`:` 0.001"
+      ]
+     ]
+    }
+   },
+   "question": "After which stage does the lens first put N on top?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "b1",
+      "text": "Block 1 (after its MLP)",
+      "correct": true
+     },
+     {
+      "id": "b0",
+      "text": "Block 0",
+      "why": "After block 0, E leads at 0.519 and N is second at 0.306."
+     },
+     {
+      "id": "a1",
+      "text": "Block 1's attention",
+      "why": "After block 1's attention E still leads, at 0.647."
+     },
+     {
+      "id": "emb",
+      "text": "The embedding",
+      "why": "After the embedding the lens guesses a space."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Read the first-guess column from the top."
+    },
+    {
+     "rung": "point",
+     "text": "N first appears in the first-guess column in the last row.",
+     "highlight": [
+      "r4c1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Only block 1's MLP turns E into N, at 0.997."
+    }
+   ],
+   "feedback": {
+    "correct": "After block 1: N at 0.997. Until then E leads.",
+    "generic": "Find the first row whose first guess is N.",
+    "byKey": {
+     "b0": "After block 0, N is only second. E leads at 0.519.",
+     "a1": "After block 1's attention, E still leads.",
+     "emb": "After the embedding the first guess is a space."
+    }
+   },
+   "explain": {
+    "text": "E leads after block 0 and after block 1's attention; block 1's MLP then puts N at 0.997. The lens shows the prediction changing its mind late at this position.",
+    "canvas": {
+     "highlight": [
+      "r4"
+     ]
+    }
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Write the lens",
+   "prose": "Write `lens_logits(resid, ln_gain, ln_bias, W_U, b_U)`. It applies the final layer norm over the last axis, $\\gamma \\odot (\\mathbf x - \\mu)/\\sqrt{\\sigma^2 + 10^{-5}} + \\boldsymbol\\beta$, then the head. With `ln_gain` `None` there is no norm, as in the hand case.",
+   "canvas": {
+    "kind": "matrix",
+    "params": {
+     "matrices": [
+      {
+       "id": "WU",
+       "rows": [
+        [
+         2,
+         0,
+         -1
+        ],
+        [
+         0,
+         1,
+         1
+        ],
+        [
+         1,
+         -1,
+         0
+        ]
+       ],
+       "label": "$\\mathbf W_U$",
+       "colLabels": [
+        "A",
+        "B",
+        "C"
+       ]
+      }
+     ]
+    }
+   },
+   "question": "Write `lens_logits`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import numpy as np\n\n\ndef lens_logits(resid, ln_gain, ln_bias, W_U, b_U=0.0):\n    # Apply the final layer norm (mean and variance over the last axis, eps 1e-5,\n    # then gain and bias) and the head: logits = normed @ W_U + b_U.\n    # ln_gain None means the model has no final norm: use resid itself.\n    ...\n",
+    "solution": "import numpy as np\n\n\ndef lens_logits(resid, ln_gain, ln_bias, W_U, b_U=0.0):\n    if ln_gain is None:\n        return resid @ W_U + b_U\n    mu = resid.mean(-1, keepdims=True)\n    sd = np.sqrt(((resid - mu) ** 2).mean(-1, keepdims=True) + 1e-5)\n    return (ln_gain * (resid - mu) / sd + ln_bias) @ W_U + b_U\n",
+    "prelude": "import numpy as np\nimport gpt_ops_l2 as _G\nW = _G.read_weights('gpt-w2-embed.json', 'gpt-w2-block0.json', 'gpt-w2-block1.json')\n_ids = np.array(_G.encode(open('tiny-shakespeare.txt').read()[-2000:]))\nX, Y = _ids[:1984].reshape(62, 32), _ids[1:1985].reshape(62, 32)\nC = _G.forward_cache(W, X)\nWU3 = np.array([[2., 0., -1.], [0., 1., 1.], [1., -1., 0.]])\nH3 = np.array([[1., 0., 0.], [1., 1., 0.], [0., 1., -1.]])\n",
+    "data": {
+     "gpt_ops_l2.py": "content/data/ai/gpt_ops_l2.py",
+     "gpt-w2-embed.json": "content/data/ai/gpt-w2-embed.json",
+     "gpt-w2-block0.json": "content/data/ai/gpt-w2-block0.json",
+     "gpt-w2-block1.json": "content/data/ai/gpt-w2-block1.json",
+     "tiny-shakespeare.txt": "content/data/ai/tiny-shakespeare.txt"
+    },
+    "examples": [
+     {
+      "call": "lens_logits(H3[:1], None, None, WU3).tolist()",
+      "expect": "[[2.0, 0.0, -1.0]]",
+      "compare": "isclose"
+     }
+    ],
+    "tests": [
+     {
+      "call": "lens_logits(H3, None, None, WU3).tolist()",
+      "expect": "[[2.0, 0.0, -1.0], [2.0, 1.0, 0.0], [-1.0, 2.0, 1.0]]",
+      "compare": "isclose"
+     },
+     {
+      "call": "float(np.abs(lens_logits(C['h1.post'], W['lnf_g'], W['lnf_b'], W['head_w'], W['head_b']) - C['logits']).max()) < 1e-9",
+      "expect": "True",
+      "compare": "equal"
+     },
+     {
+      "call": "list(lens_logits(C['x0'], W['lnf_g'], W['lnf_b'], W['head_w'], W['head_b']).shape)",
+      "expect": "[62, 32, 65]",
+      "compare": "equal"
+     },
+     {
+      "call": "_G.VOCAB[int(np.argmax(lens_logits(C['h0.post'][0, 10], W['lnf_g'], W['lnf_b'], W['head_w'], W['head_b'])))]",
+      "expect": "'R'",
+      "compare": "equal"
+     }
+    ],
+    "how": "Submit runs 4 hidden tests: the hand case (no norm), the tiny GPT's final residual against its own logits to $10^{-9}$, the shape after the embedding, and the top guess after block 0 at `BUCKINGHA`.",
+    "mutants": [
+     {
+      "source": "import numpy as np\n\n\ndef lens_logits(resid, ln_gain, ln_bias, W_U, b_U=0.0):\n    mu = resid.mean(-1, keepdims=True)\n    sd = np.sqrt(((resid - mu) ** 2).mean(-1, keepdims=True) + 1e-5)\n    return (ln_gain * (resid - mu) / sd + ln_bias) @ W_U + b_U\n",
+      "test": 1,
+      "symptom": "Applies a norm even when the model has none, so the hand case fails."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef lens_logits(resid, ln_gain, ln_bias, W_U, b_U=0.0):\n    if ln_gain is None:\n        return resid @ W_U + b_U\n    mu = resid.mean(-1, keepdims=True)\n    sd = np.sqrt(((resid - mu) ** 2).mean(-1, keepdims=True) + 1e-5)\n    return (ln_gain * resid / sd + ln_bias) @ W_U + b_U\n",
+      "test": 2,
+      "symptom": "Divides by the spread but never subtracts the mean."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef lens_logits(resid, ln_gain, ln_bias, W_U, b_U=0.0):\n    if ln_gain is None:\n        return resid @ W_U + b_U\n    mu = resid.mean(-1, keepdims=True)\n    sd = np.sqrt(((resid - mu) ** 2).mean(-1, keepdims=True))\n    return (ln_gain * (resid - mu) / sd + ln_bias) @ W_U + b_U\n",
+      "test": 2,
+      "symptom": "Leaves out the 1e-5 inside the square root, so it misses the model's logits."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef lens_logits(resid, ln_gain, ln_bias, W_U, b_U=0.0):\n    if ln_gain is None:\n        return resid @ W_U + b_U\n    mu = resid.mean(-1, keepdims=True)\n    sd = np.sqrt(((resid - mu) ** 2).mean(-1, keepdims=True) + 1e-5)\n    return (ln_gain * (resid - mu) / sd + ln_bias) @ W_U\n",
+      "test": 2,
+      "symptom": "Forgets the head's bias."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Handle `ln_gain is None` first."
+    },
+    {
+     "rung": "point",
+     "text": "Mean and variance over axis -1 with `keepdims=True`; add `1e-5` inside the square root.",
+     "highlight": [
+      "WU"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Return `(ln_gain * (resid - mu) / sd + ln_bias) @ W_U + b_U`."
+    }
+   ],
+   "feedback": {
+    "correct": "Your lens reproduces the model's own logits from its final residual.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 is the hand case with `ln_gain` `None`: return `resid @ W_U + b_U` with no norm.",
+     "test-2": "Test 2 compares with the model's logits to $10^{-9}$: subtract the mean, add `1e-5` inside the root, and add `b_U`."
+    }
+   },
+   "explain": {
+    "text": "On the final residual the lens is exactly the model's output. On earlier residuals it asks what the model would say if it stopped there."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "The curve over every position",
+   "prose": "Write `lens_curve(weights, cache, targets)`: the mean chance of the target after the embedding and after each block. On the held-out text it gives the model's own mean chance in its last entry.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      {
+       "id": "emb",
+       "label": "embed"
+      },
+      {
+       "id": "m0",
+       "label": "+MLP 0"
+      },
+      {
+       "id": "m1",
+       "label": "+MLP 1"
+      }
+     ],
+     "yLabel": "mean chance of the true character",
+     "showValues": true,
+     "decimals": 3,
+     "yMax": 0.5
+    },
+    "state": {
+     "values": {
+      "emb": 0.103,
+      "m0": 0.282,
+      "m1": 0.355
+     }
+    }
+   },
+   "question": "Write `lens_curve`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import numpy as np\n\n\ndef lens_curve(weights, cache, targets):\n    # Read the stream after the embedding (cache['x0']) and after each block i\n    # (cache[f'h{i}.post']) with lens_logits and the model's final norm and head.\n    # Return the mean chance of the target character at each reading, as a list.\n    ...\n",
+    "solution": "import numpy as np\n\n\ndef lens_curve(weights, cache, targets):\n    stages = [cache['x0']]\n    i = 0\n    while f'h{i}.post' in cache:\n        stages.append(cache[f'h{i}.post'])\n        i += 1\n    out = []\n    for r in stages:\n        z = lens_logits(r, weights['lnf_g'], weights['lnf_b'], weights['head_w'], weights['head_b'])\n        z = z - z.max(-1, keepdims=True)\n        p = np.exp(z) / np.exp(z).sum(-1, keepdims=True)\n        out.append(float(np.take_along_axis(p, targets[..., None], -1).mean()))\n    return out\n",
+    "prelude": "import numpy as np\nimport gpt_ops_l2 as _G\nW = _G.read_weights('gpt-w2-embed.json', 'gpt-w2-block0.json', 'gpt-w2-block1.json')\n_ids = np.array(_G.encode(open('tiny-shakespeare.txt').read()[-2000:]))\nX, Y = _ids[:1984].reshape(62, 32), _ids[1:1985].reshape(62, 32)\nC = _G.forward_cache(W, X)\ndef lens_logits(resid, ln_gain, ln_bias, W_U, b_U=0.0):\n    if ln_gain is None:\n        return resid @ W_U + b_U\n    mu = resid.mean(-1, keepdims=True)\n    sd = np.sqrt(((resid - mu) ** 2).mean(-1, keepdims=True) + 1e-5)\n    return (ln_gain * (resid - mu) / sd + ln_bias) @ W_U + b_U\ndef _sm(z):\n    e = np.exp(z - z.max(-1, keepdims=True))\n    return e / e.sum(-1, keepdims=True)\nW1 = {k: v for k, v in W.items() if not k.startswith('h1.')}\nC1 = _G.forward_cache(W1, X)\n",
+    "data": {
+     "gpt_ops_l2.py": "content/data/ai/gpt_ops_l2.py",
+     "gpt-w2-embed.json": "content/data/ai/gpt-w2-embed.json",
+     "gpt-w2-block0.json": "content/data/ai/gpt-w2-block0.json",
+     "gpt-w2-block1.json": "content/data/ai/gpt-w2-block1.json",
+     "tiny-shakespeare.txt": "content/data/ai/tiny-shakespeare.txt"
+    },
+    "examples": [
+     {
+      "call": "len(lens_curve(W, C, Y)) > 0",
+      "expect": "True",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "call": "len(lens_curve(W, C, Y))",
+      "expect": "3",
+      "compare": "equal"
+     },
+     {
+      "call": "abs(lens_curve(W, C, Y)[-1] - float(np.take_along_axis(_sm(C['logits']), Y[..., None], -1).mean())) < 1e-9",
+      "expect": "True",
+      "compare": "equal"
+     },
+     {
+      "call": "lens_curve(W, C, Y)",
+      "expect": "[0.10272404614220479, 0.2815175091880931, 0.3550175760376568]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-06
+      }
+     },
+     {
+      "call": "len(lens_curve(W1, C1, Y))",
+      "expect": "2",
+      "compare": "equal"
+     }
+    ],
+    "how": "Submit runs 4 hidden tests on the 1,984 held-out positions; `W`, `C`, `Y` and `lens_logits` are defined. They check the length and the last entry against the model's own mean chance to $10^{-9}$. Then all three values to $10^{-6}$ (relative) and a one-block model.",
+    "mutants": [
+     {
+      "source": "import numpy as np\n\n\ndef lens_curve(weights, cache, targets):\n    stages = []\n    i = 0\n    while f'h{i}.post' in cache:\n        stages.append(cache[f'h{i}.post'])\n        i += 1\n    out = []\n    for r in stages:\n        z = lens_logits(r, weights['lnf_g'], weights['lnf_b'], weights['head_w'], weights['head_b'])\n        z = z - z.max(-1, keepdims=True)\n        p = np.exp(z) / np.exp(z).sum(-1, keepdims=True)\n        out.append(float(np.take_along_axis(p, targets[..., None], -1).mean()))\n    return out\n",
+      "test": 1,
+      "symptom": "Leaves out the reading straight after the embedding."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef lens_curve(weights, cache, targets):\n    stages = [cache['x0']]\n    i = 0\n    while f'h{i}.post' in cache:\n        stages.append(cache[f'h{i}.post'])\n        i += 1\n    out = []\n    for r in stages:\n        z = r @ weights['head_w'] + weights['head_b']\n        z = z - z.max(-1, keepdims=True)\n        p = np.exp(z) / np.exp(z).sum(-1, keepdims=True)\n        out.append(float(np.take_along_axis(p, targets[..., None], -1).mean()))\n    return out\n",
+      "test": 2,
+      "symptom": "Unembeds each stream without the final layer norm."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef lens_curve(weights, cache, targets):\n    stages = [cache['x0']]\n    i = 0\n    while f'h{i}.mid' in cache:\n        stages.append(cache[f'h{i}.mid'])\n        i += 1\n    out = []\n    for r in stages:\n        z = lens_logits(r, weights['lnf_g'], weights['lnf_b'], weights['head_w'], weights['head_b'])\n        z = z - z.max(-1, keepdims=True)\n        p = np.exp(z) / np.exp(z).sum(-1, keepdims=True)\n        out.append(float(np.take_along_axis(p, targets[..., None], -1).mean()))\n    return out\n",
+      "test": 2,
+      "symptom": "Reads the stream after each block's attention instead of after the whole block."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Collect `cache['x0']` and every `cache[f'h{i}.post']`."
+    },
+    {
+     "rung": "point",
+     "text": "For each stream: `lens_logits` with the model's `lnf_g`, `lnf_b`, `head_w`, `head_b`, then a softmax.",
+     "highlight": [
+      "m1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Average the chance at the target with `np.take_along_axis`."
+    }
+   ],
+   "feedback": {
+    "correct": "Your curve reads 0.103, 0.282 and 0.355.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 wants one entry per reading: after the embedding and after each of the 2 blocks.",
+     "test-2": "Test 2 checks the last entry against the model's own mean chance. Use the final norm, and read each block's output, `h<i>.post`."
+    }
+   },
+   "explain": {
+    "text": "The mean chance climbs 0.1027, 0.2815, 0.355. The last entry is the model's own output, as it must be."
+   }
+  },
+  {
+   "type": "trap",
+   "difficulty": 3,
+   "title": "Skipping the final norm",
+   "prose": "A colleague reads the stream with the head alone, leaving out the final layer norm. The stream's mean length grows with depth: 1.24, then 3.68, then 6.20.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      {
+       "id": "emb",
+       "label": "embed"
+      },
+      {
+       "id": "m0",
+       "label": "+MLP 0"
+      },
+      {
+       "id": "m1",
+       "label": "+MLP 1"
+      }
+     ],
+     "groups": [
+      {
+       "id": "ln",
+       "label": "with the final norm"
+      },
+      {
+       "id": "raw",
+       "label": "head alone"
+      }
+     ],
+     "yLabel": "mean chance of the true character",
+     "showValues": true,
+     "decimals": 3,
+     "yMax": 0.5
+    },
+    "state": {
+     "values": {
+      "ln": {
+       "emb": 0.103,
+       "m0": 0.282,
+       "m1": 0.355
+      },
+      "raw": {
+       "emb": 0.023,
+       "m0": 0.105,
+       "m1": 0.158
+      }
+     }
+    }
+   },
+   "question": "Her curve says the embedding alone knows almost nothing. What went wrong?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "norm",
+      "text": "Without the norm, a short early stream gives nearly flat chances, so early stages look emptier than they are.",
+      "correct": true
+     },
+     {
+      "id": "right",
+      "text": "Nothing: the head alone is the honest reading, and the norm inflates the chances.",
+      "why": "The model always applies its final norm before the head. Leaving it out reads a stream the head never sees."
+     },
+     {
+      "id": "late",
+      "text": "The head alone exaggerates the late stages; the early readings are the accurate part.",
+      "why": "Both curves end apart, and the early stream is the shortest, so it is the one the missing norm hurts most."
+     },
+     {
+      "id": "bias",
+      "text": "She forgot the head's bias, which is what makes the difference here.",
+      "why": "The bias is in both curves. The gap comes from the norm's division by the stream's spread."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "The norm divides by the stream's spread."
+    },
+    {
+     "rung": "point",
+     "text": "The embedding's stream is short (1.24), so without the division its logits are small.",
+     "highlight": [
+      "emb-raw"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Small logits give chances near 1/65 for every character."
+    }
+   ],
+   "feedback": {
+    "correct": "Right: the head alone gives 0.023 after the embedding, the normed lens 0.103.",
+    "generic": "Think about what the final norm does to a short stream.",
+    "byKey": {
+     "right": "That is the trap. The model never feeds an un-normed stream to its head, so the reading without the norm is not the model's view.",
+     "late": "The early stage is hurt most: its stream is the shortest, so its un-normed logits are flattest.",
+     "bias": "The bias is in both readings. The norm is the difference."
+    }
+   },
+   "explain": {
+    "text": "The stream grows from 1.24 to 6.20 long, and the head alone turns length into confidence. The norm removes that, so the lens must include it."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Tied or untied head",
+   "prose": "Some models reuse the embedding as the head ($\\mathbf W_U = \\mathbf W_E^\\top$, tied). Then a stream that is mostly one token's embedding scores that token highest, so the lens after the embedding mostly guesses the input. The tiny GPT's head is untied.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "after the embedding",
+      "tiny GPT"
+     ],
+     "rows": [
+      [
+       "mean chance of the true next character",
+       "0.1027"
+      ],
+      [
+       "uniform guessing, 1/65",
+       "0.0154"
+      ],
+      [
+       "top guess equals the input character",
+       "3.3% of positions"
+      ]
+     ]
+    }
+   },
+   "question": "What does the lens read after the tiny GPT's embedding?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "bigram",
+      "text": "A guess at the next character from the current one alone, like a bigram model",
+      "correct": true
+     },
+     {
+      "id": "input",
+      "text": "The input character itself, as it would read with a tied head",
+      "why": "With a tied head it would. Here the top guess equals the input only 3.3% of the time."
+     },
+     {
+      "id": "nothing",
+      "text": "Nothing better than uniform guessing, a chance of 1/65 each",
+      "why": "The mean chance 0.1027 is about 6.7 times the uniform 0.0154."
+     },
+     {
+      "id": "final",
+      "text": "The model's final prediction, read out early from the stream",
+      "why": "The final mean chance is 0.355; the embedding reading is 0.1027."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Compare the first two rows of the table."
+    },
+    {
+     "rung": "point",
+     "text": "The third row rules out reading the input back.",
+     "highlight": [
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "A guess from the current character alone is a bigram model's guess."
+    }
+   ],
+   "feedback": {
+    "correct": "A bigram-like guess: 0.1027, about 6.7 times uniform, and rarely the input itself.",
+    "generic": "Use all three rows of the table.",
+    "byKey": {
+     "input": "That is the tied case. This head is untied: the top guess equals the input only 3.3% of the time.",
+     "nothing": "0.1027 is about 6.7 times the uniform 0.0154.",
+     "final": "The final prediction uses both blocks. After the embedding only the current character is known."
+    }
+   },
+   "explain": {
+    "text": "After the embedding the stream holds only the current character and position. The untied head turns it into a bigram-like guess, 6.7 times uniform."
+   }
+  },
+  {
+   "type": "generalise",
+   "difficulty": 2,
+   "title": "What the lens reads",
+   "prose": "The lens reads a prediction the model has not finished:\n$$\\hat{\\mathbf p}_\\ell = \\operatorname{softmax}\\big(\\operatorname{LN}_f(\\mathbf x_\\ell)\\,\\mathbf W_U + \\mathbf b_U\\big)$$\nEarly streams are not built to be read by the final head, so the lens drifts. The tuned lens (Belrose et al., 2023) trains one affine map per layer to correct this (read only).",
+   "question": "What does the tuned lens add to the logit lens?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "affine",
+      "text": "A learned affine map per layer before the final norm and head",
+      "correct": true
+     },
+     {
+      "id": "retrain",
+      "text": "A retrained copy of the model with more layers added",
+      "why": "The tuned lens leaves the model alone and trains only a small map per layer."
+     },
+     {
+      "id": "nonorm",
+      "text": "Removing the final layer norm before the head",
+      "why": "It keeps the final norm and head; it adds a map in front of them."
+     },
+     {
+      "id": "patch",
+      "text": "A causal test of what each layer does to the output",
+      "why": "It is still a reading, not an intervention."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Read the last sentence of the prose."
+    },
+    {
+     "rung": "point",
+     "text": "One map per layer, trained."
+    },
+    {
+     "rung": "step",
+     "text": "Affine means a matrix and a bias."
+    }
+   ],
+   "feedback": {
+    "correct": "A trained affine map per layer, then the model's own norm and head.",
+    "generic": "Read what the tuned lens trains."
+   },
+   "explain": {
+    "text": "The logit lens assumes each layer speaks the final layer's language. The tuned lens learns a translation per layer and then reads with the same head."
+   }
+  },
+  {
+   "type": "transfer",
+   "difficulty": 3,
+   "title": "Where the work happens",
+   "prose": "A vendor's model reads order-book messages and predicts the side of the next order. Your risk team runs the lens over 12 layers on held-out days. The chance of the true side sits at 0.5 up to layer 10, reaches 0.55 after layer 11 and 0.83 after layer 12.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12"
+     ],
+     "xLabel": "after layer (0: embedding)",
+     "yLabel": "chance of the true side",
+     "yMax": 1
+    },
+    "state": {
+     "values": {
+      "0": 0.5,
+      "1": 0.5,
+      "2": 0.5,
+      "3": 0.5,
+      "4": 0.5,
+      "5": 0.5,
+      "6": 0.5,
+      "7": 0.5,
+      "8": 0.5,
+      "9": 0.5,
+      "10": 0.5,
+      "11": 0.55,
+      "12": 0.83
+     }
+    }
+   },
+   "question": "What does the flat curve say?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "late",
+      "text": "The useful work happens in the last layers; earlier layers add little the head can read directly.",
+      "correct": true
+     },
+     {
+      "id": "useless",
+      "text": "Layers 1 to 10 do nothing and can be deleted safely.",
+      "why": "The lens reads only what the final head can decode. Early layers may build what late layers need."
+     },
+     {
+      "id": "broken",
+      "text": "The model is broken because its early readings are at chance.",
+      "why": "A finished prediction at 0.83 is fine. Early readings need not be readable."
+     },
+     {
+      "id": "cause",
+      "text": "Layer 12 causes the prediction on its own, whatever came before it.",
+      "why": "The lens shows when a readable prediction appears, not what caused it."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "The lens reads early streams with the final head."
+    },
+    {
+     "rung": "point",
+     "text": "A flat curve means no readable answer yet.",
+     "highlight": [
+      "x11",
+      "x12"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Readable late does not mean useless early."
+    }
+   ],
+   "feedback": {
+    "correct": "The work that the head can read appears late; the lens alone cannot say the early layers are idle.",
+    "generic": "Separate what the lens shows from what it cannot.",
+    "byKey": {
+     "useless": "The lens cannot show that. Early layers may compute features that only late layers turn into an answer.",
+     "broken": "Early readings at chance are normal when the work is late.",
+     "cause": "Timing is not cause. l4 and level 4 deal with cause."
+    }
+   },
+   "explain": {
+    "text": "A lens curve that is flat until the end says the readable prediction forms late. Whether early layers matter needs an intervention, which level 4 teaches."
+   }
+  }
+ ],
+ "summary": {
+  "ideas": [
+   "The logit lens reads the stream after any stage with the model's final norm and head: what it would predict if it stopped there.",
+   "On the tiny GPT the mean chance of the true character climbs 0.103, 0.282, 0.355; block 0's MLP adds most on average.",
+   "Leaving out the final norm makes short early streams look nearly blank; the tuned lens learns a per-layer correction."
+  ],
+  "formula": {
+   "name": "Logit lens",
+   "tex": "\\hat{\\mathbf p}_\\ell = \\operatorname{softmax}\\big(\\operatorname{LN}_f(\\mathbf x_\\ell)\\,\\mathbf W_U + \\mathbf b_U\\big)",
+   "note": "The last reading is the model itself."
+  },
+  "trap": "Unembedding without the final norm turns the stream's growing length into growing confidence."
+ },
+ "quiz": [
+  {
+   "id": "q1",
+   "difficulty": 2,
+   "prose": "A stream $(0, 2)$ and $\\mathbf W_U$ with rows $(1, -1)$ and $(0, 1)$, tokens P and Q, no final norm.",
+   "question": "What are the lens logits for P and Q?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "a",
+      "text": "$(0, 2)$",
+      "correct": true
+     },
+     {
+      "id": "b",
+      "text": "$(2, 0)$",
+      "why": "You read the columns in the wrong order. P's column is $(1, 0)$, so P gets 0."
+     },
+     {
+      "id": "c",
+      "text": "$(1, 1)$",
+      "why": "You added the rows of $\\mathbf W_U$. Weight each row by the stream's entry."
+     },
+     {
+      "id": "d",
+      "text": "$(-2, 2)$",
+      "why": "You used row 1 for the second entry."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$(0, 2) \\mathbf W_U = (0 \\cdot 1 + 2 \\cdot 0, 0 \\cdot (-1) + 2 \\cdot 1) = (0, 2)$.",
+    "generic": "Multiply the stream by $\\mathbf W_U$."
+   },
+   "explain": {
+    "text": "Only row 2 counts, times 2: $(0, 2)$. Q leads."
+   }
+  },
+  {
+   "id": "q2",
+   "difficulty": 3,
+   "prose": "Logits $(1, 1, 0)$ for three tokens.",
+   "question": "What chance does the softmax give the third token? Give 3 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.155,
+    "tol": {
+     "abs": 0.0005
+    },
+    "accept": "0.155, which is $1/(2e + 1)$",
+    "wrong": [
+     {
+      "id": "share",
+      "value": 0.0,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "third",
+      "value": 0.333,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$1/(e + e + 1) = 0.155$.",
+    "generic": "Exponentiate each logit and divide.",
+    "byKey": {
+     "share": "You shared out the logits themselves. A logit of 0 still counts as $e^0 = 1$ in the softmax.",
+     "third": "You gave every token a third. The two logits of 1 weigh more."
+    }
+   },
+   "explain": {
+    "text": "$e^0 / (e^1 + e^1 + e^0) = 1/(2e + 1) = 0.155$."
+   }
+  },
+  {
+   "id": "q3",
+   "difficulty": 2,
+   "question": "Why does the logit lens apply the final layer norm before the head?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "a",
+      "text": "The head only ever sees normed streams, so that is the model's own reading.",
+      "correct": true
+     },
+     {
+      "id": "b",
+      "text": "To make the chances add to 1 at every stage.",
+      "why": "The softmax already makes them add to 1, norm or not."
+     },
+     {
+      "id": "c",
+      "text": "To remove the token embedding from the stream first.",
+      "why": "The norm centres and rescales; it removes nothing by name."
+     },
+     {
+      "id": "d",
+      "text": "To make early layers look more confident than they are.",
+      "why": "It removes the effect of the stream's length, which otherwise distorts every stage."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "The final head is trained on normed streams only.",
+    "generic": "Think about what the head is trained to read."
+   },
+   "explain": {
+    "text": "Without the norm, the stream's length would set the confidence, a reading the model never makes."
+   }
+  },
+  {
+   "id": "q4",
+   "difficulty": 3,
+   "prose": "On the tiny GPT the lens gives a mean chance of 0.1027 after the embedding.",
+   "question": "About how many times the uniform chance of 1/65 is that?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 6.68,
+    "tol": {
+     "abs": 0.05
+    },
+    "accept": "6.68: 0.1027 × 65",
+    "wrong": [
+     {
+      "id": "inv",
+      "value": 0.15,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "0.1027 × 65 = 6.68.",
+    "generic": "Divide by 1/65, which is multiplying by 65.",
+    "byKey": {
+     "inv": "You divided the other way. The lens reading is the larger number."
+    }
+   },
+   "explain": {
+    "text": "0.1027 × 65 = 6.68: the embedding alone already guesses better than chance, as a bigram model would."
+   }
+  }
+ ]
+}

@@ -1,0 +1,410 @@
+{
+ "id": "homework-1",
+ "course": "interp",
+ "level": 1,
+ "dueDays": 7,
+ "items": [
+  {
+   "id": "h-layer-report",
+   "difficulty": 5,
+   "skills": [
+    "ip-stream"
+   ],
+   "prose": "Write `layer_report(text)` for the two-block tiny GPT, from a blank function. Cut the last 2,000 characters of `text` into 62 windows of 32. Read the stream after the embedding and after each block with the model's final norm and head. For each reading give two numbers: the share of positions whose top guess equals the final top guess, and the mean chance of the true next character.",
+   "question": "Write `layer_report`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import numpy as np\nimport gpt_ops_l2 as G\n\nW = G.read_weights('gpt-w2-embed.json', 'gpt-w2-block0.json', 'gpt-w2-block1.json')\n\n\ndef layer_report(text):\n    # Cut the last 2,000 characters of text into windows of 32 (and their next characters).\n    # For the reading after the embedding and after each block, with the final norm and head:\n    # [share of positions whose top guess equals the final top guess, mean chance of the true character].\n    # Return an array of shape (n_blocks + 1, 2).\n    ...\n",
+    "solution": "import numpy as np\nimport gpt_ops_l2 as G\n\nW = G.read_weights('gpt-w2-embed.json', 'gpt-w2-block0.json', 'gpt-w2-block1.json')\n\n\ndef layer_report(text):\n    ids = np.array(G.encode(text[-2000:]))\n    k = (len(ids) - 1) // 32\n    X, Y = ids[:k * 32].reshape(k, 32), ids[1:k * 32 + 1].reshape(k, 32)\n    c = G.forward_cache(W, X)\n    stages = [c['x0']] + [c[f'h{i}.post'] for i in range(2)]\n    tops, chances = [], []\n    for r in stages:\n        mu = r.mean(-1, keepdims=True)\n        sd = np.sqrt(((r - mu) ** 2).mean(-1, keepdims=True) + 1e-5)\n        z = (W['lnf_g'] * (r - mu) / sd + W['lnf_b']) @ W['head_w'] + W['head_b']\n        p = np.exp(z - z.max(-1, keepdims=True))\n        p /= p.sum(-1, keepdims=True)\n        tops.append(z.argmax(-1))\n        chances.append(float(np.take_along_axis(p, Y[..., None], -1).mean()))\n    return np.array([[float((t == tops[-1]).mean()), ch] for t, ch in zip(tops, chances)])\n",
+    "prelude": "import numpy as np\nimport gpt_ops_l2 as _G\nTXT = open('tiny-shakespeare.txt').read()\n_W = _G.read_weights('gpt-w2-embed.json', 'gpt-w2-block0.json', 'gpt-w2-block1.json')\n_ids = np.array(_G.encode(TXT[-2000:]))\n_X, _Y = _ids[:1984].reshape(62, 32), _ids[1:1985].reshape(62, 32)\n_z = _G.forward_logits(_W, _X)\n_p = np.exp(_z - _z.max(-1, keepdims=True))\n_p /= _p.sum(-1, keepdims=True)\nOWN = [1.0, float(np.take_along_axis(_p, _Y[..., None], -1).mean())]\n",
+    "data": {
+     "gpt_ops_l2.py": "content/data/ai/gpt_ops_l2.py",
+     "gpt-w2-embed.json": "content/data/ai/gpt-w2-embed.json",
+     "gpt-w2-block0.json": "content/data/ai/gpt-w2-block0.json",
+     "gpt-w2-block1.json": "content/data/ai/gpt-w2-block1.json",
+     "tiny-shakespeare.txt": "content/data/ai/tiny-shakespeare.txt"
+    },
+    "examples": [
+     {
+      "call": "list(np.shape(layer_report(TXT)))",
+      "expect": "[3, 2]",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "call": "list(np.shape(layer_report(TXT)))",
+      "expect": "[3, 2]",
+      "compare": "equal"
+     },
+     {
+      "call": "np.asarray(layer_report(TXT))[-1].tolist()",
+      "expect": "OWN",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     },
+     {
+      "call": "np.asarray(layer_report(TXT)).tolist()",
+      "expect": "[[0.14566532258064516, 0.10272404614220479], [0.5231854838709677, 0.2815175091880931], [1.0, 0.3550175760376568]]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-06
+      }
+     },
+     {
+      "call": "bool(np.asarray(layer_report(TXT[:100000]))[2, 1] > 0.38 and np.all(np.diff(np.asarray(layer_report(TXT[:100000]))[:, 1]) > 0))",
+      "expect": "True",
+      "compare": "equal"
+     },
+     {
+      "call": "bool(np.all((np.asarray(layer_report(TXT[:150000])) >= 0) & (np.asarray(layer_report(TXT[:150000])) <= 1)))",
+      "expect": "True",
+      "compare": "equal"
+     }
+    ],
+    "how": "Submit runs 5 hidden tests; `TXT` is the whole file. They check the shape, the last row against the model's own figures to $10^{-9}$, and all six values on the held-out text to $10^{-6}$ (relative). Then a rising curve ending above 0.38 on a training slice, and every value in $[0, 1]$.",
+    "mutants": [
+     {
+      "source": "import numpy as np\nimport gpt_ops_l2 as G\n\nW = G.read_weights('gpt-w2-embed.json', 'gpt-w2-block0.json', 'gpt-w2-block1.json')\n\n\ndef layer_report(text):\n    ids = np.array(G.encode(text[-2000:]))\n    k = (len(ids) - 1) // 32\n    X, Y = ids[:k * 32].reshape(k, 32), ids[1:k * 32 + 1].reshape(k, 32)\n    c = G.forward_cache(W, X)\n    stages = [c['x0']] + [c[f'h{i}.post'] for i in range(2)]\n    tops, chances = [], []\n    for r in stages:\n        mu = r.mean(-1, keepdims=True)\n        sd = np.sqrt(((r - mu) ** 2).mean(-1, keepdims=True) + 1e-5)\n        z = (W['lnf_g'] * (r - mu) / sd + W['lnf_b']) @ W['head_w'] + W['head_b']\n        p = np.exp(z - z.max(-1, keepdims=True))\n        p /= p.sum(-1, keepdims=True)\n        tops.append(z.argmax(-1))\n        chances.append(float(np.take_along_axis(p, Y[..., None], -1).mean()))\n    return np.array([[float((t == tops[-1]).mean()), ch] for t, ch in zip(tops, chances)]).T\n",
+      "test": 1,
+      "symptom": "Returns readings as columns instead of rows."
+     },
+     {
+      "source": "import numpy as np\nimport gpt_ops_l2 as G\n\nW = G.read_weights('gpt-w2-embed.json', 'gpt-w2-block0.json', 'gpt-w2-block1.json')\n\n\ndef layer_report(text):\n    ids = np.array(G.encode(text[-2000:]))\n    k = (len(ids) - 1) // 32\n    X, Y = ids[:k * 32].reshape(k, 32), ids[1:k * 32 + 1].reshape(k, 32)\n    c = G.forward_cache(W, X)\n    stages = [c['x0']] + [c[f'h{i}.post'] for i in range(2)]\n    tops, chances = [], []\n    for r in stages:\n        mu = r.mean(-1, keepdims=True)\n        sd = np.sqrt(((r - mu) ** 2).mean(-1, keepdims=True) + 1e-5)\n        z = r @ W['head_w'] + W['head_b']\n        p = np.exp(z - z.max(-1, keepdims=True))\n        p /= p.sum(-1, keepdims=True)\n        tops.append(z.argmax(-1))\n        chances.append(float(np.take_along_axis(p, Y[..., None], -1).mean()))\n    return np.array([[float((t == tops[-1]).mean()), ch] for t, ch in zip(tops, chances)])\n",
+      "test": 2,
+      "symptom": "Reads every stream without the final layer norm."
+     },
+     {
+      "source": "import numpy as np\nimport gpt_ops_l2 as G\n\nW = G.read_weights('gpt-w2-embed.json', 'gpt-w2-block0.json', 'gpt-w2-block1.json')\n\n\ndef layer_report(text):\n    ids = np.array(G.encode(text[-2000:]))\n    k = (len(ids) - 1) // 32\n    X, Y = ids[:k * 32].reshape(k, 32), ids[1:k * 32 + 1].reshape(k, 32)\n    c = G.forward_cache(W, X)\n    stages = [c['x0']] + [c[f'h{i}.post'] for i in range(2)]\n    tops, chances = [], []\n    for r in stages:\n        mu = r.mean(-1, keepdims=True)\n        sd = np.sqrt(((r - mu) ** 2).mean(-1, keepdims=True) + 1e-5)\n        z = (W['lnf_g'] * (r - mu) / sd + W['lnf_b']) @ W['head_w'] + W['head_b']\n        p = np.exp(z - z.max(-1, keepdims=True))\n        p /= p.sum(-1, keepdims=True)\n        tops.append(z.argmax(-1))\n        chances.append(float(np.take_along_axis(p, Y[..., None], -1).mean()))\n    return np.array([[float((t == Y).mean()), ch] for t, ch in zip(tops, chances)])\n",
+      "test": 2,
+      "symptom": "Compares each top guess with the true character instead of the final guess."
+     },
+     {
+      "source": "import numpy as np\nimport gpt_ops_l2 as G\n\nW = G.read_weights('gpt-w2-embed.json', 'gpt-w2-block0.json', 'gpt-w2-block1.json')\n\n\ndef layer_report(text):\n    ids = np.array(G.encode(text[:2000]))\n    k = (len(ids) - 1) // 32\n    X, Y = ids[:k * 32].reshape(k, 32), ids[1:k * 32 + 1].reshape(k, 32)\n    c = G.forward_cache(W, X)\n    stages = [c['x0']] + [c[f'h{i}.post'] for i in range(2)]\n    tops, chances = [], []\n    for r in stages:\n        mu = r.mean(-1, keepdims=True)\n        sd = np.sqrt(((r - mu) ** 2).mean(-1, keepdims=True) + 1e-5)\n        z = (W['lnf_g'] * (r - mu) / sd + W['lnf_b']) @ W['head_w'] + W['head_b']\n        p = np.exp(z - z.max(-1, keepdims=True))\n        p /= p.sum(-1, keepdims=True)\n        tops.append(z.argmax(-1))\n        chances.append(float(np.take_along_axis(p, Y[..., None], -1).mean()))\n    return np.array([[float((t == tops[-1]).mean()), ch] for t, ch in zip(tops, chances)])\n",
+      "test": 2,
+      "symptom": "Reads the first 2,000 characters, which the model was trained on."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Your report reads 0.146, 0.523, 1 and 0.103, 0.282, 0.355.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 wants one row per reading and two columns: shape (3, 2).",
+     "test-2": "Test 2 checks the last row against the model itself: the last 2,000 characters, the final norm before the head, and agreement with the final guess, not with the true character."
+    }
+   },
+   "explain": {
+    "text": "The last row is the model's own output, so its agreement is 1 and its chance is the model's mean chance. Earlier rows are the lens."
+   },
+   "performance": "code",
+   "pace": 1500,
+   "title": "The layer report"
+  },
+  {
+   "id": "h-attribute-pair",
+   "difficulty": 3,
+   "skills": [
+    "ip-stream"
+   ],
+   "prose": "Write `attribute_pair(weights, ids, t, a, b)`: split logit $a$ minus logit $b$ at position $t$ into the 14 parts' frozen-scale contributions and one last term, the bias, so that the values add up to the difference exactly. `interp_ops_l1` gives `stream_parts`, `final_scale` and `direct_attribution`.",
+   "question": "Write `attribute_pair`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import numpy as np\nimport gpt_ops_l2 as G\nfrom interp_ops_l1 import stream_parts, final_scale, direct_attribution\n\n\ndef attribute_pair(weights, ids, t, a, b):\n    # ids: one window of character ids. Split logit[a] - logit[b] at position t into the\n    # 14 parts' frozen-scale contributions plus one last part named 'bias'.\n    # Return (names, values); the values must add up to the logit difference.\n    ...\n",
+    "solution": "import numpy as np\nimport gpt_ops_l2 as G\nfrom interp_ops_l1 import stream_parts, final_scale, direct_attribution\n\n\ndef attribute_pair(weights, ids, t, a, b):\n    ids = np.asarray(ids)\n    c = G.forward_cache(weights, ids)\n    names, vecs = stream_parts(weights, ids, c)\n    last = c[[k for k in c if k.endswith('.post')][-1]]\n    s = float(final_scale(last)[t, 0])\n    U = weights['head_w']\n    w_diff = U[:, a] - U[:, b]\n    vals = list(direct_attribution(np.stack([v[t] for v in vecs]), s, weights['lnf_g'], w_diff))\n    bias = float(weights['lnf_b'] @ w_diff + weights['head_b'][a] - weights['head_b'][b])\n    return names + ['bias'], [float(v) for v in vals] + [bias]\n",
+    "prelude": "import numpy as np\nimport gpt_ops_l2 as _G\nW = _G.read_weights('gpt-w2-embed.json', 'gpt-w2-block0.json', 'gpt-w2-block1.json')\n_ids = np.array(_G.encode(open('tiny-shakespeare.txt').read()[-2000:]))\nX = _ids[:1984].reshape(62, 32)\nM, S, F, N = [_G.encode(ch)[0] for ch in 'MSfn']\n_L = _G.forward_logits(W, X)\nLD_MS = float(_L[0, 10, M] - _L[0, 10, S])\nLD_FN = float(_L[1, 25, F] - _L[1, 25, N])\n",
+    "data": {
+     "gpt_ops_l2.py": "content/data/ai/gpt_ops_l2.py",
+     "gpt-w2-embed.json": "content/data/ai/gpt-w2-embed.json",
+     "gpt-w2-block0.json": "content/data/ai/gpt-w2-block0.json",
+     "gpt-w2-block1.json": "content/data/ai/gpt-w2-block1.json",
+     "tiny-shakespeare.txt": "content/data/ai/tiny-shakespeare.txt",
+     "interp_ops_l1.py": "content/data/ai/interp_ops_l1.py"
+    },
+    "examples": [
+     {
+      "call": "len(attribute_pair(W, X[0], 10, M, S)[1])",
+      "expect": "15",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "call": "(len(attribute_pair(W, X[0], 10, M, S)[0]), attribute_pair(W, X[0], 10, M, S)[0][-1])",
+      "expect": "(15, 'bias')",
+      "compare": "equal"
+     },
+     {
+      "call": "abs(sum(attribute_pair(W, X[0], 10, M, S)[1]) - LD_MS) < 1e-9",
+      "expect": "True",
+      "compare": "equal"
+     },
+     {
+      "call": "attribute_pair(W, X[0], 10, M, S)[1]",
+      "expect": "[1.428589328825037, 0.17293050243340702, -0.8724632328041257, 0.11412776045684381, -0.20966710419223128, 1.7461040174507396, -0.07856766032757326, -1.4110964317355057, -0.8213653251733004, 0.23927567688804868, 0.5882826841357365, -0.45301887606563407, -0.25670006304361975, 2.5779381611594747, 0.0696990394932255]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-06,
+       "abs": 1e-12
+      }
+     },
+     {
+      "call": "abs(sum(attribute_pair(W, X[1], 25, F, N)[1]) - LD_FN) < 1e-9",
+      "expect": "True",
+      "compare": "equal"
+     },
+     {
+      "call": "bool(np.allclose(attribute_pair(W, X[1], 25, F, N)[1], -np.array(attribute_pair(W, X[1], 25, N, F)[1]), rtol=0, atol=1e-12))",
+      "expect": "True",
+      "compare": "equal"
+     }
+    ],
+    "how": "Submit runs 5 hidden tests; `W`, the held-out windows `X` and the ids `M`, `S`, `F`, `N` are defined. They check 15 names ending in 'bias', and the sum against logit M minus logit S after BUCKINGHA to $10^{-9}$. Then every value to $10^{-6}$ (relative), the sum at `As i` (f against n), and that swapping the pair negates every value.",
+    "mutants": [
+     {
+      "source": "import numpy as np\nimport gpt_ops_l2 as G\nfrom interp_ops_l1 import stream_parts, final_scale, direct_attribution\n\n\ndef attribute_pair(weights, ids, t, a, b):\n    ids = np.asarray(ids)\n    c = G.forward_cache(weights, ids)\n    names, vecs = stream_parts(weights, ids, c)\n    last = c[[k for k in c if k.endswith('.post')][-1]]\n    s = float(final_scale(last)[t, 0])\n    U = weights['head_w']\n    w_diff = U[:, a] - U[:, b]\n    vals = list(direct_attribution(np.stack([v[t] for v in vecs]), s, weights['lnf_g'], w_diff))\n    bias = float(weights['lnf_b'] @ w_diff + weights['head_b'][a] - weights['head_b'][b])\n    return names, [float(v) for v in vals]\n",
+      "test": 1,
+      "symptom": "Leaves out the bias part, so the values miss the difference."
+     },
+     {
+      "source": "import numpy as np\nimport gpt_ops_l2 as G\nfrom interp_ops_l1 import stream_parts, final_scale, direct_attribution\n\n\ndef attribute_pair(weights, ids, t, a, b):\n    ids = np.asarray(ids)\n    c = G.forward_cache(weights, ids)\n    names, vecs = stream_parts(weights, ids, c)\n    last = c[[k for k in c if k.endswith('.post')][-1]]\n    s = float(final_scale(last)[t, 0])\n    U = weights['head_w']\n    w_diff = U[:, a] - U[:, b]\n    vals = list(direct_attribution(np.stack([v[t] for v in vecs]), s, weights['lnf_g'], w_diff))\n    bias = float(weights['lnf_b'] @ w_diff)\n    return names + ['bias'], [float(v) for v in vals] + [bias]\n",
+      "test": 2,
+      "symptom": "Counts the final norm's bias but forgets the head's own bias."
+     },
+     {
+      "source": "import numpy as np\nimport gpt_ops_l2 as G\nfrom interp_ops_l1 import stream_parts, final_scale, direct_attribution\n\n\ndef attribute_pair(weights, ids, t, a, b):\n    ids = np.asarray(ids)\n    c = G.forward_cache(weights, ids)\n    names, vecs = stream_parts(weights, ids, c)\n    last = c['h0.post']\n    s = float(final_scale(last)[t, 0])\n    U = weights['head_w']\n    w_diff = U[:, a] - U[:, b]\n    vals = list(direct_attribution(np.stack([v[t] for v in vecs]), s, weights['lnf_g'], w_diff))\n    bias = float(weights['lnf_b'] @ w_diff + weights['head_b'][a] - weights['head_b'][b])\n    return names + ['bias'], [float(v) for v in vals] + [bias]\n",
+      "test": 2,
+      "symptom": "Freezes the divisor from block 0's output instead of the final stream."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Your 15 values add to the logit difference: 2.8341 after BUCKINGHA.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 wants 15 names, the last one 'bias'.",
+     "test-2": "Test 2 checks the sum. The bias term is the final norm's bias dotted with the difference direction plus the head bias of a minus that of b, and the divisor comes from the final stream."
+    }
+   },
+   "explain": {
+    "text": "With the divisor frozen from the final stream, the 14 parts plus the bias term add exactly to the logit difference."
+   },
+   "title": "One position, every part"
+  },
+  {
+   "id": "h-dla-order",
+   "difficulty": 3,
+   "skills": [
+    "ip-stream"
+   ],
+   "prose": "Put the steps of direct logit attribution for one position in order. Leave out the step that does not belong.",
+   "question": "Order the steps.",
+   "widget": {
+    "kind": "order",
+    "lines": [
+     {
+      "id": "s1",
+      "text": "Run the model once and keep every part's write (the cache)"
+     },
+     {
+      "id": "s2",
+      "text": "Freeze the final norm's divisor at its value on the final stream"
+     },
+     {
+      "id": "s3",
+      "text": "Centre each part by subtracting its own mean"
+     },
+     {
+      "id": "s4",
+      "text": "Multiply each centred part by the gain and divide by the frozen divisor"
+     },
+     {
+      "id": "s5",
+      "text": "Dot each result with the difference of the two unembedding columns"
+     },
+     {
+      "id": "s6",
+      "text": "Add the contributions and the bias term, and check they give the logit difference"
+     },
+     {
+      "id": "d1",
+      "text": "Recompute the layer norm on each part with its own divisor",
+      "why": "Each part's own divisor breaks linearity: the contributions would no longer add to the difference."
+     }
+    ],
+    "answer": [
+     "s1",
+     "s2",
+     "s3",
+     "s4",
+     "s5",
+     "s6"
+    ],
+    "distractors": [
+     "d1"
+    ],
+    "after": {
+     "s4": [
+      "s2",
+      "s3"
+     ],
+     "s5": [
+      "s4"
+     ],
+     "s6": [
+      "s5"
+     ],
+     "s2": [
+      "s1"
+     ],
+     "s3": [
+      "s1"
+     ]
+    }
+   },
+   "feedback": {
+    "correct": "Cache, freeze, centre, scale, dot, add and check.",
+    "generic": "Each step needs what the one before produced.",
+    "byKey": {
+     "d1": "Per-part divisors break the sum; freeze one divisor from the final stream.",
+     "left-out": "Every line but one belongs; put the left-out one back."
+    }
+   },
+   "explain": {
+    "text": "Freezing and centring can come in either order, both before scaling. The final check is the identity that makes the method trustworthy."
+   },
+   "title": "Direct attribution in order"
+  },
+  {
+   "id": "h-frozen-hand",
+   "difficulty": 4,
+   "skills": [
+    "ip-stream"
+   ],
+   "prose": "A stream of width 3 has two parts, $\\mathbf p_1 = (1, 2, 3)$ and $\\mathbf p_2 = (2, 0, 1)$. The final norm's divisor is frozen at $s = 0.8$, the gain is $(1, 1, 1)$ and the difference direction is $\\mathbf w = (1, 0, 0)$.",
+   "question": "What is $\\mathbf p_2$'s direct contribution?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 1.25,
+    "tol": {
+     "abs": 0.005
+    },
+    "accept": "1.25: (2 − 1)/0.8",
+    "wrong": [
+     {
+      "id": "nocentre",
+      "value": 2.5,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "noscale",
+      "value": 1.0,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Centred $\\mathbf p_2 = (1, -1, 0)$; $(1, -1, 0) \\cdot (1, 0, 0) / 0.8 = 1.25$.",
+    "generic": "Centre, divide by 0.8, then dot with $\\mathbf w$.",
+    "byKey": {
+     "nocentre": "You skipped centring: subtract $\\mathbf p_2$'s mean, 1, first.",
+     "noscale": "You forgot to divide by the frozen divisor 0.8."
+    }
+   },
+   "explain": {
+    "text": "$\\mathbf p_2$'s mean is 1, so centred it is $(1, -1, 0)$; its first entry 1 over 0.8 gives 1.25. $\\mathbf p_1$ gives $-1/0.8 = -1.25$."
+   },
+   "title": "A frozen divisor by hand"
+  },
+  {
+   "id": "h-lens-claim",
+   "difficulty": 3,
+   "skills": [
+    "ip-stream"
+   ],
+   "prose": "On the tiny GPT the lens shows the final guess after block 0 at 0.523 of positions, and the mean chance of the true character rises 0.103, 0.282, 0.355.",
+   "question": "Which claim do these numbers support?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "a",
+      "text": "Block 0 already makes about half the final guesses readable to the final head.",
+      "correct": true
+     },
+     {
+      "id": "b",
+      "text": "Block 1 is needed for every prediction.",
+      "why": "At 0.523 of positions the guess is readable before block 1."
+     },
+     {
+      "id": "c",
+      "text": "Block 0 causes about half the predictions.",
+      "why": "The lens reads; it does not test cause."
+     },
+     {
+      "id": "d",
+      "text": "The model is right about half the time after block 0.",
+      "why": "Agreement is with the final guess, which is itself right only part of the time."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Readable after block 0 at about half the positions.",
+    "generic": "Keep to what the lens measures."
+   },
+   "explain": {
+    "text": "Agreement with the final guess is a reading of when the answer becomes decodable, not of accuracy or cause."
+   },
+   "title": "What the lens supports"
+  },
+  {
+   "id": "h-mlp-knows",
+   "difficulty": 4,
+   "skills": [
+    "ip-stream"
+   ],
+   "question": "Write your answer as a short note to the colleague.",
+   "widget": {
+    "kind": "longform",
+    "prompt": "A colleague says the MLP in block 1 knows the answer, because the lens is right straight after it. What does the evidence show, what does it not show, and what would you run next?",
+    "model": "**What it shows.** The lens after block 1 is the model's own output, so it is right exactly when the model is: that is true by construction and says nothing about the MLP. The useful reading is the step before: at `BUCKINGHA` the lens gives M a chance of 0.1402 after block 0 and 0.8534 after block 1, so the readable answer appears inside block 1. Direct attribution agrees at that position: block 1's MLP contributes 2.58 to M minus S.\n\n**What it does not show.** Both are readings of one run. Over 1,984 positions block 1's MLP has a mean contribution of -0.082 with a spread of 1.38, so one position is not the rule. A large direct share is not a cause: later parts can compensate when a part is removed, and earlier parts (block 0's heads) may do the work that the MLP only passes on. L0H2's direct share was -0.21, yet zeroing it cut M minus S by 2.05.\n\n**What to run next.** An intervention. Ablate block 1's MLP (zero it, or replace it with its mean output) and measure the change in loss or in the logit difference over many positions. Then patch: run a clean prompt and a corrupted one, paste the MLP's clean output into the corrupted run, and measure the share of the difference recovered. Report averages with spreads, and say which positions were tested.",
+    "rubric": [
+     {
+      "points": 2,
+      "text": "Notes that the lens after the last block is the model's own output, so being right there is no evidence about the MLP",
+      "required": true
+     },
+     {
+      "points": 2,
+      "text": "Uses the step before (the lens after block 0) or direct attribution as the real reading, with a number"
+     },
+     {
+      "points": 3,
+      "text": "Says readings are not causes: one position against the average, compensation or indirect paths",
+      "required": true
+     },
+     {
+      "points": 3,
+      "text": "Proposes an ablation or patching test with a stated measure over many positions",
+      "required": true
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Compare your note with the model answer.",
+    "generic": "Compare your note with the model answer."
+   },
+   "title": "Does the MLP know?"
+  }
+ ]
+}

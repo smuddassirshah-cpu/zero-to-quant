@@ -1,0 +1,1469 @@
+{
+ "id": "l1-the-stream-as-a-sum",
+ "course": "interp",
+ "title": "The stream as a sum",
+ "minutes": 14,
+ "objectives": [
+  "Write the final residual stream as the embedding plus every head and MLP output, and check the sum in code."
+ ],
+ "skills": [
+  "ip-stream"
+ ],
+ "screens": [
+  {
+   "type": "problem",
+   "difficulty": 1,
+   "title": "Three writes",
+   "prose": "A residual stream 3 numbers wide starts as an embedding, $(1, 0, 0)$. A head adds its write $(0, 1, 0)$; then an MLP adds $(-1, 0, -1)$. Fill in the stream after each step.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "step",
+      "write"
+     ],
+     "rows": [
+      [
+       "embedding",
+       "(1, 0, 0)"
+      ],
+      [
+       "head",
+       "(0, 1, 0)"
+      ],
+      [
+       "MLP",
+       "(−1, 0, −1)"
+      ]
+     ]
+    }
+   },
+   "question": "What is the stream after the head, and after the MLP?",
+   "widget": {
+    "kind": "table",
+    "columns": [
+     "stream after",
+     "c0",
+     "c1",
+     "c2"
+    ],
+    "rows": [
+     [
+      "embedding",
+      "1",
+      "0",
+      "0"
+     ],
+     [
+      "head",
+      {
+       "edit": true,
+       "answer": 1,
+       "tol": {
+        "abs": 0
+       }
+      },
+      {
+       "edit": true,
+       "answer": 1,
+       "tol": {
+        "abs": 0
+       }
+      },
+      {
+       "edit": true,
+       "answer": 0,
+       "tol": {
+        "abs": 0
+       }
+      }
+     ],
+     [
+      "MLP",
+      {
+       "edit": true,
+       "answer": 0,
+       "tol": {
+        "abs": 0
+       },
+       "wrong": [
+        {
+         "id": "replaced",
+         "value": -1,
+         "tol": {
+          "abs": 0
+         }
+        }
+       ]
+      },
+      {
+       "edit": true,
+       "answer": 1,
+       "tol": {
+        "abs": 0
+       }
+      },
+      {
+       "edit": true,
+       "answer": -1,
+       "tol": {
+        "abs": 0
+       }
+      }
+     ]
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Each part adds its write to what is already there."
+    },
+    {
+     "rung": "point",
+     "text": "After the head: $(1, 0, 0) + (0, 1, 0)$.",
+     "highlight": [
+      "r1c1",
+      "r2c0"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "After the MLP: $(1, 1, 0) + (-1, 0, -1) = (0, 1, -1)$."
+    }
+   ],
+   "feedback": {
+    "correct": "The stream is $(1, 1, 0)$ after the head and $(0, 1, -1)$ after the MLP.",
+    "generic": "Add each write to the stream as it stands before it.",
+    "byKey": {
+     "replaced": "You wrote the MLP's own $-1$ in c0. The MLP adds $-1$ to the 1 already there, giving 0."
+    }
+   },
+   "explain": {
+    "text": "Each step adds; none overwrites. The final stream $(0, 1, -1)$ is the embedding plus both writes."
+   }
+  },
+  {
+   "type": "explore",
+   "title": "Reading the stream",
+   "prose": "The two-block tiny GPT of `gpt` level 3 reads held-out Shakespeare. The bars are the length (norm) of each of its 14 writes at one position (0H2: block 0, head 2; 0b: its bias; 0M: its MLP). Slide between two positions inside BUCKINGHAM and the mean over 1,984 positions.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      {
+       "id": "tok",
+       "label": "tok"
+      },
+      {
+       "id": "pos",
+       "label": "pos"
+      },
+      {
+       "id": "L0H0",
+       "label": "0H0"
+      },
+      {
+       "id": "L0H1",
+       "label": "0H1"
+      },
+      {
+       "id": "L0H2",
+       "label": "0H2"
+      },
+      {
+       "id": "L0H3",
+       "label": "0H3"
+      },
+      {
+       "id": "L0-bias",
+       "label": "0b"
+      },
+      {
+       "id": "L0-mlp",
+       "label": "0M"
+      },
+      {
+       "id": "L1H0",
+       "label": "1H0"
+      },
+      {
+       "id": "L1H1",
+       "label": "1H1"
+      },
+      {
+       "id": "L1H2",
+       "label": "1H2"
+      },
+      {
+       "id": "L1H3",
+       "label": "1H3"
+      },
+      {
+       "id": "L1-bias",
+       "label": "1b"
+      },
+      {
+       "id": "L1-mlp",
+       "label": "1M"
+      }
+     ],
+     "yLabel": "write norm",
+     "showValues": true,
+     "decimals": 2,
+     "yMax": 4.2
+    },
+    "state": {
+     "values": {
+      "tok": 1.103,
+      "pos": 0.528,
+      "L0H0": 0.649,
+      "L0H1": 1.047,
+      "L0H2": 0.415,
+      "L0H3": 0.697,
+      "L0-bias": 0.273,
+      "L0-mlp": 3.055,
+      "L1H0": 0.536,
+      "L1H1": 0.208,
+      "L1H2": 0.929,
+      "L1H3": 0.375,
+      "L1-bias": 0.223,
+      "L1-mlp": 3.872
+     },
+     "caption": "After BUCKI, predicting N."
+    },
+    "controls": [
+     {
+      "bind": "pos",
+      "label": "Position",
+      "frames": [
+       {
+        "values": {
+         "tok": 1.103,
+         "pos": 0.528,
+         "L0H0": 0.649,
+         "L0H1": 1.047,
+         "L0H2": 0.415,
+         "L0H3": 0.697,
+         "L0-bias": 0.273,
+         "L0-mlp": 3.055,
+         "L1H0": 0.536,
+         "L1H1": 0.208,
+         "L1H2": 0.929,
+         "L1H3": 0.375,
+         "L1-bias": 0.223,
+         "L1-mlp": 3.872
+        },
+        "caption": "After BUCKI, predicting N."
+       },
+       {
+        "values": {
+         "tok": 1.051,
+         "pos": 0.413,
+         "L0H0": 1.367,
+         "L0H1": 0.582,
+         "L0H2": 0.392,
+         "L0H3": 1.167,
+         "L0-bias": 0.273,
+         "L0-mlp": 1.682,
+         "L1H0": 0.638,
+         "L1H1": 0.429,
+         "L1H2": 0.479,
+         "L1H3": 0.301,
+         "L1-bias": 0.223,
+         "L1-mlp": 2.635
+        },
+        "caption": "After BUCKINGHA, predicting M."
+       },
+       {
+        "values": {
+         "tok": 1.073,
+         "pos": 0.532,
+         "L0H0": 0.668,
+         "L0H1": 0.664,
+         "L0H2": 0.582,
+         "L0H3": 0.638,
+         "L0-bias": 0.273,
+         "L0-mlp": 3.006,
+         "L1H0": 0.303,
+         "L1H1": 0.324,
+         "L1H2": 0.445,
+         "L1H3": 0.233,
+         "L1-bias": 0.223,
+         "L1-mlp": 3.717
+        },
+        "caption": "Mean over 1,984 held-out positions."
+       }
+      ],
+      "frameLabels": [
+       "BUCKI",
+       "BUCKINGHA",
+       "mean"
+      ]
+     }
+    ]
+   },
+   "question": "In all three views, which kind of part writes the longest vector?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "mlp",
+      "text": "An MLP",
+      "correct": true
+     },
+     {
+      "id": "tok",
+      "text": "The token embedding",
+      "why": "The token embedding is about 1.1 long. Both MLPs write more than twice that."
+     },
+     {
+      "id": "head",
+      "text": "One attention head",
+      "why": "No head passes 1.4; the MLPs write 1.7 to 3.9."
+     },
+     {
+      "id": "pos",
+      "text": "The position embedding",
+      "why": "The position embedding is the shortest write but one, about 0.5."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Find the tallest bar in each frame."
+    },
+    {
+     "rung": "point",
+     "text": "Labels: 0H2 is block 0's head 2, 0b its bias, 0M its MLP.",
+     "highlight": [
+      "L1-mlp"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Bar 1M, block 1's MLP, is tallest every time: 3.87, 2.63 and 3.72."
+    }
+   ],
+   "feedback": {
+    "correct": "An MLP: block 1's writes 3.87, 2.63 and 3.72 on average.",
+    "generic": "Compare the tallest bar in each frame.",
+    "byKey": {
+     "tok": "You picked the token embedding. It is about 1.1 long, under half an MLP's write.",
+     "head": "You picked a head. Each head writes under 1.4 here; the MLPs write more.",
+     "pos": "You picked the position embedding. It is one of the shortest writes, about 0.5."
+    }
+   },
+   "explain": {
+    "text": "Every part adds a vector to the same stream. Here the MLPs add the longest ones, block 1's most of all."
+   }
+  },
+  {
+   "type": "problem",
+   "difficulty": 2,
+   "title": "The residual stream",
+   "prose": "The **residual stream** is the running sum $\\mathbf x_L = \\mathbf x_0 + \\sum_\\ell \\Delta_\\ell$ (`sequence` level 4). Nothing is overwritten, so the final stream is the embedding plus every write. Count the tiny GPT's terms with token and position apart.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "per block",
+      "terms"
+     ],
+     "rows": [
+      [
+       "heads",
+       "4"
+      ],
+      [
+       "attention output bias",
+       "1"
+      ],
+      [
+       "MLP (its own bias inside)",
+       "1"
+      ]
+     ]
+    }
+   },
+   "question": "How many terms add up to the tiny GPT's final residual at one position?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 14,
+    "tol": {
+     "abs": 0
+    },
+    "accept": "14: 2 embeddings plus 2 blocks of 6",
+    "wrong": [
+     {
+      "id": "nobias",
+      "value": 12
+     },
+     {
+      "id": "oneembed",
+      "value": 13
+     },
+     {
+      "id": "oneblock",
+      "value": 8
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Two embeddings come first."
+    },
+    {
+     "rung": "point",
+     "text": "Each block writes 4 heads, a bias and an MLP: 6 terms.",
+     "highlight": [
+      "r0",
+      "r1",
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "$2 + 2 \\times 6 = 14$."
+    }
+   ],
+   "feedback": {
+    "correct": "14 terms: tok, pos, then 6 per block.",
+    "generic": "Count both embeddings and 6 terms per block.",
+    "byKey": {
+     "nobias": "You left out the attention bias. Each block's output bias is a term too: $2 + 2 \\times 6 = 14$.",
+     "oneembed": "You counted the token and position embeddings as one term. Keep them apart: 14.",
+     "oneblock": "You counted one block. The model has two, so $2 + 2 \\times 6 = 14$."
+    }
+   },
+   "explain": {
+    "text": "Two embeddings, then 4 heads, a bias and an MLP in each of 2 blocks: $2 + 2 \\times 6 = 14$."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Two heads, one matrix",
+   "prose": "Attention joins the heads' outputs side by side, $\\mathbf z = (z_1, z_2)$, then multiplies by $\\mathbf W_O$. Take two heads of width 1, $\\mathbf z = (2, -1)$ and $\\mathbf W_O$ with rows $(1, 0, 2)$ and $(3, 1, -1)$. Head $h$ owns row $h$.",
+   "canvas": {
+    "kind": "matrix",
+    "params": {
+     "matrices": [
+      {
+       "id": "z",
+       "rows": [
+        [
+         2,
+         -1
+        ]
+       ],
+       "label": "$\\mathbf z$"
+      },
+      {
+       "id": "WO",
+       "rows": [
+        [
+         1,
+         0,
+         2
+        ],
+        [
+         3,
+         1,
+         -1
+        ]
+       ],
+       "label": "$\\mathbf W_O$"
+      }
+     ],
+     "ops": [
+      "×"
+     ]
+    },
+    "state": {
+     "highlight": {
+      "z": {
+       "cols": [
+        1
+       ]
+      },
+      "WO": {
+       "rows": [
+        1
+       ]
+      }
+     }
+    }
+   },
+   "question": "Fill in head 2's write and the whole product $\\mathbf z \\mathbf W_O$.",
+   "widget": {
+    "kind": "table",
+    "columns": [
+     "",
+     "c0",
+     "c1",
+     "c2"
+    ],
+    "rows": [
+     [
+      "head 1: $2 \\times (1, 0, 2)$",
+      "2",
+      "0",
+      "4"
+     ],
+     [
+      "head 2",
+      {
+       "edit": true,
+       "answer": -3,
+       "tol": {
+        "abs": 0
+       },
+       "wrong": [
+        {
+         "id": "col",
+         "value": 0,
+         "tol": {
+          "abs": 0
+         }
+        }
+       ]
+      },
+      {
+       "edit": true,
+       "answer": -1,
+       "tol": {
+        "abs": 0
+       }
+      },
+      {
+       "edit": true,
+       "answer": 1,
+       "tol": {
+        "abs": 0
+       }
+      }
+     ],
+     [
+      "$\\mathbf z \\mathbf W_O$",
+      {
+       "edit": true,
+       "answer": -1,
+       "tol": {
+        "abs": 0
+       }
+      },
+      {
+       "edit": true,
+       "answer": -1,
+       "tol": {
+        "abs": 0
+       }
+      },
+      {
+       "edit": true,
+       "answer": 5,
+       "tol": {
+        "abs": 0
+       }
+      }
+     ]
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Head 2's output $-1$ multiplies only row 2 of $\\mathbf W_O$."
+    },
+    {
+     "rung": "point",
+     "text": "Head 2: $-1 \\times (3, 1, -1)$.",
+     "highlight": [
+      "WO-r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Head 2 writes $(-3, -1, 1)$; the sum is $(2, 0, 4) + (-3, -1, 1) = (-1, -1, 5)$."
+    }
+   ],
+   "feedback": {
+    "correct": "Head 2 writes $(-3, -1, 1)$ and $\\mathbf z \\mathbf W_O = (-1, -1, 5)$, the sum of the two writes.",
+    "generic": "Head 2's write is its output times its own row of $\\mathbf W_O$.",
+    "byKey": {
+     "col": "You multiplied by a column of $\\mathbf W_O$. Head 2 owns row 2: $-1 \\times (3, 1, -1) = (-3, -1, 1)$."
+    }
+   },
+   "explain": {
+    "text": "$\\mathbf z \\mathbf W_O = (-1, -1, 5)$, which is head 1's write plus head 2's. So the attention layer's write splits exactly into one write per head.",
+    "canvas": {
+     "highlight": {
+      "WO": {
+       "rows": [
+        0,
+        1
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Write the split",
+   "prose": "Write `split_head_writes(z, W_O, n_heads)`. Head $h$ owns features $h d_h$ to $(h + 1) d_h - 1$ of $\\mathbf z$, where $d_h = d / n_{\\text{heads}}$, and the same rows of $\\mathbf W_O$. In the tiny GPT $d = 32$ and $d_h = 8$.",
+   "canvas": {
+    "kind": "matrix",
+    "params": {
+     "matrices": [
+      {
+       "id": "z",
+       "rows": [
+        [
+         "$z_1$",
+         "$z_2$",
+         "$z_3$",
+         "$z_4$"
+        ]
+       ],
+       "label": "$\\mathbf z$ by head"
+      },
+      {
+       "id": "WO",
+       "rows": [
+        [
+         "rows 0–7"
+        ],
+        [
+         "rows 8–15"
+        ],
+        [
+         "rows 16–23"
+        ],
+        [
+         "rows 24–31"
+        ]
+       ],
+       "label": "$\\mathbf W_O$"
+      }
+     ],
+     "ops": [
+      "×"
+     ]
+    },
+    "state": {
+     "highlight": {
+      "z": {
+       "cols": [
+        2
+       ]
+      },
+      "WO": {
+       "rows": [
+        2
+       ]
+      }
+     }
+    }
+   },
+   "question": "Write `split_head_writes`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import numpy as np\n\n\ndef split_head_writes(z, W_O, n_heads):\n    # z: (..., d), the heads' outputs side by side. W_O: (d, d_model).\n    # Return a list of n_heads arrays: head h's slice of z times its rows of W_O.\n    ...\n",
+    "solution": "import numpy as np\n\n\ndef split_head_writes(z, W_O, n_heads):\n    dh = z.shape[-1] // n_heads\n    return [z[..., h * dh:(h + 1) * dh] @ W_O[h * dh:(h + 1) * dh] for h in range(n_heads)]\n",
+    "prelude": "import numpy as np\nimport gpt_ops_l2 as _G\nW = _G.read_weights('gpt-w2-embed.json', 'gpt-w2-block0.json', 'gpt-w2-block1.json')\n_ids = np.array(_G.encode(open('tiny-shakespeare.txt').read()[-2000:]))\nX = _ids[:1984].reshape(62, 32)\nC = _G.forward_cache(W, X)\nWO1 = np.array([[1., 0., 2.], [3., 1., -1.]])\nZG, PG = C['h0.z'], W['h0.proj_w']\nZG1, PG1 = C['h1.z'], W['h1.proj_w']\n",
+    "data": {
+     "gpt_ops_l2.py": "content/data/ai/gpt_ops_l2.py",
+     "gpt-w2-embed.json": "content/data/ai/gpt-w2-embed.json",
+     "gpt-w2-block0.json": "content/data/ai/gpt-w2-block0.json",
+     "gpt-w2-block1.json": "content/data/ai/gpt-w2-block1.json",
+     "tiny-shakespeare.txt": "content/data/ai/tiny-shakespeare.txt"
+    },
+    "examples": [
+     {
+      "call": "[v.tolist() for v in split_head_writes(np.array([1., 1.]), WO1, 2)]",
+      "expect": "[[1.0, 0.0, 2.0], [3.0, 1.0, -1.0]]",
+      "compare": "isclose"
+     }
+    ],
+    "tests": [
+     {
+      "call": "[v.tolist() for v in split_head_writes(np.array([2., -1.]), WO1, 2)]",
+      "expect": "[[2.0, 0.0, 4.0], [-3.0, -1.0, 1.0]]",
+      "compare": "isclose"
+     },
+     {
+      "call": "len(split_head_writes(ZG, PG, 4))",
+      "expect": "4",
+      "compare": "equal"
+     },
+     {
+      "call": "list(split_head_writes(ZG, PG, 4)[2].shape)",
+      "expect": "[62, 32, 32]",
+      "compare": "equal"
+     },
+     {
+      "call": "float(np.abs(sum(split_head_writes(ZG, PG, 4)) - ZG @ PG).max()) < 1e-9",
+      "expect": "True",
+      "compare": "equal"
+     },
+     {
+      "call": "bool(np.allclose(split_head_writes(ZG1, PG1, 4)[3], ZG1[..., 24:32] @ PG1[24:32], rtol=0, atol=1e-12))",
+      "expect": "True",
+      "compare": "equal"
+     }
+    ],
+    "how": "Submit runs 5 hidden tests: the hand case above, then block 0 and block 1 of the tiny GPT on 62 windows of 32 held-out characters. Each must hold exactly or to $10^{-9}$ (the sum of the heads against `z @ W_O`).",
+    "mutants": [
+     {
+      "source": "import numpy as np\n\n\ndef split_head_writes(z, W_O, n_heads):\n    dh = z.shape[-1] // n_heads\n    return [z[..., h * dh:(h + 1) * dh] @ W_O[:, h * dh:(h + 1) * dh] for h in range(n_heads)]\n",
+      "test": 1,
+      "symptom": "Takes columns of W_O instead of rows, so the shapes do not even match."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef split_head_writes(z, W_O, n_heads):\n    return [z @ W_O / n_heads for h in range(n_heads)]\n",
+      "test": 1,
+      "symptom": "Shares the total write out evenly; the sum is right but no head's write is."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef split_head_writes(z, W_O, n_heads):\n    dh = z.shape[0] // n_heads\n    return [z[..., h * dh:(h + 1) * dh] @ W_O[h * dh:(h + 1) * dh] for h in range(n_heads)]\n",
+      "test": 5,
+      "symptom": "Reads the head width from the first axis, which is right only for one vector."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Work out the head width from the last axis of `z`."
+    },
+    {
+     "rung": "point",
+     "text": "`dh = z.shape[-1] // n_heads`; slice with `z[..., h * dh:(h + 1) * dh]`.",
+     "highlight": [
+      "WO-r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Multiply that slice by `W_O[h * dh:(h + 1) * dh]` and collect one array per head."
+    }
+   ],
+   "feedback": {
+    "correct": "Your heads sum to the attention write in both blocks.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 is the hand case: head $h$ uses its own slice of $\\mathbf z$ and its own rows of $\\mathbf W_O$.",
+     "test-5": "Test 5 checks head 3 of block 1 on caches of shape (62, 32, 32). Take the head width from the last axis, `z.shape[-1]`."
+    }
+   },
+   "explain": {
+    "text": "The slice of $\\mathbf z$ and the block of rows go together. Summing the list gives back $\\mathbf z \\mathbf W_O$, which the tests check to $10^{-9}$."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Every term of the stream",
+   "prose": "Now list all 14 terms. Write `stream_parts(weights, idx, cache)`: the token and position embeddings, then per block its 4 head writes, its output bias and its MLP output. `gpt` level 2's cache keeps `h<i>.z` and `h<i>.mlp_out`.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "name",
+      "vector"
+     ],
+     "rows": [
+      [
+       "tok",
+       "`wte[idx]`"
+      ],
+      [
+       "pos",
+       "`wpe[:T]`, broadcast"
+      ],
+      [
+       "L<i>H<h>",
+       "head $h$ of `h<i>.z` times its rows of `h<i>.proj_w`"
+      ],
+      [
+       "L<i>.bias",
+       "`h<i>.proj_b`, broadcast"
+      ],
+      [
+       "L<i>.mlp",
+       "`h<i>.mlp_out`"
+      ]
+     ]
+    }
+   },
+   "question": "Write `stream_parts`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import numpy as np\n\n\ndef stream_parts(weights, idx, cache, n_head=4):\n    # Return (names, vectors), in this order: 'tok', 'pos', then for each block i:\n    # 'L<i>H0' ... one per head, 'L<i>.bias' (the attention output bias), 'L<i>.mlp'.\n    # Every vector has the stream's shape: idx.shape + (d,).\n    # split_head_writes(z, W_O, n_heads) is defined for you.\n    ...\n",
+    "solution": "import numpy as np\n\n\ndef stream_parts(weights, idx, cache, n_head=4):\n    idx = np.asarray(idx)\n    shape = idx.shape + (weights['wte'].shape[1],)\n    names = ['tok', 'pos']\n    vecs = [weights['wte'][idx], np.broadcast_to(weights['wpe'][:idx.shape[-1]], shape)]\n    i = 0\n    while f'h{i}.proj_w' in weights:\n        for h, part in enumerate(split_head_writes(cache[f'h{i}.z'], weights[f'h{i}.proj_w'], n_head)):\n            names.append(f'L{i}H{h}')\n            vecs.append(part)\n        names += [f'L{i}.bias', f'L{i}.mlp']\n        vecs += [np.broadcast_to(weights[f'h{i}.proj_b'], shape), cache[f'h{i}.mlp_out']]\n        i += 1\n    return names, vecs\n",
+    "prelude": "import numpy as np\nimport gpt_ops_l2 as _G\nW = _G.read_weights('gpt-w2-embed.json', 'gpt-w2-block0.json', 'gpt-w2-block1.json')\n_ids = np.array(_G.encode(open('tiny-shakespeare.txt').read()[-2000:]))\nX = _ids[:1984].reshape(62, 32)\nC = _G.forward_cache(W, X)\ndef split_head_writes(z, W_O, n_heads):\n    dh = z.shape[-1] // n_heads\n    return [z[..., h * dh:(h + 1) * dh] @ W_O[h * dh:(h + 1) * dh] for h in range(n_heads)]\nW1 = {k: v for k, v in W.items() if not k.startswith('h1.')}\nC1 = _G.forward_cache(W1, X[:2])\nC3 = _G.forward_cache(W, X[:3])\n",
+    "data": {
+     "gpt_ops_l2.py": "content/data/ai/gpt_ops_l2.py",
+     "gpt-w2-embed.json": "content/data/ai/gpt-w2-embed.json",
+     "gpt-w2-block0.json": "content/data/ai/gpt-w2-block0.json",
+     "gpt-w2-block1.json": "content/data/ai/gpt-w2-block1.json",
+     "tiny-shakespeare.txt": "content/data/ai/tiny-shakespeare.txt"
+    },
+    "examples": [
+     {
+      "call": "stream_parts(W, X[:1], _G.forward_cache(W, X[:1]))[0][:3]",
+      "expect": "['tok', 'pos', 'L0H0']",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "call": "stream_parts(W, X, C)[0]",
+      "expect": "['tok', 'pos', 'L0H0', 'L0H1', 'L0H2', 'L0H3', 'L0.bias', 'L0.mlp', 'L1H0', 'L1H1', 'L1H2', 'L1H3', 'L1.bias', 'L1.mlp']",
+      "compare": "equal"
+     },
+     {
+      "call": "len(stream_parts(W, X, C)[1])",
+      "expect": "14",
+      "compare": "equal"
+     },
+     {
+      "call": "float(np.abs(sum(stream_parts(W, X, C)[1]) - C['h1.post']).max()) < 1e-9",
+      "expect": "True",
+      "compare": "equal"
+     },
+     {
+      "call": "len(stream_parts(W1, X[:2], C1)[0]) == 8 and float(np.abs(sum(stream_parts(W1, X[:2], C1)[1]) - C1['h0.post']).max()) < 1e-9",
+      "expect": "True",
+      "compare": "equal"
+     },
+     {
+      "call": "[list(v.shape) for v in stream_parts(W, X[:3], C3)[1]][:2]",
+      "expect": "[[3, 32, 32], [3, 32, 32]]",
+      "compare": "equal"
+     }
+    ],
+    "how": "Submit runs 5 hidden tests on the tiny GPT. `W`, the held-out windows `X` and their cache `C` are defined. The tests check the 14 names in order and their count. Then the sum against the final residual to $10^{-9}$, a one-block model (8 parts) and the shape of the position part.",
+    "mutants": [
+     {
+      "source": "import numpy as np\n\n\ndef stream_parts(weights, idx, cache, n_head=4):\n    idx = np.asarray(idx)\n    shape = idx.shape + (weights['wte'].shape[1],)\n    names = ['tok', 'pos']\n    vecs = [weights['wte'][idx], np.broadcast_to(weights['wpe'][:idx.shape[-1]], shape)]\n    i = 0\n    while f'h{i}.proj_w' in weights:\n        for h, part in enumerate(split_head_writes(cache[f'h{i}.z'], weights[f'h{i}.proj_w'], n_head)):\n            names.append(f'L{i}H{h}')\n            vecs.append(part)\n        names += [f'L{i}.mlp']\n        vecs += [cache[f'h{i}.mlp_out']]\n        i += 1\n    return names, vecs\n",
+      "test": 1,
+      "symptom": "Leaves out the attention output bias, so 12 parts and a sum that misses it."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef stream_parts(weights, idx, cache, n_head=4):\n    idx = np.asarray(idx)\n    shape = idx.shape + (weights['wte'].shape[1],)\n    names = ['tok', 'pos']\n    vecs = [weights['wte'][idx], np.broadcast_to(weights['wpe'][:idx.shape[-1]], shape)]\n    i = 0\n    while f'h{i}.proj_w' in weights:\n        for h, part in enumerate([cache[f'h{i}.attn_out']] * n_head):\n            names.append(f'L{i}H{h}')\n            vecs.append(part)\n        names += [f'L{i}.bias', f'L{i}.mlp']\n        vecs += [np.broadcast_to(weights[f'h{i}.proj_b'], shape), cache[f'h{i}.mlp_out']]\n        i += 1\n    return names, vecs\n",
+      "test": 3,
+      "symptom": "Gives every head the whole attention write, so the sum counts it four times."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef stream_parts(weights, idx, cache, n_head=4):\n    idx = np.asarray(idx)\n    shape = idx.shape + (weights['wte'].shape[1],)\n    names = ['tok', 'pos']\n    vecs = [weights['wte'][idx], np.broadcast_to(weights['wpe'][:idx.shape[-1]], shape)]\n    for i in range(2):\n        for h, part in enumerate(split_head_writes(cache[f'h{i}.z'], weights[f'h{i}.proj_w'], n_head)):\n            names.append(f'L{i}H{h}')\n            vecs.append(part)\n        names += [f'L{i}.bias', f'L{i}.mlp']\n        vecs += [np.broadcast_to(weights[f'h{i}.proj_b'], shape), cache[f'h{i}.mlp_out']]\n    return names, vecs\n",
+      "test": 4,
+      "symptom": "Assumes two blocks, so a one-block model fails."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Walk the blocks while `f'h{i}.proj_w'` is a key of `weights`."
+    },
+    {
+     "rung": "point",
+     "text": "Broadcast the position and bias vectors with `np.broadcast_to(v, idx.shape + (d,))`.",
+     "highlight": [
+      "r2",
+      "r4"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Per block: the 4 head writes from `split_head_writes`, then the bias, then `cache[f'h{i}.mlp_out']`."
+    }
+   ],
+   "feedback": {
+    "correct": "Your 14 terms add up to the final residual to $10^{-9}$.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 checks the 14 names in order. Each block has a bias term between its heads and its MLP.",
+     "test-3": "Test 3 adds your vectors. Each head gets only its own slice of the attention write.",
+     "test-4": "Test 4 uses a one-block model. Count the blocks from the weight names instead of assuming two."
+    }
+   },
+   "explain": {
+    "text": "The 14 terms add to `h1.post` exactly. That identity is the residual stream: every later part reads one sum of earlier writes."
+   }
+  },
+  {
+   "type": "trap",
+   "difficulty": 2,
+   "title": "Does a block replace the stream?",
+   "prose": "Coordinate c5 of the stream after BUCKINGHA, as the tiny GPT computes it. Each row adds one block's whole write.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "stage",
+      "write to c5",
+      "c5 after"
+     ],
+     "rows": [
+      [
+       "embeddings",
+       "0.098",
+       "0.098"
+      ],
+      [
+       "block 0",
+       "-0.082",
+       "0.016"
+      ],
+      [
+       "block 1",
+       "0.195",
+       "0.211"
+      ]
+     ]
+    }
+   },
+   "question": "A colleague says block 1 throws away block 0's work and writes a fresh stream. What does the table show?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "sum",
+      "text": "The final value is the embeddings plus both writes, so block 0's write is still there.",
+      "correct": true
+     },
+     {
+      "id": "replace",
+      "text": "The final value is block 1's write alone, a fresh stream that drops block 0.",
+      "why": "You read the last row's write as the whole stream. The value after block 1 adds that write to what was there."
+     },
+     {
+      "id": "average",
+      "text": "The final value is the average of the three rows of the table.",
+      "why": "You averaged the rows. The stream adds each write to the running total."
+     },
+     {
+      "id": "mlp",
+      "text": "Only the MLPs change the stream; the heads only read from it.",
+      "why": "Heads write too. Each block's write here is its heads plus its MLP."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Add the write column from the top."
+    },
+    {
+     "rung": "point",
+     "text": "The c5 after block 1 equals the c5 after block 0 plus block 1's write.",
+     "highlight": [
+      "r2c2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Every row of the last column is the sum of the writes so far."
+    }
+   ],
+   "feedback": {
+    "correct": "The stream only ever grows by addition, so block 0's write is still in it.",
+    "generic": "Add the writes from the top and compare with the last column.",
+    "byKey": {
+     "replace": "That is the misconception: no part overwrites the stream. Each one adds its write, so earlier writes stay readable.",
+     "average": "You averaged. The last column is a running sum of the writes.",
+     "mlp": "You left out the heads. Each head adds a write too; in this table each block's row includes four of them."
+    }
+   },
+   "explain": {
+    "text": "Each value in the last column is the previous value plus that row's write. A block adds to the stream and never replaces it."
+   }
+  },
+  {
+   "type": "derive",
+   "difficulty": 2,
+   "title": "Can the norm go inside the sum?",
+   "prose": "Each part reads the stream through a layer norm: subtract the mean, divide by the standard deviation (gain 1, bias 0 here). Take $\\mathbf a = (1, 0, 0)$ and $\\mathbf b = (0, 2, 0)$, so $\\mathbf a + \\mathbf b = (1, 2, 0)$.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "vector",
+      "mean",
+      "sd",
+      "normed"
+     ],
+     "rows": [
+      [
+       "a",
+       "1/3",
+       "0.471",
+       "(1.414, −0.707, −0.707)"
+      ],
+      [
+       "b",
+       "2/3",
+       "0.943",
+       "(−0.707, 1.414, −0.707)"
+      ],
+      [
+       "a + b",
+       "1",
+       "0.816",
+       "?"
+      ]
+     ]
+    }
+   },
+   "question": "What is the layer norm of $\\mathbf a + \\mathbf b$?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "right",
+      "text": "$(0, 1.225, -1.225)$",
+      "correct": true
+     },
+     {
+      "id": "sum",
+      "text": "$(0.707, 0.707, -1.414)$",
+      "why": "You normed each part and added. The norm divides by the sd of the whole sum, so it does not split over parts."
+     },
+     {
+      "id": "raw",
+      "text": "$(1, 2, 0)$",
+      "why": "You left the sum un-normed. The norm subtracts the mean 1 and divides by 0.816."
+     },
+     {
+      "id": "half",
+      "text": "$(0, 0.5, -0.5)$",
+      "why": "You subtracted the mean and halved. Divide by the sd, 0.816, instead."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Subtract the mean of $(1, 2, 0)$ first."
+    },
+    {
+     "rung": "point",
+     "text": "Centred: $(0, 1, -1)$; its sd is $\\sqrt{2/3} = 0.816$.",
+     "highlight": [
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Divide: $(0, 1.225, -1.225)$."
+    }
+   ],
+   "feedback": {
+    "correct": "$(0, 1.225, -1.225)$, not the sum of the parts' norms.",
+    "generic": "Subtract the mean of the whole sum, then divide by its sd.",
+    "byKey": {
+     "sum": "That is the trap: the norms of the parts add to $(0.707, 0.707, -1.414)$, not to the norm of the sum. The divisor depends on the whole stream."
+    }
+   },
+   "explain": {
+    "text": "The centring is linear, but the divisor is the sd of the whole stream. So a layer norm cannot be pushed through the sum, unless we freeze that divisor (l3)."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "A head that does nothing here",
+   "prose": "The eight head writes at one position of a later BUCKINGHAM, after `BUCKINGHAM:⏎I`. A part whose write is near zero adds nothing to the stream there, whatever it does elsewhere.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      "L0H0",
+      "L0H1",
+      "L0H2",
+      "L0H3",
+      "L1H0",
+      "L1H1",
+      "L1H2",
+      "L1H3"
+     ],
+     "yLabel": "write norm",
+     "showValues": true,
+     "decimals": 2,
+     "yMax": 0.9
+    },
+    "state": {
+     "values": {
+      "L0H0": 0.714,
+      "L0H1": 0.706,
+      "L0H2": 0.435,
+      "L0H3": 0.394,
+      "L1H0": 0.745,
+      "L1H1": 0.225,
+      "L1H2": 0.535,
+      "L1H3": 0.033
+     }
+    }
+   },
+   "question": "Which head contributes least to the stream at this position?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "L1H3",
+      "text": "L1H3",
+      "correct": true
+     },
+     {
+      "id": "L1H1",
+      "text": "L1H1",
+      "why": "L1H1 writes 0.22, small but about seven times L1H3's 0.03."
+     },
+     {
+      "id": "L1bias",
+      "text": "L1.bias",
+      "why": "The bias is not a head, and it adds the same 0.22 at every position."
+     },
+     {
+      "id": "L0H3",
+      "text": "L0H3",
+      "why": "L0H3 writes 0.39, more than ten times L1H3."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Find the shortest of the eight bars."
+    },
+    {
+     "rung": "point",
+     "text": "L1H3 is block 1's head 3.",
+     "highlight": [
+      "xL1H3"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "L1H3's bar is 0.03 long; its mean over all positions is 0.23."
+    }
+   ],
+   "feedback": {
+    "correct": "L1H3: its write here is 0.033 long, against a mean of 0.233.",
+    "generic": "Compare only the head bars.",
+    "byKey": {
+     "L1H1": "You picked L1H1 at 0.22. L1H3 is shorter still, at 0.03.",
+     "L1bias": "The bias is not a head. It adds the same vector at every position.",
+     "L0H3": "L0H3 writes 0.39 here. L1H3 writes far less."
+    }
+   },
+   "explain": {
+    "text": "L1H3 writes a vector 0.033 long here, about a seventh of its mean 0.23. A write that short changes no later reading much at this position."
+   }
+  },
+  {
+   "type": "generalise",
+   "difficulty": 2,
+   "title": "Every path through the stream",
+   "prose": "Because the stream is a sum, every part reads every earlier write. Block 1's MLP at a position sees the embeddings, block 0's heads, bias and MLP, and block 1's heads and bias:\n$$\\mathbf x_{\\text{final}} = \\mathbf x_{\\text{tok}} + \\mathbf x_{\\text{pos}} + \\sum_{\\ell} \\Big(\\sum_h \\mathbf z_{\\ell h} \\mathbf W_O^{(\\ell h)} + \\mathbf b_O^{(\\ell)} + \\text{MLP}_\\ell\\Big)$$\nThis is the paths view of Elhage et al. (2021).",
+   "question": "How many of the 14 terms can block 1's MLP read?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 12,
+    "tol": {
+     "abs": 0
+    },
+    "accept": "12: every term written before it",
+    "wrong": [
+     {
+      "id": "all",
+      "value": 14
+     },
+     {
+      "id": "block",
+      "value": 6
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "It reads everything already in the stream when its turn comes."
+    },
+    {
+     "rung": "point",
+     "text": "Only block 1's MLP itself comes after."
+    },
+    {
+     "rung": "step",
+     "text": "Tok and pos, 6 terms from block 0, and block 1's 4 heads and bias."
+    }
+   ],
+   "feedback": {
+    "correct": "12: $2 + 6 + 5$.",
+    "generic": "Count every term written before block 1's MLP.",
+    "byKey": {
+     "all": "You counted its own write. It reads the stream before adding to it: $2 + 6 + 5 = 12$.",
+     "block": "You counted only block 0's terms. The embeddings and block 1's heads and bias are in the stream too."
+    }
+   },
+   "explain": {
+    "text": "Tok and pos, block 0's six terms and block 1's four heads and bias: $2 + 6 + 5 = 12$. Any of these can feed the MLP directly."
+   }
+  },
+  {
+   "type": "transfer",
+   "difficulty": 3,
+   "title": "A desk model goes wrong",
+   "prose": "A desk trains a small character model on its trade blotter, lines such as `BUY 500 VOD.L @ 72.15`. It starts guessing the wrong digit after the decimal point. You can print anything from one forward pass.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "option",
+      "cost"
+     ],
+     "rows": [
+      [
+       "each part's write norm at that position",
+       "one pass"
+      ],
+      [
+       "retrain with more data",
+       "hours"
+      ],
+      [
+       "the loss over the whole file",
+       "one pass"
+      ]
+     ]
+    }
+   },
+   "question": "What do you print first?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "norms",
+      "text": "Each part's write norm at the bad position, from the stream's terms",
+      "correct": true
+     },
+     {
+      "id": "retrain",
+      "text": "Nothing yet; retrain the model on more blotter lines first",
+      "why": "Retraining changes everything at once and says nothing about which part went wrong."
+     },
+     {
+      "id": "loss",
+      "text": "The mean loss over every position of the whole file",
+      "why": "An average over every position hides the one position that fails."
+     },
+     {
+      "id": "weights",
+      "text": "The largest single weight in each of the model's matrices",
+      "why": "A weight's size says nothing about what it writes at this position."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "The stream is a sum of named writes."
+    },
+    {
+     "rung": "point",
+     "text": "One forward pass gives every part's write at the bad position.",
+     "highlight": [
+      "r0"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Print their norms and look for the part that dominates there."
+    }
+   ],
+   "feedback": {
+    "correct": "Start with the write norms at the failing position: they say which parts act there.",
+    "generic": "Pick what tells you which part acts at that position.",
+    "byKey": {
+     "retrain": "You went straight to retraining. One forward pass can first show which parts act at the bad digit.",
+     "loss": "You averaged over every position. The failure lives at one position.",
+     "weights": "Weight sizes are not writes. A large weight can write nothing at a given position."
+    }
+   },
+   "explain": {
+    "text": "The stream at the bad digit is the sum of 14 named writes. Their norms show who acts there; later lessons ask what each write says."
+   }
+  }
+ ],
+ "summary": {
+  "ideas": [
+   "The residual stream only adds: the final stream is the token and position embeddings plus every head, bias and MLP write.",
+   "Attention's write $\\mathbf z \\mathbf W_O$ splits exactly into one write per head: head $h$'s slice of $\\mathbf z$ times its rows of $\\mathbf W_O$.",
+   "A layer norm divides by the spread of the whole stream, so it does not split over the parts."
+  ],
+  "formula": {
+   "name": "The stream as a sum",
+   "tex": "\\mathbf x_{\\text{final}} = \\mathbf x_{\\text{tok}} + \\mathbf x_{\\text{pos}} + \\sum_\\ell \\Big(\\sum_h \\mathbf z_{\\ell h} \\mathbf W_O^{(\\ell h)} + \\mathbf b_O^{(\\ell)} + \\text{MLP}_\\ell\\Big)",
+   "note": "In the tiny GPT: 2 + 2 × 6 = 14 terms."
+  },
+  "trap": "Reading a later block as a replacement for the stream: it adds to it, and earlier writes stay readable."
+ },
+ "quiz": [
+  {
+   "id": "q1",
+   "difficulty": 2,
+   "prose": "A stream 2 wide starts at $(3, 1)$. A head writes $(-1, 2)$ and an MLP writes $(0, -4)$.",
+   "question": "What is the final stream?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "a",
+      "text": "$(2, -1)$",
+      "correct": true
+     },
+     {
+      "id": "b",
+      "text": "$(0, -4)$",
+      "why": "You kept only the last write. Every write adds to the stream."
+     },
+     {
+      "id": "c",
+      "text": "$(2, 3)$",
+      "why": "You stopped after the head. Add the MLP's write too."
+     },
+     {
+      "id": "d",
+      "text": "$(4, -1)$",
+      "why": "You subtracted the head's write. Writes are added."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$(3, 1) + (-1, 2) + (0, -4) = (2, -1)$.",
+    "generic": "Add the three vectors."
+   },
+   "explain": {
+    "text": "$(3 - 1 + 0, 1 + 2 - 4) = (2, -1)$."
+   }
+  },
+  {
+   "id": "q2",
+   "difficulty": 2,
+   "prose": "A model has 3 blocks, each with 2 heads, an attention output bias and an MLP, plus token and position embeddings.",
+   "question": "How many terms add up to its final residual?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 14,
+    "tol": {
+     "abs": 0
+    },
+    "accept": "14: 2 plus 3 blocks of 4",
+    "wrong": [
+     {
+      "id": "nobias",
+      "value": 11
+     },
+     {
+      "id": "oneembed",
+      "value": 13
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$2 + 3 \\times 4 = 14$.",
+    "generic": "Count both embeddings and every term of every block.",
+    "byKey": {
+     "nobias": "You left out the bias terms: each block adds 4 terms, not 3.",
+     "oneembed": "You counted the embeddings as one term."
+    }
+   },
+   "explain": {
+    "text": "Each block writes 2 heads, a bias and an MLP: 4 terms. So $2 + 3 \\times 4 = 14$."
+   }
+  },
+  {
+   "id": "q3",
+   "difficulty": 3,
+   "prose": "Two heads of width 1 output $\\mathbf z = (1, 3)$. $\\mathbf W_O$ has rows $(2, 1)$ and $(0, -1)$.",
+   "question": "What is head 2's write?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "a",
+      "text": "$(0, -3)$",
+      "correct": true
+     },
+     {
+      "id": "b",
+      "text": "$(2, 0)$",
+      "why": "You used head 2's output with column 1. Head 2 owns row 2."
+     },
+     {
+      "id": "c",
+      "text": "$(2, -2)$",
+      "why": "That is the whole product $\\mathbf z \\mathbf W_O$, head 1 plus head 2."
+     },
+     {
+      "id": "d",
+      "text": "$(6, 3)$",
+      "why": "You multiplied head 2's output by head 1's row."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$3 \\times (0, -1) = (0, -3)$.",
+    "generic": "Multiply head 2's output by its own row."
+   },
+   "explain": {
+    "text": "Head 2's output 3 times row 2, $(0, -1)$, gives $(0, -3)$; head 1 writes $(2, 1)$ and the total is $(2, -2)$."
+   }
+  },
+  {
+   "id": "q4",
+   "difficulty": 3,
+   "question": "Why can a layer norm not be applied to each part of the stream separately and the results added?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "a",
+      "text": "It divides by the spread of the whole stream, which no single part knows.",
+      "correct": true
+     },
+     {
+      "id": "b",
+      "text": "It is not linear in its gain, which differs for each part.",
+      "why": "The gain is a fixed vector applied after; the problem is the divisor computed from the input."
+     },
+     {
+      "id": "c",
+      "text": "It changes the stream's width, so the parts no longer line up.",
+      "why": "A layer norm keeps the width. Its divisor depends on the whole input."
+     },
+     {
+      "id": "d",
+      "text": "Some parts can be negative, which a norm cannot handle.",
+      "why": "Signs do not matter; the divisor is computed from the whole sum."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "The divisor is the standard deviation of the whole stream.",
+    "generic": "Think about what the norm divides by."
+   },
+   "explain": {
+    "text": "Centring is linear, so it splits over parts. Dividing by the sd of the sum does not."
+   }
+  }
+ ]
+}

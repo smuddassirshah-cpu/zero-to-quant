@@ -289,3 +289,7 @@ Raised later (gpt level 2):
 
 Raised later (gpt level 3):
 - `plane` canvas with `yScale: "log"`: a `y` range of 1e-11 to 1 was drawn only from about 1e-9 up (the axis showed the same decades as the `x` range, 1e-9 to 0.1), so the bottom of the float64 error V at 2e-10 was cut off (`gpt/l10-checking-gradients` screens[1]). Workaround: plot log10 of the error on a linear y axis. Ask: honour a log `y` range independently of the x range, or say in the README how the log range is chosen.
+
+Raised later (interp level 1):
+- `bars` canvas: with 14 categories the labels of a 780 px column skip every other one (`L0H0`, `L0H2`, ...), so a learner asked to name the shortest bar could not read its label. Workaround in `interp/l1-the-stream-as-a-sum` screens[1] and `l3-direct-logit-attribution` screens[1], [4], [6]: object categories with three-character labels (`0H2`, `0b`, `0M`) explained in the prose; the edge screen shows only the 8 heads. Ask: rotated or wrapped category labels, or a horizontal bar mode, for 12 to 20 named bars.
+- (interp-1, data README) `app/content/data/ai/interp_ops_l1.py` (code written for this course) needs a line in `app/content/data/ai/README.md`, which content agents do not edit. Ask: the main session adds it.

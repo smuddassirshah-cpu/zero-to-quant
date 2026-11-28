@@ -1,0 +1,1285 @@
+{
+ "id": "l4-lens-on-the-tiny-gpt",
+ "course": "interp",
+ "title": "The lens on the tiny GPT",
+ "minutes": 15,
+ "objectives": [
+  "Apply the logit lens and direct attribution to the tiny GPT and say what each layer adds."
+ ],
+ "skills": [
+  "ip-stream"
+ ],
+ "screens": [
+  {
+   "type": "problem",
+   "difficulty": 1,
+   "title": "When does it know?",
+   "prose": "The tiny GPT reads `⏎⏎BUCKINGHA` from held-out Shakespeare and gives the true next letter, M, a chance of 0.853. The table shows the lens after each stage.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "lens after",
+      "top guess",
+      "chance of M"
+     ],
+     "rows": [
+      [
+       "embedding",
+       "`n`",
+       "0.0029"
+      ],
+      [
+       "block 0",
+       "`R`",
+       "0.1402"
+      ],
+      [
+       "block 1",
+       "`M`",
+       "0.8534"
+      ]
+     ]
+    }
+   },
+   "question": "After which stage does the lens first guess M?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "b1",
+      "text": "Block 1",
+      "correct": true
+     },
+     {
+      "id": "b0",
+      "text": "Block 0",
+      "why": "After block 0 the lens guesses R; M has only 0.14."
+     },
+     {
+      "id": "emb",
+      "text": "The embedding",
+      "why": "After the embedding the lens guesses n, from the A alone."
+     },
+     {
+      "id": "never",
+      "text": "Never; the model guesses another letter",
+      "why": "After block 1 the top guess is M, at 0.853."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Read the top-guess column from the top."
+    },
+    {
+     "rung": "point",
+     "text": "M is the top guess in one row only.",
+     "highlight": [
+      "r2c1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "It is the block 1 row."
+    }
+   ],
+   "feedback": {
+    "correct": "Block 1: the lens moves from n to R to M.",
+    "generic": "Find the first row whose top guess is M.",
+    "byKey": {
+     "b0": "After block 0 the guess is R.",
+     "emb": "After the embedding the guess is n.",
+     "never": "The final guess is M."
+    }
+   },
+   "explain": {
+    "text": "The chance of M goes 0.0029, 0.1402, 0.8534. At this letter the readable answer forms in block 1."
+   }
+  },
+  {
+   "type": "explore",
+   "title": "One position, ten, all",
+   "prose": "Over many positions we ask how often the lens after each stage already shows the model's final top guess. Slide from the ten letters of BUCKINGHAM to all 1,984 held-out positions.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      {
+       "id": "emb",
+       "label": "embed"
+      },
+      {
+       "id": "b0",
+       "label": "block 0"
+      },
+      {
+       "id": "b1",
+       "label": "block 1"
+      }
+     ],
+     "yLabel": "share agreeing with the final guess",
+     "showValues": true,
+     "decimals": 3,
+     "yMax": 1
+    },
+    "state": {
+     "values": {
+      "emb": 0.1,
+      "b0": 0.2,
+      "b1": 1.0
+     },
+     "caption": "The ten letters of BUCKINGHAM."
+    },
+    "controls": [
+     {
+      "bind": "view",
+      "label": "Positions",
+      "frames": [
+       {
+        "values": {
+         "emb": 0.1,
+         "b0": 0.2,
+         "b1": 1.0
+        },
+        "caption": "The ten letters of BUCKINGHAM."
+       },
+       {
+        "values": {
+         "emb": 0.146,
+         "b0": 0.523,
+         "b1": 1.0
+        },
+        "caption": "All 1,984 held-out positions."
+       }
+      ],
+      "frameLabels": [
+       "BUCKINGHAM",
+       "all"
+      ]
+     }
+    ]
+   },
+   "question": "Over all 1,984 positions, about what share of final guesses can the lens already read after block 0?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "half",
+      "text": "About half",
+      "correct": true
+     },
+     {
+      "id": "fifth",
+      "text": "About a fifth",
+      "why": "A fifth is the BUCKINGHAM figure, 0.2. Over all positions it is 0.523."
+     },
+     {
+      "id": "all",
+      "text": "Nearly all",
+      "why": "Only block 1's reading is the final guess itself, so only it shows 1."
+     },
+     {
+      "id": "tenth",
+      "text": "About a tenth",
+      "why": "That is after the embedding: 0.146."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Switch to all positions."
+    },
+    {
+     "rung": "point",
+     "text": "Read the block 0 bar.",
+     "highlight": [
+      "b0"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "It stands at 0.523."
+    }
+   ],
+   "feedback": {
+    "correct": "About half: 0.523 after block 0, against 0.2 on BUCKINGHAM.",
+    "generic": "Read the block 0 bar for all positions.",
+    "byKey": {
+     "fifth": "You read the BUCKINGHAM view. The name is harder than average text.",
+     "all": "Only block 1 agrees everywhere: it is the final guess.",
+     "tenth": "That is the embedding's bar."
+    }
+   },
+   "explain": {
+    "text": "After block 0 the lens shows the final guess at 0.523 of positions, but only 0.2 of BUCKINGHAM's letters. Ten letters of one name are not the average."
+   }
+  },
+  {
+   "type": "problem",
+   "difficulty": 2,
+   "title": "The first layer that agrees",
+   "prose": "For each position, the **first agreeing layer** is the first reading whose top guess equals the final top guess: 0 after the embedding, 1 after block 0, 2 after block 1. The counts over 1,984 positions are below.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      "0",
+      "1",
+      "2"
+     ],
+     "xLabel": "first agreeing reading",
+     "yLabel": "positions",
+     "showValues": true
+    },
+    "state": {
+     "values": {
+      "0": 289,
+      "1": 837,
+      "2": 858
+     }
+    }
+   },
+   "question": "What share of positions first agree only after block 1? Give 3 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.432,
+    "tol": {
+     "abs": 0.0005
+    },
+    "accept": "0.432: 858 / 1,984",
+    "wrong": [
+     {
+      "id": "count1",
+      "value": 0.422,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "notlast",
+      "value": 0.568,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Divide the count for reading 2 by the total."
+    },
+    {
+     "rung": "point",
+     "text": "858 of 1,984.",
+     "highlight": [
+      "x2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "858 / 1984 = 0.432."
+    }
+   ],
+   "feedback": {
+    "correct": "0.432: 858 of 1,984 positions wait for block 1.",
+    "generic": "Divide the third count by 1,984.",
+    "byKey": {
+     "count1": "That is the share first agreeing after block 0.",
+     "notlast": "That is the share agreeing earlier than block 1."
+    }
+   },
+   "explain": {
+    "text": "858 / 1984 = 0.432. Block 1 settles 43.2% of the final guesses on its own; the rest are readable earlier."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Ten positions by hand",
+   "prose": "The first agreeing reading for the ten letters after `⏎⏎`, each predicting the next letter of BUCKINGHAM or the colon.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "reads",
+      "B",
+      "U",
+      "C",
+      "K",
+      "I",
+      "N",
+      "G",
+      "H",
+      "A",
+      "M"
+     ],
+     "rows": [
+      [
+       "first agreeing",
+       "2",
+       "2",
+       "2",
+       "0",
+       "2",
+       "2",
+       "1",
+       "2",
+       "2",
+       "2"
+      ]
+     ]
+    }
+   },
+   "question": "At how many of the ten does the final guess show only after block 1?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 8,
+    "tol": {
+     "abs": 0
+    },
+    "accept": "8",
+    "wrong": [
+     {
+      "id": "notzero",
+      "value": 9
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Count the entries equal to 2."
+    },
+    {
+     "rung": "point",
+     "text": "Two entries are not 2.",
+     "highlight": [
+      "r0"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "8 of the ten."
+    }
+   ],
+   "feedback": {
+    "correct": "8 of the ten: inside a name, block 1 does most of the work.",
+    "generic": "Count the 2s.",
+    "byKey": {
+     "notzero": "You counted every entry above 0; the 1 is readable after block 0."
+    }
+   },
+   "explain": {
+    "text": "Only the K (0) and the G (1) are readable earlier. A sample of ten letters from one name shows block 1 at 8 of 10, far from the overall 0.432."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Write the agreement count",
+   "prose": "Write `first_layer_agreeing(weights, cache)`: for every position, the first reading whose lens top guess equals the final top guess.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      "0",
+      "1",
+      "2"
+     ],
+     "xLabel": "first agreeing reading",
+     "yLabel": "positions",
+     "showValues": true
+    },
+    "state": {
+     "values": {
+      "0": 289,
+      "1": 837,
+      "2": 858
+     }
+    }
+   },
+   "question": "Write `first_layer_agreeing`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import numpy as np\n\n\ndef first_layer_agreeing(weights, cache):\n    # For every position, the first reading (0: after the embedding, i + 1: after block i)\n    # whose lens top guess equals the model's final top guess. Return an int array\n    # with one entry per position. lens_logits(resid, g, b, W_U, b_U) is defined for you.\n    ...\n",
+    "solution": "import numpy as np\n\n\ndef first_layer_agreeing(weights, cache):\n    stages = [cache['x0']]\n    i = 0\n    while f'h{i}.post' in cache:\n        stages.append(cache[f'h{i}.post'])\n        i += 1\n    tops = [lens_logits(r, weights['lnf_g'], weights['lnf_b'], weights['head_w'], weights['head_b']).argmax(-1) for r in stages]\n    agree = np.stack([t == tops[-1] for t in tops])\n    return np.argmax(agree, axis=0)\n",
+    "prelude": "import numpy as np\nimport gpt_ops_l2 as _G\nW = _G.read_weights('gpt-w2-embed.json', 'gpt-w2-block0.json', 'gpt-w2-block1.json')\n_ids = np.array(_G.encode(open('tiny-shakespeare.txt').read()[-2000:]))\nX, Y = _ids[:1984].reshape(62, 32), _ids[1:1985].reshape(62, 32)\nC = _G.forward_cache(W, X)\ndef lens_logits(resid, ln_gain, ln_bias, W_U, b_U=0.0):\n    mu = resid.mean(-1, keepdims=True)\n    sd = np.sqrt(((resid - mu) ** 2).mean(-1, keepdims=True) + 1e-5)\n    return (ln_gain * (resid - mu) / sd + ln_bias) @ W_U + b_U\nW1 = {k: v for k, v in W.items() if not k.startswith('h1.')}\nC1 = _G.forward_cache(W1, X)\n",
+    "data": {
+     "gpt_ops_l2.py": "content/data/ai/gpt_ops_l2.py",
+     "gpt-w2-embed.json": "content/data/ai/gpt-w2-embed.json",
+     "gpt-w2-block0.json": "content/data/ai/gpt-w2-block0.json",
+     "gpt-w2-block1.json": "content/data/ai/gpt-w2-block1.json",
+     "tiny-shakespeare.txt": "content/data/ai/tiny-shakespeare.txt"
+    },
+    "examples": [
+     {
+      "call": "int(first_layer_agreeing(W, C)[0, 6])",
+      "expect": "2",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "call": "list(first_layer_agreeing(W, C).shape)",
+      "expect": "[62, 32]",
+      "compare": "equal"
+     },
+     {
+      "call": "int(first_layer_agreeing(W, C)[0, 10])",
+      "expect": "2",
+      "compare": "equal"
+     },
+     {
+      "call": "int(first_layer_agreeing(W, C)[0, 24])",
+      "expect": "0",
+      "compare": "equal"
+     },
+     {
+      "call": "np.bincount(first_layer_agreeing(W, C).ravel(), minlength=3).tolist()",
+      "expect": "[289, 837, 858]",
+      "compare": "equal"
+     },
+     {
+      "call": "sorted(set(np.unique(first_layer_agreeing(W1, C1)).tolist()))",
+      "expect": "[0, 1]",
+      "compare": "equal"
+     }
+    ],
+    "how": "Submit runs 5 hidden tests on the 1,984 held-out positions. They check the shape, the position after BUCKINGHA, and a position that agrees after the embedding but not after block 0. Then the count at each reading and a one-block model. Each must equal the expected integers.",
+    "mutants": [
+     {
+      "source": "import numpy as np\n\n\ndef first_layer_agreeing(weights, cache):\n    stages = []\n    i = 0\n    while f'h{i}.post' in cache:\n        stages.append(cache[f'h{i}.post'])\n        i += 1\n    tops = [lens_logits(r, weights['lnf_g'], weights['lnf_b'], weights['head_w'], weights['head_b']).argmax(-1) for r in stages]\n    agree = np.stack([t == tops[-1] for t in tops])\n    return np.argmax(agree, axis=0)\n",
+      "test": 2,
+      "symptom": "Leaves out the reading after the embedding, so every stage number is one short."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef first_layer_agreeing(weights, cache):\n    stages = [cache['x0']]\n    i = 0\n    while f'h{i}.post' in cache:\n        stages.append(cache[f'h{i}.post'])\n        i += 1\n    tops = [lens_logits(r, weights['lnf_g'], weights['lnf_b'], weights['head_w'], weights['head_b']).argmax(-1) for r in stages]\n    agree = np.stack([t == tops[-1] for t in tops])\n    later = np.flip(np.cumprod(np.flip(agree, 0), 0), 0)\n    return np.argmax(later, axis=0)\n",
+      "test": 3,
+      "symptom": "Finds the reading from which the lens stays in agreement, not the first one that agrees."
+     },
+     {
+      "source": "import numpy as np\n\n\nTARGETS = Y\n\n\ndef first_layer_agreeing(weights, cache):\n    stages = [cache['x0']]\n    i = 0\n    while f'h{i}.post' in cache:\n        stages.append(cache[f'h{i}.post'])\n        i += 1\n    tops = [lens_logits(r, weights['lnf_g'], weights['lnf_b'], weights['head_w'], weights['head_b']).argmax(-1) for r in stages]\n    agree = np.stack([t == TARGETS for t in tops])\n    return np.argmax(agree, axis=0)\n",
+      "test": 4,
+      "symptom": "Compares each reading with the true next character instead of the model's final guess."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Collect the readings: `x0`, then every `h<i>.post`."
+    },
+    {
+     "rung": "point",
+     "text": "Top guesses with `.argmax(-1)`; compare each with the last reading's.",
+     "highlight": [
+      "x0",
+      "x1",
+      "x2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "`np.argmax` over the stacked booleans gives the first `True`."
+    }
+   ],
+   "feedback": {
+    "correct": "Your counts are 289, 837 and 858.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-2": "Test 2 wants 2 after BUCKINGHA. Count the embedding as reading 0.",
+     "test-3": "Test 3 is a position that agrees after the embedding, not after block 0, then again after block 1. Return the first reading that agrees.",
+     "test-4": "Test 4 counts every reading. Compare with the model's final top guess, not the true character."
+    }
+   },
+   "explain": {
+    "text": "`np.argmax` returns the first `True` on the first axis. The last reading always agrees, so every position gets a number."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Who adds what, on average",
+   "prose": "Now direct attribution over all 1,984 positions: each part's contribution to the true character's logit minus the runner-up's, averaged. Wrong guesses count too, with a negative difference.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      {
+       "id": "tok",
+       "label": "tok"
+      },
+      {
+       "id": "pos",
+       "label": "pos"
+      },
+      {
+       "id": "L0H0",
+       "label": "0H0"
+      },
+      {
+       "id": "L0H1",
+       "label": "0H1"
+      },
+      {
+       "id": "L0H2",
+       "label": "0H2"
+      },
+      {
+       "id": "L0H3",
+       "label": "0H3"
+      },
+      {
+       "id": "L0-bias",
+       "label": "0b"
+      },
+      {
+       "id": "L0-mlp",
+       "label": "0M"
+      },
+      {
+       "id": "L1H0",
+       "label": "1H0"
+      },
+      {
+       "id": "L1H1",
+       "label": "1H1"
+      },
+      {
+       "id": "L1H2",
+       "label": "1H2"
+      },
+      {
+       "id": "L1H3",
+       "label": "1H3"
+      },
+      {
+       "id": "L1-bias",
+       "label": "1b"
+      },
+      {
+       "id": "L1-mlp",
+       "label": "1M"
+      }
+     ],
+     "yLabel": "mean contribution",
+     "showValues": true,
+     "decimals": 3,
+     "yMin": -0.1,
+     "yMax": 0.14
+    },
+    "state": {
+     "values": {
+      "tok": 0.011,
+      "pos": 0.011,
+      "L0H0": 0.022,
+      "L0H1": -0.006,
+      "L0H2": 0.008,
+      "L0H3": -0.001,
+      "L0-bias": 0.01,
+      "L0-mlp": 0.118,
+      "L1H0": -0.004,
+      "L1H1": -0.005,
+      "L1H2": 0.033,
+      "L1H3": 0.011,
+      "L1-bias": -0.001,
+      "L1-mlp": -0.082
+     }
+    }
+   },
+   "question": "Which part adds the most on average?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "L0-mlp",
+      "text": "Block 0's MLP",
+      "correct": true
+     },
+     {
+      "id": "L1-mlp",
+      "text": "Block 1's MLP",
+      "why": "On average block 1's MLP takes away 0.082."
+     },
+     {
+      "id": "L1H2",
+      "text": "Block 1's head 2",
+      "why": "1H2 adds 0.033, under block 0's MLP's 0.118."
+     },
+     {
+      "id": "tok",
+      "text": "The token embedding",
+      "why": "The token embedding adds 0.011."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Find the tallest bar."
+    },
+    {
+     "rung": "point",
+     "text": "0M is block 0's MLP.",
+     "highlight": [
+      "L0-mlp"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "It stands at 0.118."
+    }
+   ],
+   "feedback": {
+    "correct": "Block 0's MLP, 0.118 on average.",
+    "generic": "Find the tallest bar.",
+    "byKey": {
+     "L1-mlp": "Block 1's MLP is below zero on average, -0.082.",
+     "L1H2": "1H2 adds 0.033.",
+     "tok": "The token embedding adds 0.011."
+    }
+   },
+   "explain": {
+    "text": "Block 0's MLP adds 0.118 on average and block 1's MLP -0.082. These are means over right and wrong guesses alike."
+   }
+  },
+  {
+   "type": "trap",
+   "difficulty": 3,
+   "title": "One striking example",
+   "prose": "After BUCKINGHA block 1's MLP contributes 2.58 to M against S, the largest bar. A colleague writes: \"block 1's MLP drives the model's predictions\".",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "block 1's MLP",
+      "contribution"
+     ],
+     "rows": [
+      [
+       "after BUCKINGHA",
+       "2.58"
+      ],
+      [
+       "mean over 1,984 positions",
+       "-0.082"
+      ],
+      [
+       "standard deviation over positions",
+       "1.38"
+      ],
+      [
+       "share of positions above 0",
+       "0.448"
+      ]
+     ]
+    }
+   },
+   "question": "What does the table say about the claim?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "spread",
+      "text": "One position is not the rule: on average it slightly opposes the answer, with a wide spread.",
+      "correct": true
+     },
+     {
+      "id": "right",
+      "text": "The claim stands, since its contribution at BUCKINGHA is the largest bar of all fourteen.",
+      "why": "One position, picked because it is striking, says little about the 1,984."
+     },
+     {
+      "id": "mean",
+      "text": "The mean is near zero, so this MLP does nothing useful and can be dropped.",
+      "why": "A spread of 1.38 means it does a lot at single positions, in both directions."
+     },
+     {
+      "id": "noise",
+      "text": "The BUCKINGHA value must be a numerical error in the run.",
+      "why": "It is an exact split of that position's difference; it is just not typical."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Compare the first two rows."
+    },
+    {
+     "rung": "point",
+     "text": "The mean is -0.082 and the spread 1.38.",
+     "highlight": [
+      "r1",
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "It is above zero at only 0.448 of positions."
+    }
+   ],
+   "feedback": {
+    "correct": "One striking example against a mean of -0.082 and a spread of 1.38: report the average and its spread.",
+    "generic": "Weigh one position against all of them.",
+    "byKey": {
+     "right": "That is the trap: one vivid example read as the rule.",
+     "mean": "Near-zero mean with a large spread means big pushes both ways, not nothing.",
+     "noise": "The split is exact. The position is simply unusual."
+    }
+   },
+   "explain": {
+    "text": "Block 1's MLP pushes hard at single positions, 1.38 spread, but its mean is -0.082 and it helps at 44.8% of positions. State the average and its spread, not the best example."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Write the table",
+   "prose": "Write `mean_attribution_table(weights, idx, targets)`: for every position, split the true character's logit minus the runner-up's with the frozen final norm, then average each part over positions. Return a column, one row per part.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      {
+       "id": "tok",
+       "label": "tok"
+      },
+      {
+       "id": "pos",
+       "label": "pos"
+      },
+      {
+       "id": "L0H0",
+       "label": "0H0"
+      },
+      {
+       "id": "L0H1",
+       "label": "0H1"
+      },
+      {
+       "id": "L0H2",
+       "label": "0H2"
+      },
+      {
+       "id": "L0H3",
+       "label": "0H3"
+      },
+      {
+       "id": "L0-bias",
+       "label": "0b"
+      },
+      {
+       "id": "L0-mlp",
+       "label": "0M"
+      },
+      {
+       "id": "L1H0",
+       "label": "1H0"
+      },
+      {
+       "id": "L1H1",
+       "label": "1H1"
+      },
+      {
+       "id": "L1H2",
+       "label": "1H2"
+      },
+      {
+       "id": "L1H3",
+       "label": "1H3"
+      },
+      {
+       "id": "L1-bias",
+       "label": "1b"
+      },
+      {
+       "id": "L1-mlp",
+       "label": "1M"
+      }
+     ],
+     "yLabel": "mean contribution",
+     "showValues": true,
+     "decimals": 3,
+     "yMin": -0.1,
+     "yMax": 0.14
+    },
+    "state": {
+     "values": {
+      "tok": 0.011,
+      "pos": 0.011,
+      "L0H0": 0.022,
+      "L0H1": -0.006,
+      "L0H2": 0.008,
+      "L0H3": -0.001,
+      "L0-bias": 0.01,
+      "L0-mlp": 0.118,
+      "L1H0": -0.004,
+      "L1H1": -0.005,
+      "L1H2": 0.033,
+      "L1H3": 0.011,
+      "L1-bias": -0.001,
+      "L1-mlp": -0.082
+     }
+    }
+   },
+   "question": "Write `mean_attribution_table`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import numpy as np\nfrom interp_ops_l1 import stream_parts, final_scale, direct_attribution\n\n\ndef mean_attribution_table(weights, idx, targets):\n    # For every position: the logit difference between the target and the runner-up\n    # (the highest-scoring other character), split with direct_attribution.\n    # Return the mean over all positions of each part's contribution, shape (n_parts, 1).\n    ...\n",
+    "solution": "import numpy as np\nfrom interp_ops_l1 import stream_parts, final_scale, direct_attribution\nimport gpt_ops_l2 as G\n\n\ndef mean_attribution_table(weights, idx, targets):\n    cache = G.forward_cache(weights, idx)\n    names, vecs = stream_parts(weights, idx, cache)\n    scale = final_scale(cache[f'h{len(names) // 6 - 1}.post'])\n    logits = cache['logits'].copy()\n    np.put_along_axis(logits, targets[..., None], -np.inf, -1)\n    rival = logits.argmax(-1)\n    U = weights['head_w']\n    w_diff = np.moveaxis(U[:, targets] - U[:, rival], 0, -1)\n    parts = np.stack(vecs, axis=-2)\n    cen = parts - parts.mean(-1, keepdims=True)\n    contrib = ((weights['lnf_g'] * cen / scale[..., None, :]) * w_diff[..., None, :]).sum(-1)\n    return contrib.reshape(-1, len(names)).mean(0)[:, None]\n",
+    "prelude": "import numpy as np\nimport gpt_ops_l2 as _G\nW = _G.read_weights('gpt-w2-embed.json', 'gpt-w2-block0.json', 'gpt-w2-block1.json')\n_ids = np.array(_G.encode(open('tiny-shakespeare.txt').read()[-2000:]))\nX, Y = _ids[:1984].reshape(62, 32), _ids[1:1985].reshape(62, 32)\nC = _G.forward_cache(W, X)\n_lg = C['logits'].copy()\nnp.put_along_axis(_lg, Y[..., None], -np.inf, -1)\n_ru = _lg.argmax(-1)\n_wd = np.moveaxis(W['head_w'][:, Y] - W['head_w'][:, _ru], 0, -1)\nFROZEN = float(np.mean(np.take_along_axis(C['logits'], Y[..., None], -1)[..., 0] - np.take_along_axis(C['logits'], _ru[..., None], -1)[..., 0] - (_wd * W['lnf_b']).sum(-1) - W['head_b'][Y] + W['head_b'][_ru]))\n",
+    "data": {
+     "gpt_ops_l2.py": "content/data/ai/gpt_ops_l2.py",
+     "gpt-w2-embed.json": "content/data/ai/gpt-w2-embed.json",
+     "gpt-w2-block0.json": "content/data/ai/gpt-w2-block0.json",
+     "gpt-w2-block1.json": "content/data/ai/gpt-w2-block1.json",
+     "tiny-shakespeare.txt": "content/data/ai/tiny-shakespeare.txt",
+     "interp_ops_l1.py": "content/data/ai/interp_ops_l1.py"
+    },
+    "examples": [
+     {
+      "call": "mean_attribution_table(W, X[:2], Y[:2]).shape[1]",
+      "expect": "1",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "call": "list(mean_attribution_table(W, X, Y).shape)",
+      "expect": "[14, 1]",
+      "compare": "equal"
+     },
+     {
+      "call": "bool(np.isfinite(mean_attribution_table(W, X, Y)).all())",
+      "expect": "True",
+      "compare": "equal"
+     },
+     {
+      "call": "abs(float(mean_attribution_table(W, X, Y).sum()) - FROZEN) < 1e-6",
+      "expect": "True",
+      "compare": "equal"
+     },
+     {
+      "call": "mean_attribution_table(W, X, Y)[:, 0].tolist()",
+      "expect": "[0.011145437162715977, 0.010659140198077725, 0.022062100079836767, -0.006424878859760542, 0.007843551961666178, -0.0011385664806591782, 0.010084308648453206, 0.11807758655868175, -0.0038970399579954956, -0.004567036791321469, 0.032905708590903165, 0.011350607790819821, -0.001224825408582645, -0.08181349333885751]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-06,
+       "abs": 1e-09
+      }
+     }
+    ],
+    "how": "Submit runs 4 hidden tests on the 1,984 held-out positions. `W`, `X` and `Y` are defined; `interp_ops_l1` gives `stream_parts`, `final_scale` and `direct_attribution`. The tests check the shape and finite values. Then the sum against the mean frozen logit difference to $10^{-6}$, and the 14 means to $10^{-6}$ (relative).",
+    "mutants": [
+     {
+      "source": "import numpy as np\nfrom interp_ops_l1 import stream_parts, final_scale, direct_attribution\nimport gpt_ops_l2 as G\n\n\ndef mean_attribution_table(weights, idx, targets):\n    cache = G.forward_cache(weights, idx)\n    names, vecs = stream_parts(weights, idx, cache)\n    scale = final_scale(cache[f'h{len(names) // 6 - 1}.post'])\n    logits = cache['logits'].copy()\n    np.put_along_axis(logits, targets[..., None], -np.inf, -1)\n    rival = logits.argmax(-1)\n    U = weights['head_w']\n    w_diff = np.moveaxis(U[:, targets] - U[:, rival], 0, -1)\n    parts = np.stack(vecs, axis=-2)\n    cen = parts - parts.mean(-1, keepdims=True)\n    contrib = ((weights['lnf_g'] * cen / scale[..., None, :]) * w_diff[..., None, :]).sum(-1)\n    return contrib.reshape(-1, len(names)).mean(0)\n",
+      "test": 1,
+      "symptom": "Returns a flat array, not a column."
+     },
+     {
+      "source": "import numpy as np\nfrom interp_ops_l1 import stream_parts, final_scale, direct_attribution\nimport gpt_ops_l2 as G\n\n\ndef mean_attribution_table(weights, idx, targets):\n    cache = G.forward_cache(weights, idx)\n    names, vecs = stream_parts(weights, idx, cache)\n    scale = final_scale(cache[f'h{len(names) // 6 - 1}.post'])\n    rival = cache['logits'].argmax(-1)\n    U = weights['head_w']\n    w_diff = np.moveaxis(U[:, targets] - U[:, rival], 0, -1)\n    parts = np.stack(vecs, axis=-2)\n    cen = parts - parts.mean(-1, keepdims=True)\n    contrib = ((weights['lnf_g'] * cen / scale[..., None, :]) * w_diff[..., None, :]).sum(-1)\n    return contrib.reshape(-1, len(names)).mean(0)[:, None]\n",
+      "test": 3,
+      "symptom": "Takes the top guess as the rival, which is the target itself wherever the model is right."
+     },
+     {
+      "source": "import numpy as np\nfrom interp_ops_l1 import stream_parts, final_scale, direct_attribution\nimport gpt_ops_l2 as G\n\n\ndef mean_attribution_table(weights, idx, targets):\n    cache = G.forward_cache(weights, idx)\n    names, vecs = stream_parts(weights, idx, cache)\n    scale = final_scale(cache[f'h{len(names) // 6 - 1}.post'])\n    logits = cache['logits'].copy()\n    np.put_along_axis(logits, targets[..., None], -np.inf, -1)\n    rival = logits.argmax(-1)\n    U = weights['head_w']\n    w_diff = np.moveaxis(U[:, targets] + 0 * U[:, rival], 0, -1)\n    parts = np.stack(vecs, axis=-2)\n    cen = parts - parts.mean(-1, keepdims=True)\n    contrib = ((weights['lnf_g'] * cen / scale[..., None, :]) * w_diff[..., None, :]).sum(-1)\n    return contrib.reshape(-1, len(names)).mean(0)[:, None]\n",
+      "test": 3,
+      "symptom": "Attributes the target's raw logit, not its difference from the runner-up."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Run `gpt_ops_l2.forward_cache`, then `stream_parts` and `final_scale` of the last block's output."
+    },
+    {
+     "rung": "point",
+     "text": "The runner-up: set the target's logit to `-inf` and take the argmax.",
+     "highlight": [
+      "L0-mlp"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Centre each part, multiply by `lnf_g`, divide by the scale, dot with `head_w[:, target] - head_w[:, rival]`, then average."
+    }
+   ],
+   "feedback": {
+    "correct": "Your 14 means add to the mean frozen logit difference.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 wants a column of shape (14, 1).",
+     "test-3": "Test 3 checks the sum. The rival is the best other character, and the split is of a difference, not of one logit."
+    }
+   },
+   "explain": {
+    "text": "Where the model is right, the runner-up is its second guess; where it is wrong, its top guess. The 14 means add to 0.1251, the mean frozen difference."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "When the wrong answer took over",
+   "prose": "The model is wrong at 1040 of 1,984 positions. The lens shows when the wrong answer won. After `As i`, the true next letter is f (\"As if\").",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "after As i",
+      "top guess",
+      "chance of f"
+     ],
+     "rows": [
+      [
+       "embedding",
+       "`r`",
+       "0.0006"
+      ],
+      [
+       "block 0",
+       "`f`",
+       "0.5101"
+      ],
+      [
+       "block 1",
+       "`n`",
+       "0.0473"
+      ]
+     ]
+    }
+   },
+   "question": "Where did the wrong answer take over?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "b1",
+      "text": "In block 1: after block 0 the lens had f on top.",
+      "correct": true
+     },
+     {
+      "id": "b0",
+      "text": "In block 0, which put n on top.",
+      "why": "After block 0 the top guess is f, at 0.51."
+     },
+     {
+      "id": "emb",
+      "text": "At the embedding, and nothing later changed it.",
+      "why": "After the embedding the guess is r, then f, then n: it changed twice."
+     },
+     {
+      "id": "none",
+      "text": "Nowhere: the model is right here.",
+      "why": "The final guess is n; the true letter is f."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Read the top guesses in order."
+    },
+    {
+     "rung": "point",
+     "text": "f leads after block 0.",
+     "highlight": [
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Block 1 replaces it with n; its MLP contributes -2.31 to f against n."
+    }
+   ],
+   "feedback": {
+    "correct": "Block 1: f led at 0.51 after block 0, then fell to 0.047.",
+    "generic": "Find the last stage where f still led.",
+    "byKey": {
+     "b0": "Block 0 put f on top.",
+     "emb": "The guess changed after the embedding.",
+     "none": "The model guesses n, not f."
+    }
+   },
+   "explain": {
+    "text": "Block 0's MLP contributes 1.62 towards f, block 1's MLP -2.31. At 83 of the 1040 wrong positions the lens after block 0 had the right letter on top."
+   }
+  },
+  {
+   "type": "generalise",
+   "difficulty": 2,
+   "title": "What these readings cannot say",
+   "prose": "The lens says when a readable answer appears; direct attribution says which writes push it straight to the head. Both are readings of one run:\n$$\\text{reading} \\ne \\text{cause}$$\nA part can matter through later parts, or be replaced when removed. Level 4 removes and patches parts to test cause.",
+   "question": "Which question needs level 4's interventions?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "cause",
+      "text": "Would the model still guess M if block 1's MLP were removed?",
+      "correct": true
+     },
+     {
+      "id": "when",
+      "text": "After which block does the lens first show M?",
+      "why": "The lens answers that directly."
+     },
+     {
+      "id": "direct",
+      "text": "How much does block 1's MLP push M over S straight to the head?",
+      "why": "Direct attribution answers that."
+     },
+     {
+      "id": "mean",
+      "text": "What is block 1's MLP's mean contribution over 1,984 positions?",
+      "why": "That is the mean attribution table."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Readings answer what happened in this run."
+    },
+    {
+     "rung": "point",
+     "text": "A question about a different run, with a part removed, is causal."
+    },
+    {
+     "rung": "step",
+     "text": "Removal needs a rerun."
+    }
+   ],
+   "feedback": {
+    "correct": "A removal question is causal: it needs a rerun with the part taken out.",
+    "generic": "Find the question about a run that did not happen."
+   },
+   "explain": {
+    "text": "The other three are read off the clean run. Only the removal question asks about a changed model."
+   }
+  },
+  {
+   "type": "transfer",
+   "difficulty": 3,
+   "title": "A note for the desk",
+   "prose": "A research desk keeps a short note on each model it uses. You are writing the one for the tiny GPT from this level's numbers.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "reading",
+      "figure"
+     ],
+     "rows": [
+      [
+       "lens agrees with the final guess after block 0",
+       "0.523"
+      ],
+      [
+       "mean chance of the true character: embedding, block 0, block 1",
+       "0.103, 0.282, 0.355"
+      ],
+      [
+       "block 0's MLP, mean direct contribution",
+       "0.118"
+      ]
+     ]
+    }
+   },
+   "question": "Which sentence belongs in the note?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "note",
+      "text": "Block 0 makes half the final guesses readable; its MLP adds most directly on average; no causal test yet.",
+      "correct": true
+     },
+     {
+      "id": "cause",
+      "text": "Block 0's MLP causes the model's predictions, as the mean attribution table shows.",
+      "why": "Attribution is a reading. The note should say no causal test has been run."
+     },
+     {
+      "id": "one",
+      "text": "Block 1's MLP drives every prediction, as it does at BUCKINGHA.",
+      "why": "One striking position is not the average."
+     },
+     {
+      "id": "useless",
+      "text": "Block 1 adds little to the predictions and could be cut to save compute.",
+      "why": "Block 1 lifts the mean chance from 0.282 to 0.355; and readings cannot say what cutting it would do."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Keep to what the table shows."
+    },
+    {
+     "rung": "point",
+     "text": "Say what was measured and what was not.",
+     "highlight": [
+      "r0",
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Avoid causal words without a causal test."
+    }
+   ],
+   "feedback": {
+    "correct": "Stick to readings, with averages, and say no causal test has been run.",
+    "generic": "Choose the sentence the numbers support.",
+    "byKey": {
+     "cause": "Reading is not cause.",
+     "one": "That generalises from one example.",
+     "useless": "The lens shows block 1 adds a lot, and removal needs a test."
+    }
+   },
+   "explain": {
+    "text": "A good note quotes averages (0.523 agreement after block 0) and says what each method cannot show. Level 4 adds the causal tests."
+   }
+  }
+ ],
+ "summary": {
+  "ideas": [
+   "Over 1,984 held-out positions the lens shows the final guess after block 0 at 0.523 of positions; 858 positions wait for block 1.",
+   "Averages differ from vivid examples: block 1's MLP gives 2.58 at BUCKINGHA but -0.082 on average, spread 1.38.",
+   "The lens and attribution read one run; whether a part causes a prediction needs an intervention (level 4)."
+  ],
+  "formula": {
+   "name": "First agreeing reading",
+   "tex": "\\ell^*(t) = \\min\\{\\ell : \\arg\\max \\hat{\\mathbf p}_\\ell(t) = \\arg\\max \\hat{\\mathbf p}_L(t)\\}",
+   "note": "Reading 0 is the embedding; the last reading always agrees."
+  },
+  "trap": "Reporting one striking position as the rule instead of the average and its spread."
+ },
+ "quiz": [
+  {
+   "id": "q1",
+   "difficulty": 2,
+   "prose": "The lens top guesses at one position are t, h, h after the embedding, block 0 and block 1.",
+   "question": "What is the first agreeing reading?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "a",
+      "text": "1 (after block 0)",
+      "correct": true
+     },
+     {
+      "id": "b",
+      "text": "0 (after the embedding)",
+      "why": "After the embedding the guess is t; the final guess is h."
+     },
+     {
+      "id": "c",
+      "text": "2 (after block 1)",
+      "why": "Block 0 already guesses h."
+     },
+     {
+      "id": "d",
+      "text": "None",
+      "why": "The final reading always agrees with itself."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Reading 1: block 0 already guesses h.",
+    "generic": "Find the first reading whose guess is the final one."
+   },
+   "explain": {
+    "text": "The final guess is h; block 0 is the first to show it."
+   }
+  },
+  {
+   "id": "q2",
+   "difficulty": 3,
+   "prose": "Over 500 positions, the first agreeing readings are 0 at 60 positions, 1 at 240 and 2 at 200.",
+   "question": "What share of positions is readable after block 0, counting those already readable after the embedding?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.6,
+    "tol": {
+     "abs": 0.005
+    },
+    "accept": "0.6: (60 + 240) / 500",
+    "wrong": [
+     {
+      "id": "only1",
+      "value": 0.48,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "last",
+      "value": 0.4,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$(60 + 240)/500 = 0.6$.",
+    "generic": "Add the first two counts and divide by 500.",
+    "byKey": {
+     "only1": "You left out the 60 that already agreed after the embedding.",
+     "last": "That is the share that waits for block 1."
+    }
+   },
+   "explain": {
+    "text": "$(60 + 240)/500 = 0.6$; the other 0.4 wait for block 1. A first agreeing reading of 0 can still disagree after block 0, so this counts first agreement only."
+   }
+  },
+  {
+   "id": "q3",
+   "difficulty": 2,
+   "question": "An analyst shows one position where a head contributes 3.1 and concludes the head is the model's key component. What should she report instead?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "a",
+      "text": "The head's mean contribution over many positions and its spread",
+      "correct": true
+     },
+     {
+      "id": "b",
+      "text": "A second striking position where the head is large",
+      "why": "Two hand-picked examples are still not the average."
+     },
+     {
+      "id": "c",
+      "text": "The head's largest weight",
+      "why": "Weights are not contributions."
+     },
+     {
+      "id": "d",
+      "text": "Nothing; one clear example is enough",
+      "why": "One example can be far from typical."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "The average and its spread over many positions.",
+    "generic": "Think about what one example can show."
+   },
+   "explain": {
+    "text": "A single position can sit far from the mean; report both mean and spread."
+   }
+  }
+ ]
+}

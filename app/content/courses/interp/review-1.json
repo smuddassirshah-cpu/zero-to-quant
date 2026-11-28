@@ -1,0 +1,332 @@
+{
+ "id": "review-1",
+ "course": "interp",
+ "level": 1,
+ "pass": 0.8,
+ "items": [
+  {
+   "id": "r1",
+   "difficulty": 2,
+   "skills": [
+    "ip-stream"
+   ],
+   "prose": "A stream 3 wide is $(2, -1, 0)$ after the embedding. Head A writes $(0, 1, 1)$, head B writes $(-1, 0, 2)$ and the MLP writes $(1, 1, -1)$.",
+   "question": "What is the final stream?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "a",
+      "text": "$(2, 1, 2)$",
+      "correct": true
+     },
+     {
+      "id": "b",
+      "text": "$(1, 1, -1)$",
+      "why": "You kept only the MLP's write. Each write adds to the stream."
+     },
+     {
+      "id": "c",
+      "text": "$(1, 0, 3)$",
+      "why": "You stopped before the MLP. Add its write too."
+     },
+     {
+      "id": "d",
+      "text": "$(2, -1, 0)$",
+      "why": "You kept the embedding alone."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$(2 + 0 - 1 + 1, -1 + 1 + 0 + 1, 0 + 1 + 2 - 1) = (2, 1, 2)$.",
+    "generic": "Add all four vectors."
+   },
+   "explain": {
+    "text": "The stream is the sum of the embedding and every write: $(2, 1, 2)$."
+   }
+  },
+  {
+   "id": "r2",
+   "difficulty": 3,
+   "skills": [
+    "ip-stream"
+   ],
+   "prose": "Four heads of width 2 output $\\mathbf z = (1, 0, \\; 2, 1, \\; 0, 0, \\; -1, 3)$, grouped by head. $\\mathbf W_O$ is 8 by $d$.",
+   "question": "Which rows of $\\mathbf W_O$ does head 2 (the second head) write through, counting rows from 0?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "a",
+      "text": "Rows 2 and 3",
+      "correct": true
+     },
+     {
+      "id": "b",
+      "text": "Rows 1 and 2",
+      "why": "Rows are counted from 0, and each head owns 2 rows: head 1 has 0 and 1."
+     },
+     {
+      "id": "c",
+      "text": "Columns 2 and 3",
+      "why": "A head owns rows of $\\mathbf W_O$, matching its slice of $\\mathbf z$."
+     },
+     {
+      "id": "d",
+      "text": "All 8 rows, weighted by 2 and 1",
+      "why": "Only its own slice of $\\mathbf z$ meets its own rows."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Rows 2 and 3, matching $z_3 = 2$ and $z_4 = 1$.",
+    "generic": "Each head owns as many rows as its width."
+   },
+   "explain": {
+    "text": "Head 2's slice $(2, 1)$ multiplies rows 2 and 3; its write is $2\\mathbf w_2 + \\mathbf w_3$."
+   }
+  },
+  {
+   "id": "r3",
+   "difficulty": 2,
+   "skills": [
+    "ip-stream"
+   ],
+   "question": "In a two-block model with 3 heads per block, an attention output bias and an MLP per block, and token and position embeddings counted apart, how many terms make the final residual?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 12,
+    "tol": {
+     "abs": 0
+    },
+    "accept": "12: 2 + 2 × 5",
+    "wrong": [
+     {
+      "id": "nobias",
+      "value": 10
+     },
+     {
+      "id": "oneblock",
+      "value": 7
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$2 + 2 \\times (3 + 1 + 1) = 12$.",
+    "generic": "Two embeddings, then 5 terms per block.",
+    "byKey": {
+     "nobias": "You left out the two bias terms.",
+     "oneblock": "You counted one block."
+    }
+   },
+   "explain": {
+    "text": "Each block writes 3 heads, a bias and an MLP: 5 terms; with 2 embeddings, $2 + 10 = 12$."
+   }
+  },
+  {
+   "id": "r4",
+   "difficulty": 3,
+   "skills": [
+    "ip-stream"
+   ],
+   "prose": "Lens logits after some layer are $(0, 1, 3)$ for tokens A, B and C.",
+   "question": "What chance does the lens give C? Give 3 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.844,
+    "tol": {
+     "abs": 0.0005
+    },
+    "accept": "0.844, which is $e^3/(1 + e + e^3)$",
+    "wrong": [
+     {
+      "id": "share",
+      "value": 0.75,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "third",
+      "value": 0.333,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$e^3/(e^0 + e^1 + e^3) = 0.844$.",
+    "generic": "Take the softmax.",
+    "byKey": {
+     "share": "You divided C's logit by the sum of the logits, $3/4$. Use exponentials.",
+     "third": "You gave each token the same chance."
+    }
+   },
+   "explain": {
+    "text": "$20.09/(1 + 2.718 + 20.09) = 0.844$."
+   }
+  },
+  {
+   "id": "r5",
+   "difficulty": 3,
+   "skills": [
+    "ip-stream"
+   ],
+   "prose": "On the tiny GPT the lens without the final norm gives mean chances 0.023, 0.105, 0.158; with it, 0.103, 0.282, 0.355.",
+   "question": "Why is the gap largest after the embedding?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "a",
+      "text": "The stream is shortest there, so without the norm its logits are smallest and its chances flattest.",
+      "correct": true
+     },
+     {
+      "id": "b",
+      "text": "The embedding carries no bias, so the head reads nothing at all from it.",
+      "why": "The head has its own bias at every stage; the gap comes from the stream's length."
+     },
+     {
+      "id": "c",
+      "text": "The final norm adds information about context that the embedding lacks.",
+      "why": "The norm only centres and rescales; it adds no information."
+     },
+     {
+      "id": "d",
+      "text": "The head is tied to the embedding, so it reads the input back.",
+      "why": "The tiny GPT's head is untied."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "The stream grows from 1.24 to 6.20 long; the shortest stream loses most without the norm.",
+    "generic": "Think about the stream's length at each stage."
+   },
+   "explain": {
+    "text": "The final norm rescales every stream to the same spread. Without it, a short early stream gives small logits and near-uniform chances."
+   }
+  },
+  {
+   "id": "r6",
+   "difficulty": 3,
+   "skills": [
+    "ip-stream"
+   ],
+   "prose": "Parts write $(2, 0)$, $(-1, 1)$ and $(0, 3)$ into a stream with no final norm. Tokens P and Q have columns $(1, 1)$ and $(0, 2)$.",
+   "question": "What is the second part's direct contribution to P minus Q?",
+   "widget": {
+    "kind": "numeric",
+    "answer": -2,
+    "tol": {
+     "abs": 0
+    },
+    "accept": "−2: (−1, 1) · (1, −1)",
+    "wrong": [
+     {
+      "id": "onlyP",
+      "value": 0
+     },
+     {
+      "id": "sign",
+      "value": 2
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$(-1, 1) \\cdot (1 - 0, 1 - 2) = -1 - 1 = -2$.",
+    "generic": "Dot the part with P's column minus Q's.",
+    "byKey": {
+     "onlyP": "You used P's column alone: $(-1, 1) \\cdot (1, 1) = 0$.",
+     "sign": "You took Q minus P."
+    }
+   },
+   "explain": {
+    "text": "The difference direction is $(1, -1)$; the second part gives $-2$, so it favours Q."
+   }
+  },
+  {
+   "id": "r7",
+   "difficulty": 4,
+   "skills": [
+    "ip-stream"
+   ],
+   "prose": "After BUCKINGHA, head L0H2's direct contribution to M minus S is -0.21, yet zeroing it everywhere and rerunning cuts M minus S by 2.05.",
+   "question": "What is the best reading?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "a",
+      "text": "Most of L0H2's effect flows through later parts that read its write.",
+      "correct": true
+     },
+     {
+      "id": "b",
+      "text": "Direct attribution is unreliable and should be dropped.",
+      "why": "It is exact for what it measures, the direct path. It just is not the whole effect."
+     },
+     {
+      "id": "c",
+      "text": "L0H2 favours S, as its direct contribution says.",
+      "why": "Removing it hurts M badly, so overall it helps M."
+     },
+     {
+      "id": "d",
+      "text": "The rerun is noisy.",
+      "why": "A forward pass is deterministic."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Its effect is indirect, through block 1.",
+    "generic": "Compare what the two measures count."
+   },
+   "explain": {
+    "text": "Direct attribution counts only the path to the head; zeroing removes every path, including those through block 1."
+   }
+  },
+  {
+   "id": "r8",
+   "difficulty": 4,
+   "skills": [
+    "ip-stream"
+   ],
+   "prose": "Over 1,984 positions block 1's MLP has mean direct contribution -0.082 and standard deviation 1.38; after BUCKINGHA it gives 2.58.",
+   "question": "Which summary is fair?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "a",
+      "text": "It pushes hard both ways at single positions and slightly against the answer on average.",
+      "correct": true
+     },
+     {
+      "id": "b",
+      "text": "It drives the model's predictions, as the BUCKINGHA value shows.",
+      "why": "That reads one striking position as the rule."
+     },
+     {
+      "id": "c",
+      "text": "It does nothing useful, since its mean is so close to zero.",
+      "why": "A large spread means large pushes, in both directions."
+     },
+     {
+      "id": "d",
+      "text": "It helps the true character at most of the positions.",
+      "why": "It is above zero at only 0.448 of positions."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Large pushes both ways, slightly negative on average.",
+    "generic": "Use both the mean and the spread."
+   },
+   "explain": {
+    "text": "Report the mean with its spread; a single position can sit far from both."
+   }
+  }
+ ]
+}

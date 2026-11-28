@@ -1,0 +1,1383 @@
+{
+ "id": "l3-direct-logit-attribution",
+ "course": "interp",
+ "title": "Who wrote the logit",
+ "minutes": 14,
+ "objectives": [
+  "Split a logit into the direct contribution of each component, with the final layer norm's scale frozen."
+ ],
+ "skills": [
+  "ip-stream"
+ ],
+ "screens": [
+  {
+   "type": "problem",
+   "difficulty": 1,
+   "title": "Who raised B?",
+   "prose": "Back to l1's three writes. B's logit is the final stream dotted with B's column of $\\mathbf W_U$, $(0, 1, -1)$. Since the stream is a sum, B's logit is a sum too: one dot product per write.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "write",
+      "vector"
+     ],
+     "rows": [
+      [
+       "embedding",
+       "(1, 0, 0)"
+      ],
+      [
+       "head",
+       "(0, 1, 0)"
+      ],
+      [
+       "MLP",
+       "(−1, 0, −1)"
+      ]
+     ]
+    }
+   },
+   "question": "Dot each write with $(0, 1, -1)$. What do you get, and what is the total?",
+   "widget": {
+    "kind": "table",
+    "columns": [
+     "write",
+     "contribution to B"
+    ],
+    "rows": [
+     [
+      "embedding",
+      {
+       "edit": true,
+       "answer": 0,
+       "tol": {
+        "abs": 0
+       }
+      }
+     ],
+     [
+      "head",
+      {
+       "edit": true,
+       "answer": 1,
+       "tol": {
+        "abs": 0
+       }
+      }
+     ],
+     [
+      "MLP",
+      {
+       "edit": true,
+       "answer": 1,
+       "tol": {
+        "abs": 0
+       },
+       "wrong": [
+        {
+         "id": "sign",
+         "value": -1,
+         "tol": {
+          "abs": 0
+         }
+        }
+       ]
+      }
+     ],
+     [
+      "total",
+      {
+       "edit": true,
+       "answer": 2,
+       "tol": {
+        "abs": 0
+       }
+      }
+     ]
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "A dot product multiplies matching entries and adds."
+    },
+    {
+     "rung": "point",
+     "text": "The MLP: $(-1)(0) + (0)(1) + (-1)(-1)$.",
+     "highlight": [
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Embedding 0, head 1, MLP 1, total 2: B's final logit."
+    }
+   ],
+   "feedback": {
+    "correct": "0, 1 and 1: the head and the MLP each raise B by 1, and the total 2 is B's final logit.",
+    "generic": "Dot each write with $(0, 1, -1)$.",
+    "byKey": {
+     "sign": "You lost a sign: $(-1) \\times (-1) = +1$, so the MLP raises B."
+    }
+   },
+   "explain": {
+    "text": "Each write's dot product is its **direct contribution** to B. They add to 2, the logit l2 found for B after the MLP."
+   }
+  },
+  {
+   "type": "explore",
+   "title": "Contributions in the tiny GPT",
+   "prose": "In the tiny GPT we ask why it preferred the true character to its runner-up. Each bar is one part's contribution to that logit difference. Slide between two positions.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      {
+       "id": "tok",
+       "label": "tok"
+      },
+      {
+       "id": "pos",
+       "label": "pos"
+      },
+      {
+       "id": "L0H0",
+       "label": "0H0"
+      },
+      {
+       "id": "L0H1",
+       "label": "0H1"
+      },
+      {
+       "id": "L0H2",
+       "label": "0H2"
+      },
+      {
+       "id": "L0H3",
+       "label": "0H3"
+      },
+      {
+       "id": "L0-bias",
+       "label": "0b"
+      },
+      {
+       "id": "L0-mlp",
+       "label": "0M"
+      },
+      {
+       "id": "L1H0",
+       "label": "1H0"
+      },
+      {
+       "id": "L1H1",
+       "label": "1H1"
+      },
+      {
+       "id": "L1H2",
+       "label": "1H2"
+      },
+      {
+       "id": "L1H3",
+       "label": "1H3"
+      },
+      {
+       "id": "L1-bias",
+       "label": "1b"
+      },
+      {
+       "id": "L1-mlp",
+       "label": "1M"
+      }
+     ],
+     "yLabel": "contribution to the difference",
+     "showValues": true,
+     "decimals": 2,
+     "yMin": -1.8,
+     "yMax": 5.6
+    },
+    "state": {
+     "values": {
+      "tok": 1.43,
+      "pos": 0.17,
+      "L0H0": -0.87,
+      "L0H1": 0.11,
+      "L0H2": -0.21,
+      "L0H3": 1.75,
+      "L0-bias": -0.08,
+      "L0-mlp": -1.41,
+      "L1H0": -0.82,
+      "L1H1": 0.24,
+      "L1H2": 0.59,
+      "L1H3": -0.45,
+      "L1-bias": -0.26,
+      "L1-mlp": 2.58
+     },
+     "caption": "After BUCKINGHA: M against S."
+    },
+    "controls": [
+     {
+      "bind": "pos",
+      "label": "Position",
+      "frames": [
+       {
+        "values": {
+         "tok": 1.43,
+         "pos": 0.17,
+         "L0H0": -0.87,
+         "L0H1": 0.11,
+         "L0H2": -0.21,
+         "L0H3": 1.75,
+         "L0-bias": -0.08,
+         "L0-mlp": -1.41,
+         "L1H0": -0.82,
+         "L1H1": 0.24,
+         "L1H2": 0.59,
+         "L1H3": -0.45,
+         "L1-bias": -0.26,
+         "L1-mlp": 2.58
+        },
+        "caption": "After BUCKINGHA: M against S."
+       },
+       {
+        "values": {
+         "tok": 1.45,
+         "pos": -0.95,
+         "L0H0": 0.26,
+         "L0H1": 0.43,
+         "L0H2": -0.62,
+         "L0H3": 0.21,
+         "L0-bias": -0.01,
+         "L0-mlp": 2.61,
+         "L1H0": 0.16,
+         "L1H1": -0.18,
+         "L1H2": 0.22,
+         "L1H3": -0.24,
+         "L1-bias": -0.29,
+         "L1-mlp": 5.43
+        },
+        "caption": "After BUCKI: N against the colon."
+       }
+      ],
+      "frameLabels": [
+       "BUCKINGHA",
+       "BUCKI"
+      ]
+     }
+    ]
+   },
+   "question": "After BUCKINGHA, which part pushes M over S the most?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "L1-mlp",
+      "text": "Block 1's MLP",
+      "correct": true
+     },
+     {
+      "id": "L0H3",
+      "text": "Block 0's head 3",
+      "why": "0H3 gives 1.75; block 1's MLP gives 2.58."
+     },
+     {
+      "id": "tok",
+      "text": "The token embedding",
+      "why": "The token embedding gives 1.43, less than block 1's MLP."
+     },
+     {
+      "id": "L0-mlp",
+      "text": "Block 0's MLP",
+      "why": "Block 0's MLP pushes the other way here: -1.41."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Find the tallest bar above zero in the BUCKINGHA view."
+    },
+    {
+     "rung": "point",
+     "text": "Bars below zero favour S.",
+     "highlight": [
+      "L1-mlp"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "1M stands at 2.58."
+    }
+   ],
+   "feedback": {
+    "correct": "Block 1's MLP, 2.58. Block 0's MLP pushes towards S, -1.41.",
+    "generic": "Find the tallest bar above zero.",
+    "byKey": {
+     "L0H3": "0H3 helps, 1.75, but block 1's MLP helps more.",
+     "tok": "The token embedding helps by 1.43.",
+     "L0-mlp": "Block 0's MLP is below zero: it favours S, by 1.41."
+    }
+   },
+   "explain": {
+    "text": "Block 1's MLP adds 2.58 to M minus S, block 0's head 3 1.75, and block 0's MLP takes away 1.41. Parts can push either way."
+   }
+  },
+  {
+   "type": "problem",
+   "difficulty": 2,
+   "title": "Freezing the norm",
+   "prose": "The final layer norm divides by the spread of the whole stream, so it is not linear (l1). **Direct logit attribution** freezes that divisor at its value in this run, $s = $ 0.5476, and centres each part. Then the parts add exactly to the logit difference, less a bias term from $\\boldsymbol\\beta$ and $\\mathbf b_U$.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "after BUCKINGHA",
+      "value"
+     ],
+     "rows": [
+      [
+       "logit of M minus logit of S",
+       "2.8341"
+      ],
+      [
+       "bias term (final norm and head biases)",
+       "0.0697"
+      ]
+     ]
+    }
+   },
+   "question": "What do the 14 parts' contributions add up to?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 2.7644,
+    "tol": {
+     "abs": 0.0005
+    },
+    "accept": "2.7644: 2.8341 − 0.0697",
+    "wrong": [
+     {
+      "id": "plus",
+      "value": 2.9038,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "all",
+      "value": 2.8341,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "The logit difference is the parts plus the bias term."
+    },
+    {
+     "rung": "point",
+     "text": "Subtract the bias term from the difference.",
+     "highlight": [
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "2.8341 − 0.0697 = 2.7644."
+    }
+   ],
+   "feedback": {
+    "correct": "2.7644: the difference less its bias term.",
+    "generic": "Take the bias term away from the difference.",
+    "byKey": {
+     "plus": "You added the bias term. It is part of the difference already, so take it away.",
+     "all": "That is the whole difference. The parts leave out the bias term."
+    }
+   },
+   "explain": {
+    "text": "$\\text{logit}_M - \\text{logit}_S = \\sum_i \\boldsymbol\\gamma \\odot (\\mathbf p_i - \\bar p_i) / s \\cdot (\\mathbf w_M - \\mathbf w_S) + \\text{bias}$. Here the parts add to 2.7644."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "A difference by hand",
+   "prose": "Now B against A in the hand case. A's column is $(2, 0, 1)$ and B's is $(0, 1, -1)$, so the difference direction is $(-2, 1, -2)$. There is no norm, so each contribution is a plain dot product.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "write",
+      "vector"
+     ],
+     "rows": [
+      [
+       "embedding",
+       "(1, 0, 0)"
+      ],
+      [
+       "head",
+       "(0, 1, 0)"
+      ],
+      [
+       "MLP",
+       "(−1, 0, −1)"
+      ]
+     ]
+    }
+   },
+   "question": "What does each write contribute to B minus A, and what is the total?",
+   "widget": {
+    "kind": "table",
+    "columns": [
+     "write",
+     "contribution to B − A"
+    ],
+    "rows": [
+     [
+      "embedding",
+      {
+       "edit": true,
+       "answer": -2,
+       "tol": {
+        "abs": 0
+       },
+       "wrong": [
+        {
+         "id": "onlyB",
+         "value": 0,
+         "tol": {
+          "abs": 0
+         }
+        }
+       ]
+      }
+     ],
+     [
+      "head",
+      {
+       "edit": true,
+       "answer": 1,
+       "tol": {
+        "abs": 0
+       }
+      }
+     ],
+     [
+      "MLP",
+      {
+       "edit": true,
+       "answer": 4,
+       "tol": {
+        "abs": 0
+       }
+      }
+     ],
+     [
+      "total",
+      {
+       "edit": true,
+       "answer": 3,
+       "tol": {
+        "abs": 0
+       }
+      }
+     ]
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Dot each write with $(-2, 1, -2)$."
+    },
+    {
+     "rung": "point",
+     "text": "The MLP: $(-1)(-2) + 0 + (-1)(-2) = 4$.",
+     "highlight": [
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Embedding $-2$, head 1, MLP 4: total 3."
+    }
+   ],
+   "feedback": {
+    "correct": "$-2$, 1 and 4, adding to 3, which matches the final logits $2 - (-1) = 3$.",
+    "generic": "Dot each write with $(-2, 1, -2)$.",
+    "byKey": {
+     "onlyB": "You used B's column alone. The difference direction is $(-2, 1, -2)$, so the embedding gives $-2$."
+    }
+   },
+   "explain": {
+    "text": "The embedding favours A by 2; the head and the MLP favour B by 1 and 4. The total 3 is B's logit 2 minus A's $-1$."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Write the attribution",
+   "prose": "Write `direct_attribution(parts, scale, gamma, w_diff)`: one number per part, $\\boldsymbol\\gamma \\odot (\\mathbf p - \\bar p)/s \\cdot \\mathbf w$. With `gamma` `None` there is no norm, as in the hand case.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      {
+       "id": "tok",
+       "label": "tok"
+      },
+      {
+       "id": "pos",
+       "label": "pos"
+      },
+      {
+       "id": "L0H0",
+       "label": "0H0"
+      },
+      {
+       "id": "L0H1",
+       "label": "0H1"
+      },
+      {
+       "id": "L0H2",
+       "label": "0H2"
+      },
+      {
+       "id": "L0H3",
+       "label": "0H3"
+      },
+      {
+       "id": "L0-bias",
+       "label": "0b"
+      },
+      {
+       "id": "L0-mlp",
+       "label": "0M"
+      },
+      {
+       "id": "L1H0",
+       "label": "1H0"
+      },
+      {
+       "id": "L1H1",
+       "label": "1H1"
+      },
+      {
+       "id": "L1H2",
+       "label": "1H2"
+      },
+      {
+       "id": "L1H3",
+       "label": "1H3"
+      },
+      {
+       "id": "L1-bias",
+       "label": "1b"
+      },
+      {
+       "id": "L1-mlp",
+       "label": "1M"
+      }
+     ],
+     "yLabel": "contribution",
+     "showValues": true,
+     "decimals": 2,
+     "yMin": -1.8,
+     "yMax": 3
+    },
+    "state": {
+     "values": {
+      "tok": 1.43,
+      "pos": 0.17,
+      "L0H0": -0.87,
+      "L0H1": 0.11,
+      "L0H2": -0.21,
+      "L0H3": 1.75,
+      "L0-bias": -0.08,
+      "L0-mlp": -1.41,
+      "L1H0": -0.82,
+      "L1H1": 0.24,
+      "L1H2": 0.59,
+      "L1H3": -0.45,
+      "L1-bias": -0.26,
+      "L1-mlp": 2.58
+     },
+     "caption": "The target: after BUCKINGHA, M against S."
+    }
+   },
+   "question": "Write `direct_attribution`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import numpy as np\n\n\ndef direct_attribution(parts, scale, gamma, w_diff):\n    # parts: (k, d), one row per part. Return k numbers, one per part:\n    # (gamma * (part - mean of that part) / scale) . w_diff\n    # gamma None means no final norm: just part . w_diff.\n    ...\n",
+    "solution": "import numpy as np\n\n\ndef direct_attribution(parts, scale, gamma, w_diff):\n    parts = np.asarray(parts, dtype=float)\n    if gamma is None:\n        return parts @ w_diff\n    centred = parts - parts.mean(-1, keepdims=True)\n    return (gamma * centred / scale) @ w_diff\n",
+    "prelude": "import numpy as np\nimport gpt_ops_l2 as _G\nW = _G.read_weights('gpt-w2-embed.json', 'gpt-w2-block0.json', 'gpt-w2-block1.json')\n_ids = np.array(_G.encode(open('tiny-shakespeare.txt').read()[-2000:]))\nX, Y = _ids[:1984].reshape(62, 32), _ids[1:1985].reshape(62, 32)\nC = _G.forward_cache(W, X)\ndef _parts(W, idx, C):\n    out = [W['wte'][idx], np.broadcast_to(W['wpe'][:idx.shape[-1]], idx.shape + (32,))]\n    for i in range(2):\n        z, P = C[f'h{i}.z'], W[f'h{i}.proj_w']\n        out += [z[..., 8 * h:8 * h + 8] @ P[8 * h:8 * h + 8] for h in range(4)]\n        out += [np.broadcast_to(W[f'h{i}.proj_b'], idx.shape + (32,)), C[f'h{i}.mlp_out']]\n    return out\n_x = C['h1.post'][0, 10]\nSC = float(np.sqrt(((_x - _x.mean()) ** 2).mean() + 1e-5))\nPARTS = np.stack([v[0, 10] for v in _parts(W, X, C)])\nM, S = _G.encode('M')[0], _G.encode('S')[0]\nWD = W['head_w'][:, M] - W['head_w'][:, S]\nLD = float(C['logits'][0, 10, M] - C['logits'][0, 10, S])\nBIAS = float(W['lnf_b'] @ WD + W['head_b'][M] - W['head_b'][S])\n",
+    "data": {
+     "gpt_ops_l2.py": "content/data/ai/gpt_ops_l2.py",
+     "gpt-w2-embed.json": "content/data/ai/gpt-w2-embed.json",
+     "gpt-w2-block0.json": "content/data/ai/gpt-w2-block0.json",
+     "gpt-w2-block1.json": "content/data/ai/gpt-w2-block1.json",
+     "tiny-shakespeare.txt": "content/data/ai/tiny-shakespeare.txt"
+    },
+    "examples": [
+     {
+      "call": "list(direct_attribution(np.array([[0., 1., 0.]]), 1.0, None, np.array([0., 1., -1.])))",
+      "expect": "[1.0]",
+      "compare": "isclose"
+     }
+    ],
+    "tests": [
+     {
+      "call": "list(direct_attribution(np.array([[1., 0., 0.], [0., 1., 0.], [-1., 0., -1.]]), 1.0, None, np.array([-2., 1., -2.])))",
+      "expect": "[-2.0, 1.0, 4.0]",
+      "compare": "isclose"
+     },
+     {
+      "call": "len(direct_attribution(PARTS, SC, W['lnf_g'], WD))",
+      "expect": "14",
+      "compare": "equal"
+     },
+     {
+      "call": "abs(float(np.sum(direct_attribution(PARTS, SC, W['lnf_g'], WD))) - (LD - BIAS)) < 1e-9",
+      "expect": "True",
+      "compare": "equal"
+     },
+     {
+      "call": "list(direct_attribution(PARTS, SC, W['lnf_g'], WD))",
+      "expect": "[1.428589328825037, 0.17293050243340702, -0.8724632328041257, 0.11412776045684381, -0.20966710419223128, 1.7461040174507396, -0.07856766032757326, -1.4110964317355057, -0.8213653251733004, 0.23927567688804868, 0.5882826841357365, -0.45301887606563407, -0.25670006304361975, 2.5779381611594747]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-06
+      }
+     },
+     {
+      "call": "list(direct_attribution(np.array([[1., 2., 3.]]), 2.0, np.ones(3), np.array([1., 0., 0.])))",
+      "expect": "[-0.5]",
+      "compare": "isclose"
+     }
+    ],
+    "how": "Submit runs 5 hidden tests. Test 1 is the hand case. Tests 2 to 4 use the tiny GPT after `BUCKINGHA`, M against S: the count, the sum against the difference less its bias term to $10^{-9}$, and every value to $10^{-6}$ (relative). Test 5 checks that you divide by the scale.",
+    "mutants": [
+     {
+      "source": "import numpy as np\n\n\ndef direct_attribution(parts, scale, gamma, w_diff):\n    parts = np.asarray(parts, dtype=float)\n    centred = parts - parts.mean(-1, keepdims=True)\n    return (gamma * centred / scale) @ w_diff\n",
+      "test": 1,
+      "symptom": "Applies the gain even when there is no norm, so the hand case fails."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef direct_attribution(parts, scale, gamma, w_diff):\n    parts = np.asarray(parts, dtype=float)\n    if gamma is None:\n        return parts @ w_diff\n    centred = parts\n    return (gamma * centred / scale) @ w_diff\n",
+      "test": 3,
+      "symptom": "Never centres the parts, so they no longer add to the difference."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef direct_attribution(parts, scale, gamma, w_diff):\n    parts = np.asarray(parts, dtype=float)\n    if gamma is None:\n        return parts @ w_diff\n    centred = parts - parts.mean(-1, keepdims=True)\n    own = np.sqrt((centred ** 2).mean(-1, keepdims=True) + 1e-5)\n    return (gamma * centred / own) @ w_diff\n",
+      "test": 3,
+      "symptom": "Recomputes the norm's divisor on each part instead of freezing the clean one."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Handle `gamma is None` first: `parts @ w_diff`."
+    },
+    {
+     "rung": "point",
+     "text": "Centre each row: `parts - parts.mean(-1, keepdims=True)`.",
+     "highlight": [
+      "L1-mlp"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Multiply by `gamma`, divide by the frozen `scale`, then `@ w_diff`."
+    }
+   ],
+   "feedback": {
+    "correct": "Your 14 contributions add to the logit difference less its bias term.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 is the hand case with `gamma` `None`: a plain dot product, no centring.",
+     "test-3": "Test 3 checks the sum. Centre each part, and divide every part by the same frozen scale, not its own."
+    }
+   },
+   "explain": {
+    "text": "With one frozen divisor the norm is linear, so the parts add exactly. Recomputing the divisor per part would break the sum."
+   }
+  },
+  {
+   "type": "trap",
+   "difficulty": 3,
+   "title": "One logit is not evidence",
+   "prose": "A colleague attributes the raw logit of M, not the difference. Head L0H0 adds 1.45 to M's logit, so she says L0H0 supports M. The table shows its pushes on both letters.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "L0H0 after BUCKINGHA",
+      "contribution"
+     ],
+     "rows": [
+      [
+       "to M's logit",
+       "1.45"
+      ],
+      [
+       "to S's logit",
+       "2.32"
+      ],
+      [
+       "to M minus S",
+       "-0.87"
+      ]
+     ]
+    }
+   },
+   "question": "What does L0H0 do to the model's choice between M and S?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "against",
+      "text": "It raises S by more than M, so it pushes the choice towards S, by 0.87.",
+      "correct": true
+     },
+     {
+      "id": "for",
+      "text": "It supports M: it adds 1.45 to M's logit, and that is what matters.",
+      "why": "A push on M alone is no evidence while S gets 2.32. Only the difference decides the choice."
+     },
+     {
+      "id": "none",
+      "text": "It does nothing, because its pushes on the two letters are about the same size.",
+      "why": "The pushes differ by 0.87, enough to matter here."
+     },
+     {
+      "id": "both",
+      "text": "It supports both letters equally, so it can be ignored safely.",
+      "why": "It adds 1.45 and 2.32: not equal, and the gap favours S."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "The choice depends on M's logit minus S's."
+    },
+    {
+     "rung": "point",
+     "text": "L0H0 adds 2.32 to S and 1.45 to M.",
+     "highlight": [
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "So on M minus S it gives -0.87."
+    }
+   ],
+   "feedback": {
+    "correct": "It favours S: 1.45 − 2.32 = -0.87.",
+    "generic": "Compare its pushes on M and on S.",
+    "byKey": {
+     "for": "That is the trap. A push that raises every candidate is no evidence for one of them; attribute a difference.",
+     "none": "The two pushes differ by 0.87.",
+     "both": "The pushes are not equal, and the larger one is on S."
+    }
+   },
+   "explain": {
+    "text": "Adding the same amount to every logit changes no chance, so only differences carry evidence. L0H0 lifts both letters and S more, net -0.87."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "The top writers",
+   "prose": "Write `top_writers(names, contribs, k)`: the names of the k parts with the largest contributions, most positive first, ties broken by name. On the tiny GPT after BUCKINGHA it should name three parts.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      {
+       "id": "tok",
+       "label": "tok"
+      },
+      {
+       "id": "pos",
+       "label": "pos"
+      },
+      {
+       "id": "L0H0",
+       "label": "0H0"
+      },
+      {
+       "id": "L0H1",
+       "label": "0H1"
+      },
+      {
+       "id": "L0H2",
+       "label": "0H2"
+      },
+      {
+       "id": "L0H3",
+       "label": "0H3"
+      },
+      {
+       "id": "L0-bias",
+       "label": "0b"
+      },
+      {
+       "id": "L0-mlp",
+       "label": "0M"
+      },
+      {
+       "id": "L1H0",
+       "label": "1H0"
+      },
+      {
+       "id": "L1H1",
+       "label": "1H1"
+      },
+      {
+       "id": "L1H2",
+       "label": "1H2"
+      },
+      {
+       "id": "L1H3",
+       "label": "1H3"
+      },
+      {
+       "id": "L1-bias",
+       "label": "1b"
+      },
+      {
+       "id": "L1-mlp",
+       "label": "1M"
+      }
+     ],
+     "yLabel": "contribution",
+     "showValues": true,
+     "decimals": 2,
+     "yMin": -1.8,
+     "yMax": 3
+    },
+    "state": {
+     "values": {
+      "tok": 1.43,
+      "pos": 0.17,
+      "L0H0": -0.87,
+      "L0H1": 0.11,
+      "L0H2": -0.21,
+      "L0H3": 1.75,
+      "L0-bias": -0.08,
+      "L0-mlp": -1.41,
+      "L1H0": -0.82,
+      "L1H1": 0.24,
+      "L1H2": 0.59,
+      "L1H3": -0.45,
+      "L1-bias": -0.26,
+      "L1-mlp": 2.58
+     }
+    }
+   },
+   "question": "Write `top_writers`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "def top_writers(names, contribs, k):\n    # The names of the k parts with the largest contributions, largest first.\n    # Largest means most positive. Break ties by name, alphabetically.\n    ...\n",
+    "solution": "def top_writers(names, contribs, k):\n    order = sorted(zip(names, contribs), key=lambda p: (-p[1], p[0]))\n    return [n for n, _ in order[:k]]\n",
+    "prelude": "NAMES = ['tok', 'pos', 'L0H0', 'L0H1', 'L0H2', 'L0H3', 'L0.bias', 'L0.mlp', 'L1H0', 'L1H1', 'L1H2', 'L1H3', 'L1.bias', 'L1.mlp']\nCONTRIB = [1.428589328825037, 0.17293050243340702, -0.8724632328041257, 0.11412776045684381, -0.20966710419223128, 1.7461040174507396, -0.07856766032757326, -1.4110964317355057, -0.8213653251733004, 0.23927567688804868, 0.5882826841357365, -0.45301887606563407, -0.25670006304361975, 2.5779381611594747]\n",
+    "examples": [
+     {
+      "call": "top_writers(['a', 'b'], [2, 5], 1)",
+      "expect": "['b']",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "call": "top_writers(['a', 'b', 'c'], [1, 3, 2], 2)",
+      "expect": "['b', 'c']",
+      "compare": "equal"
+     },
+     {
+      "call": "top_writers(['x', 'a', 'm'], [1, 1, 0], 2)",
+      "expect": "['a', 'x']",
+      "compare": "equal"
+     },
+     {
+      "call": "top_writers(NAMES, CONTRIB, 3)",
+      "expect": "['L1.mlp', 'L0H3', 'tok']",
+      "compare": "equal"
+     },
+     {
+      "call": "top_writers(['a', 'b'], [-1, -2], 1)",
+      "expect": "['a']",
+      "compare": "equal"
+     },
+     {
+      "call": "top_writers(['a'], [0.5], 3)",
+      "expect": "['a']",
+      "compare": "equal"
+     }
+    ],
+    "how": "Submit runs 5 hidden tests: order, a tie, the tiny GPT's 14 contributions after `BUCKINGHA`, negative contributions, and k larger than the list. Each result must equal the expected list.",
+    "mutants": [
+     {
+      "source": "def top_writers(names, contribs, k):\n    order = sorted(zip(names, contribs), key=lambda p: (p[1], p[0]))\n    return [n for n, _ in order[:k]]\n",
+      "test": 1,
+      "symptom": "Sorts smallest first."
+     },
+     {
+      "source": "def top_writers(names, contribs, k):\n    order = sorted(zip(names, contribs), key=lambda p: p[1], reverse=True)\n    return [n for n, _ in order[:k]]\n",
+      "test": 2,
+      "symptom": "Breaks ties by the order given instead of by name."
+     },
+     {
+      "source": "def top_writers(names, contribs, k):\n    order = sorted(zip(names, contribs), key=lambda p: (-abs(p[1]), p[0]))\n    return [n for n, _ in order[:k]]\n",
+      "test": 4,
+      "symptom": "Ranks by size, so a part that pushed the wrong way counts as a top writer."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Sort the pairs (name, contribution)."
+    },
+    {
+     "rung": "point",
+     "text": "Use the key `(-contribution, name)` so the largest comes first and ties go by name.",
+     "highlight": [
+      "L1-mlp",
+      "L0H3",
+      "tok"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Return the first k names."
+    }
+   ],
+   "feedback": {
+    "correct": "Your top three after BUCKINGHA: L1.mlp, L0H3, tok.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 wants the largest first.",
+     "test-2": "Test 2 has a tie: break it by name, so 'a' comes before 'x'.",
+     "test-4": "Test 4 has only negative contributions. The top writer is the least negative, not the largest in size."
+    }
+   },
+   "explain": {
+    "text": "Ranking by value keeps the sign: a part at $-1.41$ pushed against M and is no top writer. The top three give 2.58, 1.75 and 1.43."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Large or small, direct is not total",
+   "prose": "Level 4's method, done for you: zero one head's output everywhere and rerun. The table compares each head's direct contribution to M minus S with the fall in M minus S when it is zeroed.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "head",
+      "direct contribution",
+      "fall when zeroed"
+     ],
+     "rows": [
+      [
+       "L0H0",
+       "-0.87",
+       "0.55"
+      ],
+      [
+       "L0H2",
+       "-0.21",
+       "2.05"
+      ],
+      [
+       "L0H3",
+       "1.75",
+       "1.47"
+      ],
+      [
+       "L1H0",
+       "-0.82",
+       "-0.06"
+      ]
+     ]
+    }
+   },
+   "question": "L0H2's direct contribution is -0.21, yet zeroing it cuts M minus S by 2.05. Why?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "indirect",
+      "text": "Later parts read L0H2's write, so its effect flows through them, which direct attribution does not count.",
+      "correct": true
+     },
+     {
+      "id": "error",
+      "text": "The attribution is wrong: freezing the norm's divisor adds an error of about this size.",
+      "why": "The parts add exactly to the difference. The gap comes from paths through later parts."
+     },
+     {
+      "id": "noise",
+      "text": "The fall is random noise that comes from rerunning the whole model.",
+      "why": "The forward pass is deterministic; rerunning gives the same numbers."
+     },
+     {
+      "id": "sign",
+      "text": "The two columns use opposite sign conventions for the same quantity.",
+      "why": "Both are measured on M minus S. L0H3, at 1.75 and 1.47, agrees in sign."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Direct attribution counts only the path from the part straight to the head."
+    },
+    {
+     "rung": "point",
+     "text": "Block 1's heads and MLP read block 0's writes.",
+     "highlight": [
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Zeroing L0H2 also changes what block 1 writes."
+    }
+   ],
+   "feedback": {
+    "correct": "Its effect runs through later parts, an indirect path direct attribution leaves out.",
+    "generic": "Think about who reads L0H2's write.",
+    "byKey": {
+     "error": "The parts add exactly; the missing piece is indirect paths.",
+     "noise": "There is no randomness in a forward pass.",
+     "sign": "Both columns use M minus S."
+    }
+   },
+   "explain": {
+    "text": "L1H0 shows the reverse: direct -0.82, but zeroing it moves the difference by only -0.06, as later parts compensate. Direct attribution is a reading; level 4 intervenes."
+   }
+  },
+  {
+   "type": "generalise",
+   "difficulty": 2,
+   "title": "What direct attribution measures",
+   "prose": "Direct logit attribution splits a logit difference over the stream's terms, with the final norm frozen:\n$$\\Delta \\text{logit} = \\sum_i \\frac{\\boldsymbol\\gamma \\odot (\\mathbf p_i - \\bar p_i)}{s} \\cdot (\\mathbf w_a - \\mathbf w_b) + \\text{bias}$$\nIt counts each part's path straight to the head and nothing that runs through later parts.",
+   "question": "Which effect does it leave out?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "indirect",
+      "text": "A part's effect on the output through what later parts read from it",
+      "correct": true
+     },
+     {
+      "id": "direct",
+      "text": "A part's write projected straight onto the head",
+      "why": "That is exactly what it measures."
+     },
+     {
+      "id": "bias",
+      "text": "The final norm's bias and the head's bias",
+      "why": "Those are kept, as the separate bias term."
+     },
+     {
+      "id": "mlp",
+      "text": "Any contribution from the MLPs",
+      "why": "MLPs are parts of the stream like heads, each with its own term."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Read the last sentence of the prose."
+    },
+    {
+     "rung": "point",
+     "text": "Later parts read earlier writes."
+    },
+    {
+     "rung": "step",
+     "text": "Those paths are indirect."
+    }
+   ],
+   "feedback": {
+    "correct": "Indirect effects through later parts.",
+    "generic": "Read what the sum counts."
+   },
+   "explain": {
+    "text": "Each term is one part's write read directly by the head. A write that changes what later parts do has an indirect effect too, outside the sum."
+   }
+  },
+  {
+   "type": "transfer",
+   "difficulty": 3,
+   "title": "An attribution report",
+   "prose": "A desk explains a model's buy signal on one day by splitting its score over input features, so the shares add to the score. The momentum feature gets the largest share, +0.42 of a score of 0.60.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "feature",
+      "share of the score"
+     ],
+     "rows": [
+      [
+       "momentum",
+       "+0.42"
+      ],
+      [
+       "value",
+       "+0.25"
+      ],
+      [
+       "carry",
+       "−0.07"
+      ],
+      [
+       "total",
+       "0.60"
+      ]
+     ]
+    }
+   },
+   "question": "What does the momentum share establish?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "direct",
+      "text": "Momentum's direct push on this day's score, not what would happen without it",
+      "correct": true
+     },
+     {
+      "id": "cause",
+      "text": "That removing momentum would cut the score by exactly 0.42",
+      "why": "Removing a feature can change how other parts respond; the share is a reading, not an intervention."
+     },
+     {
+      "id": "always",
+      "text": "That momentum drives the signal on most days",
+      "why": "One day's split is one example; average over many days before saying that."
+     },
+     {
+      "id": "only",
+      "text": "That value and carry do not matter",
+      "why": "Value adds 0.25, and carry pulls the score down by 0.07."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "The shares add to the score by construction."
+    },
+    {
+     "rung": "point",
+     "text": "Adding up is not the same as causing.",
+     "highlight": [
+      "r0"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Removal effects need a rerun."
+    }
+   ],
+   "feedback": {
+    "correct": "It is the direct share on one day; cause and frequency need more work.",
+    "generic": "Separate a split of the score from a test of cause.",
+    "byKey": {
+     "cause": "That needs a rerun without momentum. Shares that add up are not removal effects.",
+     "always": "One day is one example.",
+     "only": "Value and carry have non-zero shares."
+    }
+   },
+   "explain": {
+    "text": "Circuit papers open with a direct attribution bar chart for the same reason desks split a P&L: it is cheap and adds up. It still says nothing about what removal would do."
+   }
+  }
+ ],
+ "summary": {
+  "ideas": [
+   "With the final norm's divisor frozen and each part centred, a logit difference splits exactly into one contribution per part plus a bias term.",
+   "Attribute a difference between two candidates: a push on one logit alone is no evidence while the rival gets a push too.",
+   "Direct attribution leaves out indirect paths: zeroing L0H2 cut M minus S by 2.05 though its direct share was -0.21."
+  ],
+  "formula": {
+   "name": "Direct logit attribution",
+   "tex": "\\Delta \\text{logit} = \\sum_i \\frac{\\boldsymbol\\gamma \\odot (\\mathbf p_i - \\bar p_i)}{s} \\cdot (\\mathbf w_a - \\mathbf w_b) + \\text{bias}",
+   "note": "The divisor s is frozen from the clean run."
+  },
+  "trap": "Reading one raw logit: a part that lifts every candidate looks helpful and is not."
+ },
+ "quiz": [
+  {
+   "id": "q1",
+   "difficulty": 2,
+   "prose": "Writes $(1, 2)$ and $(-1, 1)$; a token's column of $\\mathbf W_U$ is $(3, -1)$; no final norm.",
+   "question": "What is the second write's contribution to that token's logit?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "a",
+      "text": "$-4$",
+      "correct": true
+     },
+     {
+      "id": "b",
+      "text": "$1$",
+      "why": "You used the first write. The second is $(-1, 1)$: $-3 - 1 = -4$."
+     },
+     {
+      "id": "c",
+      "text": "$-2$",
+      "why": "You dropped a sign: $(-1)(3) + (1)(-1) = -4$."
+     },
+     {
+      "id": "d",
+      "text": "$4$",
+      "why": "The product $(-1)(3)$ is $-3$, not $+3$."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$(-1)(3) + (1)(-1) = -4$.",
+    "generic": "Dot the second write with the column."
+   },
+   "explain": {
+    "text": "The second write pushes the logit down by 4; the first gives $3 - 2 = 1$; the logit is $-3$."
+   }
+  },
+  {
+   "id": "q2",
+   "difficulty": 3,
+   "prose": "Logit of P is 5.2 and of Q is 3.9. The bias term of P minus Q is 0.3.",
+   "question": "What do the parts' direct contributions to P minus Q add up to?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 1.0,
+    "tol": {
+     "abs": 0.005
+    },
+    "accept": "1.0: 5.2 − 3.9 − 0.3",
+    "wrong": [
+     {
+      "id": "plus",
+      "value": 1.6,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "diff",
+      "value": 1.3,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$5.2 - 3.9 - 0.3 = 1.0$.",
+    "generic": "Take the bias term from the difference.",
+    "byKey": {
+     "plus": "You added the bias term instead of taking it away.",
+     "diff": "That is the whole difference; the parts leave out the bias term."
+    }
+   },
+   "explain": {
+    "text": "The difference is 1.3, of which 0.3 is the bias term, so the parts add to 1.0."
+   }
+  },
+  {
+   "id": "q3",
+   "difficulty": 2,
+   "question": "Why freeze the final norm's divisor at its clean value before splitting a logit?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "a",
+      "text": "With a fixed divisor the norm is linear, so the parts add exactly to the logit.",
+      "correct": true
+     },
+     {
+      "id": "b",
+      "text": "The divisor is the same at every position, so freezing changes nothing.",
+      "why": "It differs by position; freezing it fixes this run's value."
+     },
+     {
+      "id": "c",
+      "text": "To make each part's contribution positive.",
+      "why": "Contributions keep their signs."
+     },
+     {
+      "id": "d",
+      "text": "Because each part should be normed by its own spread.",
+      "why": "That is the slip: per-part divisors break the sum."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "A fixed divisor makes the map linear.",
+    "generic": "Think about what stops the norm from being linear."
+   },
+   "explain": {
+    "text": "Centring is linear and so is dividing by a fixed number, so the sum splits."
+   }
+  },
+  {
+   "id": "q4",
+   "difficulty": 3,
+   "prose": "Head H adds 2.1 to the logit of X and 2.6 to the logit of Y.",
+   "question": "What is its direct contribution to X minus Y?",
+   "widget": {
+    "kind": "numeric",
+    "answer": -0.5,
+    "tol": {
+     "abs": 0.005
+    },
+    "accept": "−0.5: 2.1 − 2.6",
+    "wrong": [
+     {
+      "id": "sign",
+      "value": 0.5,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "raw",
+      "value": 2.1,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$2.1 - 2.6 = -0.5$: it favours Y.",
+    "generic": "Subtract its push on Y from its push on X.",
+    "byKey": {
+     "sign": "You subtracted the wrong way round: X minus Y is $2.1 - 2.6$.",
+     "raw": "That is its push on X alone."
+    }
+   },
+   "explain": {
+    "text": "H lifts both logits but Y more, so it favours Y by 0.5."
+   }
+  }
+ ]
+}
