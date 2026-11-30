@@ -352,6 +352,146 @@ Q = {k: v.copy() for k, v in Ph.items()}
 for _ in range(20):
     Q = step_b(Q, 0.5)
 lv.claim(loss_b(Q) < 0.5 * loss_b(Ph), f'20 steps halve the loss ({loss_b(Ph):.4f} to {loss_b(Q):.4f}), the threshold of test 5')
+# ------------------------------------------------------------------ problems-2 (problem set): each key by two routes, slips from the printed figures
+PR = 'problems'
+
+
+def pp(i, j):
+    return f'items[{i}].parts[{j}]'
+
+
+# problem 1: one causal head. Route A the row by hand with e^-3 and e^-1; route B scipy's softmax and a central difference.
+s_raw, v_col = np.array([6., 0., 4.]), np.array([1., -2., 3.])
+den3 = 1 + math.exp(-3) + math.exp(-1)
+wA = np.array([1, math.exp(-3), math.exp(-1)]) / den3
+wB = softmax(s_raw / math.sqrt(4))
+agree('p1 weights of query 3: by hand against scipy softmax of the scaled scores', wA, wB, covers=[round(x, 5) for x in wA] + [round(math.exp(-3), 4), round(math.exp(-1), 4), 3, 2])
+ans(PR, pp(0, 0), round(wA[0], 4))
+oA = float(wA @ v_col)
+
+
+def o_of(s):
+    return float(softmax(s / 2) @ v_col)
+
+
+agree('p1 output: weights by hand against a coded forward pass', oA, o_of(s_raw))
+ans(PR, pp(0, 1), round(oA, 4))
+lv.shown_route(PR, pp(0, 1), lambda a, b, c: a - 2 * b + 3 * c, (0.70538, 0.03512, 0.25950), exact_inputs=tuple(wA))
+lv.shown_route(PR, pp(0, 1), lambda a, b, c: a - 2 * b + 3 * c, (0.7054, 0.0351, 0.2595), label='weights at 4 places')
+lv.claim(round(wA[1], 5) == 0.03512 and round(wA[2], 5) == 0.2595 and round(2 * 0.03512, 5) == 0.07024 and round(3 * 0.25950, 5) == 0.7785, 'p1 printed terms 2 x 0.03512 = 0.07024 and 3 x 0.25950 = 0.77850', covers=[0.07024, 0.7785])
+gA = wA[2] * (v_col[2] - oA) / 2
+h_ = 1e-5
+sp, sm = s_raw.copy(), s_raw.copy(); sp[2] += h_; sm[2] -= h_
+gB = (o_of(sp) - o_of(sm)) / (2 * h_)
+agree('p1 d o / d s3: w3 (v3 - o)/2 against a central difference', gA, gB, 1e-8)
+ans(PR, pp(0, 2), round(gA, 4))
+lv.shown_route(PR, pp(0, 2), lambda w3, o: w3 * (3 - o) / 2, (0.2595, 1.4136), exact_inputs=(wA[2], oA))
+lv.claim(round(3 - 1.4136, 4) == 1.5864 and round(0.2595 * 1.5864 / 2, 4) == 0.2058, 'p1 printed working 0.2595 x 1.5864 / 2 = 0.2058', covers=[1.5864, 0.2595, 1.4136])
+rel = abs(0.4117 - 0.2058) / max(0.4117, 0.2058)
+agree('p1 relative error of a doubled gradient: printed figures against the exact factor 2', rel, abs(2 * gA - gA) / (2 * gA), 1e-3, covers=[0.2059, 0.4117, 0.2058])
+ans(PR, pp(0, 3), round(rel, 2))
+lv.shown_route(PR, pp(0, 3), lambda a, b: abs(a - b) / max(a, b), (0.4117, 0.2058), exact_inputs=(2 * gA, gA))
+nojac = wA[2] * v_col[2] / 2
+lv.claim(round(nojac, 4) == 0.3892 and round(abs(nojac - gA) / nojac, 2) == 0.47, 'p1 the missing -o term gives 0.3892, relative error 0.47', covers=[0.3892, 0.47])
+lv.slip(PR, pp(0, 0), 'unscaled', ('printed', 1 / (1 + math.exp(-6) + math.exp(-2))), ('unrounded', softmax(s_raw)[0]))
+lv.slip(PR, pp(0, 0), 'by-d', ('printed', 1 / (1 + math.exp(-1.5) + math.exp(-0.5))), ('unrounded', softmax(s_raw / 4)[0]))
+wm = softmax(s_raw[:2] / 2)
+lv.slip(PR, pp(0, 1), 'masked-self', ('printed', 1 / (1 + math.exp(-3)) - 2 * math.exp(-3) / (1 + math.exp(-3))), ('unrounded', float(wm @ v_col[:2])))
+lv.slip(PR, pp(0, 1), 'plain-mean', ('printed', (1 - 2 + 3) / 3), ('unrounded', float(v_col.mean())))
+lv.slip(PR, pp(0, 2), 'no-scale', ('printed', 0.2595 * 1.5864), ('unrounded', 2 * gA))
+lv.slip(PR, pp(0, 2), 'no-jacobian', ('printed', 0.2595 * 3 / 2), ('unrounded', nojac))
+lv.slip(PR, pp(0, 3), 'by-min', ('printed', (0.4117 - 0.2058) / 0.2058), ('unrounded', 1.0))
+lv.slip(PR, pp(0, 3), 'absolute', ('printed', 0.4117 - 0.2058), ('unrounded', gA))
+lv.claim(math.exp(-744) > 0 and math.exp(-746) == 0.0 and math.exp(-1681) == 0.0 and round(-math.log(5e-324)) == 744, 'float64 holds 0 below about e^-745 (smallest subnormal e^-744.4)', covers=[745])
+
+# problem 2: k-means on six volatilities. Route A Fractions by hand; route B the coded loop.
+vols = [11, 12, 14, 17, 18, 22]
+c = [Fr(11), Fr(12)]
+labels, passes, hist = None, 0, []
+while True:
+    passes += 1
+    new = [0 if abs(x - c[0]) <= abs(x - c[1]) else 1 for x in vols]
+    if new == labels:
+        break
+    labels = new
+    c = [sum(Fr(x) for x, l in zip(vols, labels) if l == k) / labels.count(k) for k in (0, 1)]
+    hist.append(tuple(c))
+inertia = sum((x - c[l]) ** 2 for x, l in zip(vols, labels))
+pts = np.array(vols, float)
+cb, lb, nb = pts[:2].copy(), None, 0
+while True:
+    nb += 1
+    nl = np.argmin((pts[:, None] - cb[None]) ** 2, 1)
+    if lb is not None and (nl == lb).all():
+        break
+    lb = nl
+    cb = np.array([pts[lb == k].mean() for k in (0, 1)])
+lv.claim(passes == nb == 4 and [float(v) for v in hist[0]] == [11, 16.6] and [float(v) for v in hist[1]] == [11.5, 17.75] and hist[2] == (Fr(37, 3), Fr(19))
+         and np.allclose(cb, [37 / 3, 19]), 'p2 centres (11, 16.6), (11.5, 17.75), (37/3, 19) and 4 passes, Fractions against the coded loop',
+         covers=[16.6, 11.5, 17.75, 37 / 3, 19, 83 / 5, 83, 4])
+ans(PR, pp(1, 0), float(hist[0][1]))
+ans(PR, pp(1, 1), passes)
+agree('p2 inertia: Fractions against the coded loop', float(inertia), float(((pts - cb[lb]) ** 2).sum()), covers=[56 / 3, 14 / 3, 14, 16 / 9, 1 / 9, 25 / 9])
+ans(PR, pp(1, 2), round(float(inertia), 4))
+lv.slip(PR, pp(1, 0), 'all-six', ('printed', sum(vols) / 6), ('unrounded', float(pts.mean())))
+lv.slip(PR, pp(1, 2), 'abs', ('printed', float(sum(abs(x - c[l]) for x, l in zip(vols, labels)))), ('unrounded', float(np.abs(pts - cb[lb]).sum())))
+lv.slip(PR, pp(1, 2), 'per-point', ('printed', float(inertia) / 6), ('unrounded', float(((pts - cb[lb]) ** 2).mean())))
+lv.slip(PR, pp(1, 1), 'no-final', ('printed', 3), ('unrounded', nb - 1))
+ex = np.array([-(60 - 37 / 3) ** 2, -(60 - 19) ** 2])
+with np.errstate(all='ignore'):
+    naive = np.exp(ex) / np.exp(ex).sum()
+lv.claim(bool(np.isnan(naive).all()) and np.exp(ex).max() == 0.0, 'p2 the direct soft weights are nan twice: both exponentials underflow', covers=[60, 1681, 2272.1, 41])
+logr0_A = float(ex[0] - ex.max() - math.log1p(math.exp(ex.min() - ex.max())))
+logr0_B = float(ex[0] - logsumexp(ex))
+agree('p2 ln r0: shifted by hand against scipy logsumexp', logr0_A, logr0_B, covers=[round(ex[0], 2), -591.11, 2272.11])
+ans(PR, pp(1, 4), round(logr0_A, 2))
+lv.claim(Fr(20449, 9) - 1681 == Fr(5320, 9) and round(5320 / 9, 2) == 591.11, 'p2 (143/3)^2 - 41^2 = 5320/9 = 591.11 exactly from the fractions', covers=[591.11])
+lv.slip(PR, pp(1, 4), 'sign', ('printed', 591.11), ('unrounded', -logr0_A))
+lv.slip(PR, pp(1, 4), 'no-square', ('printed', -(60 - 37 / 3) + (60 - 19)), ('unrounded', float(-abs(60 - c[0]) + abs(60 - c[1]))))
+
+# problem 3: linear layer to three buckets. Route A fractions; route B NumPy on the logits and central differences.
+Xp = np.array([[1., 2.], [4., -1.]])
+Zp = np.array([[math.log(3), 0, 0], [0, math.log(2), 0]])
+Yp = np.array([[1., 0, 0], [0, 0, 1.]])
+Pp = softmax(Zp, axis=1)
+PA = np.array([[Fr(3, 5), Fr(1, 5), Fr(1, 5)], [Fr(1, 4), Fr(1, 2), Fr(1, 4)]], dtype=object)
+agree('p3 softmax rows: fractions against scipy', Pp, PA.astype(float), covers=[0.6, 0.2, 0.25, 0.5])
+
+
+def loss_z(Z):
+    return float(np.mean(logsumexp(Z, axis=1) - (Z * Yp).sum(1)))
+
+
+lossA = (math.log(5 / 3) + math.log(4)) / 2
+agree('p3 loss: logs of fractions against logsumexp', lossA, loss_z(Zp), covers=[round(math.log(5 / 3), 4), round(math.log(5 / 3) + 0, 4), 0.5108, 1.3863])
+ans(PR, pp(2, 0), round(lossA, 4))
+dZA = (PA - Yp.astype(int)) / 2
+dZB = np.zeros_like(Zp)
+for i in np.ndindex(Zp.shape):
+    P_, M_ = Zp.copy(), Zp.copy(); P_[i] += 1e-6; M_[i] -= 1e-6
+    dZB[i] = (loss_z(P_) - loss_z(M_)) / 2e-6
+agree('p3 dL/dZ: (P - Y)/2 in fractions against central differences', dZA.astype(float), dZB, 1e-7, covers=[-0.2, 0.1, 0.125, 0.25, -0.375])
+ans(PR, pp(2, 1), float(dZA[1, 2]))
+dWA = Xp.T @ dZA.astype(float)
+dWB = np.array([[sum(Xp[d, f] * float(dZA[d, k]) for d in range(2)) for k in range(3)] for f in range(2)])
+agree('p3 dW: X^T dZ against the sum over days', dWA, dWB, covers=[-1.4])
+ans(PR, pp(2, 2), round(float(dWA[0, 2]), 3))
+dbA = dZA.astype(float).sum(0)
+agree('p3 db: column sums against ones @ dZ', dbA, np.ones(2) @ dZA.astype(float), covers=[0.35, 0.1, 0.25])
+ans(PR, pp(2, 3), round(float(dbA[1]), 2))
+lv.claim(np.allclose(np.exp(Zp), [[3, 1, 1], [1, 2, 1]]) and Fr(1, 4) - 1 == Fr(-3, 4), 'p3 exponentials (3, 1, 1) and (1, 2, 1); (0.25 - 1)/2', covers=[3, 2, 1, 0.25])
+lv.slip(PR, pp(2, 0), 'sum', ('printed', 0.5108 + 1.3863), ('unrounded', 2 * lossA))
+lv.slip(PR, pp(2, 1), 'no-mean', ('printed', 0.25 - 1), ('unrounded', float(Pp[1, 2] - 1)))
+lv.slip(PR, pp(2, 1), 'sign', ('printed', (1 - 0.25) / 2), ('unrounded', -float(dZA[1, 2])))
+lv.slip(PR, pp(2, 2), 'x-not-xt', ('printed', 1 * 0.1 + 2 * (-0.375)), ('unrounded', float((Xp @ dZA.astype(float))[0, 2])))
+lv.slip(PR, pp(2, 2), 'one-day', ('printed', 1 * 0.1), ('unrounded', float(Xp[0, 0] * dZA[0, 2])))
+lv.slip(PR, pp(2, 2), 'sign', ('printed', -(1 * 0.1 + 4 * (-0.375))), ('unrounded', -float(dWA[0, 2])))
+lv.slip(PR, pp(2, 3), 'mean', ('printed', (0.1 + 0.25) / 2), ('unrounded', float(dZA.astype(float)[:, 1].mean())))
+lv.slip(PR, pp(2, 3), 'row-1', ('printed', 0.1), ('unrounded', float(dZA[0, 1])))
+# the shift carries no gradient: L as a function of an independent shift m is flat
+mm = 0.7
+Lm = lambda m: float(np.mean(m + np.log(np.exp(Zp - m).sum(1)) - (Zp * Yp).sum(1)))
+lv.claim(abs((Lm(mm + 1e-6) - Lm(mm - 1e-6)) / 2e-6) < 1e-8 and np.allclose((Pp - Yp).sum(1), 0), 'p3 dL/dm = -sum_j (p_j - y_j) = 0: rows of P - Y sum to 0, and L is flat in m')
 lv.literal('10^-5', why='the relative tolerance of a gradient-step test, a setting')
 lv.literal('10^-6', why='tolerances and steps of central-difference tests, settings')
 lv.literal('10^-9', why='comparison tolerances, settings')
