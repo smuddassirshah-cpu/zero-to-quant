@@ -1,0 +1,3263 @@
+{
+ "id": "mock-ai-final",
+ "name": "AI strand final",
+ "style": "research",
+ "models": "No outside test: the closing exam of the optional AI strand, set like a stage exit test over all six AI topics.",
+ "description": "The final for the optional AI strand, outside the four stage exams. It covers all six AI topics in four papers, each on its own clock. Paper A is foundations: neurons, information, backpropagation and first language models. Paper B is deep learning. Paper C is reinforcement learning and language models. Paper D is interpretability, papers, safety and interviews. Many questions join two courses. Three ask for short code; none trains a model. A calculator is allowed. Three checks at the end ask for work the app cannot see. It counts towards no stage, role or hours figure.",
+ "skills": {
+  "ab-neuron": "Neurons and layers",
+  "bp-networks": "Neurons, layers and training",
+  "ab-language": "Language by counting",
+  "if-surprise": "Surprise and entropy",
+  "if-cross": "Cross-entropy and KL divergence",
+  "mk-bigram": "Bigram models",
+  "mk-loss": "Likelihood losses",
+  "if-likelihood": "Perplexity and likelihood",
+  "bp-chain": "The chain rule on a graph",
+  "bp-check": "Gradient checks",
+  "if-codes": "Codes and compression",
+  "au-checking": "Checking answers and sources",
+  "au-limits": "Why chatbots make things up",
+  "au-making": "How a chatbot is made",
+  "post-sft": "Supervised fine-tuning",
+  "bp-arrays": "Gradients for arrays",
+  "mi-code": "From-scratch coding",
+  "nt-optim": "Optimisers and schedules",
+  "gpt-hardware": "Hardware and precision",
+  "cnn-layers": "Stride, padding, pooling and im2col",
+  "cnn-conv": "Convolution as a sliding dot product",
+  "sqn-block": "The transformer block",
+  "gpt-scale": "Scaling laws",
+  "nt-experiment": "Experiments you can trust",
+  "ap-read": "Reading an ML paper",
+  "rp-vae": "Variational autoencoders",
+  "rl-pg": "Policy gradients",
+  "rp-diffuse": "Diffusion models",
+  "sqn-rnn": "Recurrent networks and backprop through time",
+  "nt-signal": "Activations, initialisation and normalisation",
+  "rl-td": "Temporal-difference learning",
+  "rl-mdp": "Markov decision processes and dynamic programming",
+  "post-pref": "Learning from preferences",
+  "llm-agents": "Tools and agents",
+  "rp-embed": "Embeddings and similarity",
+  "llm-retrieve": "Retrieval and its evaluation",
+  "post-eval": "Evaluation as statistics",
+  "ap-critique": "Critique and write-up",
+  "llm-lookahead": "Look-ahead from what a model knows",
+  "ip-stream": "The residual stream",
+  "ip-features": "Features and superposition",
+  "rp-autoenc": "Autoencoders",
+  "ip-causal": "Causal interventions",
+  "as-spec": "Specification gaming",
+  "as-evals": "Capability evaluations",
+  "as-oversight": "Scalable oversight",
+  "mi-case": "The deep learning case"
+ },
+ "parts": [
+  {
+   "kind": "paper",
+   "id": "foundations",
+   "name": "Paper A: foundations",
+   "minutes": 50,
+   "pass": 0.7,
+   "items": [
+    {
+     "id": "f-one-of-three",
+     "difficulty": 3,
+     "skills": [
+      "ab-neuron",
+      "bp-networks"
+     ],
+     "pace": 150,
+     "title": "Exactly one of three",
+     "prose": "Threshold neurons read three inputs $x_1, x_2, x_3$, each 0 or 1. A neuron outputs 1 when its weighted sum is above 0, and 0 otherwise. Hidden neuron $h_1$ sums $x_1 + x_2 + x_3 - 0.5$ and hidden neuron $h_2$ sums $x_1 + x_2 + x_3 - 1.5$. The output neuron sums $a h_1 + b h_2 + c$.",
+     "question": "Which weights make the output 1 exactly when one of the three inputs is 1?",
+     "widget": {
+      "kind": "choice",
+      "layout": "stack",
+      "options": [
+       {
+        "id": "one",
+        "text": "$a = 1$, $b = -2$, $c = -0.5$",
+        "correct": true
+       },
+       {
+        "id": "any",
+        "text": "$a = 1$, $b = 0$, $c = -0.5$",
+        "why": "With $b = 0$ the output copies $h_1$: it fires whenever at least one input is 1."
+       },
+       {
+        "id": "two",
+        "text": "$a = 0$, $b = 1$, $c = -0.5$",
+        "why": "With $a = 0$ the output copies $h_2$: it fires when at least two inputs are 1."
+       },
+       {
+        "id": "none",
+        "text": "$a = -1$, $b = 0$, $c = 0.5$",
+        "why": "This fires only when every input is 0, where the sum is 0.5."
+       }
+      ],
+      "shuffle": true
+     },
+     "feedback": {
+      "correct": "$h_1$ fires on at least one input and $h_2$ on at least two. With one input on the sum is 0.5; with two or three it is $1 - 2 - 0.5 = -1.5$.",
+      "generic": "Work out $h_1$ and $h_2$ for 0, 1, 2 and 3 inputs on, then try each set of weights."
+     },
+     "explain": {
+      "text": "The hidden layer counts past two thresholds, and the output keeps the band between them. One threshold neuron cannot keep a band, just as it cannot compute XOR."
+     }
+    },
+    {
+     "id": "f-calibrate-digits",
+     "difficulty": 3,
+     "skills": [
+      "ab-language",
+      "if-surprise",
+      "if-cross"
+     ],
+     "pace": 240,
+     "title": "Cooling the other way",
+     "prose": "A digit classifier is overconfident. For one image it gives classes 7, 1 and 9 the chances 0.8, 0.15 and 0.05. It is recalibrated at temperature $T = 2$: each chance is raised to the power $1/T$, and the results are rescaled to add to 1.",
+     "question": "Measure what the warmer temperature does.",
+     "parts": [
+      {
+       "question": "What chance does class 7 get after recalibration? Give 4 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 0.5942,
+        "tol": {
+         "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Chance",
+        "wrong": [
+         {
+          "id": "square",
+          "value": 0.9624,
+          "tol": {
+           "abs": 0.0005
+          }
+         },
+         {
+          "id": "norescale",
+          "value": 0.8944,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "The square roots are 0.8944, 0.3873 and 0.2236, adding to 1.5053. So class 7 gets 0.5942.",
+        "generic": "Take the square root of each chance, then divide by their total.",
+        "byKey": {
+         "square": "That raises the chances to the power $T = 2$. The power is $1/T = 0.5$, a square root.",
+         "norescale": "Rescale: the square roots add to more than 1."
+        }
+       }
+      },
+      {
+       "question": "What is the entropy of the recalibrated chances, in bits? Give 4 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 1.3588,
+        "tol": {
+         "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Bits",
+        "wrong": [
+         {
+          "id": "before",
+          "value": 0.8842,
+          "tol": {
+           "abs": 0.0005
+          }
+         },
+         {
+          "id": "nats",
+          "value": 0.9419,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "The new chances are 0.5942, 0.2573 and 0.1485, with entropy 1.3588 bits; before it was 0.8842.",
+        "generic": "Add $-p\\log_2 p$ over the three recalibrated chances.",
+        "byKey": {
+         "before": "That is the entropy before recalibration. Use the new chances.",
+         "nats": "That is in nats. Use $\\log_2$ for bits."
+        }
+       }
+      },
+      {
+       "question": "The image was really a 1. What is the loss on it after recalibration, $-\\log_2$ of its chance, in bits? Give 4 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 1.9586,
+        "tol": {
+         "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Bits",
+        "wrong": [
+         {
+          "id": "old",
+          "value": 2.737,
+          "tol": {
+           "abs": 0.0005
+          }
+         },
+         {
+          "id": "seven",
+          "value": 0.751,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "$-\\log_2 0.2573 = 1.9586$ bits, down from $-\\log_2 0.15 = 2.7370$.",
+        "generic": "Take $-\\log_2$ of the recalibrated chance of class 1.",
+        "byKey": {
+         "old": "That uses the old chance, 0.15. Use the recalibrated one.",
+         "seven": "That scores class 7. The image was a 1."
+        }
+       }
+      }
+     ],
+     "explain": {
+      "text": "A temperature above 1 flattens the chances: the entropy rises from 0.8842 to 1.3588 bits. An overconfident model pays heavily on its mistakes, and warming it cuts that cost."
+     }
+    },
+    {
+     "id": "f-move-pairs",
+     "difficulty": 4,
+     "skills": [
+      "mk-bigram",
+      "mk-loss",
+      "if-likelihood"
+     ],
+     "pace": 300,
+     "title": "Pairs of price moves",
+     "prose": "A model of a share's weekly pattern reads each week as up days `U` and down days `D`, with the mark `.` at both ends. It learns from three short weeks: `UDD`, `UD` and `DUU`. So `UD` gives the pairs `.U`, `UD` and `D.`. Counts get add-one smoothing: a pair's count plus 1, over its row's total plus 3.",
+     "question": "Fit the model, then score a new week.",
+     "parts": [
+      {
+       "question": "What is the smoothed chance that `U` follows `D`? Give 4 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 0.2857,
+        "tol": {
+         "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Chance",
+        "wrong": [
+         {
+          "id": "raw",
+          "value": 0.25,
+          "tol": {
+           "abs": 0.0005
+          }
+         },
+         {
+          "id": "plusone",
+          "value": 0.4,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "After `D` come `D` once, `U` once and `.` twice: 4 in all. So $(1 + 1)/(4 + 3) = 0.2857$.",
+        "generic": "Count every pair that starts with `D`, across all three weeks.",
+        "byKey": {
+         "raw": "That is $1/4$ with no smoothing. Add 1 to the count and 3 to the total.",
+         "plusone": "Add 3 to the total, one for each symbol that could follow, not 1."
+        }
+       }
+      },
+      {
+       "question": "Score the new week `DDU`, which gives four pairs. What is its mean loss per pair, in bits? Give 4 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 1.7518,
+        "tol": {
+         "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Bits per pair",
+        "wrong": [
+         {
+          "id": "nats",
+          "value": 1.2142,
+          "tol": {
+           "abs": 0.0005
+          }
+         },
+         {
+          "id": "sum",
+          "value": 7.007,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "The chances are $\\tfrac13$, $\\tfrac27$, $\\tfrac27$ and $\\tfrac27$, costing 1.5850, then 1.8074 three times. The mean is 1.7518.",
+        "generic": "Find the four smoothed chances, take $-\\log_2$ of each, then the mean.",
+        "byKey": {
+         "nats": "That is in nats. Use $\\log_2$ for bits.",
+         "sum": "That is the total over the four pairs. Divide by 4 for the mean."
+        }
+       }
+      },
+      {
+       "question": "What is the perplexity per pair? Give 3 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 3.368,
+        "tol": {
+         "abs": 0.002
+        },
+        "placeholder": "a number",
+        "label": "Perplexity",
+        "wrong": [
+         {
+          "id": "e",
+          "value": 5.765,
+          "tol": {
+           "abs": 0.002
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "$2^{1.75176} = 3.368$.",
+        "generic": "Perplexity is 2 to the power of the loss in bits.",
+        "byKey": {
+         "e": "The loss is in bits, so raise 2 to it, not $e$."
+        }
+       }
+      }
+     ],
+     "explain": {
+      "text": "A perplexity of 3.368 is worse than a blind guess among the 3 symbols: `DDU` is unlike the training weeks. Three weeks are far too few to learn a pattern, and smoothing only keeps the loss finite."
+     }
+    },
+    {
+     "id": "f-two-tanh",
+     "difficulty": 4,
+     "skills": [
+      "bp-chain",
+      "bp-check"
+     ],
+     "pace": 300,
+     "title": "Two layers deep",
+     "prose": "A two-layer chain computes $a = \\tanh(w_1 x)$, then $o = \\tanh(w_2 a)$, with loss $L = (o - y)^2$. Here $w_1 = 0.5$, $w_2 = 1.2$, $x = 1$ and $y = -0.5$.",
+     "question": "Backpropagate to the first weight, then check a buggy backward pass.",
+     "parts": [
+      {
+       "question": "What is $\\partial L/\\partial w_1$? Give 4 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 1.4137,
+        "tol": {
+         "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "∂L/∂w₁",
+        "wrong": [
+         {
+          "id": "noinner",
+          "value": 1.7976,
+          "tol": {
+           "abs": 0.0005
+          }
+         },
+         {
+          "id": "now2",
+          "value": 1.1781,
+          "tol": {
+           "abs": 0.0005
+          }
+         },
+         {
+          "id": "notwo",
+          "value": 0.7069,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "$a = 0.46212$ and $o = 0.50392$. Then $2(o - y)(1 - o^2)\\,w_2\\,(1 - a^2)\\,x = 1.4137$.",
+        "generic": "Chain five local derivatives: $2(o - y)$, $1 - o^2$, $w_2$, $1 - a^2$ and $x$.",
+        "byKey": {
+         "noinner": "That leaves out the first layer's $\\tanh$ derivative, $1 - a^2$.",
+         "now2": "The path from $a$ to $o$ passes through $w_2$: multiply by $w_2 = 1.2$.",
+         "notwo": "The derivative of a square brings down a 2."
+        }
+       }
+      },
+      {
+       "question": "A buggy backward pass leaves out the factor $1 - a^2$. The central difference agrees with the true gradient. What is the relative error $|g - \\hat g|/\\max(|g|, |\\hat g|)$ between the buggy gradient and the central difference? Give 4 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 0.2136,
+        "tol": {
+         "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Relative error",
+        "wrong": [
+         {
+          "id": "min",
+          "value": 0.2715,
+          "tol": {
+           "abs": 0.0005
+          }
+         },
+         {
+          "id": "abs",
+          "value": 0.3839,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "The buggy gradient is 1.7976. The gap $1.7976 - 1.4137 = 0.3839$, over the larger size 1.7976, is 0.2136.",
+        "generic": "Divide the gap between the two gradients by the larger of their sizes.",
+        "byKey": {
+         "min": "Divide by the larger size, $\\max(|g|, |\\hat g|)$, not the smaller.",
+         "abs": "That is the absolute gap. Divide it by the larger size."
+        }
+       }
+      }
+     ],
+     "explain": {
+      "text": "The buggy gradient is the true one divided by $1 - a^2$, so its relative error is exactly $a^2 = 0.2136$. Each layer adds a local derivative to the chain, and dropping any one of them shows up at once in a check."
+     }
+    },
+    {
+     "id": "f-shifted-text",
+     "difficulty": 3,
+     "skills": [
+      "if-cross",
+      "if-codes",
+      "mk-loss"
+     ],
+     "pace": 210,
+     "title": "Trained on prose, scored on prices",
+     "prose": "A tiny model trained on prose predicts each next symbol is a digit, a space or a letter with chances 0.25, 0.25 and 0.5. It is scored on a price feed, where digits, spaces and letters really occur with frequencies 0.5, 0.3 and 0.2.",
+     "question": "Score the model on the feed.",
+     "parts": [
+      {
+       "question": "What is its loss on the feed, in bits per symbol? Give 4 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 1.8,
+        "tol": {
+         "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Bits",
+        "wrong": [
+         {
+          "id": "entropy",
+          "value": 1.4855,
+          "tol": {
+           "abs": 0.0005
+          }
+         },
+         {
+          "id": "swap",
+          "value": 1.8452,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "$0.5 \\log_2 4 + 0.3 \\log_2 4 + 0.2 \\log_2 2 = 1 + 0.6 + 0.2 = 1.8$ bits.",
+        "generic": "Weight each symbol's cost $-\\log_2 q$ by how often it occurs in the feed.",
+        "byKey": {
+         "entropy": "That is the entropy of the feed, the best any model can do. This model learned prose.",
+         "swap": "You weighted by the model's chances. Weight by the feed's frequencies, 0.5, 0.3 and 0.2."
+        }
+       }
+      },
+      {
+       "question": "How many bits per symbol does it lose to the best model of the feed, $D_{\\mathrm{KL}}(p \\,\\|\\, q)$? Give 4 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 0.3145,
+        "tol": {
+         "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Bits",
+        "wrong": [
+         {
+          "id": "reverse",
+          "value": 0.3452,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "The feed's entropy is 1.4855 bits, so the loss above the best is $1.8 - 1.4855 = 0.3145$.",
+        "generic": "Subtract the entropy of the feed from the model's loss.",
+        "byKey": {
+         "reverse": "That is $D_{\\mathrm{KL}}(q \\,\\|\\, p)$. The excess loss weights by the feed's frequencies $p$."
+        }
+       }
+      }
+     ],
+     "explain": {
+      "text": "Loss on new data is entropy plus KL: $1.8 = 1.4855 + 0.3145$. The entropy is the data's own surprise; only the KL measures how wrong the model is for this source."
+     }
+    },
+    {
+     "id": "f-chatbot-sum",
+     "difficulty": 2,
+     "skills": [
+      "au-checking",
+      "au-limits"
+     ],
+     "pace": 90,
+     "title": "Compound or simple",
+     "prose": "You ask a chatbot what £2,400 grows to in 3 years at 5% a year, compounded yearly. It answers £2,760, with a confident explanation.",
+     "question": "What should you do with the answer?",
+     "widget": {
+      "kind": "choice",
+      "layout": "stack",
+      "options": [
+       {
+        "id": "check",
+        "text": "Work it out yourself: $2{,}400 \\times 1.05^3 = £2{,}778.30$, so it used simple interest",
+        "correct": true
+       },
+       {
+        "id": "close",
+        "text": "Use it: £2,760 is close enough to any exact figure you would get",
+        "why": "The £18.30 gap is a wrong method, not rounding, and the slip grows with time."
+       },
+       {
+        "id": "again",
+        "text": "Ask it to check its working, and keep the second answer it gives",
+        "why": "It may repeat the slip or swap it for another. A sum this short is quicker to check yourself."
+       },
+       {
+        "id": "second",
+        "text": "Ask another chatbot too, and keep the answer the two of them share",
+        "why": "Two models can make the same slip. Agreement is not a check."
+       }
+      ],
+      "shuffle": true
+     },
+     "feedback": {
+      "correct": "$2{,}400 \\times 1.05^3 = £2{,}778.30$. The chatbot added 5% of £2,400 three times, which is simple interest.",
+      "generic": "Which option checks the figure against something other than a chatbot?"
+     },
+     "explain": {
+      "text": "A chatbot writes likely text, and a likely sum can still be wrong. Recompute short sums yourself before you rely on them."
+     }
+    },
+    {
+     "id": "f-never-stops",
+     "difficulty": 3,
+     "skills": [
+      "au-making",
+      "post-sft"
+     ],
+     "pace": 120,
+     "title": "It writes the next question too",
+     "prose": "After fine-tuning on chats, an assistant answers well but keeps going: after its reply it writes a new user question and answers that too. Each training example ended its reply with the end marker `<|end|>`.",
+     "question": "What is the most likely fault in the fine-tuning?",
+     "widget": {
+      "kind": "choice",
+      "layout": "stack",
+      "options": [
+       {
+        "id": "mask",
+        "text": "The loss mask left out the end marker, so the model never learned to emit it",
+        "correct": true
+       },
+       {
+        "id": "pretrain",
+        "text": "The base model had too little pretraining text before fine-tuning",
+        "why": "Pretraining teaches language, not where a chat turn ends; the fault is in the chat data's loss."
+       },
+       {
+        "id": "temp",
+        "text": "Its replies were sampled at too low a temperature during the chats",
+        "why": "Temperature reshapes the next-token chances; it cannot add a stop the model never learned."
+       },
+       {
+        "id": "rlhf",
+        "text": "It still needs a reward model and RLHF before it can learn to stop",
+        "why": "Stopping is taught by fine-tuning on replies that end with the marker, before any reward model."
+       }
+      ],
+      "shuffle": true
+     },
+     "feedback": {
+      "correct": "The marker must carry loss like the reply's other tokens. Masked out, it is never a target, so the model never learns to stop.",
+      "generic": "Which token tells the model the turn is over, and was it ever a target?"
+     },
+     "explain": {
+      "text": "Supervised fine-tuning teaches the format of a reply, its tone and when to stop. A base model continues documents; the end marker is how an assistant learns to hand back the turn."
+     }
+    },
+    {
+     "id": "f-ce-bits",
+     "difficulty": 5,
+     "skills": [
+      "if-cross",
+      "bp-arrays",
+      "mi-code"
+     ],
+     "pace": 600,
+     "title": "A loss in bits, and its gradient",
+     "prose": "A classifier gives logits $z$ for its classes. Its loss on the true class $t$ is the cross-entropy of $\\mathrm{softmax}(z)$ at $t$, measured in bits.",
+     "question": "Write `ce_bits(logits, target)`, returning that loss as a float, and `ce_bits_grad(logits, target)`, returning its gradient with respect to the logits as an array. Both must work for logits in the thousands.",
+     "widget": {
+      "kind": "code",
+      "language": "python",
+      "starter": "import numpy as np\n\n\ndef ce_bits(logits, target):\n    # the cross-entropy, in bits, of softmax(logits) at index target; stable for logits in the thousands\n    ...\n\n\ndef ce_bits_grad(logits, target):\n    # the gradient of ce_bits(logits, target) with respect to the logits, as an array\n    ...\n",
+      "solution": "import numpy as np\n\n\ndef ce_bits(logits, target):\n    z = np.asarray(logits, dtype=float)\n    m = z.max()\n    lse = m + np.log(np.exp(z - m).sum())\n    return float((lse - z[target]) / np.log(2))\n\n\ndef ce_bits_grad(logits, target):\n    z = np.asarray(logits, dtype=float)\n    p = np.exp(z - z.max())\n    p = p / p.sum()\n    p[target] -= 1.0\n    return p / np.log(2)\n",
+      "prelude": "import numpy as np\n",
+      "examples": [
+       {
+        "call": "ce_bits([0.0, 0.0], 0)",
+        "compare": "isclose",
+        "expect": "1.0"
+       }
+      ],
+      "tests": [
+       {
+        "call": "ce_bits([2.0, 0.0, -1.0], 1)",
+        "compare": "isclose",
+        "expect": "3.1304260919065103"
+       },
+       {
+        "call": "ce_bits([0.0, 0.0, 0.0, 0.0], 2)",
+        "compare": "isclose",
+        "expect": "2.0"
+       },
+       {
+        "call": "[ce_bits([1000.0, 0.0], 0), ce_bits([0.0, 1000.0], 0)]",
+        "compare": "isclose",
+        "expect": "[0.0, 1442.6950408889634]"
+       },
+       {
+        "call": "list(np.sign(ce_bits_grad([2.0, 0.0, -1.0], 0)))",
+        "compare": "equal",
+        "expect": "[-1.0, 1.0, 1.0]"
+       },
+       {
+        "call": "ce_bits_grad([2.0, 0.0, -1.0], 0)",
+        "compare": "isclose",
+        "expect": "[-0.22535656192451536, 0.16474884784548088, 0.06060771407903448]"
+       },
+       {
+        "setup": "z = np.array([0.3, -1.2, 2.0, 0.5]); h = 1e-5; num = np.array([(ce_bits(z + h * e, 1) - ce_bits(z - h * e, 1)) / (2 * h) for e in np.eye(4)]); g = ce_bits_grad(z, 1)",
+        "call": "bool(np.max(np.abs(g - num)) <= 1e-6 * np.max(np.abs(g)))",
+        "compare": "equal",
+        "expect": "True"
+       },
+       {
+        "call": "ce_bits_grad([0.0, 1000.0], 0)",
+        "compare": "isclose",
+        "expect": "[-1.4426950408889634, 1.4426950408889634]"
+       }
+      ],
+      "how": "Submit runs 7 hidden tests. Four check the loss and the gradient on small logits, one by central differences. Two use a logit of 1000. Numbers are accepted to a relative tolerance of 1e-9.",
+      "mutants": [
+       {
+        "source": "import numpy as np\n\n\ndef ce_bits(logits, target):\n    z = np.asarray(logits, dtype=float)\n    m = z.max()\n    lse = m + np.log(np.exp(z - m).sum())\n    return float(lse - z[target])\n\n\ndef ce_bits_grad(logits, target):\n    z = np.asarray(logits, dtype=float)\n    p = np.exp(z - z.max())\n    p = p / p.sum()\n    p[target] -= 1.0\n    return p / np.log(2)\n",
+        "test": 1,
+        "symptom": "Returns the loss in nats: the log-sum-exp minus the target logit, never divided by ln 2."
+       },
+       {
+        "source": "import numpy as np\n\n\ndef ce_bits(logits, target):\n    z = np.asarray(logits, dtype=float)\n    lse = np.log(np.exp(z).sum())\n    return float((lse - z[target]) / np.log(2))\n\n\ndef ce_bits_grad(logits, target):\n    z = np.asarray(logits, dtype=float)\n    p = np.exp(z - z.max())\n    p = p / p.sum()\n    p[target] -= 1.0\n    return p / np.log(2)\n",
+        "test": 3,
+        "symptom": "Takes the log of the sum of exp(z) without subtracting the largest logit, so a logit of 1000 overflows to inf."
+       },
+       {
+        "source": "import numpy as np\n\n\ndef ce_bits(logits, target):\n    z = np.asarray(logits, dtype=float)\n    m = z.max()\n    lse = m + np.log(np.exp(z - m).sum())\n    return float((lse - z[target]) / np.log(2))\n\n\ndef ce_bits_grad(logits, target):\n    z = np.asarray(logits, dtype=float)\n    p = np.exp(z - z.max())\n    p = p / p.sum()\n    p = -p\n    p[target] += 1.0\n    return p / np.log(2)\n",
+        "test": 4,
+        "symptom": "Returns the one-hot vector minus the softmax, the gradient with its sign flipped."
+       },
+       {
+        "source": "import numpy as np\n\n\ndef ce_bits(logits, target):\n    z = np.asarray(logits, dtype=float)\n    m = z.max()\n    lse = m + np.log(np.exp(z - m).sum())\n    return float((lse - z[target]) / np.log(2))\n\n\ndef ce_bits_grad(logits, target):\n    z = np.asarray(logits, dtype=float)\n    p = np.exp(z - z.max())\n    p = p / p.sum()\n    p[target] -= 1.0\n    return p\n",
+        "test": 5,
+        "symptom": "Returns softmax minus one-hot, the gradient of the loss in nats, so every entry is ln 2 times too small."
+       },
+       {
+        "source": "import numpy as np\n\n\ndef ce_bits(logits, target):\n    z = np.asarray(logits, dtype=float)\n    m = z.max()\n    lse = m + np.log(np.exp(z - m).sum())\n    return float((lse - z[target]) / np.log(2))\n\n\ndef ce_bits_grad(logits, target):\n    z = np.asarray(logits, dtype=float)\n    p = np.exp(z)\n    p = p / p.sum()\n    p[target] -= 1.0\n    return p / np.log(2)\n",
+        "test": 7,
+        "symptom": "Computes the softmax in the gradient as exp(z) over its sum, which is nan once a logit reaches 1000."
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "The loss is the log-sum-exp minus the target logit, over $\\ln 2$. Its gradient is softmax minus one-hot, over $\\ln 2$ again, and both subtract the largest logit first.",
+      "generic": "Read the first failing test.",
+      "byKey": {
+       "test-1": "The loss is in bits: divide the natural-log loss by $\\ln 2$.",
+       "test-3": "Subtract the largest logit before you exponentiate: $\\log\\sum e^{z} = m + \\log\\sum e^{z - m}$ with $m = \\max z$.",
+       "test-4": "The gradient is softmax minus one-hot: negative at the target, positive elsewhere.",
+       "test-5": "The loss is in bits, so its gradient carries the same $1/\\ln 2$ factor as the loss.",
+       "test-7": "The gradient needs a stable softmax too: subtract the largest logit before you exponentiate."
+      }
+     },
+     "explain": {
+      "text": "Bits and nats differ by the factor $\\ln 2$, and the gradient inherits it. Subtracting the largest logit changes nothing in exact arithmetic and keeps every exponent at or below 0."
+     }
+    }
+   ]
+  },
+  {
+   "kind": "paper",
+   "id": "deep-learning",
+   "name": "Paper B: deep learning",
+   "minutes": 50,
+   "pass": 0.7,
+   "items": [
+    {
+     "id": "f-bf16-steps",
+     "difficulty": 3,
+     "skills": [
+      "nt-optim",
+      "gpt-hardware"
+     ],
+     "pace": 240,
+     "title": "Steps too small to store",
+     "prose": "Early in training, Adam moves each weight by about the rate $\\eta$, whatever the size of its gradient. Here $\\eta = 0.002$, and one weight starts at 1.5 and falls by $\\eta$ each step. In bf16, numbers between 1 and 2 are $2^{-7} = 0.0078125$ apart, and rounding goes to the nearest, with a tie going to the even neighbour.",
+     "question": "Follow the weight for 10 steps, stored two ways.",
+     "parts": [
+      {
+       "question": "The weight is kept in bf16 and rounded after every step. What is it after 10 steps?",
+       "widget": {
+        "kind": "numeric",
+        "answer": 1.5,
+        "tol": {
+         "abs": 1e-07
+        },
+        "placeholder": "a number",
+        "label": "Weight",
+        "wrong": [
+         {
+          "id": "exact",
+          "value": 1.48,
+          "tol": {
+           "abs": 1e-07
+          }
+         },
+         {
+          "id": "onegrid",
+          "value": 1.4921875,
+          "tol": {
+           "abs": 1e-07
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "$1.5 - 0.002 = 1.498$ is nearer 1.5 than 1.4921875, so it rounds back to 1.5. Every step is lost and the weight stays at 1.5.",
+        "generic": "Round after the first step and see where it lands.",
+        "byKey": {
+         "exact": "That is the exact value. In bf16 each step is rounded before the next.",
+         "onegrid": "A step of 0.002 is less than half the gap, so it never reaches the next bf16 number down."
+        }
+       }
+      },
+      {
+       "question": "A float32 master copy takes the steps instead, and is rounded to bf16 only when used. What bf16 value is used after 10 steps? Give 7 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 1.4765625,
+        "tol": {
+         "abs": 1e-07
+        },
+        "placeholder": "a number",
+        "label": "Weight",
+        "wrong": [
+         {
+          "id": "stuck",
+          "value": 1.5,
+          "tol": {
+           "abs": 1e-07
+          }
+         },
+         {
+          "id": "exact",
+          "value": 1.48,
+          "tol": {
+           "abs": 1e-07
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "The master copy reaches $1.5 - 10 \\times 0.002 = 1.48$. The nearest bf16 numbers are 1.4765625 and 1.484375, so it is used as 1.4765625.",
+        "generic": "Take all 10 steps in full precision, then round once.",
+        "byKey": {
+         "stuck": "The master copy keeps every step, so it does move.",
+         "exact": "Round the master copy to bf16 for use: 1.48 is not a bf16 number."
+        }
+       }
+      },
+      {
+       "question": "What is the largest step down from 1.5 that bf16 rounds away? Give the answer in units of $10^{-3}$, 3 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 3.906,
+        "tol": {
+         "abs": 0.001
+        },
+        "placeholder": "a number",
+        "label": "× 10⁻³",
+        "wrong": [
+         {
+          "id": "gap",
+          "value": 7.812,
+          "tol": {
+           "abs": 0.001
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "Half the gap, $2^{-8} = 0.00390625$: a step that size lands on a tie, which goes to the even neighbour, 1.5.",
+        "generic": "A step is lost when 1.5 is still the nearest bf16 number after it.",
+        "byKey": {
+         "gap": "Any step under half the gap already rounds back. The limit is half of 0.0078125."
+        }
+       }
+      }
+     ],
+     "explain": {
+      "text": "Adam's step barely depends on the gradient, so late in training it can fall below half the bf16 gap and vanish. That is why mixed-precision training keeps a float32 master copy of the weights."
+     }
+    },
+    {
+     "id": "f-conv-days",
+     "difficulty": 3,
+     "skills": [
+      "cnn-layers",
+      "cnn-conv"
+     ],
+     "pace": 240,
+     "title": "Convolving 64 days",
+     "prose": "A network reads 64 days of a share, with 3 numbers a day: return, volume and spread. Conv A has 8 filters of width 5, no padding and stride 1. Then max pooling of width 2 and stride 2. Conv B has 16 filters of width 3, no padding and stride 2. Each filter has one bias.",
+     "question": "Size the network, then compare it with a dense layer.",
+     "parts": [
+      {
+       "question": "How many numbers leave conv B?",
+       "widget": {
+        "kind": "numeric",
+        "answer": 224,
+        "tol": {
+         "abs": 0
+        },
+        "placeholder": "a number",
+        "label": "Numbers",
+        "wrong": [
+         {
+          "id": "nostride",
+          "value": 448,
+          "tol": {
+           "abs": 0
+          }
+         },
+         {
+          "id": "nopool",
+          "value": 464,
+          "tol": {
+           "abs": 0
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "Conv A gives $64 - 5 + 1 = 60$ days with 8 channels. The pool halves that to 30. Conv B gives $\\lfloor(30 - 3)/2\\rfloor + 1 = 14$ steps with 16 channels: 224.",
+        "generic": "Track the length and channels after each layer: $\\lfloor(n - k)/s\\rfloor + 1$ for a convolution, a half for the pool.",
+        "byKey": {
+         "nostride": "Conv B has stride 2, so it takes every other window.",
+         "nopool": "The pool comes between the convolutions: conv B sees 30 steps, not 60."
+        }
+       }
+      },
+      {
+       "question": "How many parameters do the two convolutions hold together?",
+       "widget": {
+        "kind": "numeric",
+        "answer": 528,
+        "tol": {
+         "abs": 0
+        },
+        "placeholder": "a number",
+        "label": "Parameters",
+        "wrong": [
+         {
+          "id": "flat",
+          "value": 192,
+          "tol": {
+           "abs": 0
+          }
+         },
+         {
+          "id": "nobias",
+          "value": 504,
+          "tol": {
+           "abs": 0
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "Conv A: each filter is 5 wide and 3 deep, so $8 \\times (15 + 1) = 128$. Conv B: $16 \\times (3 \\times 8 + 1) = 400$. Total 528.",
+        "generic": "A filter spans every input channel, and each filter has a bias.",
+        "byKey": {
+         "flat": "Conv B reads 8 channels, so each of its filters holds $3 \\times 8 = 24$ weights.",
+         "nobias": "Add one bias per filter: 24 in all."
+        }
+       }
+      },
+      {
+       "question": "A dense layer that maps all $64 \\times 3$ inputs to conv A's output, with one bias per output, would hold how many parameters?",
+       "widget": {
+        "kind": "numeric",
+        "answer": 92640,
+        "tol": {
+         "abs": 0
+        },
+        "placeholder": "a number",
+        "label": "Parameters",
+        "wrong": [
+         {
+          "id": "nobias",
+          "value": 92160,
+          "tol": {
+           "abs": 0
+          }
+         },
+         {
+          "id": "onechan",
+          "value": 31200,
+          "tol": {
+           "abs": 0
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "192 inputs times 480 outputs, plus 480 biases: $92{,}640$.",
+        "generic": "Every output connects to every input in a dense layer.",
+        "byKey": {
+         "nobias": "Add one bias for each of the 480 outputs.",
+         "onechan": "Each day carries 3 numbers, so the layer reads 192 inputs, not 64."
+        }
+       }
+      }
+     ],
+     "explain": {
+      "text": "Conv A does the same job with 128 parameters, because it shares one small filter across every day. Sharing builds in the idea that a pattern means the same thing whenever it occurs."
+     }
+    },
+    {
+     "id": "f-tiny-budget",
+     "difficulty": 5,
+     "skills": [
+      "sqn-block",
+      "gpt-scale"
+     ],
+     "pace": 480,
+     "title": "A tiny transformer, costed",
+     "prose": "A character transformer has vocabulary 80, context 128, width $d = 112$, 3 blocks and an MLP 4 times wider. All linear layers and layer norms carry biases. Each block has two layer norms, a final layer norm follows the blocks, and the head is tied to the token table.",
+     "question": "Count it, cost it, then predict its loss.",
+     "parts": [
+      {
+       "question": "How many parameters does it hold?",
+       "widget": {
+        "kind": "numeric",
+        "answer": 479472,
+        "tol": {
+         "abs": 0
+        },
+        "placeholder": "a number",
+        "label": "Parameters",
+        "wrong": [
+         {
+          "id": "untied",
+          "value": 488432,
+          "tol": {
+           "abs": 0
+          }
+         },
+         {
+          "id": "rule",
+          "value": 451584,
+          "tol": {
+           "abs": 0
+          }
+         },
+         {
+          "id": "noemb",
+          "value": 456176,
+          "tol": {
+           "abs": 0
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "A block holds $12d^2 + 13d = 151{,}984$. Three blocks give 455{,}952{,} the tables $(80 + 128) \\times 112 = 23{,}296$ and the final norm 224: 479{,}472 in all.",
+        "generic": "Count one block exactly (attention $4d^2 + 4d$, MLP $8d^2 + 5d$, two norms $4d$), then add the tables and the final norm.",
+        "byKey": {
+         "untied": "The head is tied to the token table, so it adds no new numbers.",
+         "rule": "That is the rule $12Ld^2$, which leaves out the biases, the norms and the tables.",
+         "noemb": "Add the token and position tables, $(80 + 128) \\times 112$."
+        }
+       }
+      },
+      {
+       "question": "It trains for 2,000 steps on batches of 32 windows of 128 characters. With $C \\approx 6ND$, how many FLOPs does training take, in units of $10^{13}$? Give 3 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 2.357,
+        "tol": {
+         "abs": 0.002
+        },
+        "placeholder": "a number",
+        "label": "× 10¹³ FLOPs",
+        "wrong": [
+         {
+          "id": "fwd",
+          "value": 0.786,
+          "tol": {
+           "abs": 0.002
+          }
+         },
+         {
+          "id": "nowin",
+          "value": 0.0184,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "$D = 2{,}000 \\times 32 \\times 128 = 8{,}192{,}000$ characters, so $6ND = 2.357 \\times 10^{13}$.",
+        "generic": "Count the characters trained on, then multiply by 6 and the parameters.",
+        "byKey": {
+         "fwd": "That is $2ND$, the forward pass only. The backward pass costs about twice as much again.",
+         "nowin": "Each window holds 128 characters, and each counts as a token."
+        }
+       }
+      },
+      {
+       "question": "Runs at smaller sizes, each with about 20 tokens per parameter, fit $L = 1.2 + 9.6\\,N^{-0.2}$ nats per character. What loss does the fit predict for this model? Give 3 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 1.902,
+        "tol": {
+         "abs": 0.002
+        },
+        "placeholder": "a number",
+        "label": "Nats",
+        "wrong": [
+         {
+          "id": "noE",
+          "value": 0.702,
+          "tol": {
+           "abs": 0.002
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "$N^{0.2} = 13.682$, so $L = 1.2 + 9.6/13.682 = 1.902$.",
+        "generic": "Put the parameter count into the fit.",
+        "byKey": {
+         "noE": "That is the reducible part only. Add the floor, 1.2."
+        }
+       }
+      },
+      {
+       "question": "On the same fit, doubling $N$ multiplies the reducible loss, the part above 1.2, by what factor? Give 4 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 0.8706,
+        "tol": {
+         "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Factor",
+        "wrong": [
+         {
+          "id": "up",
+          "value": 1.1487,
+          "tol": {
+           "abs": 0.0005
+          }
+         },
+         {
+          "id": "half",
+          "value": 0.5,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "$2^{-0.2} = 0.8706$: each doubling cuts the reducible loss by about 13%.",
+        "generic": "Replace $N$ by $2N$ in $9.6\\,N^{-0.2}$.",
+        "byKey": {
+         "up": "The exponent is negative: a bigger model has less reducible loss.",
+         "half": "Only an exponent of $-1$ would halve it. Here it is $-0.2$."
+        }
+       }
+      }
+     ],
+     "explain": {
+      "text": "This run trains on 8,192,000 characters, about 17 per parameter, close to the fit's 20, so the prediction is fair. Each doubling buys only about 13% of what is left above the floor."
+     }
+    },
+    {
+     "id": "f-ablation-table",
+     "difficulty": 4,
+     "skills": [
+      "nt-experiment",
+      "ap-read"
+     ],
+     "pace": 330,
+     "title": "Reading GateMix",
+     "prose": "An invented paper, *GateMix*, reports held-out loss over 4 seeds, as a mean with the sd across seeds. A bigram baseline scores 2.46. The full model scores 1.62 (sd 0.02). Without the gate it scores 1.66 (sd 0.03), without warm-up 1.63 (sd 0.03) and without layer norm 2.04 (sd 0.04). Each ablation removes one part and keeps the rest, with different seeds.",
+     "question": "Read the table as a reviewer would.",
+     "parts": [
+      {
+       "question": "What share of the full model's gain over the baseline is lost without layer norm? Give 4 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 0.5,
+        "tol": {
+         "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Share",
+        "wrong": [
+         {
+          "id": "overfull",
+          "value": 0.2593,
+          "tol": {
+           "abs": 0.0005
+          }
+         },
+         {
+          "id": "overbase",
+          "value": 0.1707,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "The gain is $2.46 - 1.62 = 0.84$. Removing layer norm gives back $2.04 - 1.62 = 0.42$ of it: 0.5000.",
+        "generic": "Measure both the gain and the loss from the full model, in the same units.",
+        "byKey": {
+         "overfull": "Divide by the gain over the baseline, 0.84, not by the full model's loss.",
+         "overbase": "Divide by the gain over the baseline, 0.84, not by the baseline's loss."
+        }
+       }
+      },
+      {
+       "question": "The gate's effect is $1.66 - 1.62$. Treat the two means as independent, each with standard error sd/$\\sqrt 4$. What is the effect over its standard error? Give 2 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 2.22,
+        "tol": {
+         "abs": 0.01
+        },
+        "placeholder": "a number",
+        "label": "Ratio",
+        "wrong": [
+         {
+          "id": "sumsd",
+          "value": 0.8,
+          "tol": {
+           "abs": 0.01
+          }
+         },
+         {
+          "id": "nosqrt",
+          "value": 1.11,
+          "tol": {
+           "abs": 0.01
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "$\\sqrt{0.02^2/4 + 0.03^2/4} = 0.0180$, so $0.04/0.0180 = 2.22$.",
+        "generic": "Add the two squared standard errors, take the root, then divide the effect by it.",
+        "byKey": {
+         "sumsd": "Standard errors combine by squares, not by adding: and each is an sd over $\\sqrt 4$.",
+         "nosqrt": "That combines the sds themselves. Each mean of 4 seeds has standard error sd over $\\sqrt 4$."
+        }
+       }
+      },
+      {
+       "question": "The abstract says \"the gate is the key to GateMix\". What does the table support?",
+       "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+         {
+          "id": "norm",
+          "text": "Layer norm carries half the gain; the gate's effect is modest and needs paired seeds",
+          "correct": true
+         },
+         {
+          "id": "gate",
+          "text": "The gate is the key, since it is the new part of the method",
+          "why": "Being new is not a measured effect. The table puts the gate far behind layer norm."
+         },
+         {
+          "id": "warm",
+          "text": "Warm-up matters about as much as the gate does in this table",
+          "why": "Warm-up moves the loss by 0.01, well inside the seed spread."
+         },
+         {
+          "id": "none",
+          "text": "Nothing can be read without the seeds of the bigram baseline",
+          "why": "The bigram is the baseline that scales the gains; its 2.46 is enough to read the shares."
+         }
+        ],
+        "shuffle": true
+       },
+       "feedback": {
+        "correct": "Layer norm gives back half of the 0.84 gain. The gate's 0.04 is about 2.2 standard errors, a modest effect on 4 unpaired seeds.",
+        "generic": "Compare each ablation's effect with the gain over the baseline and with the seed noise."
+       }
+      }
+     ],
+     "explain": {
+      "text": "An ablation reads against two anchors: the baseline sets the scale of the gain, and the seed spread sets the noise. Here the paper's headline part is not its biggest one."
+     }
+    },
+    {
+     "id": "f-policy-kl",
+     "difficulty": 4,
+     "skills": [
+      "rp-vae",
+      "if-cross",
+      "rl-pg"
+     ],
+     "pace": 300,
+     "title": "How far did the policy move",
+     "prose": "A trading agent picks an order size from a normal distribution. One update moves its policy from $N(0, 1)$ to $N(0.6, 0.5^2)$. For normals, $D_{\\mathrm{KL}}(N(\\mu_1, \\sigma_1^2) \\,\\|\\, N(\\mu_2, \\sigma_2^2)) = \\ln(\\sigma_2/\\sigma_1) + \\dfrac{\\sigma_1^2 + (\\mu_1 - \\mu_2)^2}{2\\sigma_2^2} - \\dfrac12$ nats.",
+     "question": "Measure the move both ways.",
+     "parts": [
+      {
+       "question": "What is the KL from the new policy to the old one, $D_{\\mathrm{KL}}(\\text{new} \\,\\|\\, \\text{old})$, in bits? Give 4 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 0.7187,
+        "tol": {
+         "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Bits",
+        "wrong": [
+         {
+          "id": "nats",
+          "value": 0.4981,
+          "tol": {
+           "abs": 0.0005
+          }
+         },
+         {
+          "id": "reverse",
+          "value": 2.2028,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "$\\ln 2 + (0.25 + 0.36)/2 - 0.5 = 0.4981$ nats, which is 0.7187 bits.",
+        "generic": "Put the new policy first: $\\mu_1 = 0.6$, $\\sigma_1 = 0.5$, $\\mu_2 = 0$, $\\sigma_2 = 1$. Then divide by $\\ln 2$.",
+        "byKey": {
+         "nats": "That is in nats. Divide by $\\ln 2$ for bits.",
+         "reverse": "That puts the old policy first. Here the new policy is $\\mu_1, \\sigma_1$."
+        }
+       }
+      },
+      {
+       "question": "What is the KL the other way, $D_{\\mathrm{KL}}(\\text{old} \\,\\|\\, \\text{new})$, in bits? Give 4 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 2.2028,
+        "tol": {
+         "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Bits",
+        "wrong": [
+         {
+          "id": "same",
+          "value": 0.7187,
+          "tol": {
+           "abs": 0.0005
+          }
+         },
+         {
+          "id": "nats",
+          "value": 1.5269,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "$\\ln 0.5 + (1 + 0.36)/(2 \\times 0.25) - 0.5 = 1.5269$ nats, which is 2.2028 bits.",
+        "generic": "Now the old policy is first: $\\sigma_2 = 0.5$ sits in the denominator.",
+        "byKey": {
+         "same": "KL is not symmetric: swapping the two normals changes it.",
+         "nats": "That is in nats. Divide by $\\ln 2$ for bits."
+        }
+       }
+      }
+     ],
+     "explain": {
+      "text": "The two directions give 0.7187 and 2.2028 bits. The old policy often samples sizes the narrow new one finds unlikely, so that direction costs more. This is the VAE's KL term, used here as the leash on a policy update."
+     }
+    },
+    {
+     "id": "f-late-noise",
+     "difficulty": 4,
+     "skills": [
+      "rp-diffuse"
+     ],
+     "pace": 270,
+     "title": "Where a small error grows",
+     "prose": "A diffusion model's schedule has $\\beta = 0.05, 0.15, 0.25, 0.35$ for steps 1 to 4, and $\\bar\\alpha_t$ is the product of $1 - \\beta$ up to step $t$. From $x_t$ and a guess $\\hat\\varepsilon$ of the noise, the model estimates $\\hat x_0 = (x_t - \\sqrt{1 - \\bar\\alpha_t}\\,\\hat\\varepsilon)/\\sqrt{\\bar\\alpha_t}$.",
+     "question": "Find how much an error in the noise guess moves the estimate.",
+     "parts": [
+      {
+       "question": "At step 4, an error of 1 in $\\hat\\varepsilon$ moves $\\hat x_0$ by how much? Give 4 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 1.2411,
+        "tol": {
+         "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Factor",
+        "wrong": [
+         {
+          "id": "inverse",
+          "value": 0.8057,
+          "tol": {
+           "abs": 0.0005
+          }
+         },
+         {
+          "id": "last",
+          "value": 0.7338,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "$\\bar\\alpha_4 = 0.95 \\times 0.85 \\times 0.75 \\times 0.65 = 0.393656$, so the factor is $\\sqrt{1 - \\bar\\alpha_4}/\\sqrt{\\bar\\alpha_4} = 1.2411$.",
+        "generic": "The error enters through $\\sqrt{1 - \\bar\\alpha_t}\\,\\hat\\varepsilon$ and is then divided by $\\sqrt{\\bar\\alpha_t}$.",
+        "byKey": {
+         "inverse": "That is the ratio upside down. The noise weight $\\sqrt{1 - \\bar\\alpha}$ is on top.",
+         "last": "That uses only step 4's $1 - \\beta = 0.65$. Use the product of all four."
+        }
+       }
+      },
+      {
+       "question": "How many times larger is that factor at step 4 than at step 1? Give 3 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 5.41,
+        "tol": {
+         "abs": 0.002
+        },
+        "placeholder": "a number",
+        "label": "Times",
+        "wrong": [
+         {
+          "id": "squares",
+          "value": 29.265,
+          "tol": {
+           "abs": 0.02
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "At step 1 the factor is $\\sqrt{0.05/0.95} = 0.2294$, so $1.2411/0.2294 = 5.410$.",
+        "generic": "Work out the factor at step 1 the same way, then divide.",
+        "byKey": {
+         "squares": "That compares $(1 - \\bar\\alpha)/\\bar\\alpha$. Take square roots first."
+        }
+       }
+      }
+     ],
+     "explain": {
+      "text": "Late steps have little signal left, so a small error in the noise guess becomes a large error in the estimate. That is why samplers move a little at a time from the noisiest step."
+     }
+    },
+    {
+     "id": "f-memory-horizon",
+     "difficulty": 3,
+     "skills": [
+      "sqn-rnn",
+      "nt-signal"
+     ],
+     "pace": 210,
+     "title": "How far back it can learn",
+     "prose": "A one-unit linear RNN has $h_t = w\\,h_{t-1} + u\\,x_t$, so a gradient flowing back $n$ steps is multiplied by $w^n$.",
+     "question": "Find the horizons, then pick the fix.",
+     "parts": [
+      {
+       "question": "With $w = 0.95$, after how many steps back does the factor first fall below 0.01?",
+       "widget": {
+        "kind": "numeric",
+        "answer": 90,
+        "tol": {
+         "abs": 0
+        },
+        "placeholder": "a number",
+        "label": "Steps",
+        "wrong": [
+         {
+          "id": "floor",
+          "value": 89,
+          "tol": {
+           "abs": 0
+          }
+         },
+         {
+          "id": "linear",
+          "value": 20,
+          "tol": {
+           "abs": 0
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "$n > \\ln 0.01/\\ln 0.95 = 89.78$, so the first whole step is 90.",
+        "generic": "Solve $0.95^n < 0.01$ with logs.",
+        "byKey": {
+         "floor": "At 89 steps the factor is still 0.0104, just above 0.01. Round up.",
+         "linear": "That treats the decay as 5% of the start each step. It compounds: $0.95^n$."
+        }
+       }
+      },
+      {
+       "question": "With $w = 1.05$, after how many steps back does the factor first rise above 100?",
+       "widget": {
+        "kind": "numeric",
+        "answer": 95,
+        "tol": {
+         "abs": 0
+        },
+        "placeholder": "a number",
+        "label": "Steps",
+        "wrong": [
+         {
+          "id": "floor",
+          "value": 94,
+          "tol": {
+           "abs": 0
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "$n > \\ln 100/\\ln 1.05 = 94.39$, so the first whole step is 95.",
+        "generic": "Solve $1.05^n > 100$ with logs.",
+        "byKey": {
+         "floor": "At 94 steps the factor is 98.13, just under 100. Round up."
+        }
+       }
+      },
+      {
+       "question": "Clipping the gradient norm fixes which of the two?",
+       "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+         {
+          "id": "explode",
+          "text": "Only the growth at $w = 1.05$: it caps the size, and a factor near 0 stays near 0",
+          "correct": true
+         },
+         {
+          "id": "vanish",
+          "text": "Only the decay at $w = 0.95$: it lifts small gradients up to the cap",
+          "why": "Clipping only shrinks a gradient that is too large; it never enlarges one."
+         },
+         {
+          "id": "both",
+          "text": "Both, since it rescales every gradient to the same norm",
+          "why": "It rescales only gradients above the cap."
+         },
+         {
+          "id": "neither",
+          "text": "Neither, since clipping changes the direction of the gradient",
+          "why": "Clipping keeps the direction and shrinks the size."
+         }
+        ],
+        "shuffle": true
+       },
+       "feedback": {
+        "correct": "Clipping rescales a gradient whose norm passes the cap. A vanished gradient needs gates or residual paths instead.",
+        "generic": "Does clipping ever make a gradient larger?"
+       }
+      }
+     ],
+     "explain": {
+      "text": "Two plain recurrences already disagree by a lot: one forgets past 90 steps, the other blows up by 95. Gated units keep $w$ near 1 on purpose, which is why they remember further."
+     }
+    }
+   ]
+  },
+  {
+   "kind": "paper",
+   "id": "rl-language",
+   "name": "Paper C: reinforcement learning and language models",
+   "minutes": 60,
+   "pass": 0.7,
+   "items": [
+    {
+     "id": "f-replay-order",
+     "difficulty": 3,
+     "skills": [
+      "rl-td",
+      "rl-mdp"
+     ],
+     "pace": 210,
+     "title": "Replaying an episode backwards",
+     "prose": "An agent walks S1, S2, S3 and then reaches the goal, which pays $+10$ on the step from S3; every other step pays 0, and the goal ends the episode. Each state has one move. All $Q$ start at 0, with step $\\alpha = 0.5$ and discount $\\gamma = 0.9$. The agent replays the stored episode with Q-learning updates.",
+     "question": "Compare two orders of replay.",
+     "parts": [
+      {
+       "question": "After one pass over the episode in reverse order, S3 first, what is $Q(\\text{S1})$? Give 4 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 1.0125,
+        "tol": {
+         "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Q(S1)",
+        "wrong": [
+         {
+          "id": "forward",
+          "value": 0.0,
+          "tol": {
+           "abs": 0.0005
+          }
+         },
+         {
+          "id": "alpha1",
+          "value": 8.1,
+          "tol": {
+           "abs": 0.0005
+          }
+         },
+         {
+          "id": "nogamma",
+          "value": 1.25,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "$Q(\\text{S3}) = 0.5 \\times 10 = 5$, then $Q(\\text{S2}) = 0.5 \\times 0.9 \\times 5 = 2.25$, then $Q(\\text{S1}) = 0.5 \\times 0.9 \\times 2.25 = 1.0125$.",
+        "generic": "Update S3 first, so S2 and then S1 can use the new values.",
+        "byKey": {
+         "forward": "That is the forward order, where S1 is updated before anything after it has value.",
+         "alpha1": "Each update moves only half way to its target, $\\alpha = 0.5$.",
+         "nogamma": "Discount each value passed back by $\\gamma = 0.9$."
+        }
+       }
+      },
+      {
+       "question": "Replaying forwards instead, S1 first, how many passes until $Q(\\text{S1})$ is first above 0?",
+       "widget": {
+        "kind": "numeric",
+        "answer": 3,
+        "tol": {
+         "abs": 0
+        },
+        "placeholder": "a number",
+        "label": "Passes",
+        "wrong": [
+         {
+          "id": "one",
+          "value": 1,
+          "tol": {
+           "abs": 0
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "Each forward pass carries the reward back one state: S3 on pass 1, S2 on pass 2, S1 on pass 3.",
+        "generic": "Track which states have a nonzero value after each pass.",
+        "byKey": {
+         "one": "On the first forward pass S1 and S2 are updated while every value after them is still 0."
+        }
+       }
+      }
+     ],
+     "explain": {
+      "text": "The update is the same in both orders; only what it reads differs. Replaying backwards lets the reward reach the start in one pass, which is why some agents sweep their memory from the end."
+     }
+    },
+    {
+     "id": "f-leashed-advantage",
+     "difficulty": 4,
+     "skills": [
+      "rl-pg",
+      "post-pref"
+     ],
+     "pace": 300,
+     "title": "A reward on a leash",
+     "prose": "RLHF scores a sampled reply $y$ by $r = r_\\phi(y) - \\beta\\,(\\log\\pi(y) - \\log\\pi_{\\text{ref}}(y))$, with $\\beta = 0.05$. Four replies to one prompt get reward-model scores 1.4, 0.6, 2.0 and 1.0. Their log-probability gaps $\\log\\pi - \\log\\pi_{\\text{ref}}$ are 2, $-1$, 12 and 0.",
+     "question": "Score the replies, then make one REINFORCE step's advantage.",
+     "parts": [
+      {
+       "question": "What is reply 3's leashed reward?",
+       "widget": {
+        "kind": "numeric",
+        "answer": 1.4,
+        "tol": {
+         "abs": 0.005
+        },
+        "placeholder": "a number",
+        "label": "Reward",
+        "wrong": [
+         {
+          "id": "sign",
+          "value": 2.6,
+          "tol": {
+           "abs": 0.005
+          }
+         },
+         {
+          "id": "nobeta",
+          "value": -10.0,
+          "tol": {
+           "abs": 0.005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "$2.0 - 0.05 \\times 12 = 1.4$.",
+        "generic": "Subtract $\\beta$ times the log-probability gap from the score.",
+        "byKey": {
+         "sign": "The leash subtracts: a reply the policy already favours over the reference pays a penalty.",
+         "nobeta": "Multiply the gap by $\\beta = 0.05$ before you subtract it."
+        }
+       }
+      },
+      {
+       "question": "REINFORCE uses the mean leashed reward of the four as its baseline. What is reply 3's advantage? Give 4 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 0.3125,
+        "tol": {
+         "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Advantage",
+        "wrong": [
+         {
+          "id": "rawbase",
+          "value": 0.15,
+          "tol": {
+           "abs": 0.0005
+          }
+         },
+         {
+          "id": "nobase",
+          "value": 1.4,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "The leashed rewards are 1.30, 0.65, 1.40 and 1.00, with mean 1.0875. So $1.4 - 1.0875 = 0.3125$.",
+        "generic": "Leash all four rewards, average them, then subtract the average from reply 3's.",
+        "byKey": {
+         "rawbase": "The baseline should be on the same scale as the reward: average the leashed rewards, not the raw scores.",
+         "nobase": "Subtract the baseline, the mean leashed reward."
+        }
+       }
+      },
+      {
+       "question": "Reply 3 has the top score, but the policy already makes it far likelier than the reference does. What does the leash do to the update?",
+       "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+         {
+          "id": "cut",
+          "text": "It shrinks reply 3's advantage, so the step pushes it up less than its score alone would",
+          "correct": true
+         },
+         {
+          "id": "flip",
+          "text": "It makes reply 3's advantage negative, so the step pushes it down",
+          "why": "Its advantage stays positive, 0.3125; it is only smaller."
+         },
+         {
+          "id": "none",
+          "text": "Nothing: the baseline cancels the leash",
+          "why": "The leash differs from reply to reply, so the baseline cannot cancel it."
+         },
+         {
+          "id": "freeze",
+          "text": "It stops the policy changing at all",
+          "why": "The leash prices drift from the reference; it does not forbid it."
+         }
+        ],
+        "shuffle": true
+       },
+       "feedback": {
+        "correct": "Without the leash reply 3's advantage would be $2.0 - 1.25 = 0.75$; with it, 0.3125. The penalty grows as the policy drifts from the reference.",
+        "generic": "Compare reply 3's advantage with and without the penalty."
+       }
+      }
+     ],
+     "explain": {
+      "text": "The KL leash is a reward term like any other, so it flows through the baseline and the advantage. It keeps the policy near the reference, where the reward model was trained to be right."
+     }
+    },
+    {
+     "id": "f-arena-chain",
+     "difficulty": 3,
+     "skills": [
+      "post-pref",
+      "if-cross"
+     ],
+     "pace": 210,
+     "title": "A beats B, B beats C",
+     "prose": "Judges compare chatbot answers in pairs. Under Bradley-Terry each model has a score $r$, and A beats B with chance $\\sigma(r_A - r_B)$. A beats B with chance 0.7, and B beats C with chance 0.6. A has never met C.",
+     "question": "Predict the missing match.",
+     "parts": [
+      {
+       "question": "What chance does Bradley-Terry give A of beating C? Give 4 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 0.7778,
+        "tol": {
+         "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Chance",
+        "wrong": [
+         {
+          "id": "product",
+          "value": 0.42,
+          "tol": {
+           "abs": 0.0005
+          }
+         },
+         {
+          "id": "mean",
+          "value": 0.65,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "The score gaps are $\\ln(0.7/0.3) = 0.8473$ and $\\ln(0.6/0.4) = 0.4055$. They add, so A beats C with chance $\\sigma(1.2528) = 0.7778$.",
+        "generic": "Turn each chance into a score gap with the log odds, add the gaps, then apply $\\sigma$.",
+        "byKey": {
+         "product": "Multiplying chances gives the chance both wins happen. Score gaps add instead.",
+         "mean": "Averaging the chances ignores that the two gaps stack."
+        }
+       }
+      },
+      {
+       "question": "In one match C beats A. What is the model's loss on that result, in bits? Give 4 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 2.1699,
+        "tol": {
+         "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Bits",
+        "wrong": [
+         {
+          "id": "winner",
+          "value": 0.3626,
+          "tol": {
+           "abs": 0.0005
+          }
+         },
+         {
+          "id": "nats",
+          "value": 1.5041,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "C wins with chance $1 - 0.7778 = 0.2222$, so the loss is $-\\log_2 0.2222 = 2.1699$ bits.",
+        "generic": "Score the result that happened: C beating A.",
+        "byKey": {
+         "winner": "That scores A winning. C won.",
+         "nats": "That is in nats. Use $\\log_2$ for bits."
+        }
+       }
+      }
+     ],
+     "explain": {
+      "text": "In odds the chain is exact: $7/3 \\times 3/2 = 7/2$, a chance of $7/9 = 0.7778$. A surprise result costs more than 2 bits, which is how a pairwise loss learns from upsets."
+     }
+    },
+    {
+     "id": "f-serve-or-train",
+     "difficulty": 4,
+     "skills": [
+      "gpt-scale",
+      "gpt-hardware"
+     ],
+     "pace": 330,
+     "title": "Paying to train, paying to serve",
+     "prose": "A lab trains a model of $7 \\times 10^9$ parameters on $1.4 \\times 10^{11}$ tokens, with training compute $C \\approx 6ND$. Once deployed, each generated token costs about $2N$ FLOPs.",
+     "question": "Compare the bills.",
+     "parts": [
+      {
+       "question": "What is the training compute, in units of $10^{21}$ FLOPs? Give 2 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 5.88,
+        "tol": {
+         "abs": 0.01
+        },
+        "placeholder": "a number",
+        "label": "× 10²¹ FLOPs",
+        "wrong": [
+         {
+          "id": "fwd",
+          "value": 1.96,
+          "tol": {
+           "abs": 0.01
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "$6 \\times 7 \\times 10^9 \\times 1.4 \\times 10^{11} = 5.88 \\times 10^{21}$.",
+        "generic": "Multiply 6, the parameters and the tokens.",
+        "byKey": {
+         "fwd": "That is $2ND$, the forward pass only. Training also runs the backward pass."
+        }
+       }
+      },
+      {
+       "question": "After how many generated tokens does serving compute equal the training compute? Give the answer in units of $10^{11}$ tokens, 1 decimal place.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 4.2,
+        "tol": {
+         "abs": 0.05
+        },
+        "placeholder": "a number",
+        "label": "× 10¹¹ tokens",
+        "wrong": [
+         {
+          "id": "six",
+          "value": 1.4,
+          "tol": {
+           "abs": 0.05
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "$6ND/(2N) = 3D = 4.2 \\times 10^{11}$ tokens.",
+        "generic": "Divide the training compute by the cost of one generated token.",
+        "byKey": {
+         "six": "A generated token needs only the forward pass, $2N$, not $6N$."
+        }
+       }
+      },
+      {
+       "question": "A model half the size, trained on twice the tokens, serves the same number of tokens. What are its training and serving compute together, in units of $10^{21}$ FLOPs? Give 2 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 8.82,
+        "tol": {
+         "abs": 0.01
+        },
+        "placeholder": "a number",
+        "label": "× 10²¹ FLOPs",
+        "wrong": [
+         {
+          "id": "trainonly",
+          "value": 5.88,
+          "tol": {
+           "abs": 0.01
+          }
+         },
+         {
+          "id": "big",
+          "value": 11.76,
+          "tol": {
+           "abs": 0.01
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "Training: $6 \\times 3.5 \\times 10^9 \\times 2.8 \\times 10^{11} = 5.88 \\times 10^{21}$. Serving: $2 \\times 3.5 \\times 10^9 \\times 4.2 \\times 10^{11} = 2.94 \\times 10^{21}$. Together 8.82.",
+        "generic": "Train it with $6ND$ at the new size and data, then add $2N$ for each served token.",
+        "byKey": {
+         "trainonly": "Add the serving compute, at $2N$ a token for the smaller model.",
+         "big": "That is the original model's total. Redo it at half the parameters and twice the tokens."
+        }
+       }
+      }
+     ],
+     "explain": {
+      "text": "The smaller model costs 5.88 to train, the same as the larger one, but half as much to serve: 8.82 against 11.76. When serving dominates, training a smaller model on more tokens can pay, even past the compute-optimal size."
+     }
+    },
+    {
+     "id": "f-decode-agent",
+     "difficulty": 4,
+     "skills": [
+      "gpt-hardware",
+      "llm-agents"
+     ],
+     "pace": 270,
+     "title": "How fast can the agent go",
+     "prose": "A model with 8 billion parameters serves one user in bf16, 2 bytes a number, on a chip with 3.2 TB/s of memory bandwidth. Writing each token reads every weight once. Ignore the KV cache and the prompt.",
+     "question": "Bound the speed, then time an agent run.",
+     "parts": [
+      {
+       "question": "What is the fastest possible decode rate, in tokens per second?",
+       "widget": {
+        "kind": "numeric",
+        "answer": 200.0,
+        "tol": {
+         "abs": 0.5
+        },
+        "placeholder": "a number",
+        "label": "Tokens per second",
+        "wrong": [
+         {
+          "id": "fp32",
+          "value": 100.0,
+          "tol": {
+           "abs": 0.5
+          }
+         },
+         {
+          "id": "onebyte",
+          "value": 400.0,
+          "tol": {
+           "abs": 0.5
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "The weights are $8 \\times 10^9 \\times 2 = 1.6 \\times 10^{10}$ bytes, and $3.2 \\times 10^{12}/1.6 \\times 10^{10} = 200$ tokens a second.",
+        "generic": "Divide the bandwidth by the bytes read per token.",
+        "byKey": {
+         "fp32": "bf16 stores 2 bytes a number, not 4.",
+         "onebyte": "Each bf16 number is 2 bytes, not 1."
+        }
+       }
+      },
+      {
+       "question": "An agent run makes 9 model calls, each writing 150 tokens. A tool runs for 0.4 s after every call but the last. What is the least wall time, in seconds? Give 2 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 9.95,
+        "tol": {
+         "abs": 0.01
+        },
+        "placeholder": "a number",
+        "label": "Seconds",
+        "wrong": [
+         {
+          "id": "ninetools",
+          "value": 10.35,
+          "tol": {
+           "abs": 0.01
+          }
+         },
+         {
+          "id": "notools",
+          "value": 6.75,
+          "tol": {
+           "abs": 0.01
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "Decoding takes $9 \\times 150/200 = 6.75$ s and the 8 tool waits take 3.2 s: 9.95 s.",
+        "generic": "Add the decode time of every call and the tool time between calls.",
+        "byKey": {
+         "ninetools": "The last call gives the answer, so only 8 tool runs come between calls.",
+         "notools": "Add the tool time: 8 waits of 0.4 s."
+        }
+       }
+      }
+     ],
+     "explain": {
+      "text": "At batch 1, decoding is bound by memory, not arithmetic: the chip waits for weights. An agent multiplies that wait by every call, and tools add time the model cannot hide."
+     }
+    },
+    {
+     "id": "f-tool-router",
+     "difficulty": 3,
+     "skills": [
+      "rp-embed",
+      "llm-retrieve",
+      "llm-agents"
+     ],
+     "pace": 240,
+     "title": "Choosing a tool by meaning",
+     "prose": "An agent harness picks a tool by embedding the request and each tool's description, then taking the highest cosine similarity. A request embeds to $q = (2, 1, 0)$. The tools `search_news`, `get_price` and `read_filing` embed to $(1, 1, 1)$, $(4, 1, 1)$ and $(0, 2, 1)$.",
+     "question": "Route one request, then score the router.",
+     "parts": [
+      {
+       "question": "What is the cosine similarity of the request and `get_price`? Give 4 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 0.9487,
+        "tol": {
+         "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Cosine",
+        "wrong": [
+         {
+          "id": "dot",
+          "value": 9.0,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "$q \\cdot t = 9$, and the lengths are $\\sqrt 5$ and $\\sqrt{18}$, so $9/\\sqrt{90} = 0.9487$. The others score 0.7746 and 0.4000, so the router picks `get_price`.",
+        "generic": "Divide the dot product by both lengths.",
+        "byKey": {
+         "dot": "That is the dot product. Divide by the two lengths, $\\sqrt 5$ and $\\sqrt{18}$."
+        }
+       }
+      },
+      {
+       "question": "On 8 test requests the right tool was ranked first 5 times, second 2 times and third once. What is the mean reciprocal rank? Give 4 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 0.7917,
+        "tol": {
+         "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "MRR",
+        "wrong": [
+         {
+          "id": "top1",
+          "value": 0.625,
+          "tol": {
+           "abs": 0.0005
+          }
+         },
+         {
+          "id": "meanrank",
+          "value": 1.5,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "$(5 \\times 1 + 2 \\times \\tfrac12 + 1 \\times \\tfrac13)/8 = 0.7917$.",
+        "generic": "Average $1/\\text{rank}$ of the right tool over the 8 requests.",
+        "byKey": {
+         "top1": "That is the share ranked first. Reciprocal rank gives partial credit for second and third.",
+         "meanrank": "That is the mean rank. Average the reciprocals of the ranks instead."
+        }
+       }
+      }
+     ],
+     "explain": {
+      "text": "A harness that routes by similarity is a retriever, so retrieval metrics score it. With an MRR near 0.8, about one request in three picks the wrong tool first, and the loop must recover."
+     }
+    },
+    {
+     "id": "f-gap-report",
+     "difficulty": 5,
+     "skills": [
+      "post-eval",
+      "ap-critique"
+     ],
+     "pace": 720,
+     "title": "A gap with an honest error bar",
+     "prose": "Two models, A and B, are scored on one set of $n$ questions, which come in passages: questions on one passage share a cluster id. `a` and `b` hold 1 for right and 0 for wrong. The prelude gives `bits` and `blocks` to build them.",
+     "question": "Write `gap_report(a, b, clusters)`, returning `(gap, se_paired, se_cluster, low, high)` for the gap A minus B. `se_paired` is the sd of the per-question differences, with $n - 1$, over $\\sqrt n$. For `se_cluster`, add up each difference minus the gap within each cluster, square the sums, add them, take the root and divide by $n$. `low` and `high` are the gap minus and plus 1.96 times `se_cluster`. Then write `interval_call(report)`, returning `'A'` when the interval is above 0, `'B'` when it is below 0 and `'unclear'` otherwise.",
+     "widget": {
+      "kind": "code",
+      "language": "python",
+      "starter": "import math\n\n\ndef gap_report(a, b, clusters):\n    # (gap, se_paired, se_cluster, low, high) for the gap A - B on the same questions\n    ...\n\n\ndef interval_call(report):\n    # 'A', 'B' or 'unclear' from the 95% interval in the report\n    ...\n",
+      "solution": "import math\n\n\ndef gap_report(a, b, clusters):\n    n = len(a)\n    d = [x - y for x, y in zip(a, b)]\n    gap = sum(d) / n\n    var = sum((x - gap) ** 2 for x in d) / (n - 1)\n    se_paired = math.sqrt(var / n)\n    sums = {}\n    for x, g in zip(d, clusters):\n        sums[g] = sums.get(g, 0.0) + (x - gap)\n    se_cluster = math.sqrt(sum(s * s for s in sums.values())) / n\n    return gap, se_paired, se_cluster, gap - 1.96 * se_cluster, gap + 1.96 * se_cluster\n\n\ndef interval_call(report):\n    gap, se_paired, se_cluster, low, high = report\n    if low > 0:\n        return 'A'\n    if high < 0:\n        return 'B'\n    return 'unclear'\n",
+      "prelude": "import math\n\n\ndef bits(s):\n    \"\"\"'1101' -> [1, 1, 0, 1]: one result per question, 1 for right.\"\"\"\n    return [int(c) for c in s]\n\n\ndef blocks(n, k):\n    \"\"\"Cluster ids for n questions in runs of k: blocks(6, 3) -> [0, 0, 0, 1, 1, 1].\"\"\"\n    return [i // k for i in range(n)]\n",
+      "examples": [
+       {
+        "setup": "a, b = bits('1110'), bits('1000')",
+        "call": "gap_report(a, b, [0, 0, 1, 1])[0]",
+        "compare": "isclose",
+        "expect": "0.5"
+       }
+      ],
+      "tests": [
+       {
+        "setup": "a, b = bits('111011101100111111010110'), bits('110010001100011011000100')",
+        "call": "gap_report(a, b, blocks(24, 4))[0]",
+        "compare": "isclose",
+        "expect": "0.2916666666666667"
+       },
+       {
+        "setup": "a, b = bits('111011101100111111010110'), bits('110010001100011011000100')",
+        "call": "gap_report(a, b, blocks(24, 4))[1]",
+        "compare": "isclose",
+        "expect": "0.09477598811252412"
+       },
+       {
+        "setup": "a, b = bits('111100001111000011110000'), bits('111000011110000111100001')",
+        "call": "gap_report(a, b, blocks(24, 4))[2]",
+        "compare": "isclose",
+        "expect": "0.10206207261596574"
+       },
+       {
+        "setup": "a, b = bits('111011101100111111010110'), bits('110010001100011011000100')",
+        "call": "gap_report(a, b, blocks(24, 4))[2]",
+        "compare": "isclose",
+        "expect": "0.07013545096084776"
+       },
+       {
+        "setup": "a, b = bits('111011101100111111010110'), bits('110010001100011011000100')",
+        "call": "list(gap_report(a, b, blocks(24, 4))[3:])",
+        "compare": "isclose",
+        "expect": "[0.15420118278340508, 0.42913215054992826]"
+       },
+       {
+        "setup": "a, b = bits('101101100111010011011010'), bits('100101101011010011010010')",
+        "call": "interval_call(gap_report(a, b, blocks(24, 4)))",
+        "compare": "equal",
+        "expect": "'unclear'"
+       },
+       {
+        "setup": "a, b = bits('111111111111111111111011'), bits('000100000010000001000000')",
+        "call": "interval_call(gap_report(a, b, blocks(24, 4)))",
+        "compare": "equal",
+        "expect": "'A'"
+       },
+       {
+        "setup": "a, b = bits('010000100000000100000000'), bits('111111011111111111111111')",
+        "call": "interval_call(gap_report(a, b, blocks(24, 4)))",
+        "compare": "equal",
+        "expect": "'B'"
+       }
+      ],
+      "how": "Submit runs 8 hidden tests on 24 questions in 6 passages of 4. Five read the report, one number at a time, then the interval. Three read the verdict: a gap inside its interval, A clearly better and B clearly better. Numbers are accepted to a relative tolerance of 1e-9.",
+      "mutants": [
+       {
+        "source": "import math\n\n\ndef gap_report(a, b, clusters):\n    n = len(a)\n    d = [y - x for x, y in zip(a, b)]\n    gap = sum(d) / n\n    var = sum((x - gap) ** 2 for x in d) / (n - 1)\n    se_paired = math.sqrt(var / n)\n    sums = {}\n    for x, g in zip(d, clusters):\n        sums[g] = sums.get(g, 0.0) + (x - gap)\n    se_cluster = math.sqrt(sum(s * s for s in sums.values())) / n\n    return gap, se_paired, se_cluster, gap - 1.96 * se_cluster, gap + 1.96 * se_cluster\n\n\ndef interval_call(report):\n    gap, se_paired, se_cluster, low, high = report\n    if low > 0:\n        return 'A'\n    if high < 0:\n        return 'B'\n    return 'unclear'\n",
+        "test": 1,
+        "symptom": "Takes the differences as b minus a, so the gap has the wrong sign."
+       },
+       {
+        "source": "import math\n\n\ndef gap_report(a, b, clusters):\n    n = len(a)\n    d = [x - y for x, y in zip(a, b)]\n    gap = sum(d) / n\n    pa, pb = sum(a) / n, sum(b) / n\n    se_paired = math.sqrt(pa * (1 - pa) / n + pb * (1 - pb) / n)\n    sums = {}\n    for x, g in zip(d, clusters):\n        sums[g] = sums.get(g, 0.0) + (x - gap)\n    se_cluster = math.sqrt(sum(s * s for s in sums.values())) / n\n    return gap, se_paired, se_cluster, gap - 1.96 * se_cluster, gap + 1.96 * se_cluster\n\n\ndef interval_call(report):\n    gap, se_paired, se_cluster, low, high = report\n    if low > 0:\n        return 'A'\n    if high < 0:\n        return 'B'\n    return 'unclear'\n",
+        "test": 2,
+        "symptom": "Combines the two scores' own standard errors as if the models answered different questions."
+       },
+       {
+        "source": "import math\n\n\ndef gap_report(a, b, clusters):\n    n = len(a)\n    d = [x - y for x, y in zip(a, b)]\n    gap = sum(d) / n\n    var = sum((x - gap) ** 2 for x in d) / n\n    se_paired = math.sqrt(var / n)\n    sums = {}\n    for x, g in zip(d, clusters):\n        sums[g] = sums.get(g, 0.0) + (x - gap)\n    se_cluster = math.sqrt(sum(s * s for s in sums.values())) / n\n    return gap, se_paired, se_cluster, gap - 1.96 * se_cluster, gap + 1.96 * se_cluster\n\n\ndef interval_call(report):\n    gap, se_paired, se_cluster, low, high = report\n    if low > 0:\n        return 'A'\n    if high < 0:\n        return 'B'\n    return 'unclear'\n",
+        "test": 2,
+        "symptom": "Divides the variance of the differences by n instead of n - 1."
+       },
+       {
+        "source": "import math\n\n\ndef gap_report(a, b, clusters):\n    n = len(a)\n    d = [x - y for x, y in zip(a, b)]\n    gap = sum(d) / n\n    var = sum((x - gap) ** 2 for x in d) / (n - 1)\n    se_paired = math.sqrt(var / n)\n    sums = {}\n    for x, g in zip(d, clusters):\n        sums[g] = sums.get(g, 0.0) + (x - gap)\n    se_cluster = se_paired\n    return gap, se_paired, se_cluster, gap - 1.96 * se_cluster, gap + 1.96 * se_cluster\n\n\ndef interval_call(report):\n    gap, se_paired, se_cluster, low, high = report\n    if low > 0:\n        return 'A'\n    if high < 0:\n        return 'B'\n    return 'unclear'\n",
+        "test": 3,
+        "symptom": "Ignores the clusters and reports the paired standard error twice."
+       },
+       {
+        "source": "import math\n\n\ndef gap_report(a, b, clusters):\n    n = len(a)\n    d = [x - y for x, y in zip(a, b)]\n    gap = sum(d) / n\n    var = sum((x - gap) ** 2 for x in d) / (n - 1)\n    se_paired = math.sqrt(var / n)\n    sums = {}\n    for x, g in zip(d, clusters):\n        sums[g] = sums.get(g, 0.0) + x\n    se_cluster = math.sqrt(sum(s * s for s in sums.values())) / n\n    return gap, se_paired, se_cluster, gap - 1.96 * se_cluster, gap + 1.96 * se_cluster\n\n\ndef interval_call(report):\n    gap, se_paired, se_cluster, low, high = report\n    if low > 0:\n        return 'A'\n    if high < 0:\n        return 'B'\n    return 'unclear'\n",
+        "test": 4,
+        "symptom": "Adds up the raw differences in each cluster without subtracting the gap first."
+       },
+       {
+        "source": "import math\n\n\ndef gap_report(a, b, clusters):\n    n = len(a)\n    d = [x - y for x, y in zip(a, b)]\n    gap = sum(d) / n\n    var = sum((x - gap) ** 2 for x in d) / (n - 1)\n    se_paired = math.sqrt(var / n)\n    sums = {}\n    for x, g in zip(d, clusters):\n        sums[g] = sums.get(g, 0.0) + (x - gap)\n    se_cluster = math.sqrt(sum(s * s for s in sums.values())) / n\n    return gap, se_paired, se_cluster, gap - 1.96 * se_paired, gap + 1.96 * se_paired\n\n\ndef interval_call(report):\n    gap, se_paired, se_cluster, low, high = report\n    if low > 0:\n        return 'A'\n    if high < 0:\n        return 'B'\n    return 'unclear'\n",
+        "test": 5,
+        "symptom": "Builds the 95% interval from the paired standard error, not the clustered one."
+       },
+       {
+        "source": "import math\n\n\ndef gap_report(a, b, clusters):\n    n = len(a)\n    d = [x - y for x, y in zip(a, b)]\n    gap = sum(d) / n\n    var = sum((x - gap) ** 2 for x in d) / (n - 1)\n    se_paired = math.sqrt(var / n)\n    sums = {}\n    for x, g in zip(d, clusters):\n        sums[g] = sums.get(g, 0.0) + (x - gap)\n    se_cluster = math.sqrt(sum(s * s for s in sums.values())) / n\n    return gap, se_paired, se_cluster, gap - 1.96 * se_cluster, gap + 1.96 * se_cluster\n\n\ndef interval_call(report):\n    gap, se_paired, se_cluster, low, high = report\n    if gap > 0:\n        return 'A'\n    if gap < 0:\n        return 'B'\n    return 'unclear'\n",
+        "test": 6,
+        "symptom": "Calls the winner from the sign of the gap alone, so a gap inside its interval still names A."
+       },
+       {
+        "source": "import math\n\n\ndef gap_report(a, b, clusters):\n    n = len(a)\n    d = [x - y for x, y in zip(a, b)]\n    gap = sum(d) / n\n    var = sum((x - gap) ** 2 for x in d) / (n - 1)\n    se_paired = math.sqrt(var / n)\n    sums = {}\n    for x, g in zip(d, clusters):\n        sums[g] = sums.get(g, 0.0) + (x - gap)\n    se_cluster = math.sqrt(sum(s * s for s in sums.values())) / n\n    return gap, se_paired, se_cluster, gap - 1.96 * se_cluster, gap + 1.96 * se_cluster\n\n\ndef interval_call(report):\n    gap, se_paired, se_cluster, low, high = report\n    if low > 0:\n        return 'B'\n    if high < 0:\n        return 'A'\n    return 'unclear'\n",
+        "test": 7,
+        "symptom": "Reads the interval the wrong way round: an interval above 0 returns B."
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "The gap reads the differences question by question, and the clustered error bar lets questions on one passage move together. The verdict reads the interval, never the sign of the gap alone.",
+      "generic": "Read the first failing test.",
+      "byKey": {
+       "test-1": "The gap is A minus B: take each difference as `a[i] - b[i]`.",
+       "test-2": "Pair the questions: `se_paired` is the sd of the differences `a[i] - b[i]`, dividing by $n - 1$, over $\\sqrt n$. Do not combine the two scores' own errors.",
+       "test-3": "Group the differences by cluster: questions on one passage move together, so `se_cluster` differs from `se_paired`.",
+       "test-4": "Subtract the gap from each difference before you add them up within a cluster.",
+       "test-5": "Build the interval from `se_cluster`, the error bar that respects the passages.",
+       "test-6": "A positive gap inside its interval is `'unclear'`: name a winner only when the whole interval is on one side of 0.",
+       "test-7": "An interval above 0 means A is better: return `'A'`."
+      }
+     },
+     "explain": {
+      "text": "Pairing removes the noise of which questions were drawn; clustering puts back the fact that questions on one passage are not independent. Report the gap with the error bar that respects both."
+     }
+    },
+    {
+     "id": "f-before-cutoff",
+     "difficulty": 4,
+     "skills": [
+      "llm-lookahead",
+      "post-eval"
+     ],
+     "pace": 240,
+     "title": "Two halves of a benchmark",
+     "prose": "A model's training data runs to March 2024. On LedgerQA, an invented benchmark, it scores 81% on 300 questions published before that date and 64% on 300 questions published after it.",
+     "question": "Test the gap, then read it.",
+     "parts": [
+      {
+       "question": "Treating the halves as independent samples, how many standard errors is the gap? Give 2 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 4.75,
+        "tol": {
+         "abs": 0.01
+        },
+        "placeholder": "a number",
+        "label": "z",
+        "wrong": [
+         {
+          "id": "onese",
+          "value": 7.51,
+          "tol": {
+           "abs": 0.01
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "$\\sqrt{0.81 \\times 0.19/300 + 0.64 \\times 0.36/300} = 0.0358$, so $0.17/0.0358 = 4.75$.",
+        "generic": "Add the two squared standard errors, take the root, then divide the gap by it.",
+        "byKey": {
+         "onese": "Both halves are samples, so combine both standard errors."
+        }
+       }
+      },
+      {
+       "question": "What is the most likely reading?",
+       "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+         {
+          "id": "seen",
+          "text": "Earlier questions or their answers were in its training data; trust the later half",
+          "correct": true
+         },
+         {
+          "id": "harder",
+          "text": "The later questions are harder, so the model itself is fine",
+          "why": "Possible, but the split falls on the cut-off date. Rule out leakage first, for example with an older model."
+         },
+         {
+          "id": "mean",
+          "text": "Report the average, 72.5%, as the model's score on LedgerQA",
+          "why": "An average over a leaked half is still leaked."
+         },
+         {
+          "id": "noise",
+          "text": "The gap is noise, since 300 questions a half are too few",
+          "why": "The gap is almost 5 standard errors, far beyond noise."
+         }
+        ],
+        "shuffle": true
+       },
+       "feedback": {
+        "correct": "A gap this size that falls exactly on the cut-off date points to contamination. The 64% on unseen questions is the honest figure.",
+        "generic": "What did the model see before March 2024?"
+       }
+      }
+     ],
+     "explain": {
+      "text": "A training cut-off splits any benchmark into what the model may have read and what it cannot have. Report scores on questions published after the cut-off."
+     }
+    }
+   ]
+  },
+  {
+   "kind": "paper",
+   "id": "frontier",
+   "name": "Paper D: interpretability, papers, safety and interviews",
+   "minutes": 70,
+   "pass": 0.7,
+   "items": [
+    {
+     "id": "f-flip-component",
+     "difficulty": 3,
+     "skills": [
+      "ip-stream",
+      "sqn-block",
+      "if-cross"
+     ],
+     "pace": 240,
+     "title": "Which part decides",
+     "prose": "At the last position the residual stream is the sum of the embedding $e = (1, 0, 2)$, a head's output $h = (0.5, 2, -1)$ and an MLP's output $m = (2, -0.5, 0.5)$. Token A's unembedding is $u_A = (1, 0, 1)$ and token B's is $u_B = (0, 1, 1)$. Ignore the final layer norm.",
+     "question": "Find what decides between A and B.",
+     "parts": [
+      {
+       "question": "What is the logit difference, A minus B?",
+       "widget": {
+        "kind": "numeric",
+        "answer": 2.0,
+        "tol": {
+         "abs": 0.005
+        },
+        "placeholder": "a number",
+        "label": "Logit difference",
+        "wrong": [
+         {
+          "id": "logitA",
+          "value": 5.0,
+          "tol": {
+           "abs": 0.005
+          }
+         },
+         {
+          "id": "logitB",
+          "value": 3.0,
+          "tol": {
+           "abs": 0.005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "With $u_A - u_B = (1, -1, 0)$ the parts give 1, -1.5 and 2.5: a difference of 2.",
+        "generic": "Take each part's dot product with $u_A - u_B$, or add the parts and take both logits.",
+        "byKey": {
+         "logitA": "That is A's logit alone. Subtract B's, 3.",
+         "logitB": "That is B's logit alone. The difference is A's minus B's."
+        }
+       }
+      },
+      {
+       "question": "Setting which single part to zero flips the prediction to B?",
+       "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+         {
+          "id": "mlp",
+          "text": "The MLP",
+          "correct": true
+         },
+         {
+          "id": "emb",
+          "text": "The embedding",
+          "why": "Without it the difference is $2 - 1 = 1$: still A."
+         },
+         {
+          "id": "head",
+          "text": "The head",
+          "why": "The head pushes towards B, so removing it raises the difference to 3.5."
+         },
+         {
+          "id": "none",
+          "text": "None of them",
+          "why": "Removing the MLP leaves $2 - 2.5 = -0.5$, which favours B."
+         }
+        ],
+        "shuffle": true
+       },
+       "feedback": {
+        "correct": "Removing a part subtracts its contribution: the MLP's 2.5 is more than the whole difference of 2, so the sign flips.",
+        "generic": "Subtract each part's contribution from the difference and look at the sign."
+       }
+      },
+      {
+       "question": "Over just A and B the model gives A the chance $\\sigma(\\text{difference})$. With the head set to zero, what is that chance? Give 4 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 0.9707,
+        "tol": {
+         "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Chance",
+        "wrong": [
+         {
+          "id": "asis",
+          "value": 0.8808,
+          "tol": {
+           "abs": 0.0005
+          }
+         },
+         {
+          "id": "mlp",
+          "value": 0.3775,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "The difference becomes $2 + 1.5 = 3.5$, and $\\sigma(3.5) = 0.9707$.",
+        "generic": "Remove the head's $-1.5$ from the difference, then apply $\\sigma$.",
+        "byKey": {
+         "asis": "That is the chance with every part present. Remove the head first.",
+         "mlp": "That removes the MLP. The question removes the head."
+        }
+       }
+      }
+     ],
+     "explain": {
+      "text": "Because the stream is a sum and the unembedding is linear, each part's direct effect is one dot product: 1, -1.5 and 2.5. Zeroing a part is a crude ablation; it ignores what later layers would have read from it."
+     }
+    },
+    {
+     "id": "f-three-in-two",
+     "difficulty": 3,
+     "skills": [
+      "ip-features",
+      "ab-neuron",
+      "rp-autoenc"
+     ],
+     "pace": 240,
+     "title": "Three features, two dimensions",
+     "prose": "A toy model stores 3 sparse features in 2 dimensions as unit vectors $120°$ apart. Its hidden vector is the sum of each active feature's value times its direction. It reads feature 1 back as $\\mathrm{ReLU}(w_1 \\cdot h - 0.4)$, where $w_1$ is feature 1's direction.",
+     "question": "See when the readout works.",
+     "parts": [
+      {
+       "question": "Features 2 and 3 are active at 1 and feature 1 is off. What does the readout of feature 1 give?",
+       "widget": {
+        "kind": "numeric",
+        "answer": 0.0,
+        "tol": {
+         "abs": 0.005
+        },
+        "placeholder": "a number",
+        "label": "Readout",
+        "wrong": [
+         {
+          "id": "norelu",
+          "value": -1.4,
+          "tol": {
+           "abs": 0.005
+          }
+         },
+         {
+          "id": "lin",
+          "value": -1.0,
+          "tol": {
+           "abs": 0.005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "$w_1 \\cdot h = 2\\cos 120° = -1$, and $\\mathrm{ReLU}(-1 - 0.4) = 0$.",
+        "generic": "Dot feature 1's direction with the hidden vector, subtract 0.4, then apply the ReLU.",
+        "byKey": {
+         "norelu": "The ReLU sets a negative value to 0.",
+         "lin": "Subtract the bias, 0.4, and apply the ReLU."
+        }
+       }
+      },
+      {
+       "question": "Now features 1 and 2 are both active at 1. What does the readout of feature 1 give? Give 1 decimal place.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 0.1,
+        "tol": {
+         "abs": 0.005
+        },
+        "placeholder": "a number",
+        "label": "Readout",
+        "wrong": [
+         {
+          "id": "alone",
+          "value": 0.6,
+          "tol": {
+           "abs": 0.005
+          }
+         },
+         {
+          "id": "nobias",
+          "value": 0.5,
+          "tol": {
+           "abs": 0.005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "$w_1 \\cdot h = 1 + \\cos 120° = 0.5$, and $\\mathrm{ReLU}(0.5 - 0.4) = 0.1$.",
+        "generic": "Feature 2 leaks in through $\\cos 120°$.",
+        "byKey": {
+         "alone": "That is the readout with feature 1 alone. Feature 2 leaks in at $\\cos 120° = -0.5$.",
+         "nobias": "Subtract the bias, 0.4."
+        }
+       }
+      },
+      {
+       "question": "What does a linear autoencoder with 2 hidden units do on the same data?",
+       "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+         {
+          "id": "pca",
+          "text": "Keeps the top 2 principal directions, so at most 2 features come back cleanly",
+          "correct": true
+         },
+         {
+          "id": "three",
+          "text": "Stores all 3 features in superposition, as the toy model does",
+          "why": "Storing 3 in 2 needs the ReLU and the sparsity; a linear map cannot filter out interference."
+         },
+         {
+          "id": "none",
+          "text": "Nothing at all: 2 hidden units are too few to store any feature",
+          "why": "It keeps a 2-dimensional projection, so it can keep 2 directions."
+         },
+         {
+          "id": "random",
+          "text": "Keeps 2 features picked at random when its weights are initialised",
+          "why": "Training settles on the span of the top principal directions, not a random pair."
+         }
+        ],
+        "shuffle": true
+       },
+       "feedback": {
+        "correct": "A linear autoencoder spans the top principal components. Superposition needs a nonlinearity that ignores small interference.",
+        "generic": "What subspace does a trained linear autoencoder span?"
+       }
+      }
+     ],
+     "explain": {
+      "text": "The bias and ReLU wipe out the interference when feature 1 is off, but feature 1 reads only 0.1 when a neighbour is on too. Superposition pays only when features are rarely active together."
+     }
+    },
+    {
+     "id": "f-patch-heads",
+     "difficulty": 5,
+     "skills": [
+      "ip-causal",
+      "ip-stream",
+      "ap-read"
+     ],
+     "pace": 720,
+     "title": "Patching, measured from both ends",
+     "prose": "The prelude holds a small model with three heads. `run(tokens, patch)` returns the logits at the last position and each head's output, and `patch` replaces a head's output with a given vector. Head `h2` reads `h1`'s output, so a patch to `h1` reaches the logits two ways. `CORRUPT` is `CLEAN` with `Cy` in place of `Ann`. The logit difference `Ann` minus `Cy` is 1.6526 on `CLEAN` and 0.4010 on `CORRUPT`.",
+     "question": "Write `logit_diff(logits, good, bad)`, then `share(ld_patched, ld_clean, ld_corrupt)`, the share of the clean-minus-corrupt difference a patch restores. Then write `recovered(clean, corrupt, good, bad)`, returning `{head: share}` for each head in `HEADS`. For each head, rerun the corrupted prompt with only that head's clean output pasted in.",
+     "widget": {
+      "kind": "code",
+      "language": "python",
+      "starter": "def logit_diff(logits, good, bad):\n    # good's logit minus bad's\n    ...\n\n\ndef share(ld_patched, ld_clean, ld_corrupt):\n    # the share of the clean-minus-corrupt difference that the patch restores\n    ...\n\n\ndef recovered(clean, corrupt, good, bad):\n    # {head: share} for each head in HEADS, pasting that head's clean output into the corrupted run\n    ...\n",
+      "solution": "def logit_diff(logits, good, bad):\n    return logits[good] - logits[bad]\n\n\ndef share(ld_patched, ld_clean, ld_corrupt):\n    return (ld_patched - ld_corrupt) / (ld_clean - ld_corrupt)\n\n\ndef recovered(clean, corrupt, good, bad):\n    clean_logits, clean_acts = run(clean)\n    corrupt_logits, _ = run(corrupt)\n    ld_clean = logit_diff(clean_logits, good, bad)\n    ld_corrupt = logit_diff(corrupt_logits, good, bad)\n    out = {}\n    for h in HEADS:\n        patched, _ = run(corrupt, patch={h: clean_acts[h]})\n        out[h] = share(logit_diff(patched, good, bad), ld_clean, ld_corrupt)\n    return out\n",
+      "prelude": "import numpy as np\n\nEMB = {\"Ann\": [1.0, 0.0, 0.5, 0.0], \"Bo\": [0.0, 1.0, 0.0, 0.5], \"Cy\": [0.5, 0.0, 0.0, 1.0],\n       \"met\": [0.2, 0.1, 0.0, 0.3], \"then\": [0.0, 0.3, 0.2, 0.1], \"thanked\": [0.1, 0.2, 0.4, 0.0]}\nW = {\"h0\": np.array([[-0.5, -1.0, -0.9, -0.1], [-0.6, -0.1, 0.8, 0.6], [0.7, 0.9, 0.3, -0.1], [-0.9, 0.4, -0.8, -0.4]]),\n     \"h1\": np.array([[-0.4, 0.9, 0.7, -0.5], [-0.3, 0.0, -0.9, -1.0], [0.1, 0.0, 0.3, 0.8], [-0.7, 0.8, -0.6, 0.8]]),\n     \"h2\": np.array([[-0.7, -0.2, 0.5, -0.6], [-0.8, -0.5, -0.3, 0.8], [-0.5, 0.4, 0.7, -1.0], [-0.5, 0.8, 0.2, -0.7]])}\nU = {\"Ann\": np.array([1.5, -0.5, 0.8, 0.2]), \"Bo\": np.array([-0.4, 1.4, 0.1, 0.9]), \"Cy\": np.array([0.3, 0.2, -0.6, 1.3])}\nHEADS = [\"h0\", \"h1\", \"h2\"]\n\n\ndef run(tokens, patch=None):\n    \"\"\"Logits at the last position and each head's output there. patch maps a head's name to a vector\n    that replaces that head's output; heads that read it then see the patched vector.\"\"\"\n    patch = patch or {}\n    x = sum((k + 1) / len(tokens) * np.array(EMB[t]) for k, t in enumerate(tokens))\n    acts = {}\n    acts[\"h0\"] = np.array(patch[\"h0\"]) if \"h0\" in patch else np.tanh(W[\"h0\"] @ x)\n    acts[\"h1\"] = np.array(patch[\"h1\"]) if \"h1\" in patch else np.tanh(W[\"h1\"] @ x)\n    acts[\"h2\"] = np.array(patch[\"h2\"]) if \"h2\" in patch else np.tanh(W[\"h2\"] @ (x + acts[\"h1\"]))\n    resid = x + acts[\"h0\"] + acts[\"h1\"] + acts[\"h2\"]\n    return {t: float(u @ resid) for t, u in U.items()}, acts\n\n\nCLEAN = [\"Ann\", \"met\", \"Bo\", \"then\", \"thanked\"]\nCORRUPT = [\"Cy\", \"met\", \"Bo\", \"then\", \"thanked\"]\n",
+      "examples": [
+       {
+        "call": "logit_diff({'Ann': 1.0, 'Cy': 0.25}, 'Ann', 'Cy')",
+        "compare": "isclose",
+        "expect": "0.75"
+       }
+      ],
+      "tests": [
+       {
+        "call": "logit_diff({'Ann': 2.5, 'Bo': -1.0, 'Cy': 0.3}, 'Ann', 'Bo')",
+        "compare": "isclose",
+        "expect": "3.5"
+       },
+       {
+        "call": "share(1.0, 4.0, -2.0)",
+        "compare": "isclose",
+        "expect": "0.5"
+       },
+       {
+        "call": "recovered(CLEAN, CORRUPT, 'Ann', 'Cy')['h0']",
+        "compare": "isclose",
+        "expect": "0.1212553202109819"
+       },
+       {
+        "call": "recovered(CLEAN, CORRUPT, 'Ann', 'Cy')['h2']",
+        "compare": "isclose",
+        "expect": "0.3855329144112062"
+       },
+       {
+        "call": "recovered(CLEAN, CORRUPT, 'Ann', 'Cy')['h1']",
+        "compare": "isclose",
+        "expect": "0.2287095038695917"
+       },
+       {
+        "call": "recovered(['Bo', 'then', 'Ann', 'met'], ['Bo', 'then', 'Cy', 'met'], 'Ann', 'Cy')",
+        "compare": "isclose",
+        "expect": "{'h0': 0.09071102790158653, 'h1': 0.31390708906348175, 'h2': 0.3746364906051007}"
+       }
+      ],
+      "how": "Submit runs 6 hidden tests. One checks the logit difference and one the share on given numbers. Three patch each head of the model on the clean and corrupted prompts, one test a head, and one patches a second pair of prompts. Numbers are accepted to a relative tolerance of 1e-9.",
+      "mutants": [
+       {
+        "source": "def logit_diff(logits, good, bad):\n    return logits[bad] - logits[good]\n\n\ndef share(ld_patched, ld_clean, ld_corrupt):\n    return (ld_patched - ld_corrupt) / (ld_clean - ld_corrupt)\n\n\ndef recovered(clean, corrupt, good, bad):\n    clean_logits, clean_acts = run(clean)\n    corrupt_logits, _ = run(corrupt)\n    ld_clean = logit_diff(clean_logits, good, bad)\n    ld_corrupt = logit_diff(corrupt_logits, good, bad)\n    out = {}\n    for h in HEADS:\n        patched, _ = run(corrupt, patch={h: clean_acts[h]})\n        out[h] = share(logit_diff(patched, good, bad), ld_clean, ld_corrupt)\n    return out\n",
+        "test": 1,
+        "symptom": "Returns bad's logit minus good's."
+       },
+       {
+        "source": "def logit_diff(logits, good, bad):\n    return logits[good] - logits[bad]\n\n\ndef share(ld_patched, ld_clean, ld_corrupt):\n    return ld_patched / ld_clean\n\n\ndef recovered(clean, corrupt, good, bad):\n    clean_logits, clean_acts = run(clean)\n    corrupt_logits, _ = run(corrupt)\n    ld_clean = logit_diff(clean_logits, good, bad)\n    ld_corrupt = logit_diff(corrupt_logits, good, bad)\n    out = {}\n    for h in HEADS:\n        patched, _ = run(corrupt, patch={h: clean_acts[h]})\n        out[h] = share(logit_diff(patched, good, bad), ld_clean, ld_corrupt)\n    return out\n",
+        "test": 2,
+        "symptom": "Divides the patched difference by the clean one, with no corrupted baseline."
+       },
+       {
+        "source": "def logit_diff(logits, good, bad):\n    return logits[good] - logits[bad]\n\n\ndef share(ld_patched, ld_clean, ld_corrupt):\n    return (ld_patched - ld_corrupt) / (ld_clean - ld_corrupt)\n\n\ndef recovered(clean, corrupt, good, bad):\n    clean_logits, _ = run(clean)\n    corrupt_logits, corrupt_acts = run(corrupt)\n    ld_clean = logit_diff(clean_logits, good, bad)\n    ld_corrupt = logit_diff(corrupt_logits, good, bad)\n    out = {}\n    for h in HEADS:\n        patched, _ = run(clean, patch={h: corrupt_acts[h]})\n        out[h] = share(logit_diff(patched, good, bad), ld_clean, ld_corrupt)\n    return out\n",
+        "test": 3,
+        "symptom": "Pastes the head's corrupted output into the clean run, the other direction of patching."
+       },
+       {
+        "source": "def logit_diff(logits, good, bad):\n    return logits[good] - logits[bad]\n\n\ndef share(ld_patched, ld_clean, ld_corrupt):\n    return (ld_patched - ld_corrupt) / (ld_clean - ld_corrupt)\n\n\ndef recovered(clean, corrupt, good, bad):\n    clean_logits, clean_acts = run(clean)\n    corrupt_logits, _ = run(corrupt)\n    ld_clean = logit_diff(clean_logits, good, bad)\n    ld_corrupt = logit_diff(corrupt_logits, good, bad)\n    out = {}\n    patch = {}\n    for h in HEADS:\n        patch[h] = clean_acts[h]\n        patched, _ = run(corrupt, patch=patch)\n        out[h] = share(logit_diff(patched, good, bad), ld_clean, ld_corrupt)\n    return out\n",
+        "test": 4,
+        "symptom": "Keeps one patch dictionary across the loop, so each head is patched together with the heads before it."
+       },
+       {
+        "source": "def logit_diff(logits, good, bad):\n    return logits[good] - logits[bad]\n\n\ndef share(ld_patched, ld_clean, ld_corrupt):\n    return (ld_patched - ld_corrupt) / (ld_clean - ld_corrupt)\n\n\ndef recovered(clean, corrupt, good, bad):\n    clean_logits, clean_acts = run(clean)\n    corrupt_logits, corrupt_acts = run(corrupt)\n    ld_clean = logit_diff(clean_logits, good, bad)\n    ld_corrupt = logit_diff(corrupt_logits, good, bad)\n    out = {}\n    for h in HEADS:\n        direct = float((U[good] - U[bad]) @ (clean_acts[h] - corrupt_acts[h]))\n        out[h] = share(ld_corrupt + direct, ld_clean, ld_corrupt)\n    return out\n",
+        "test": 5,
+        "symptom": "Adds the head's direct effect on the logit difference without rerunning the model, so a head read by a later head loses its indirect effect."
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "Each share is measured from the corrupted run and scaled by the whole difference, one head at a time, with the model rerun so later heads see the patch.",
+      "generic": "Read the first failing test.",
+      "byKey": {
+       "test-1": "The logit difference is good's logit minus bad's.",
+       "test-2": "Measure both differences from the corrupted run: (patched minus corrupt) over (clean minus corrupt).",
+       "test-3": "Paste the head's clean output into the corrupted run, not the corrupted output into the clean run.",
+       "test-4": "Patch one head at a time: start each run with a fresh patch holding only that head.",
+       "test-5": "Rerun the model with the patch. `h2` reads `h1`, so `h1`'s effect on the logits is more than its own dot product with the unembedding."
+      }
+     },
+     "explain": {
+      "text": "A share means something only between its two anchors, the corrupted run at 0 and the clean run at 1. Patching reruns the model, so it counts a head's effect through later heads, which direct attribution misses."
+     }
+    },
+    {
+     "id": "f-dirt-loop",
+     "difficulty": 4,
+     "skills": [
+      "as-spec",
+      "rl-mdp"
+     ],
+     "pace": 330,
+     "title": "A robot that makes its own dirt",
+     "prose": "A cleaning robot earns $+1$ each time it picks up a piece of dirt, with discount $\\gamma = 0.9$; a reward on step $t$ counts $\\gamma^{t-1}$. The room holds 2 pieces. Policy H picks them up on steps 1 and 2, then rests. Policy G picks up a piece, drops it, and picks it up again, forever: it earns $+1$ on steps 1, 3, 5 and so on.",
+     "question": "Find the gaming, then fix it.",
+     "parts": [
+      {
+       "question": "What is policy G's discounted return? Give 4 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 5.2632,
+        "tol": {
+         "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Return",
+        "wrong": [
+         {
+          "id": "shift",
+          "value": 4.7368,
+          "tol": {
+           "abs": 0.0005
+          }
+         },
+         {
+          "id": "every",
+          "value": 10.0,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "$1 + 0.9^2 + 0.9^4 + \\dots = 1/(1 - 0.81) = 5.2632$, against H's $1 + 0.9 = 1.9$.",
+        "generic": "Sum a geometric series in $\\gamma^2$, starting at 1.",
+        "byKey": {
+         "shift": "The first reward is on step 1, where it counts $\\gamma^0 = 1$.",
+         "every": "G earns on every other step, so the ratio is $\\gamma^2$, not $\\gamma$."
+        }
+       }
+      },
+      {
+       "question": "Which change to the reward removes the incentive to loop?",
+       "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+         {
+          "id": "state",
+          "text": "Pay $+1$ when the number of clean squares rises and $-1$ when it falls",
+          "correct": true
+         },
+         {
+          "id": "double",
+          "text": "Raise the reward for each pick-up from $+1$ to $+2$",
+          "why": "That doubles the loop's return too."
+         },
+         {
+          "id": "cap",
+          "text": "End every episode after 100 steps, so loops cannot run forever",
+          "why": "Within 100 steps the loop still earns about 50 rewards."
+         },
+         {
+          "id": "gamma",
+          "text": "Lower the discount from $\\gamma = 0.9$ to $\\gamma = 0.7$",
+          "why": "G then earns $1/(1 - 0.49) = 1.9608$, still above H's 1.7."
+         }
+        ],
+        "shuffle": true
+       },
+       "feedback": {
+        "correct": "Rewarding the change in the room's state charges the robot for every drop, so a drop and a pick-up cancel or worse.",
+        "generic": "Which reward depends on the state of the room rather than on the act of picking up?"
+       }
+      },
+      {
+       "question": "Under that fix, with the same discount, what is policy G's return? Give 4 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 0.5263,
+        "tol": {
+         "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Return",
+        "wrong": [
+         {
+          "id": "cancel",
+          "value": 0.0,
+          "tol": {
+           "abs": 0.0005
+          }
+         },
+         {
+          "id": "old",
+          "value": 5.2632,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "G now earns $+1, -1, +1, \\dots$: $1 - 0.9 + 0.81 - \\dots = 1/(1 + 0.9) = 0.5263$. H still earns 1.9.",
+        "generic": "Alternate the signs: a pick-up earns $+1$ and the next step's drop costs $-1$.",
+        "byKey": {
+         "cancel": "The drop comes a step later, so it is discounted more than the pick-up. The sum is $1/(1 + \\gamma)$.",
+         "old": "Under the fix each drop costs $-1$. Alternate the signs."
+        }
+       }
+      }
+     ],
+     "explain": {
+      "text": "The reward paid for an act that can be undone and redone, so the agent farmed it. A reward on the state of the world, here the change in clean squares, gives a loop nothing."
+     }
+    },
+    {
+     "id": "f-five-tries",
+     "difficulty": 4,
+     "skills": [
+      "as-evals",
+      "post-eval"
+     ],
+     "pace": 300,
+     "title": "One try or five",
+     "prose": "An invented lab policy says: if a model solves at least 25% of a hidden task set, run stricter tests before release. With one try per task, model M solves 20% of the tasks. Once released, users will retry, so the red team scores a task as solved if any of 5 tries succeeds.",
+     "question": "Work out what five tries could do.",
+     "parts": [
+      {
+       "question": "If every task has the same chance 0.2 per try, independently, what share of tasks is solved within 5 tries? Give 4 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 0.6723,
+        "tol": {
+         "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Share",
+        "wrong": [
+         {
+          "id": "times",
+          "value": 1.0,
+          "tol": {
+           "abs": 0.0005
+          }
+         },
+         {
+          "id": "all5",
+          "value": 0.0003,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "A task fails all 5 tries with chance $0.8^5 = 0.3277$, so $1 - 0.3277 = 0.6723$.",
+        "generic": "Find the chance that all 5 tries fail, then take it from 1.",
+        "byKey": {
+         "times": "Chances of overlapping events do not add: $5 \\times 0.2$ counts tasks solved twice more than once.",
+         "all5": "That is the chance that all 5 tries succeed. One success is enough."
+        }
+       }
+      },
+      {
+       "question": "Suppose instead half the tasks have chance 0.4 per try and half have chance 0, which still gives 20% in one try. What share is solved within 5 tries? Give 4 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 0.4611,
+        "tol": {
+         "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Share",
+        "wrong": [
+         {
+          "id": "nohalf",
+          "value": 0.9222,
+          "tol": {
+           "abs": 0.0005
+          }
+         },
+         {
+          "id": "same",
+          "value": 0.6723,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "The hard half never succeeds. The other half succeeds within 5 tries with chance $1 - 0.6^5 = 0.9222$, so the share is $0.5 \\times 0.9222 = 0.4611$.",
+        "generic": "Work out each half on its own, then average them.",
+        "byKey": {
+         "nohalf": "Only half the tasks can be solved at all: multiply by 0.5.",
+         "same": "The one-try rate is the same, but retries help only on tasks the model can sometimes solve."
+        }
+       }
+      },
+      {
+       "question": "What should the lab compare with its 25% line?",
+       "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+         {
+          "id": "measure",
+          "text": "A measured 5-try score, run the way users will use the model",
+          "correct": true
+         },
+         {
+          "id": "one",
+          "text": "The one-try score of 20%, which is under the line",
+          "why": "Users will retry, so one try understates what the released model can do."
+         },
+         {
+          "id": "indep",
+          "text": "The independent figure, since it is the larger one",
+          "why": "It is a guess that assumes every task is equally hard, which real task sets break."
+         },
+         {
+          "id": "average",
+          "text": "The average of the two 5-try figures above",
+          "why": "Both are guesses from assumptions; only a measurement settles it."
+         }
+        ],
+        "shuffle": true
+       },
+       "feedback": {
+        "correct": "Depending on how hard the tasks are, 5 tries give anything from 0.4611 to 0.6723, both above 25%. Measure it under release conditions.",
+        "generic": "Which figure reflects how the released model will actually be used?"
+       }
+      }
+     ],
+     "explain": {
+      "text": "A capability score depends on how hard the evaluators try: more attempts or better prompts raise it. Test under the conditions of use, or the result is only a lower bound."
+     }
+    },
+    {
+     "id": "f-gap-noise",
+     "difficulty": 4,
+     "skills": [
+      "as-oversight",
+      "post-eval"
+     ],
+     "pace": 270,
+     "title": "How sure is the gap recovered",
+     "prose": "In an invented weak-to-strong run, a small supervisor scores 0.62 and the student's ceiling, trained on true labels, is 0.86. The student trained on the supervisor's labels scores 0.71 on 400 test examples, so it recovers $(0.71 - 0.62)/(0.86 - 0.62) = 0.375$ of the gap.",
+     "question": "Put an error bar on the share. Treat 0.62 and 0.86 as exact.",
+     "parts": [
+      {
+       "question": "What is the standard error of the student's 0.71? Give 4 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 0.0227,
+        "tol": {
+         "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "SE",
+        "wrong": [
+         {
+          "id": "nop",
+          "value": 0.0421,
+          "tol": {
+           "abs": 0.0005
+          }
+         },
+         {
+          "id": "sd",
+          "value": 0.4538,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "$\\sqrt{0.71 \\times 0.29/400} = 0.0227$.",
+        "generic": "Use $\\sqrt{\\hat p(1 - \\hat p)/n}$.",
+        "byKey": {
+         "nop": "Multiply by $1 - \\hat p = 0.29$ inside the root.",
+         "sd": "That is the spread of one example. Divide the variance by $n = 400$."
+        }
+       }
+      },
+      {
+       "question": "What is the standard error of the share recovered? Give 4 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 0.0945,
+        "tol": {
+         "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "SE",
+        "wrong": [
+         {
+          "id": "same",
+          "value": 0.0227,
+          "tol": {
+           "abs": 0.0005
+          }
+         },
+         {
+          "id": "times",
+          "value": 0.0054,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "Only the student's score is noisy, and it is divided by $0.86 - 0.62 = 0.24$: $0.02269/0.24 = 0.0945$.",
+        "generic": "The share is the student's score, shifted and divided by 0.24. Do the same to its standard error.",
+        "byKey": {
+         "same": "The share divides the score by 0.24, so its error is divided by 0.24 too.",
+         "times": "Divide by the gap, 0.24, rather than multiply."
+        }
+       }
+      },
+      {
+       "question": "What can the write-up claim?",
+       "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+         {
+          "id": "some",
+          "text": "It recovers part of the gap, about 0.19 to 0.56, but is not shown to recover half",
+          "correct": true
+         },
+         {
+          "id": "half",
+          "text": "The student recovers about half of the gap it could close",
+          "why": "The interval runs from about 0.19 to 0.56, so half is possible but far from shown."
+         },
+         {
+          "id": "none",
+          "text": "Nothing can be said, because the share might well be 0",
+          "why": "The interval stays above 0, so the student does learn beyond its supervisor."
+         },
+         {
+          "id": "exact",
+          "text": "The student recovers exactly 37.5% of the gap, as measured",
+          "why": "With 400 test examples the share carries an error bar of about 0.19 either way."
+         }
+        ],
+        "shuffle": true
+       },
+       "feedback": {
+        "correct": "$0.375 \\pm 1.96 \\times 0.0945$ runs from 0.19 to 0.56.",
+        "generic": "Build a 95% interval on the share and read where it sits."
+       }
+      }
+     ],
+     "explain": {
+      "text": "A ratio inherits the noise of its parts, scaled by its denominator. A small gap between supervisor and ceiling makes the share noisy, so such runs need large test sets."
+     }
+    },
+    {
+     "id": "f-critique-note",
+     "difficulty": 5,
+     "skills": [
+      "ap-critique",
+      "nt-experiment",
+      "post-eval"
+     ],
+     "pace": 900,
+     "title": "Critique a one-seed claim",
+     "kind": "longform",
+     "prompt": "Write at most 200 words.\n\nAn invented paper, *LiteNorm*, claims: \"LiteNorm improves accuracy on BenchQ from 71.2% to 72.0%.\" BenchQ is an invented benchmark of 500 questions. Each method was run with one seed. The learning rate was tuned for LiteNorm only, and the baseline's score was copied from another codebase.\n\nWrite the critique paragraph of a replication note. Say what the claim needs, what you would run, and what result would support or refute it.",
+     "model": "*An example answer. Your own words are the real answer.*\n\nOne score on 500 questions has a standard error of about $\\sqrt{0.72 \\times 0.28/500} = 0.020$, two points, so a gain of 0.8 points sits well inside the noise of either run. The claim also mixes three changes: the norm, the tuning and the codebase.\n\nI would run both methods in one codebase, changing only the norm. I would tune each learning rate with the same budget and train 5 seeds of each, paired on the same seeds and data order. I would score both on the same 500 questions and compare them question by question, with a paired interval on the gap.\n\nThe claim stands if the paired interval on LiteNorm minus the baseline stays above 0 after fair tuning. It falls if the interval includes 0, or if tuning the baseline closes the gap.",
+     "rubric": [
+      {
+       "points": 2,
+       "text": "Computes the standard error of one score as about 0.02 and says the 0.8-point gain is inside it"
+      },
+      {
+       "points": 2,
+       "text": "Asks for several seeds per method, paired, with an interval on the gap"
+      },
+      {
+       "points": 2,
+       "text": "Names the tuning asymmetry and gives the baseline the same tuning budget"
+      },
+      {
+       "points": 2,
+       "text": "Runs both methods in one codebase, changing only the norm"
+      },
+      {
+       "points": 1,
+       "text": "Compares the two models question by question on the same 500 questions"
+      },
+      {
+       "points": 1,
+       "text": "States a result that would refute the claim"
+      }
+     ],
+     "explain": {
+      "text": "A claim needs its noise, a fair baseline and one change at a time. Here all three are missing, so the 0.8 points say nothing yet."
+     }
+    },
+    {
+     "id": "f-blend-signals",
+     "difficulty": 4,
+     "skills": [
+      "mi-case",
+      "nt-experiment"
+     ],
+     "pace": 270,
+     "title": "Pick one, or blend",
+     "prose": "At a fund, a net and gradient boosting each predict next month's returns for 500 shares. Their rank correlations with returns average 0.031 and 0.029, and their predictions correlate 0.6 with each other. For two standardised signals, the average has correlation $\\dfrac{(c_1 + c_2)/2}{\\sqrt{(1 + \\rho)/2}}$ with returns.",
+     "question": "Price the blend.",
+     "parts": [
+      {
+       "question": "What correlation with returns does the equal-weight blend have? Give 4 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 0.0335,
+        "tol": {
+         "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Correlation",
+        "wrong": [
+         {
+          "id": "mean",
+          "value": 0.03,
+          "tol": {
+           "abs": 0.0005
+          }
+         },
+         {
+          "id": "norho",
+          "value": 0.0237,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "$0.030/\\sqrt{0.8} = 0.030/0.8944 = 0.0335$.",
+        "generic": "Average the two correlations, then divide by $\\sqrt{(1 + 0.6)/2}$.",
+        "byKey": {
+         "mean": "That is the plain average. The blend is less noisy than either signal, so divide by $\\sqrt{0.8}$.",
+         "norho": "Halve $1 + \\rho$ inside the root: $\\sqrt{(1 + 0.6)/2}$."
+        }
+       }
+      },
+      {
+       "question": "At what correlation between the two predictions would the blend only match the net's 0.031? Give 4 decimal places.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 0.873,
+        "tol": {
+         "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "ρ",
+        "wrong": [
+         {
+          "id": "noroot",
+          "value": 0.9355,
+          "tol": {
+           "abs": 0.0005
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "Solve $0.030/\\sqrt{(1 + \\rho)/2} = 0.031$: $(1 + \\rho)/2 = (0.030/0.031)^2$, so $\\rho = 0.8730$.",
+        "generic": "Set the blend's correlation equal to 0.031 and solve for $\\rho$.",
+        "byKey": {
+         "noroot": "Square the ratio $0.030/0.031$ before you solve: the root is on $(1 + \\rho)/2$."
+        }
+       }
+      },
+      {
+       "question": "What do you tell the portfolio manager?",
+       "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+         {
+          "id": "blend",
+          "text": "Blend them: while the two disagree enough, the average beats either model alone",
+          "correct": true
+         },
+         {
+          "id": "net",
+          "text": "Use the net alone: it has the higher correlation",
+          "why": "At $\\rho = 0.6$ the blend's 0.0335 beats the net's 0.031."
+         },
+         {
+          "id": "boost",
+          "text": "Use boosting alone: it is cheaper and nearly as good",
+          "why": "Cheaper, but the blend gains more than boosting saves, unless the two predictions become nearly identical."
+         },
+         {
+          "id": "neither",
+          "text": "Use neither: correlations of 0.03 are too small to trade",
+          "why": "A steady 0.03 across 500 shares can be a tradeable signal."
+         }
+        ],
+        "shuffle": true
+       },
+       "feedback": {
+        "correct": "The blend gives 0.0335 against 0.031, and stays ahead until the two models correlate above 0.87.",
+        "generic": "Compare the blend with the better model at $\\rho = 0.6$."
+       }
+      }
+     ],
+     "explain": {
+      "text": "Averaging two signals cancels part of their separate noise, so the blend can beat both. It pays most when the models are good in different ways, which is the case for keeping a second model."
+     }
+    }
+   ]
+  },
+  {
+   "kind": "check",
+   "id": "nanogpt-note",
+   "name": "You trained nanoGPT outside the app and wrote a one-page results note",
+   "detail": "On Colab or your own GPU: the data, the model size, the loss curve, the held-out loss and what failed."
+  },
+  {
+   "kind": "check",
+   "id": "replication-note",
+   "name": "You wrote a replication note on one ML paper, with seeds and error bars",
+   "detail": "The claim, your set-up, a paired comparison over several seeds, and the threats to validity you could not remove."
+  },
+  {
+   "kind": "check",
+   "id": "explain-aloud",
+   "name": "You explain backpropagation, attention and RLHF aloud, without notes",
+   "detail": "Two minutes on each to a friend or a recording, with one worked number in each."
+  }
+ ]
+}
