@@ -1,0 +1,1438 @@
+{
+ "id": "l11-the-pentagon",
+ "course": "interp",
+ "title": "Five features in two dimensions",
+ "minutes": 14,
+ "objectives": [
+  "Replicate the toy-models figure: how many features a 2-D model stores as sparsity rises."
+ ],
+ "skills": [
+  "ip-features"
+ ],
+ "screens": [
+  {
+   "type": "problem",
+   "difficulty": 1,
+   "title": "Predict, then look",
+   "prose": "We trained the toy model ($n = 5$ features, $m = 2$ hidden numbers, importance $0.9^i$) at five sparsities, keeping the best of four seeds each time. The bars will show each feature's column length $\\|\\mathbf W_i\\|$: near 1 means stored, near 0 means dropped.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      "f1",
+      "f2",
+      "f3",
+      "f4",
+      "f5"
+     ],
+     "yLabel": "column length",
+     "showValues": true,
+     "decimals": 2,
+     "yMax": 1.3
+    },
+    "state": {
+     "values": {
+      "f1": 1.0,
+      "f2": 0.999,
+      "f3": 0.012,
+      "f4": 0.017,
+      "f5": 0.022
+     },
+     "caption": "S = 0: every feature always on."
+    },
+    "controlsAfter": "correct",
+    "controls": [
+     {
+      "bind": "S",
+      "label": "Sparsity S",
+      "frames": [
+       {
+        "values": {
+         "f1": 1.0,
+         "f2": 0.999,
+         "f3": 0.012,
+         "f4": 0.017,
+         "f5": 0.022
+        },
+        "caption": "S = 0: 2 features stored."
+       },
+       {
+        "values": {
+         "f1": 1.006,
+         "f2": 1.007,
+         "f3": 1.022,
+         "f4": 0.023,
+         "f5": 1.001
+        },
+        "caption": "S = 0.7: 4 features stored."
+       },
+       {
+        "values": {
+         "f1": 1.103,
+         "f2": 1.113,
+         "f3": 1.106,
+         "f4": 1.088,
+         "f5": 1.079
+        },
+        "caption": "S = 0.9: 5 features stored."
+       },
+       {
+        "values": {
+         "f1": 1.151,
+         "f2": 1.151,
+         "f3": 1.144,
+         "f4": 1.14,
+         "f5": 1.134
+        },
+        "caption": "S = 0.97: 5 features stored."
+       },
+       {
+        "values": {
+         "f1": 1.163,
+         "f2": 1.16,
+         "f3": 1.158,
+         "f4": 1.147,
+         "f5": 1.153
+        },
+        "caption": "S = 0.99: 5 features stored."
+       }
+      ],
+      "frameLabels": [
+       "0",
+       "0.7",
+       "0.9",
+       "0.97",
+       "0.99"
+      ]
+     }
+    ]
+   },
+   "question": "As features get rarer (S rising), what will the 2-dimensional model do?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "more",
+      "text": "Store more features than its 2 dimensions",
+      "correct": true
+     },
+     {
+      "id": "two",
+      "text": "Store exactly 2 features at every sparsity",
+      "why": "At S = 0.9 it stores all 5: slide and see."
+     },
+     {
+      "id": "fewer",
+      "text": "Store fewer, since rare features matter less",
+      "why": "Rare features also collide less, so packing them gets cheaper."
+     },
+     {
+      "id": "none",
+      "text": "Store none, since rare features are not worth learning",
+      "why": "Each feature still has importance when it is on."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Recall l9: interference costs only when features are on together."
+    },
+    {
+     "rung": "point",
+     "text": "Rarer features collide less often.",
+     "highlight": [
+      "xf3"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "So sharing directions becomes cheaper."
+    }
+   ],
+   "feedback": {
+    "correct": "More: 2, then 4, then 5 as S rises. Slide to check.",
+    "generic": "Use l9's argument about collisions."
+   },
+   "explain": {
+    "text": "The counts run 2, 4, 5, 5, 5. Dense features get one dimension each; sparse ones share."
+   }
+  },
+  {
+   "type": "explore",
+   "difficulty": 1,
+   "title": "How they share",
+   "prose": "Each frame is $\\mathbf W^\\top \\mathbf W$ for one sparsity: entry $(i, j)$ is $\\mathbf W_i \\cdot \\mathbf W_j$. The diagonal is each feature's squared length; off the diagonal is interference.",
+   "canvas": {
+    "kind": "matrix",
+    "params": {
+     "matrices": [
+      {
+       "id": "G",
+       "rows": [
+        [
+         1.01,
+         -1.01,
+         0.0,
+         0.0,
+         -0.01
+        ],
+        [
+         -1.01,
+         1.01,
+         0.01,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.01,
+         1.04,
+         -0.02,
+         -1.02
+        ],
+        [
+         0.0,
+         0.0,
+         -0.02,
+         0.0,
+         0.02
+        ],
+        [
+         -0.01,
+         0.0,
+         -1.02,
+         0.02,
+         1.0
+        ]
+       ],
+       "label": "$\\mathbf W^\\top \\mathbf W$",
+       "heat": {
+        "mode": "div",
+        "range": [
+         -1.4,
+         1.4
+        ],
+        "legend": false
+       },
+       "rowLabels": [
+        "f1",
+        "f2",
+        "f3",
+        "f4",
+        "f5"
+       ],
+       "colLabels": [
+        "f1",
+        "f2",
+        "f3",
+        "f4",
+        "f5"
+       ]
+      }
+     ]
+    },
+    "state": {
+     "caption": "S = 0.7."
+    },
+    "controls": [
+     {
+      "bind": "S",
+      "label": "Sparsity S",
+      "frames": [
+       {
+        "rows": {
+         "G": [
+          [
+           1.0,
+           0.0,
+           -0.01,
+           0.0,
+           0.02
+          ],
+          [
+           0.0,
+           1.0,
+           0.0,
+           0.02,
+           0.01
+          ],
+          [
+           -0.01,
+           0.0,
+           0.0,
+           0.0,
+           0.0
+          ],
+          [
+           0.0,
+           0.02,
+           0.0,
+           0.0,
+           0.0
+          ],
+          [
+           0.02,
+           0.01,
+           0.0,
+           0.0,
+           0.0
+          ]
+         ]
+        },
+        "caption": "S = 0."
+       },
+       {
+        "rows": {
+         "G": [
+          [
+           1.01,
+           -1.01,
+           0.0,
+           0.0,
+           -0.01
+          ],
+          [
+           -1.01,
+           1.01,
+           0.01,
+           0.0,
+           0.0
+          ],
+          [
+           0.0,
+           0.01,
+           1.04,
+           -0.02,
+           -1.02
+          ],
+          [
+           0.0,
+           0.0,
+           -0.02,
+           0.0,
+           0.02
+          ],
+          [
+           -0.01,
+           0.0,
+           -1.02,
+           0.02,
+           1.0
+          ]
+         ]
+        },
+        "caption": "S = 0.7."
+       },
+       {
+        "rows": {
+         "G": [
+          [
+           1.22,
+           -0.97,
+           0.35,
+           -0.98,
+           0.38
+          ],
+          [
+           -0.97,
+           1.24,
+           -1.0,
+           0.36,
+           0.39
+          ],
+          [
+           0.35,
+           -1.0,
+           1.22,
+           0.38,
+           -0.97
+          ],
+          [
+           -0.98,
+           0.36,
+           0.38,
+           1.18,
+           -0.94
+          ],
+          [
+           0.38,
+           0.39,
+           -0.97,
+           -0.94,
+           1.16
+          ]
+         ]
+        },
+        "caption": "S = 0.9."
+       },
+       {
+        "rows": {
+         "G": [
+          [
+           1.33,
+           -1.06,
+           -1.07,
+           0.42,
+           0.42
+          ],
+          [
+           -1.06,
+           1.32,
+           0.39,
+           -1.08,
+           0.41
+          ],
+          [
+           -1.07,
+           0.39,
+           1.31,
+           0.38,
+           -1.05
+          ],
+          [
+           0.42,
+           -1.08,
+           0.38,
+           1.3,
+           -1.03
+          ],
+          [
+           0.42,
+           0.41,
+           -1.05,
+           -1.03,
+           1.29
+          ]
+         ]
+        },
+        "caption": "S = 0.97."
+       },
+       {
+        "rows": {
+         "G": [
+          [
+           1.35,
+           -1.07,
+           0.4,
+           -1.09,
+           0.42
+          ],
+          [
+           -1.07,
+           1.35,
+           -1.09,
+           0.41,
+           0.43
+          ],
+          [
+           0.4,
+           -1.09,
+           1.34,
+           0.4,
+           -1.09
+          ],
+          [
+           -1.09,
+           0.41,
+           0.4,
+           1.32,
+           -1.06
+          ],
+          [
+           0.42,
+           0.43,
+           -1.09,
+           -1.06,
+           1.33
+          ]
+         ]
+        },
+        "caption": "S = 0.99."
+       }
+      ],
+      "frameLabels": [
+       "0",
+       "0.7",
+       "0.9",
+       "0.97",
+       "0.99"
+      ],
+      "start": 1
+     }
+    ]
+   },
+   "question": "At S = 0.7, how are the 4 stored features arranged?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "pairs",
+      "text": "As two pairs, each sharing one line in opposite directions",
+      "correct": true
+     },
+     {
+      "id": "orth",
+      "text": "At right angles to each other, four ways",
+      "why": "Four directions cannot all be at right angles in a plane; the −1 entries show opposite pairs."
+     },
+     {
+      "id": "pent",
+      "text": "As a pentagon, with one feature left out",
+      "why": "That is S = 0.9, with five features."
+     },
+     {
+      "id": "same",
+      "text": "All along one line, pointing the same way",
+      "why": "The off-diagonal entries are near −1 or 0, not +1."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Look for entries near −1 off the diagonal."
+    },
+    {
+     "rung": "point",
+     "text": "f1 and f2 have −1.01; f3 and f5 have −1.02.",
+     "highlight": [
+      "G-0-1",
+      "G-2-4"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "−1 means opposite directions."
+    }
+   ],
+   "feedback": {
+    "correct": "Two antipodal pairs: f1 against f2, f3 against f5; f4 is dropped.",
+    "generic": "Read the −1 entries."
+   },
+   "explain": {
+    "text": "Opposite arrows interfere at −1, but a ReLU with a negative bias hides a negative leak. Pairs give each feature half a dimension."
+   }
+  },
+  {
+   "type": "problem",
+   "difficulty": 2,
+   "title": "Count the features",
+   "prose": "We count a feature as stored when its column length is above 0.5. The column lengths at S = 0.7 are below.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      "f1",
+      "f2",
+      "f3",
+      "f4",
+      "f5"
+     ],
+     "yLabel": "column length",
+     "showValues": true,
+     "decimals": 3,
+     "yMax": 1.3
+    },
+    "state": {
+     "values": {
+      "f1": 1.006,
+      "f2": 1.007,
+      "f3": 1.022,
+      "f4": 0.023,
+      "f5": 1.001
+     }
+    }
+   },
+   "question": "How many features are stored at S = 0.7?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 4,
+    "tol": {
+     "abs": 0
+    },
+    "accept": "4",
+    "wrong": [
+     {
+      "id": "all",
+      "value": 5
+     },
+     {
+      "id": "two",
+      "value": 2
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Compare each bar with 0.5."
+    },
+    {
+     "rung": "point",
+     "text": "One bar is near 0.",
+     "highlight": [
+      "xf4"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Four bars are near 1."
+    }
+   ],
+   "feedback": {
+    "correct": "4: f4 is dropped at length 0.023.",
+    "generic": "Count bars above 0.5.",
+    "byKey": {
+     "all": "f4 is near 0.",
+     "two": "That is S = 0."
+    }
+   },
+   "explain": {
+    "text": "The lengths are 1.006, 1.007, 1.022, 0.023, 1.001. Counting across sparsities gives 2, 4, 5, 5, 5."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Dimensions per feature",
+   "prose": "Elhage et al. measure how much of a dimension each feature gets: $D_i = \\|\\mathbf W_i\\|^2 / \\sum_j (\\hat{\\mathbf W}_i \\cdot \\mathbf W_j)^2$, with $j$ over all features, $i$ included. Take a regular pentagon of unit columns: each has itself, two neighbours at 72 degrees and two at 144.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "term",
+      "value"
+     ],
+     "rows": [
+      [
+       "$(\\hat{\\mathbf W}_i \\cdot \\mathbf W_i)^2$",
+       "1"
+      ],
+      [
+       "$\\cos^2 72^\\circ$, twice",
+       "0.0955"
+      ],
+      [
+       "$\\cos^2 144^\\circ$, twice",
+       "0.6545"
+      ]
+     ]
+    }
+   },
+   "question": "What is $D_i$ for the regular pentagon?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.4,
+    "tol": {
+     "abs": 0.0005
+    },
+    "accept": "0.4: 1 / 2.5",
+    "wrong": [
+     {
+      "id": "noself",
+      "value": 0.667,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "one",
+      "value": 1,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "The denominator is $1 + 2\\cos^2 72^\\circ + 2\\cos^2 144^\\circ$."
+    },
+    {
+     "rung": "point",
+     "text": "That is $1 + 0.191 + 1.309 = 2.5$.",
+     "highlight": [
+      "r1",
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "$D = 1/2.5$."
+    }
+   ],
+   "feedback": {
+    "correct": "$1/2.5 = 0.4$, which is $2/5$: five features share two dimensions equally.",
+    "generic": "Add the five squared dot products.",
+    "byKey": {
+     "noself": "You left feature $i$ out of its own denominator.",
+     "one": "That is a feature with a dimension to itself."
+    }
+   },
+   "explain": {
+    "text": "$1 + 2(0.0955) + 2(0.6545) = 2.5$, so $D_i = 0.4 = 2/5$. The trained S = 0.9 model gives 0.404, 0.407, 0.404, 0.397, 0.388."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Write the dimensionality",
+   "prose": "Write `feature_dimensionality(W)`, one $D_i$ per column. A dropped feature with a zero column gets 0.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      "f1",
+      "f2",
+      "f3",
+      "f4",
+      "f5"
+     ],
+     "yLabel": "$D_i$ at S = 0.9",
+     "showValues": true,
+     "decimals": 3,
+     "yMax": 1
+    },
+    "state": {
+     "values": {
+      "f1": 0.404,
+      "f2": 0.407,
+      "f3": 0.404,
+      "f4": 0.397,
+      "f5": 0.388
+     }
+    }
+   },
+   "question": "Write `feature_dimensionality`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import numpy as np\n\n\ndef feature_dimensionality(W):\n    # W: (m, n). For each feature i: D_i = ||W_i||^2 / sum_j (W_i_hat . W_j)^2, where W_i_hat is\n    # column i made unit length and j runs over every feature, i included. A zero column gets 0.\n    ...\n",
+    "solution": "import numpy as np\n\n\ndef feature_dimensionality(W):\n    norms = np.linalg.norm(W, axis=0)\n    out = np.zeros(W.shape[1])\n    for i in range(W.shape[1]):\n        if norms[i] > 1e-12:\n            w_hat = W[:, i] / norms[i]\n            out[i] = norms[i] ** 2 / np.sum((w_hat @ W) ** 2)\n    return out\n",
+    "prelude": "import numpy as np\nimport interp_ops_l3 as _I\nTOY = _I.load_toy()\nP5 = np.array([[6.123233995736766e-17, -0.9510565162951535, -0.5877852522924732, 0.5877852522924729, 0.9510565162951536], [1.0, 0.3090169943749475, -0.8090169943749473, -0.8090169943749476, 0.3090169943749472]])\n",
+    "data": {
+     "interp_ops_l3.py": "content/data/ai/interp_ops_l3.py",
+     "interp-toy-sparsity.json": "content/data/ai/interp-toy-sparsity.json"
+    },
+    "examples": [
+     {
+      "call": "feature_dimensionality(np.eye(2)).tolist()",
+      "expect": "[1.0, 1.0]",
+      "compare": "isclose"
+     }
+    ],
+    "tests": [
+     {
+      "call": "feature_dimensionality(P5).tolist()",
+      "expect": "[0.4, 0.4, 0.4, 0.4, 0.4]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     },
+     {
+      "call": "np.abs(feature_dimensionality(TOY[0.0][0]) - np.array([1, 1, 0, 0, 0])).max() < 0.02",
+      "expect": "True",
+      "compare": "equal"
+     },
+     {
+      "call": "feature_dimensionality(TOY[0.9][0]).tolist()",
+      "expect": "[0.40443534425607813, 0.40743780736596297, 0.40370205633079614, 0.3965329556826517, 0.38780568724271697]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-06
+      }
+     },
+     {
+      "call": "feature_dimensionality(np.array([[1., 0., 0.], [0., 1., 0.]])).tolist()",
+      "expect": "[1.0, 1.0, 0.0]",
+      "compare": "isclose"
+     }
+    ],
+    "how": "Submit runs 4 hidden tests. Test 1 is the regular pentagon (`P5`, exactly 0.4 each); test 2 the supplied S = 0 model, within 0.02 of 1, 1, 0, 0, 0. Test 3 is the supplied S = 0.9 model to $10^{-6}$ (relative), and test 4 a zero column.",
+    "mutants": [
+     {
+      "source": "import numpy as np\n\n\ndef feature_dimensionality(W):\n    norms = np.linalg.norm(W, axis=0)\n    out = np.zeros(W.shape[1])\n    for i in range(W.shape[1]):\n        if norms[i] > 1e-12:\n            w_hat = W[:, i] / norms[i]\n            out[i] = norms[i] ** 2 / (np.sum((w_hat @ W) ** 2) - norms[i] ** 2)\n    return out\n",
+      "test": 1,
+      "symptom": "Leaves feature i out of its own denominator."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef feature_dimensionality(W):\n    norms = np.linalg.norm(W, axis=0)\n    out = np.zeros(W.shape[1])\n    for i in range(W.shape[1]):\n        if norms[i] > 1e-12:\n            w_hat = W[:, i] / norms[i]\n            out[i] = norms[i] / np.sum((w_hat @ W) ** 2)\n    return out\n",
+      "test": 2,
+      "symptom": "Uses the length instead of the squared length on top."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef feature_dimensionality(W):\n    norms = np.linalg.norm(W, axis=0)\n    out = np.zeros(W.shape[1])\n    for i in range(W.shape[1]):\n        if True:\n            w_hat = W[:, i] / norms[i]\n            out[i] = norms[i] ** 2 / np.sum((w_hat @ W) ** 2)\n    return out\n",
+      "test": 4,
+      "symptom": "Divides by a zero length for a dropped feature, giving NaN."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "`w_hat = W[:, i] / norms[i]`."
+    },
+    {
+     "rung": "point",
+     "text": "Denominator: `np.sum((w_hat @ W) ** 2)`, over every column.",
+     "highlight": [
+      "xf1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Skip columns of length 0."
+    }
+   ],
+   "feedback": {
+    "correct": "Your values at S = 0.9 run from 0.388 to 0.407, near 2/5.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 is the pentagon: sum over every column, feature $i$ included, so the answer is 0.4.",
+     "test-2": "Test 2 uses the S = 0 model, whose columns are not unit length: the top is the squared length, $\\|\\mathbf W_i\\|^2$.",
+     "test-4": "Test 4 has a zero column: return 0 for it."
+    }
+   },
+   "explain": {
+    "text": "$D_i = 1$ for a feature alone on its own direction, 1/2 for an antipodal pair and 2/5 in a pentagon. The S = 0.7 model gives about 1/2 per stored feature."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Write the count",
+   "prose": "Write `count_represented(W, threshold)`: the number of feature columns longer than the threshold. With 0.5 it should give 2, 4, 5, 5, 5 on the five supplied models.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      "0",
+      "0.7",
+      "0.9",
+      "0.97",
+      "0.99"
+     ],
+     "xLabel": "sparsity S",
+     "yLabel": "features stored",
+     "showValues": true,
+     "yMax": 5
+    },
+    "state": {
+     "values": {
+      "0": 2,
+      "0.7": 4,
+      "0.9": 5,
+      "0.97": 5,
+      "0.99": 5
+     }
+    }
+   },
+   "question": "Write `count_represented`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import numpy as np\n\n\ndef count_represented(W, threshold):\n    # The number of features (columns of W) whose length is greater than threshold.\n    ...\n",
+    "solution": "import numpy as np\n\n\ndef count_represented(W, threshold):\n    return int(np.sum(np.linalg.norm(W, axis=0) > threshold))\n",
+    "prelude": "import numpy as np\nimport interp_ops_l3 as _I\nTOY = _I.load_toy()\nP5 = np.array([[6.123233995736766e-17, -0.9510565162951535, -0.5877852522924732, 0.5877852522924729, 0.9510565162951536], [1.0, 0.3090169943749475, -0.8090169943749473, -0.8090169943749476, 0.3090169943749472]])\n",
+    "data": {
+     "interp_ops_l3.py": "content/data/ai/interp_ops_l3.py",
+     "interp-toy-sparsity.json": "content/data/ai/interp-toy-sparsity.json"
+    },
+    "examples": [
+     {
+      "call": "count_represented(np.eye(2), 0.5)",
+      "expect": "2",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "call": "[count_represented(TOY[S][0], 0.5) for S in (0.0, 0.7, 0.9, 0.97, 0.99)]",
+      "expect": "[2, 4, 5, 5, 5]",
+      "compare": "equal"
+     },
+     {
+      "call": "count_represented(0.4 * P5, 0.5)",
+      "expect": "0",
+      "compare": "equal"
+     },
+     {
+      "call": "count_represented(0.5 * np.eye(2), 0.5)",
+      "expect": "0",
+      "compare": "equal"
+     }
+    ],
+    "how": "Submit runs 3 hidden tests: the five supplied models with threshold 0.5 (2, 4, 5, 5, 5), a pentagon shrunk to length 0.4, and columns exactly at the threshold.",
+    "mutants": [
+     {
+      "source": "import numpy as np\n\n\ndef count_represented(W, threshold):\n    return int(np.sum(np.linalg.norm(W, axis=1) > threshold))\n",
+      "test": 1,
+      "symptom": "Measures the rows (hidden dimensions), not the feature columns."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef count_represented(W, threshold):\n    return int(np.sum(np.linalg.norm(W, axis=0) >= threshold))\n",
+      "test": 3,
+      "symptom": "Counts a feature whose length equals the threshold."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef count_represented(W, threshold):\n    return int(np.sum(np.abs(W).sum(0) > threshold))\n",
+      "test": 2,
+      "symptom": "Adds absolute entries instead of taking the length."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Column lengths: `np.linalg.norm(W, axis=0)`."
+    },
+    {
+     "rung": "point",
+     "text": "Compare with `> threshold`.",
+     "highlight": [
+      "x0.9"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Count with `np.sum` and return an `int`."
+    }
+   ],
+   "feedback": {
+    "correct": "Your counts: 2, 4, 5, 5, 5.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1: features are columns, so take lengths over axis 0.",
+     "test-2": "Test 2 shrinks the pentagon to length 0.4: measure lengths, not sums of entries.",
+     "test-3": "Test 3: a length equal to the threshold does not count."
+    }
+   },
+   "explain": {
+    "text": "The count is a summary of the norms; the threshold 0.5 sits in the wide gap between stored (near 1) and dropped (near 0) features."
+   }
+  },
+  {
+   "type": "trap",
+   "difficulty": 3,
+   "title": "One seed at S = 0.7",
+   "prose": "We trained four seeds at S = 0.7. A colleague ran only seed 1 and reports that the model stores 3 features.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "seed",
+      "features stored",
+      "loss on 200,000 samples"
+     ],
+     "rows": [
+      [
+       "0",
+       "4",
+       "0.11086"
+      ],
+      [
+       "1",
+       "3",
+       "0.13712"
+      ],
+      [
+       "2",
+       "4",
+       "0.11122"
+      ],
+      [
+       "3",
+       "4",
+       "0.10628"
+      ]
+     ]
+    }
+   },
+   "question": "What should the replication report?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "best",
+      "text": "4 features, from the lowest-loss seed, listing all four seeds",
+      "correct": true
+     },
+     {
+      "id": "one",
+      "text": "3 features: one seed is a perfectly valid run",
+      "why": "Seed 1 reached a worse loss; the optimiser stuck in a poorer arrangement."
+     },
+     {
+      "id": "avg",
+      "text": "3.75 features, the average over all four seeds",
+      "why": "A count is a property of one solution; average losses, not counts of different solutions."
+     },
+     {
+      "id": "max",
+      "text": "Run more seeds until one shows 5",
+      "why": "Seeds are kept by loss, not by the answer you hope for."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Compare the losses."
+    },
+    {
+     "rung": "point",
+     "text": "Seed 1's loss is the highest.",
+     "highlight": [
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "The paper keeps the best of several seeds by loss."
+    }
+   ],
+   "feedback": {
+    "correct": "4 features, from seed 3 (loss 0.10628); seed 1 stuck at 3 with 0.13712.",
+    "generic": "Keep the best seed by loss and say how many you tried.",
+    "byKey": {
+     "one": "That is the trap: one seed can stick in a worse solution.",
+     "avg": "A count of 3.75 describes no model.",
+     "max": "Choosing seeds by the answer is cherry-picking."
+    }
+   },
+   "explain": {
+    "text": "Training is non-convex: seeds can end in different arrangements. Elhage et al. keep the lowest-loss run of several, and a replication should say so."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "The dropped features at S = 0",
+   "prose": "At S = 0 every feature is always on, uniform on (0, 1). The model stores features 1 and 2 and drops 3, 4 and 5. Their biases are 0.508, 0.496, 0.493.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      "f1",
+      "f2",
+      "f3",
+      "f4",
+      "f5"
+     ],
+     "yLabel": "bias at S = 0",
+     "showValues": true,
+     "decimals": 3,
+     "yMin": -0.1,
+     "yMax": 0.6
+    },
+    "state": {
+     "values": {
+      "f1": -0.002,
+      "f2": -0.012,
+      "f3": 0.508,
+      "f4": 0.496,
+      "f5": 0.493
+     }
+    }
+   },
+   "question": "What constant output minimises the squared error for a dropped feature uniform on (0, 1)?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.5,
+    "tol": {
+     "abs": 0.005
+    },
+    "accept": "0.5: its mean",
+    "wrong": [
+     {
+      "id": "zero",
+      "value": 0,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "one",
+      "value": 1,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "A constant guess under squared error should be the mean."
+    },
+    {
+     "rung": "point",
+     "text": "The mean of a uniform (0, 1) value is 0.5.",
+     "highlight": [
+      "xf3",
+      "xf4",
+      "xf5"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "The trained biases sit near it."
+    }
+   ],
+   "feedback": {
+    "correct": "0.5, the mean; the trained biases are within 0.01 of it.",
+    "generic": "Use the mean of the distribution.",
+    "byKey": {
+     "zero": "Guessing 0 costs $E[x^2] = 1/3$; guessing 0.5 costs $1/12$.",
+     "one": "Guessing 1 costs as much as guessing 0."
+    }
+   },
+   "explain": {
+    "text": "The best constant is 0.5, the mean. Each dropped feature then costs its importance times $1/12$, the variance: $(0.81 + 0.729 + 0.6561)/12 = 0.1829$, against the trained 0.1833."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "What matched the paper",
+   "prose": "Our replication target was the paper's figure of $\\mathbf W^\\top \\mathbf W$ and the bias as sparsity rises. We trained $n = 5$, $m = 2$ at five sparsities, best of 4 seeds each.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "claim in the paper",
+      "ours"
+     ],
+     "rows": [
+      [
+       "dense: the most important features get their own dimensions",
+       "S = 0: 2 features, $D \\approx 1$"
+      ],
+      [
+       "sparser: features pack in antipodal pairs, then a pentagon",
+       "S = 0.7: two pairs; S = 0.9: a pentagon"
+      ],
+      [
+       "pentagon angles 72 degrees, $D = 2/5$",
+       "gaps 71.0 to 73.3, $D$ 0.39 to 0.41"
+      ]
+     ]
+    }
+   },
+   "question": "What is a fair one-line summary?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "fair",
+      "text": "Counts, pairs and the pentagon matched; larger n was not tried.",
+      "correct": true
+     },
+     {
+      "id": "all",
+      "text": "We replicated the whole paper, every figure.",
+      "why": "We replicated one figure at one size; say what was not tried."
+     },
+     {
+      "id": "fail",
+      "text": "It failed, since the gaps are not exactly 72 degrees.",
+      "why": "Within the noise of training, 71.0 to 73.3 against 72 is a match."
+     },
+     {
+      "id": "new",
+      "text": "We found that 5 is the most a plane can hold.",
+      "why": "We only tried n = 5."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Name what matched."
+    },
+    {
+     "rung": "point",
+     "text": "Name what you did not try.",
+     "highlight": [
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Keep the claim to what you ran."
+    }
+   ],
+   "feedback": {
+    "correct": "Matched at this size; say what was not tried.",
+    "generic": "Balance what matched against what was not run."
+   },
+   "explain": {
+    "text": "A replication states its target, what matched within tolerance and what was not tried. Here: counts, pairs and the pentagon at n = 5."
+   }
+  },
+  {
+   "type": "generalise",
+   "difficulty": 2,
+   "title": "A phase change",
+   "prose": "As sparsity rises, the model jumps between arrangements: one dimension per feature, then antipodal pairs, then a pentagon. Elhage et al. call these phase changes and map them in a **phase diagram** over sparsity and relative importance; `ai-papers` level 2 replicates that figure.\n$$D_i = \\frac{\\|\\mathbf W_i\\|^2}{\\sum_j (\\hat{\\mathbf W}_i \\cdot \\mathbf W_j)^2}$$",
+   "question": "Which values of $D_i$ mark the three arrangements?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "vals",
+      "text": "1, then 1/2, then 2/5",
+      "correct": true
+     },
+     {
+      "id": "rev",
+      "text": "2/5, then 1/2, then 1",
+      "why": "That reverses the order as S rises."
+     },
+     {
+      "id": "half",
+      "text": "1/2 throughout",
+      "why": "Only antipodal pairs give 1/2."
+     },
+     {
+      "id": "zero",
+      "text": "0, 1 and 2",
+      "why": "$D$ is at most 1 for a stored feature."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "One dimension per feature: $D = 1$."
+    },
+    {
+     "rung": "point",
+     "text": "A pair shares one dimension."
+    },
+    {
+     "rung": "step",
+     "text": "Five share two."
+    }
+   ],
+   "feedback": {
+    "correct": "1, 1/2, 2/5.",
+    "generic": "Dimensions per feature in each arrangement."
+   },
+   "explain": {
+    "text": "Dimensionality jumps between such fractions rather than drifting, which is what makes them phases."
+   }
+  },
+  {
+   "type": "transfer",
+   "difficulty": 3,
+   "title": "Replicating a broker's chart",
+   "prose": "A broker publishes a chart showing their volatility signal works best on small caps. You want to replicate it before using it.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "item",
+      "example"
+     ],
+     "rows": [
+      [
+       "target",
+       "the chart of hit rate by market cap"
+      ],
+      [
+       "tolerance",
+       "hit rates within 2 points"
+      ],
+      [
+       "seeds and choices",
+       "the universe, the dates, the rebalance day"
+      ]
+     ]
+    }
+   },
+   "question": "What should you write down before running anything?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "plan",
+      "text": "The target, the tolerance and every choice you will hold fixed",
+      "correct": true
+     },
+     {
+      "id": "nothing",
+      "text": "Nothing yet: run it first and see if it matches",
+      "why": "Without a stated target and tolerance, any result can be called a match."
+     },
+     {
+      "id": "best",
+      "text": "Only the best result you get from many runs",
+      "why": "Report every run and the rule used to choose."
+     },
+     {
+      "id": "code",
+      "text": "Only the broker's code, copied exactly",
+      "why": "Code alone does not say what counts as a match."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "A match needs a stated target and tolerance."
+    },
+    {
+     "rung": "point",
+     "text": "Choices like seeds or dates must be fixed in advance.",
+     "highlight": [
+      "r0",
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Then the result is checkable."
+    }
+   ],
+   "feedback": {
+    "correct": "Target, tolerance and fixed choices, written first.",
+    "generic": "What makes a match checkable?"
+   },
+   "explain": {
+    "text": "Our pentagon replication did the same: the figure, a tolerance on angles and $D$, and best of 4 seeds by loss."
+   }
+  }
+ ],
+ "summary": {
+  "ideas": [
+   "The 2-dimensional toy model stores 2, 4, 5, 5, 5 features at S = 0, 0.7, 0.9, 0.97, 0.99.",
+   "Dense: one dimension each ($D = 1$); then antipodal pairs ($D = 1/2$); then a pentagon ($D = 2/5$; ours 0.39 to 0.41).",
+   "Seeds disagree (3 or 4 features at S = 0.7), so keep the best of several by loss and report them all."
+  ],
+  "formula": {
+   "name": "Feature dimensionality",
+   "tex": "D_i = \\frac{\\|\\mathbf W_i\\|^2}{\\sum_j (\\hat{\\mathbf W}_i \\cdot \\mathbf W_j)^2}",
+   "note": "j over all features, i included."
+  },
+  "trap": "Reporting one seed's arrangement without keeping the best of several."
+ },
+ "quiz": [
+  {
+   "id": "q1",
+   "difficulty": 2,
+   "prose": "Column lengths 1.02, 0.03, 0.98, 0.51 and 0.49.",
+   "question": "How many features are stored at threshold 0.5?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 3,
+    "tol": {
+     "abs": 0
+    },
+    "accept": "3",
+    "wrong": [
+     {
+      "id": "four",
+      "value": 4
+     },
+     {
+      "id": "two",
+      "value": 2
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "1.02, 0.98 and 0.51.",
+    "generic": "Count lengths above 0.5.",
+    "byKey": {
+     "four": "0.49 is below 0.5.",
+     "two": "0.51 is above 0.5."
+    }
+   },
+   "explain": {
+    "text": "1.02, 0.98 and 0.51 exceed 0.5, so 3 features are stored."
+   }
+  },
+  {
+   "id": "q2",
+   "difficulty": 3,
+   "prose": "Two unit columns point in opposite directions and nothing else shares their line.",
+   "question": "What is $D$ for each?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.5,
+    "tol": {
+     "abs": 0.005
+    },
+    "accept": "0.5: 1 / (1 + 1)",
+    "wrong": [
+     {
+      "id": "one",
+      "value": 1,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "zero",
+      "value": 0,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$1/(1 + (-1)^2) = 0.5$.",
+    "generic": "Sum the squared dot products.",
+    "byKey": {
+     "one": "You left out the partner's dot product of −1.",
+     "zero": "Stored features have $D > 0$."
+    }
+   },
+   "explain": {
+    "text": "An antipodal pair shares one dimension: $D = 1/2$ each."
+   }
+  },
+  {
+   "id": "q3",
+   "difficulty": 3,
+   "question": "Four seeds give 4, 3, 4 and 4 features. How do you report the result?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "a",
+      "text": "Lowest-loss seed's count, all four listed",
+      "correct": true
+     },
+     {
+      "id": "b",
+      "text": "The average over the seeds, 3.75",
+      "why": "No model stores 3.75 features."
+     },
+     {
+      "id": "c",
+      "text": "The smallest count seen, 3",
+      "why": "Pick by loss, not by count."
+     },
+     {
+      "id": "d",
+      "text": "Only the first seed that you ran",
+      "why": "That hides the spread over seeds."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Best seed by loss, others listed.",
+    "generic": "Pick by loss."
+   },
+   "explain": {
+    "text": "Non-convex training needs several seeds and a stated rule for choosing."
+   }
+  }
+ ]
+}

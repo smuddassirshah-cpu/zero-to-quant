@@ -1,0 +1,1581 @@
+{
+ "id": "l7-induction-heads",
+ "course": "interp",
+ "title": "Induction heads",
+ "minutes": 14,
+ "objectives": [
+  "Find the induction head and show that it predicts the second half of a repeated sequence."
+ ],
+ "skills": [
+  "ip-circuits"
+ ],
+ "screens": [
+  {
+   "type": "problem",
+   "difficulty": 1,
+   "title": "Where does the loss drop?",
+   "prose": "The two-layer model reads 200 sequences of BOS, 8 distinct random tokens, then the same 8. The chart is its mean loss at each prediction: position $i$ predicts the token at $i + 1$. Guessing among 10 tokens costs $\\ln 10 = 2.3026$ nats.",
+   "canvas": {
+    "kind": "series",
+    "params": {
+     "series": [
+      {
+       "id": "loss",
+       "label": "mean loss",
+       "values": [
+        2.539,
+        2.453,
+        2.51,
+        2.444,
+        2.355,
+        2.426,
+        2.439,
+        2.391,
+        2.416,
+        0.005,
+        0.007,
+        0.02,
+        0.007,
+        0.007,
+        0.01,
+        0.017
+       ]
+      }
+     ],
+     "y": [
+      0,
+      3
+     ],
+     "xLabel": "prediction made at position",
+     "yLabel": "mean loss (nats)",
+     "decimals": 2
+    }
+   },
+   "question": "At which position does the mean loss first fall below 1 nat?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 9,
+    "tol": {
+     "abs": 0
+    },
+    "accept": "9: the first prediction of the second half after its first token",
+    "wrong": [
+     {
+      "id": "eight",
+      "value": 8
+     },
+     {
+      "id": "ten",
+      "value": 10
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Read the chart from the left."
+    },
+    {
+     "rung": "point",
+     "text": "Positions 0 to 8 sit near 2.4.",
+     "highlight": [
+      "loss"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Position 9 drops to 0.0049."
+    }
+   ],
+   "feedback": {
+    "correct": "Position 9: the loss falls from 2.4155 to 0.0049.",
+    "generic": "Find the first point below 1.",
+    "byKey": {
+     "eight": "Position 8 is still high, 2.4155: it predicts the first token of the repeat, which nothing reveals.",
+     "ten": "Position 9 is already low."
+    }
+   },
+   "explain": {
+    "text": "From position 9 the model predicts the repeat almost perfectly: the loss stays under 0.02. Something in it uses the first half to predict the second."
+   }
+  },
+  {
+   "type": "explore",
+   "title": "The induction head at work",
+   "prose": "L1H0's attention on one sequence (BOS 5 1 0 9 8 7 3 2 | repeat). Slide through rows 9 to 16 and find where each query puts its weight.",
+   "canvas": {
+    "kind": "matrix",
+    "params": {
+     "matrices": [
+      {
+       "id": "A",
+       "rows": [
+        [
+         1.0,
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         ""
+        ],
+        [
+         1.0,
+         0.0,
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         ""
+        ],
+        [
+         1.0,
+         0.0,
+         0.0,
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         ""
+        ],
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0,
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         ""
+        ],
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         ""
+        ],
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         ""
+        ],
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         ""
+        ],
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         ""
+        ],
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         ""
+        ],
+        [
+         0.2,
+         0.0,
+         0.8,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         ""
+        ],
+        [
+         0.2,
+         0.0,
+         0.0,
+         0.8,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         "",
+         "",
+         "",
+         "",
+         "",
+         ""
+        ],
+        [
+         0.2,
+         0.0,
+         0.0,
+         0.0,
+         0.8,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         "",
+         "",
+         "",
+         "",
+         ""
+        ],
+        [
+         0.1,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.9,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         "",
+         "",
+         "",
+         ""
+        ],
+        [
+         0.2,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.8,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         "",
+         "",
+         ""
+        ],
+        [
+         0.1,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.9,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         "",
+         ""
+        ],
+        [
+         0.1,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.9,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         ""
+        ],
+        [
+         0.1,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.9,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0,
+         0.0
+        ]
+       ],
+       "label": "L1H0",
+       "heat": {
+        "mode": "seq",
+        "range": [
+         0,
+         1
+        ],
+        "legend": false
+       },
+       "rowLabels": [
+        "B",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16"
+       ],
+       "colLabels": [
+        "B",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16"
+       ]
+      }
+     ]
+    },
+    "state": {
+     "highlight": {
+      "A": {
+       "rows": [
+        9
+       ]
+      }
+     },
+     "caption": "Row 9 holds token 5."
+    },
+    "controls": [
+     {
+      "bind": "row",
+      "label": "Row",
+      "frames": [
+       {
+        "highlight": {
+         "A": {
+          "rows": [
+           9
+          ]
+         }
+        },
+        "caption": "Row 9 holds token 5."
+       },
+       {
+        "highlight": {
+         "A": {
+          "rows": [
+           10
+          ]
+         }
+        },
+        "caption": "Row 10 holds token 1."
+       },
+       {
+        "highlight": {
+         "A": {
+          "rows": [
+           11
+          ]
+         }
+        },
+        "caption": "Row 11 holds token 0."
+       },
+       {
+        "highlight": {
+         "A": {
+          "rows": [
+           12
+          ]
+         }
+        },
+        "caption": "Row 12 holds token 9."
+       },
+       {
+        "highlight": {
+         "A": {
+          "rows": [
+           13
+          ]
+         }
+        },
+        "caption": "Row 13 holds token 8."
+       },
+       {
+        "highlight": {
+         "A": {
+          "rows": [
+           14
+          ]
+         }
+        },
+        "caption": "Row 14 holds token 7."
+       },
+       {
+        "highlight": {
+         "A": {
+          "rows": [
+           15
+          ]
+         }
+        },
+        "caption": "Row 15 holds token 3."
+       },
+       {
+        "highlight": {
+         "A": {
+          "rows": [
+           16
+          ]
+         }
+        },
+        "caption": "Row 16 holds token 2."
+       }
+      ],
+      "frameLabels": [
+       "9",
+       "10",
+       "11",
+       "12",
+       "13",
+       "14",
+       "15",
+       "16"
+      ]
+     }
+    ]
+   },
+   "question": "Where does row 12 put most of its weight?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "5",
+      "text": "Column 5",
+      "correct": true
+     },
+     {
+      "id": "4",
+      "text": "Column 4",
+      "why": "Column 4 holds the earlier copy of token 9; the head looks one after it."
+     },
+     {
+      "id": "11",
+      "text": "Column 11",
+      "why": "That is the previous token, L0H0's habit."
+     },
+     {
+      "id": "0",
+      "text": "Column 0, BOS",
+      "why": "BOS gets 0.054 here; column 5 gets 0.944."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Row 12 holds token 9."
+    },
+    {
+     "rung": "point",
+     "text": "Token 9 appeared before at position 4.",
+     "highlight": [
+      "A-r12"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "The head looks at the token after that copy."
+    }
+   ],
+   "feedback": {
+    "correct": "Column 5, weight 0.944: the token after the earlier copy, which is the next token to predict.",
+    "generic": "Find the bright cell in row 12.",
+    "byKey": {
+     "4": "Column 4 is the copy itself.",
+     "11": "That is one back.",
+     "0": "BOS takes only a little here."
+    }
+   },
+   "explain": {
+    "text": "Row 12's token 9 last appeared at 4; the head reads position 5, token 8, and the next token is indeed 8. That is induction: find the earlier copy, look one after, copy it."
+   }
+  },
+  {
+   "type": "problem",
+   "difficulty": 2,
+   "title": "The in-context learning score",
+   "prose": "An **induction head** finds the earlier copy of the current token, attends to the token after it, and copies it. Olsson et al. (2022) measure its effect with the **in-context learning score**: the loss early in a context minus the loss late in it.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "half",
+      "mean loss (nats)"
+     ],
+     "rows": [
+      [
+       "first (predicting positions 1 to 8)",
+       "2.4448"
+      ],
+      [
+       "second (predictions at 9 to 15)",
+       "0.0104"
+      ]
+     ]
+    }
+   },
+   "question": "What is the in-context learning score here? Give 3 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 2.434,
+    "tol": {
+     "abs": 0.0005
+    },
+    "accept": "2.434: first half minus second half",
+    "wrong": [
+     {
+      "id": "sign",
+      "value": -2.434,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "ratio",
+      "value": 234.3,
+      "tol": {
+       "abs": 0.5
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Early loss minus late loss."
+    },
+    {
+     "rung": "point",
+     "text": "2.4448 − 0.0104.",
+     "highlight": [
+      "r0",
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "About 2.434 nats."
+    }
+   ],
+   "feedback": {
+    "correct": "2.434 nats: the second half is almost free.",
+    "generic": "Subtract the second-half loss from the first.",
+    "byKey": {
+     "sign": "You subtracted the wrong way round; the score is positive when later is easier.",
+     "ratio": "The score is a difference, not a ratio."
+    }
+   },
+   "explain": {
+    "text": "$2.4448 - 0.0104 \\approx 2.434$. Nearly all of the first-half loss disappears once the model can copy."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Induction by hand",
+   "prose": "A sequence reads BOS 4 9 2 7 0 6 1 3 | 4 9 2 7 0. Act as the induction head at the last position.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "position",
+      "B",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "11",
+      "12",
+      "13"
+     ],
+     "rows": [
+      [
+       "token",
+       "·",
+       "4",
+       "9",
+       "2",
+       "7",
+       "0",
+       "6",
+       "1",
+       "3",
+       "4",
+       "9",
+       "2",
+       "7",
+       "0"
+      ]
+     ]
+    }
+   },
+   "question": "What does it predict comes next?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 6,
+    "tol": {
+     "abs": 0
+    },
+    "accept": "6: after the earlier 0 came 6",
+    "wrong": [
+     {
+      "id": "copy",
+      "value": 0
+     },
+     {
+      "id": "prev",
+      "value": 7
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "The current token is 0."
+    },
+    {
+     "rung": "point",
+     "text": "0 appeared before at position 5.",
+     "highlight": [
+      "r0c6"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "The token after it, at position 6, is 6."
+    }
+   ],
+   "feedback": {
+    "correct": "6: the earlier 0 was followed by 6.",
+    "generic": "Find the earlier copy of 0 and read the token after it.",
+    "byKey": {
+     "copy": "You copied the current token. Induction copies the token after its earlier copy.",
+     "prev": "7 is the previous token."
+    }
+   },
+   "explain": {
+    "text": "Find the earlier 0 (position 5), look one after (position 6), copy it: 6. The head never needs to know what the tokens mean."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Write the losses by position",
+   "prose": "Write `position_losses(model, seqs)`: run the model on each sequence with `run_model` from `interp_ops_l2` and return the 16 losses in nats. The means of its first and second halves are the two numbers above.",
+   "canvas": {
+    "kind": "series",
+    "params": {
+     "series": [
+      {
+       "id": "loss",
+       "label": "mean loss",
+       "values": [
+        2.539,
+        2.453,
+        2.51,
+        2.444,
+        2.355,
+        2.426,
+        2.439,
+        2.391,
+        2.416,
+        0.005,
+        0.007,
+        0.02,
+        0.007,
+        0.007,
+        0.01,
+        0.017
+       ]
+      }
+     ],
+     "y": [
+      0,
+      3
+     ],
+     "xLabel": "position",
+     "yLabel": "mean loss (nats)"
+    }
+   },
+   "question": "Write `position_losses`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import numpy as np\nfrom interp_ops_l2 import run_model\n\n\ndef position_losses(model, seqs):\n    # For each sequence, run the model and return the 16 losses -ln p(next token) of the\n    # predictions made at positions 0 to 15, in nats. Result: an (n, 16) array.\n    ...\n",
+    "solution": "import numpy as np\nfrom interp_ops_l2 import run_model\n\n\ndef position_losses(model, seqs):\n    out = []\n    for q in seqs:\n        z, _ = run_model(model, q)\n        z = z - z.max(-1, keepdims=True)\n        lp = z - np.log(np.exp(z).sum(-1, keepdims=True))\n        out.append(-lp[np.arange(len(q) - 1), q[1:]])\n    return np.array(out)\n",
+    "prelude": "import numpy as np\nimport interp_ops_l2 as _I\nMODEL = _I.load_induction()\nSEQS = _I.induction_seqs(1, 200)\n",
+    "data": {
+     "interp_ops_l2.py": "content/data/ai/interp_ops_l2.py",
+     "interp-induction-2l.json": "content/data/ai/interp-induction-2l.json"
+    },
+    "examples": [
+     {
+      "call": "np.asarray(position_losses(MODEL, SEQS[:2])).shape[1]",
+      "expect": "16",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "setup": "PL = np.asarray(position_losses(MODEL, SEQS))",
+      "call": "list(PL.shape)",
+      "expect": "[200, 16]",
+      "compare": "equal"
+     },
+     {
+      "call": "abs(float(PL[:, :8].mean()) - 2.4447620917668265) < 1e-3 and abs(float(PL[:, 9:].mean()) - 0.010433431183347448) < 1e-3",
+      "expect": "True",
+      "compare": "equal"
+     },
+     {
+      "call": "PL[0].tolist()",
+      "expect": "[1.9962353182689352, 2.6893680290704736, 1.2701056912980002, 2.0348296465265, 2.2239804374104826, 2.8651163944313205, 2.422401851894285, 3.0565666866957866, 2.8985361829154987, 0.010986487066657204, 0.00608247341592542, 0.006130711294856653, 0.004655417053438038, 0.02296521304608952, 0.011501707637569367, 0.007659232594884955]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09,
+       "abs": 1e-12
+      }
+     }
+    ],
+    "how": "Submit runs 3 hidden tests on the 200 sequences (`MODEL` and `SEQS` are defined). They check the shape (200, 16), and the two half means against 2.4448 and 0.0104 to $10^{-3}$. The last test compares the first row to $10^{-9}$.",
+    "mutants": [
+     {
+      "source": "import numpy as np\nfrom interp_ops_l2 import run_model\n\n\ndef position_losses(model, seqs):\n    out = []\n    for q in seqs:\n        z, _ = run_model(model, q)\n        z = z - z.max(-1, keepdims=True)\n        lp = z - np.log(np.exp(z).sum(-1, keepdims=True))\n        out.append(-lp[np.arange(len(q) - 2), q[1:-1]])\n    return np.array(out)\n",
+      "test": 1,
+      "symptom": "Stops one position early, so each row has 15 losses."
+     },
+     {
+      "source": "import numpy as np\nfrom interp_ops_l2 import run_model\n\n\ndef position_losses(model, seqs):\n    out = []\n    for q in seqs:\n        z, _ = run_model(model, q)\n        z = z - z.max(-1, keepdims=True)\n        lp = z - np.log(np.exp(z).sum(-1, keepdims=True))\n        out.append(-z[np.arange(len(q) - 1), q[1:]])\n    return np.array(out)\n",
+      "test": 2,
+      "symptom": "Takes the shifted logit instead of the log-probability."
+     },
+     {
+      "source": "import numpy as np\nfrom interp_ops_l2 import run_model\n\n\ndef position_losses(model, seqs):\n    out = []\n    for q in seqs:\n        z, _ = run_model(model, q)\n        z = z - z.max(-1, keepdims=True)\n        lp = z - np.log(np.exp(z).sum(-1, keepdims=True))\n        out.append(-lp[np.arange(len(q) - 1), q[1:]] / np.log(2))\n    return np.array(out)\n",
+      "test": 2,
+      "symptom": "Gives the losses in bits, not nats."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "`z, _ = run_model(model, q)` gives logits (17, 10)."
+    },
+    {
+     "rung": "point",
+     "text": "Log-softmax each row; position $i$ predicts `q[i + 1]`.",
+     "highlight": [
+      "loss"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Keep rows 0 to 15 and negate."
+    }
+   ],
+   "feedback": {
+    "correct": "Your halves are 2.4448 and 0.0104.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 wants 16 losses per sequence: positions 0 to 15 each predict the next token.",
+     "test-2": "Test 2 checks the half means: score the next token, `q[1:]`, in nats (natural log)."
+    }
+   },
+   "explain": {
+    "text": "Position 16 has nothing after it, so 17 positions give 16 losses. Bits would divide every loss by $\\ln 2$."
+   }
+  },
+  {
+   "type": "trap",
+   "difficulty": 3,
+   "title": "Did it memorise them?",
+   "prose": "A colleague says the model has memorised these 200 sequences. We draw 200 new ones from another seed, which the model has never seen, and measure again.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "sequences",
+      "first half",
+      "second half"
+     ],
+     "rows": [
+      [
+       "seed 1 (the 200 above)",
+       "2.4448",
+       "0.0104"
+      ],
+      [
+       "seed 5 (200 new)",
+       "2.4523",
+       "0.0104"
+      ]
+     ]
+    }
+   },
+   "question": "What does the new seed show?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "rule",
+      "text": "New sequences work as well, so the model applies a rule, not a memory.",
+      "correct": true
+     },
+     {
+      "id": "memo",
+      "text": "The model has memorised both sets of sequences in its weights.",
+      "why": "There are $10!/2!$, or 1,814,400, ways to pick 8 tokens in order; it cannot store them in 11,900 numbers."
+     },
+     {
+      "id": "lucky",
+      "text": "The second seed happened to repeat the first seed's sequences.",
+      "why": "Different seeds give different sequences."
+     },
+     {
+      "id": "worse",
+      "text": "The model does clearly worse on the new sequences.",
+      "why": "The second half costs 0.0104 against 0.0104: no worse."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Compare the second-half losses."
+    },
+    {
+     "rung": "point",
+     "text": "0.0104 and 0.0104.",
+     "highlight": [
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Unseen sequences cost the same."
+    }
+   ],
+   "feedback": {
+    "correct": "A rule: copy what followed last time, whatever the tokens.",
+    "generic": "Compare seen with unseen sequences.",
+    "byKey": {
+     "memo": "That is the misconception: the model never stored these sequences; it copies from the context.",
+     "lucky": "The seeds give different draws.",
+     "worse": "The new losses are as low."
+    }
+   },
+   "explain": {
+    "text": "The weights hold a copying rule, not a list of sequences, so any repeated sequence is predictable. That is in-context learning: the answer comes from the prompt."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Position 8 cannot be predicted",
+   "prose": "Position 8 predicts the token at 9, the first token of the repeat. Its mean loss is 2.4155, against $\\ln 10 = 2.3026$.",
+   "canvas": {
+    "kind": "series",
+    "params": {
+     "series": [
+      {
+       "id": "loss",
+       "label": "mean loss",
+       "values": [
+        2.539,
+        2.453,
+        2.51,
+        2.444,
+        2.355,
+        2.426,
+        2.439,
+        2.391,
+        2.416,
+        0.005,
+        0.007,
+        0.02,
+        0.007,
+        0.007,
+        0.01,
+        0.017
+       ]
+      }
+     ],
+     "y": [
+      0,
+      3
+     ],
+     "xLabel": "position",
+     "yLabel": "mean loss (nats)"
+    },
+    "state": {
+     "markers": [
+      {
+       "id": "m8",
+       "i": 8,
+       "label": "position 8"
+      }
+     ]
+    }
+   },
+   "question": "Why can no head lower the loss at position 8?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "future",
+      "text": "Nothing yet shows the repeat has begun, so any of the 10 tokens could come next.",
+      "correct": true
+     },
+     {
+      "id": "weak",
+      "text": "The induction head is too weak at that position.",
+      "why": "There is no earlier copy to use: the repeat has not begun."
+     },
+     {
+      "id": "mask",
+      "text": "The causal mask hides position 8 from the heads.",
+      "why": "Position 8 sees all earlier positions; the next token is simply not implied."
+     },
+     {
+      "id": "bos",
+      "text": "Position 8 attends only to BOS, which carries nothing.",
+      "why": "Its loss is high because the next token is unknowable, not because of BOS."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "What does position 8 know?"
+    },
+    {
+     "rung": "point",
+     "text": "8 tokens, all different.",
+     "highlight": [
+      "m8"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "The repeat's first token is any of them, or not; nothing tells."
+    }
+   ],
+   "feedback": {
+    "correct": "The repeat's start is not in the context yet.",
+    "generic": "Ask what position 8 can see."
+   },
+   "explain": {
+    "text": "At 8 the sequence could go on with any token, so the loss stays near $\\ln 10$ (2.4155, a little above, from confident misses). From 9 on, each token has an earlier copy."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Write the induction score",
+   "prose": "Write `induction_score(pattern, half)`: the mean weight from row $i$ to $i - \\text{half} + 1$ over the second-half rows. L1H0's average over the 200 sequences should be 0.8605.",
+   "canvas": {
+    "kind": "matrix",
+    "params": {
+     "matrices": [
+      {
+       "id": "A",
+       "rows": [
+        [
+         1.0,
+         "",
+         "",
+         "",
+         "",
+         "",
+         ""
+        ],
+        [
+         1.0,
+         0.0,
+         "",
+         "",
+         "",
+         "",
+         ""
+        ],
+        [
+         1.0,
+         0.0,
+         0.0,
+         "",
+         "",
+         "",
+         ""
+        ],
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0,
+         "",
+         "",
+         ""
+        ],
+        [
+         0.1,
+         0.0,
+         0.9,
+         0.0,
+         0.0,
+         "",
+         ""
+        ],
+        [
+         0.1,
+         0.0,
+         0.0,
+         0.9,
+         0.0,
+         0.0,
+         ""
+        ],
+        [
+         0.1,
+         0.0,
+         0.0,
+         0.0,
+         0.9,
+         0.0,
+         0.0
+        ]
+       ],
+       "label": "planted induction head",
+       "heat": {
+        "mode": "seq",
+        "range": [
+         0,
+         1
+        ],
+        "legend": false
+       }
+      }
+     ]
+    }
+   },
+   "question": "Write `induction_score`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import numpy as np\n\n\ndef induction_score(pattern, half):\n    # Mean weight from row i to i - half + 1 (the token after the earlier copy),\n    # over the second-half rows half + 1 to n - 1.\n    ...\n",
+    "solution": "import numpy as np\n\n\ndef induction_score(pattern, half):\n    a = np.asarray(pattern)\n    return float(np.mean([a[i, i - half + 1] for i in range(half + 1, a.shape[0])]))\n",
+    "prelude": "import numpy as np\nimport interp_ops_l2 as _I\nMODEL = _I.load_induction()\nSEQS = _I.induction_seqs(1, 200)\nCACHES = [_I.run_model(MODEL, q)[1] for q in SEQS]\nPLT = np.array([[1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0.5, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0], [0.2, 0.6, 0.2, 0.0, 0.0, 0.0, 0.0], [0.1, 0.1, 0.7, 0.1, 0.0, 0.0, 0.0], [0.1, 0.1, 0.1, 0.4, 0.3, 0.0, 0.0], [0.0, 0.1, 0.6, 0.1, 0.2, 0.0, 0.0], [0.2, 0.0, 0.0, 0.7, 0.0, 0.1, 0.0]])\nIND = np.array([[1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0.1, 0.0, 0.9, 0.0, 0.0, 0.0, 0.0], [0.1, 0.0, 0.0, 0.9, 0.0, 0.0, 0.0], [0.1, 0.0, 0.0, 0.0, 0.9, 0.0, 0.0]])\n",
+    "data": {
+     "interp_ops_l2.py": "content/data/ai/interp_ops_l2.py",
+     "interp-induction-2l.json": "content/data/ai/interp-induction-2l.json"
+    },
+    "examples": [
+     {
+      "call": "induction_score(IND, 3) > 0.5",
+      "expect": "True",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "call": "induction_score(PLT, 3)",
+      "expect": "0.06666666666666667",
+      "compare": "isclose"
+     },
+     {
+      "call": "induction_score(IND, 3)",
+      "expect": "0.9",
+      "compare": "isclose"
+     },
+     {
+      "call": "float(np.mean([induction_score(c['pattern'][(1, 0)], 8) for c in CACHES]))",
+      "expect": "0.8605334148384478",
+      "compare": "isclose",
+      "tol": {
+       "abs": 0.001
+      }
+     }
+    ],
+    "how": "Submit runs 3 hidden tests: the planted pattern of l5 (half 3), a planted induction pattern (0.9), and L1H0 averaged over the 200 sequences against 0.8605 to $10^{-3}$.",
+    "mutants": [
+     {
+      "source": "import numpy as np\n\n\ndef induction_score(pattern, half):\n    a = np.asarray(pattern)\n    return float(np.mean([a[i, i - half] for i in range(half + 1, a.shape[0])]))\n",
+      "test": 1,
+      "symptom": "Scores the earlier copy itself, the same token, not the token after it."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef induction_score(pattern, half):\n    a = np.asarray(pattern)\n    return float(np.mean([a[i, i - half + 1] for i in range(half, a.shape[0])]))\n",
+      "test": 1,
+      "symptom": "Starts one row early, at a row whose next token is unpredictable."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef induction_score(pattern, half):\n    a = np.asarray(pattern)\n    return float(np.mean([a[i, i - 1] for i in range(1, a.shape[0])]))\n",
+      "test": 1,
+      "symptom": "Computes the previous-token score instead."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Second-half rows: half + 1 to n - 1."
+    },
+    {
+     "rung": "point",
+     "text": "Entry `a[i, i - half + 1]`.",
+     "highlight": [
+      "A"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Average them."
+    }
+   ],
+   "feedback": {
+    "correct": "Your score for L1H0 is 0.8605.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1: rows half + 1 to n - 1, entry i - half + 1, the token after the earlier copy."
+    }
+   },
+   "explain": {
+    "text": "The planted head scores 0.9: its weight sits one after the earlier copy. L1H0 scores almost as high on real runs."
+   }
+  },
+  {
+   "type": "generalise",
+   "difficulty": 2,
+   "title": "Induction heads in trained models",
+   "prose": "Our weights were built by hand to this circuit. Olsson et al. (2022) found induction heads in trained transformers. They form in a sudden phase change early in training, at the same time as a bump in the in-context learning score:\n$$\\text{ICL score} = \\text{loss}_{\\text{early}} - \\text{loss}_{\\text{late}}$$\nThey argue induction heads cause much of in-context learning (read only).",
+   "question": "What does the in-context learning score measure?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "gain",
+      "text": "How much cheaper later tokens are than early ones in the same context",
+      "correct": true
+     },
+     {
+      "id": "acc",
+      "text": "The model's accuracy on new tasks it was not trained on",
+      "why": "It is a loss difference within one context."
+     },
+     {
+      "id": "train",
+      "text": "How fast the model trains on its data",
+      "why": "It is measured on a fixed model."
+     },
+     {
+      "id": "heads",
+      "text": "The number of induction heads in the model",
+      "why": "It measures behaviour, not heads."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Early minus late loss."
+    },
+    {
+     "rung": "point",
+     "text": "Within one context."
+    },
+    {
+     "rung": "step",
+     "text": "A gain from context."
+    }
+   ],
+   "feedback": {
+    "correct": "The gain from context: early loss minus late loss.",
+    "generic": "Read the formula."
+   },
+   "explain": {
+    "text": "A model that uses its context predicts late tokens better than early ones. Ours gains 2.434 nats per token on repeated sequences."
+   }
+  },
+  {
+   "type": "transfer",
+   "difficulty": 3,
+   "title": "Few-shot prompts",
+   "prose": "An analyst gives a language model three examples of a ticker and its sector, then a fourth ticker that appeared earlier in the prompt with its sector.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "prompt line",
+      ""
+     ],
+     "rows": [
+      [
+       "1",
+       "VOD.L: Telecoms"
+      ],
+      [
+       "2",
+       "BP.L: Energy"
+      ],
+      [
+       "3",
+       "TSCO.L: Retail"
+      ],
+      [
+       "4",
+       "BP.L: ?"
+      ]
+     ]
+    }
+   },
+   "question": "Which mechanism most directly lets the model answer line 4?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "ind",
+      "text": "An induction-style copy: find the earlier BP.L and copy what followed",
+      "correct": true
+     },
+     {
+      "id": "know",
+      "text": "Only stored knowledge of BP's sector from training",
+      "why": "That may help, but the prompt hands it the answer to copy."
+     },
+     {
+      "id": "prev",
+      "text": "A previous-token head alone, looking one back",
+      "why": "That only looks one back; it cannot find the earlier BP.L."
+     },
+     {
+      "id": "none",
+      "text": "Nothing; models cannot use what is in their prompt",
+      "why": "In-context learning is exactly using the prompt."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "BP.L appeared before."
+    },
+    {
+     "rung": "point",
+     "text": "What followed it then?",
+     "highlight": [
+      "r1",
+      "r3"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Find, look one after, copy."
+    }
+   ],
+   "feedback": {
+    "correct": "Induction: the earlier copy of BP.L was followed by Energy.",
+    "generic": "Find the earlier copy.",
+    "byKey": {
+     "know": "Knowledge may also help, but copying from the prompt is the direct route here.",
+     "prev": "One back is ': ', not the answer.",
+     "none": "Models use their prompts routinely."
+    }
+   },
+   "explain": {
+    "text": "Few-shot prompting relies on mechanisms like induction in part. Olsson et al. show the same heads also do fuzzier, more abstract copying."
+   }
+  }
+ ],
+ "summary": {
+  "ideas": [
+   "On repeated sequences the loss drops from about 2.44 to 0.0104 at position 9: the in-context learning score is 2.434 nats.",
+   "L1H0 is an induction head: at row $i$ it attends to the token after the earlier copy, $i - 7$ (score 0.8605), and copies it.",
+   "Unseen sequences work as well, so the weights hold a copying rule, not memorised sequences; position 8 stays unpredictable."
+  ],
+  "formula": {
+   "name": "In-context learning score",
+   "tex": "\\text{ICL} = \\bar\\ell_{\\text{first half}} - \\bar\\ell_{\\text{second half}}",
+   "note": "Olsson et al. (2022) compare early and late tokens in one context."
+  },
+  "trap": "Thinking the model memorised the sequences: new seeds are predicted as well."
+ },
+ "quiz": [
+  {
+   "id": "q1",
+   "difficulty": 2,
+   "prose": "Sequence: BOS 8 3 5 1 | 8 3.",
+   "question": "What does an induction head predict next?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 5,
+    "tol": {
+     "abs": 0
+    },
+    "accept": "5",
+    "wrong": [
+     {
+      "id": "copy",
+      "value": 3
+     },
+     {
+      "id": "prev",
+      "value": 8
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "5: after the earlier 3 came 5.",
+    "generic": "Find the earlier 3 and read the next token.",
+    "byKey": {
+     "copy": "You copied the current token.",
+     "prev": "That is two back."
+    }
+   },
+   "explain": {
+    "text": "The current token 3 was followed by 5 before, so predict 5."
+   }
+  },
+  {
+   "id": "q2",
+   "difficulty": 2,
+   "prose": "First-half loss 2.31 nats, second-half loss 0.41 nats.",
+   "question": "What is the in-context learning score?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 1.9,
+    "tol": {
+     "abs": 0.005
+    },
+    "accept": "1.9: 2.31 − 0.41",
+    "wrong": [
+     {
+      "id": "sign",
+      "value": -1.9,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "sum",
+      "value": 2.72,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$2.31 - 0.41 = 1.9$.",
+    "generic": "Early minus late.",
+    "byKey": {
+     "sign": "Early minus late, not late minus early.",
+     "sum": "It is a difference, not a sum."
+    }
+   },
+   "explain": {
+    "text": "$2.31 - 0.41 = 1.90$ nats."
+   }
+  },
+  {
+   "id": "q3",
+   "difficulty": 3,
+   "question": "Why does a model with induction heads predict well on sequences it has never seen?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "a",
+      "text": "It copies from the context, so it needs no stored copy of the sequence",
+      "correct": true
+     },
+     {
+      "id": "b",
+      "text": "It has memorised every possible sequence of 8 tokens",
+      "why": "There are far too many sequences to store."
+     },
+     {
+      "id": "c",
+      "text": "Its training data contained those exact sequences",
+      "why": "Fresh random sequences are not in any training set."
+     },
+     {
+      "id": "d",
+      "text": "It guesses at random and keeps getting lucky",
+      "why": "Random guessing costs about 2.3 nats, not 0.01."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "It copies from the context.",
+    "generic": "Where does the answer come from?"
+   },
+   "explain": {
+    "text": "Induction uses the prompt itself as the memory."
+   }
+  }
+ ]
+}

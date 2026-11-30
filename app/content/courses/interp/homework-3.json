@@ -1,0 +1,357 @@
+{
+ "id": "homework-3",
+ "course": "interp",
+ "level": 3,
+ "dueDays": 7,
+ "items": [
+  {
+   "id": "h-sparsity-sweep",
+   "difficulty": 5,
+   "skills": [
+    "ip-features"
+   ],
+   "prose": "Write `sparsity_sweep(sparsities, seeds, steps, batch)`, the core of a replication of the sparsity figure, from a blank function. `interp_ops_l3` gives `train_toy`, `toy_eval_loss` and `count_represented`. For each sparsity, train every seed, score each run on one fixed batch, keep the lowest loss and report its seed, count and loss.",
+   "question": "Write `sparsity_sweep`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import numpy as np\nfrom interp_ops_l3 import train_toy, toy_eval_loss, count_represented\n\nIMP = 0.9 ** np.arange(5)\n\n\ndef sparsity_sweep(sparsities, seeds, steps, batch):\n    # For each S: train the n = 5, m = 2 toy model (lr 0.01) once per seed, score each run with\n    # toy_eval_loss on 20,000 samples from seed 99, and keep the lowest-loss run.\n    # Return one dict per S: {'S', 'seed', 'count' (threshold 0.5), 'loss'}.\n    ...\n",
+    "solution": "import numpy as np\nfrom interp_ops_l3 import train_toy, toy_eval_loss, count_represented\n\nIMP = 0.9 ** np.arange(5)\n\n\ndef sparsity_sweep(sparsities, seeds, steps, batch):\n    out = []\n    for S in sparsities:\n        best = None\n        for seed in seeds:\n            W, b, _ = train_toy(5, 2, S, IMP, steps, batch, 0.01, seed)\n            loss = toy_eval_loss(W, b, S, IMP, 99, 20000)\n            if best is None or loss < best['loss']:\n                best = {'S': S, 'seed': seed, 'count': count_represented(W, 0.5), 'loss': loss}\n        out.append(best)\n    return out\n",
+    "data": {
+     "interp_ops_l3.py": "content/data/ai/interp_ops_l3.py"
+    },
+    "examples": [
+     {
+      "call": "len(sparsity_sweep([0.9], [0], 3, 32))",
+      "expect": "1",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "call": "[sparsity_sweep([0.9], [0, 1], 5, 256)[0][k] for k in ('seed', 'loss')]",
+      "expect": "[1, 0.07752680285675025]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-06
+      }
+     },
+     {
+      "setup": "R = sparsity_sweep([0.0, 0.7, 0.9], [0, 1], 1000, 256)",
+      "call": "[d['count'] for d in R][0] == 2 and R[1]['count'] >= 4 and R[2]['count'] == 5",
+      "expect": "True",
+      "compare": "equal",
+      "budget": 10000
+     },
+     {
+      "call": "[d['seed'] for d in R]",
+      "expect": "[0, 0, 0]",
+      "compare": "equal"
+     },
+     {
+      "call": "sorted(R[0].keys())",
+      "expect": "['S', 'count', 'loss', 'seed']",
+      "compare": "equal"
+     }
+    ],
+    "how": "Submit runs 4 hidden tests. Test 1 compares the kept seed and its loss after 5 steps (S = 0.9, seeds 0 and 1) to $10^{-6}$ (relative). Tests 2 and 3 sweep S = 0, 0.7 and 0.9 with seeds 0 and 1, 1,000 steps of 256 each, a few seconds: counts 2, at least 4, and 5, and the seeds kept. Test 4 checks the keys.",
+    "mutants": [
+     {
+      "source": "import numpy as np\nfrom interp_ops_l3 import train_toy, toy_eval_loss, count_represented\n\nIMP = 0.9 ** np.arange(5)\n\n\ndef sparsity_sweep(sparsities, seeds, steps, batch):\n    out = []\n    for S in sparsities:\n        best = None\n        for seed in seeds:\n            W, b, _ = train_toy(5, 2, S, IMP, steps, batch, 0.01, seed)\n            loss = toy_eval_loss(W, b, S, IMP, 99, 20000)\n            if True:\n                best = {'S': S, 'seed': seed, 'count': count_represented(W, 0.5), 'loss': loss}\n        out.append(best)\n    return out\n",
+      "test": 2,
+      "symptom": "Keeps the last seed tried instead of the lowest-loss one."
+     },
+     {
+      "source": "import numpy as np\nfrom interp_ops_l3 import train_toy, toy_eval_loss, count_represented\n\nIMP = 0.9 ** np.arange(5)\n\n\ndef sparsity_sweep(sparsities, seeds, steps, batch):\n    out = []\n    for S in sparsities:\n        best = None\n        for seed in seeds:\n            W, b, _ = train_toy(5, 2, S, IMP, steps, batch, 0.01, seed)\n            loss = toy_eval_loss(W, b, S, IMP, seed, 20000)\n            if best is None or loss < best['loss']:\n                best = {'S': S, 'seed': seed, 'count': count_represented(W, 0.5), 'loss': loss}\n        out.append(best)\n    return out\n",
+      "test": 1,
+      "symptom": "Scores each seed on its own random samples, so the runs are not compared on the same data."
+     },
+     {
+      "source": "import numpy as np\nfrom interp_ops_l3 import train_toy, toy_eval_loss, count_represented\n\nIMP = 0.9 ** np.arange(5)\n\n\ndef sparsity_sweep(sparsities, seeds, steps, batch):\n    out = []\n    for S in sparsities:\n        best = None\n        for seed in seeds:\n            W, b, _ = train_toy(5, 2, S, IMP, steps, batch, 0.01, seed)\n            loss = toy_eval_loss(W, b, S, IMP, 99, 20000)\n            if best is None or loss > best['loss']:\n                best = {'S': S, 'seed': seed, 'count': count_represented(W, 0.5), 'loss': loss}\n        out.append(best)\n    return out\n",
+      "test": 1,
+      "symptom": "Keeps the highest-loss run."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Your sweep gives counts [2, 4, 5] with seeds [0, 0, 0].",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1: score every seed on the same fixed batch (20,000 samples from seed 99) and keep the lowest loss.",
+     "test-2": "Test 2: at S = 0.7 seed 1 stores only 3 features with a higher loss; keep the lowest-loss seed, not the last one tried."
+    }
+   },
+   "explain": {
+    "text": "The rule is stated before running: same evaluation batch for every seed, keep the lowest loss. Short runs give 2, 4, 5 like the full ones."
+   },
+   "performance": "code",
+   "pace": 1500,
+   "title": "The sparsity sweep"
+  },
+  {
+   "id": "h-dead-latents",
+   "difficulty": 3,
+   "skills": [
+    "ip-features"
+   ],
+   "prose": "Write `dead_latents(f)` and `l0_mean(f)` for a matrix of latent activations, one row per input.",
+   "question": "Write both functions.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import numpy as np\n\n\ndef dead_latents(f):\n    # f: (inputs, latents). The number of latents that are 0 on every input.\n    ...\n\n\ndef l0_mean(f):\n    # The mean, over inputs, of the number of latents above 0.\n    ...\n",
+    "solution": "import numpy as np\n\n\ndef dead_latents(f):\n    return int(np.sum(np.asarray(f).max(0) <= 0))\n\n\ndef l0_mean(f):\n    return float(np.mean(np.sum(np.asarray(f) > 0, 1)))\n",
+    "prelude": "import numpy as np\nF6 = np.array([[0.7, 0, 0, 0], [0, 0, 0.4, 0], [0, 0, 0, 0], [0.2, 0, 0, 0.9], [0, 0, 0.3, 0], [0, 0, 0, 0]])\n",
+    "examples": [
+     {
+      "call": "dead_latents(np.eye(2))",
+      "expect": "0",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "call": "dead_latents(F6)",
+      "expect": "1",
+      "compare": "equal"
+     },
+     {
+      "call": "l0_mean(F6)",
+      "expect": "0.8333333333333334",
+      "compare": "isclose"
+     },
+     {
+      "call": "dead_latents(np.zeros((3, 4)))",
+      "expect": "4",
+      "compare": "equal"
+     },
+     {
+      "call": "l0_mean(np.eye(3))",
+      "expect": "1.0",
+      "compare": "isclose"
+     }
+    ],
+    "how": "Submit runs 4 hidden tests: the planted 6 by 4 matrix of l12 (1 dead latent; 5 active entries over 6 inputs), an all-zero matrix, and the identity.",
+    "mutants": [
+     {
+      "source": "import numpy as np\n\n\ndef dead_latents(f):\n    return int(np.sum(np.asarray(f).max(1) <= 0))\n\n\ndef l0_mean(f):\n    return float(np.mean(np.sum(np.asarray(f) > 0, 1)))\n",
+      "test": 1,
+      "symptom": "Looks for inputs with no active latent instead of latents that never fire."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef dead_latents(f):\n    return int(np.sum(np.asarray(f).max(0) <= 0))\n\n\ndef l0_mean(f):\n    return float(np.mean(np.sum(np.asarray(f), 1)))\n",
+      "test": 2,
+      "symptom": "Adds the latent values instead of counting the active ones."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Your counts match.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1: a dead latent is a column that is 0 on every input, so take the maximum over rows.",
+     "test-2": "Test 2: count active latents per input (`> 0`), do not add their values."
+    }
+   },
+   "explain": {
+    "text": "Both are column or row summaries of the activation matrix; neither needs the true features."
+   },
+   "title": "Dead latents and sparsity"
+  },
+  {
+   "id": "h-replication-order",
+   "difficulty": 3,
+   "skills": [
+    "ip-features"
+   ],
+   "prose": "Put the steps of replicating the sparsity figure in order. Leave out the step that does not belong.",
+   "question": "Order the steps.",
+   "widget": {
+    "kind": "order",
+    "lines": [
+     {
+      "id": "s1",
+      "text": "State the target: the paper's figure of WᵀW and the bias as sparsity rises"
+     },
+     {
+      "id": "s2",
+      "text": "Fix the setup: n = 5, m = 2, importance 0.9^i, Adam, batch and steps"
+     },
+     {
+      "id": "s3",
+      "text": "Choose the seeds and the keep rule (lowest loss on a fixed batch) before training"
+     },
+     {
+      "id": "s4",
+      "text": "Train every seed at every sparsity"
+     },
+     {
+      "id": "s5",
+      "text": "Measure counts, dimensionalities and angles of the kept runs"
+     },
+     {
+      "id": "s6",
+      "text": "Compare with the target within the stated tolerance"
+     },
+     {
+      "id": "s7",
+      "text": "Write down what matched and what was not tried"
+     },
+     {
+      "id": "d1",
+      "text": "Keep whichever seed shows the arrangement the paper reports",
+      "why": "That chooses runs by the answer you hope for; the keep rule must not look at the result."
+     }
+    ],
+    "answer": [
+     "s1",
+     "s2",
+     "s3",
+     "s4",
+     "s5",
+     "s6",
+     "s7"
+    ],
+    "distractors": [
+     "d1"
+    ]
+   },
+   "feedback": {
+    "correct": "Target, setup, keep rule, train, measure, compare, write up.",
+    "generic": "Rules come before runs; write-up comes last.",
+    "byKey": {
+     "d1": "Choosing by the hoped-for answer is cherry-picking.",
+     "left-out": "Every line but one belongs."
+    }
+   },
+   "explain": {
+    "text": "Everything that could bias the result (setup, seeds, keep rule) is fixed before any run."
+   },
+   "title": "A replication in order"
+  },
+  {
+   "id": "h-zero-model",
+   "difficulty": 4,
+   "skills": [
+    "ip-features"
+   ],
+   "prose": "At S = 0.9 a model that outputs 0 for every feature pays each feature's importance times $E[x_i^2]$. A feature is on with probability 0.1 and then uniform on (0, 1), so $E[x_i^2] = 0.1/3$.",
+   "question": "What is that model's loss with importance $0.9^i$, $i = 0$ to 4? Give 4 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.1365,
+    "tol": {
+     "abs": 5e-05
+    },
+    "accept": "0.1365: 0.1 × 4.0951 / 3",
+    "wrong": [
+     {
+      "id": "noimp",
+      "value": 0.1667,
+      "tol": {
+       "abs": 5e-05
+      }
+     },
+     {
+      "id": "mean",
+      "value": 0.2048,
+      "tol": {
+       "abs": 5e-05
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$0.1 \\times 4.0951 / 3 = 0.1365$; a simulation on 200,000 samples gives 0.13644.",
+    "generic": "Sum the importances, times $0.1/3$.",
+    "byKey": {
+     "noimp": "You left out the importances.",
+     "mean": "$E[x^2]$ for uniform (0, 1) is 1/3, not 1/2."
+    }
+   },
+   "explain": {
+    "text": "$\\sum 0.9^i = 4.0951$, so the loss is 0.1365. The trained pentagon reaches 0.0214, so it explains about 84% of it."
+   },
+   "title": "The do-nothing baseline"
+  },
+  {
+   "id": "h-poly-claim",
+   "difficulty": 3,
+   "skills": [
+    "ip-features"
+   ],
+   "question": "A researcher finds a neuron in a language model that fires on legal citations and on recipe ingredients. What is the most careful reading?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "a",
+      "text": "It may carry several sparse features in superposition",
+      "correct": true
+     },
+     {
+      "id": "b",
+      "text": "Legal citations and recipes share a hidden meaning",
+      "why": "Superposition explains it without any shared meaning."
+     },
+     {
+      "id": "c",
+      "text": "The neuron is broken and should be pruned",
+      "why": "Polysemantic neurons are expected when features outnumber neurons."
+     },
+     {
+      "id": "d",
+      "text": "Neurons are the model's features, one each",
+      "why": "Under superposition, features are directions, not single neurons."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Several features in one neuron, separable by a dictionary.",
+    "generic": "Recall l9 and l12."
+   },
+   "explain": {
+    "text": "Polysemantic neurons are what superposition predicts; directions found by a sparse dictionary are better candidates for features."
+   },
+   "title": "One neuron, two meanings"
+  },
+  {
+   "id": "h-the-features",
+   "difficulty": 5,
+   "skills": [
+    "ip-features"
+   ],
+   "question": "Write your answer as a short note.",
+   "widget": {
+    "kind": "longform",
+    "prompt": "A paper says its autoencoder found 'the' features of a model. Using what the toy showed about the penalty and seeds, what would you ask before believing it?",
+    "model": "**The penalty.** In the toy, $\\lambda = 0.3$ recovered the five planted features (mean maximum cosine 0.9959, 0.524 active latents against a true 0.5). $\\lambda = 0.03$ reconstructed a hundred times better (error about 0.0002 against 0.0179) but found the features worse (0.90 to 0.94), with up to 0.90 latents per input. So I would ask how $\\lambda$ was chosen, whether results were shown at several values, and how the sparsity (latents per input) and reconstruction trade off. A dictionary chosen for reconstruction alone can mix features.\n\n**Seeds and the keep rule.** Four seeds of the same run gave cosines from 0.9056 to 0.9959; one stuck with a latent between two features. I would ask how many runs were trained, how one was kept (by held-out loss, never by how interpretable the features look), and whether the features agree across seeds.\n\n**What 'the' assumes.** The toy had true features to score against; a real model does not. So 'the features' rests on indirect evidence: how interpretable the latents look, how many are dead, and above all interventions showing that a latent changes the model's output as its reading predicts. I would ask for those tests, the dictionary size (a different size gives a different set), and what share of the activations the dictionary fails to reconstruct.",
+    "rubric": [
+     {
+      "points": 3,
+      "text": "Uses the toy's penalty result: better reconstruction at a small penalty came with worse feature recovery, with numbers",
+      "required": true
+     },
+     {
+      "points": 2,
+      "text": "Asks about seeds: how many, the keep rule, agreement across runs"
+     },
+     {
+      "points": 2,
+      "text": "Notes a real model has no ground truth, so recovery cannot be scored directly"
+     },
+     {
+      "points": 3,
+      "text": "Asks for interventions or other checks (dictionary size, unexplained error, dead latents)",
+      "required": true
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Compare your note with the model answer.",
+    "generic": "Compare your note with the model answer."
+   },
+   "title": "Did it find 'the' features?"
+  }
+ ]
+}
