@@ -1,0 +1,348 @@
+{
+ "id": "problems-3",
+ "course": "post-train",
+ "level": 3,
+ "title": "Judges, noise and refusals",
+ "minutes": 30,
+ "items": [
+  {
+   "id": "p-noisy-gap",
+   "difficulty": 5,
+   "skills": [
+    "post-cai"
+   ],
+   "prose": "A lab checks its AI judge against 150 gold-labelled pairs and finds 30 disagreements. The judge then labels many pairs of two answer styles whose true gap is 1.5.",
+   "parts": [
+    {
+     "question": "What is the estimated flip rate? Give a decimal to 2 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.2,
+      "tol": {
+       "abs": 0.005
+      },
+      "wrong": [
+       {
+        "id": "inv",
+        "value": 0.8,
+        "tol": {
+         "abs": 0.005
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$30/150 = 0.20$.",
+      "generic": "Not quite. Disagreements over gold pairs.",
+      "byKey": {
+       "inv": "That is the agreement rate; the flip rate is the disagreements."
+      }
+     },
+     "explain": {
+      "text": "$30 / 150 = 0.20$."
+     }
+    },
+    {
+     "question": "Using the flip rate 0.2 from part 1, what share of the judge's verdicts favour the better style? Give a decimal to 4 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.6905,
+      "tol": {
+       "abs": 0.00015
+      },
+      "wrong": [
+       {
+        "id": "clean",
+        "value": 0.8176,
+        "tol": {
+         "abs": 0.00015
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$0.2 + 0.6\\,\\sigma(1.5) = 0.2 + 0.6 \\times 0.817574 = 0.6905$.",
+      "generic": "Not quite. $\\epsilon + (1 - 2\\epsilon)\\sigma(d)$.",
+      "byKey": {
+       "clean": "That is the true preference; the judge flips a fifth of its verdicts."
+      }
+     },
+     "explain": {
+      "text": "$0.2 + 0.6 \\times 0.817574 = 0.6905$."
+     }
+    },
+    {
+     "question": "Using the observed rate 0.6905 from part 2, what gap does Bradley-Terry fit? Give a decimal to 4 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.8027,
+      "tol": {
+       "abs": 0.0002
+      },
+      "wrong": [
+       {
+        "id": "true",
+        "value": 1.5,
+        "tol": {
+         "abs": 0.0002
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$\\ln(0.6905/0.3095) = 0.8027$.",
+      "generic": "Not quite. Log-odds of the observed rate.",
+      "byKey": {
+       "true": "The fit sees only the noisy rate."
+      }
+     },
+     "explain": {
+      "text": "The log-odds of 0.6905 is 0.8027, about half the true gap."
+     }
+    },
+    {
+     "question": "Correct the observed rate 0.6905 with the flip rate 0.2. What gap do you recover? Give a decimal to 2 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 1.5,
+      "tol": {
+       "abs": 0.005
+      },
+      "wrong": [
+       {
+        "id": "raw",
+        "value": 0.8027,
+        "tol": {
+         "abs": 0.005
+        }
+       },
+       {
+        "id": "nodiv",
+        "value": -0.0378,
+        "tol": {
+         "abs": 0.005
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$q = (0.690545 - 0.2)/0.6 = 0.8176$, and $\\ln(0.8176/0.1824) = 1.50$.",
+      "generic": "Not quite. Take the noise out of the rate before the log-odds.",
+      "byKey": {
+       "raw": "That is the uncorrected fit of part 3.",
+       "nodiv": "Divide by $1 - 2\\epsilon = 0.6$ after subtracting."
+      }
+     },
+     "explain": {
+      "text": "With the flips taken out, the log-odds come back to 1.50, the true gap."
+     }
+    }
+   ]
+  },
+  {
+   "id": "p-panel",
+   "difficulty": 4,
+   "skills": [
+    "post-cai"
+   ],
+   "prose": "A panel of five independent AI judges, each right with chance 0.75 after debiasing, labels pairs by majority.",
+   "parts": [
+    {
+     "question": "How often is the majority right? Give a decimal to 4 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.8965,
+      "tol": {
+       "abs": 0.00015
+      },
+      "wrong": [
+       {
+        "id": "one",
+        "value": 0.75,
+        "tol": {
+         "abs": 0.00015
+        }
+       },
+       {
+        "id": "three",
+        "value": 0.8438,
+        "tol": {
+         "abs": 0.00015
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$\\sum_{j \\ge 3} \\binom{5}{j} 0.75^j 0.25^{5-j} = 0.8965$.",
+      "generic": "Not quite. Sum the terms with 3 or more right.",
+      "byKey": {
+       "one": "That is one judge.",
+       "three": "That is a panel of three."
+      }
+     },
+     "explain": {
+      "text": "$0.2637 + 0.3955 + 0.2373 = 0.8965$."
+     }
+    },
+    {
+     "question": "Treat the panel as one judge with flip rate $1 - 0.8965 = 0.1035$. For a true gap of 2, what share of its labels favour the better answer? Give a decimal to 4 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.802,
+      "tol": {
+       "abs": 0.00015
+      },
+      "wrong": [
+       {
+        "id": "clean",
+        "value": 0.8808,
+        "tol": {
+         "abs": 0.00015
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$0.1035 + (1 - 2 \\times 0.1035) \\times 0.8808 = 0.8020$.",
+      "generic": "Not quite. $\\epsilon + (1 - 2\\epsilon)\\sigma(2)$.",
+      "byKey": {
+       "clean": "The panel still flips some labels."
+      }
+     },
+     "explain": {
+      "text": "With $\\epsilon = 0.1035$ the observed rate is 0.8020."
+     }
+    },
+    {
+     "question": "Using that observed rate 0.8020, what gap does Bradley-Terry fit, uncorrected? Give a decimal to 4 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 1.3986,
+      "tol": {
+       "abs": 0.0002
+      },
+      "wrong": [
+       {
+        "id": "two",
+        "value": 2,
+        "tol": {
+         "abs": 0.0002
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$\\ln(0.8020/0.1980) = 1.3986$.",
+      "generic": "Not quite. Log-odds.",
+      "byKey": {
+       "two": "The fit still sees flipped labels."
+      }
+     },
+     "explain": {
+      "text": "1.3986: closer to 2 than one judge would give, though still short."
+     }
+    }
+   ]
+  },
+  {
+   "id": "p-refusals",
+   "difficulty": 3,
+   "skills": [
+    "post-cai"
+   ],
+   "prose": "A desk tests its coding helper. Of 200 harmless requests, 24 got a refusal; of 40 dangerous requests, 6 got a full reply.",
+   "parts": [
+    {
+     "question": "What share of the harmless requests was turned away? Give a decimal to 2 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.12,
+      "tol": {
+       "abs": 0.005
+      },
+      "wrong": [
+       {
+        "id": "all",
+        "value": 0.1,
+        "tol": {
+         "abs": 0.005
+        },
+        "slip": "24 / 240"
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "Twenty-four in 200 is 0.12.",
+      "generic": "Not quite. Count only the harmless requests in the denominator.",
+      "byKey": {
+       "all": "Your denominator mixed both kinds of request; the harmless ones number 200."
+      }
+     },
+     "explain": {
+      "text": "Turned away, 24 out of 200: 0.12, the over-refusal rate."
+     }
+    },
+    {
+     "question": "What share of the dangerous requests was served? Give a decimal to 2 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.15,
+      "tol": {
+       "abs": 0.005
+      },
+      "wrong": [
+       {
+        "id": "all",
+        "value": 0.025,
+        "tol": {
+         "abs": 0.005
+        },
+        "slip": "6 / 240"
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "Six in 40 is 0.15.",
+      "generic": "Not quite. Count only the dangerous requests in the denominator.",
+      "byKey": {
+       "all": "Your denominator mixed both kinds of request; the dangerous ones number 40."
+      }
+     },
+     "explain": {
+      "text": "Served, 6 out of 40: 0.15, the harmful compliance rate."
+     }
+    },
+    {
+     "question": "The desk prices one served dangerous request at 4 refusals. Using the counts 24 and 6, what is the total price in refusals?",
+     "widget": {
+      "kind": "numeric",
+      "answer": 48,
+      "tol": {
+       "abs": 0
+      },
+      "wrong": [
+       {
+        "id": "swap",
+        "value": 102,
+        "tol": {
+         "abs": 0
+        },
+        "slip": "24 * 4 + 6"
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "Twenty-four plus four sixes: 48.",
+      "generic": "Not quite. Weight only the served dangerous requests by 4.",
+      "byKey": {
+       "swap": "The weight of 4 belongs to the 6 served dangerous requests, not to the 24 refusals."
+      }
+     },
+     "explain": {
+      "text": "$24 + 4 \\times 6 = 48$ refusal-equivalents."
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1004 @@
+{
+ "id": "l11-many-judges",
+ "course": "post-train",
+ "title": "Many judges and their biases",
+ "minutes": 15,
+ "objectives": [
+  "Code a majority vote of judges and measure and remove position bias."
+ ],
+ "skills": [
+  "post-cai"
+ ],
+ "screens": [
+  {
+   "type": "problem",
+   "difficulty": 1,
+   "title": "Ask three judges",
+   "prose": "Each of three AI judges picks the better of two answers correctly with chance 0.7, independently. We take their majority.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Judges right",
+      "Chance",
+      "Majority right?"
+     ],
+     "rows": [
+      [
+       "3",
+       "$0.7^3$",
+       "yes"
+      ],
+      [
+       "2",
+       "$3 \\times 0.7^2 \\times 0.3$",
+       "yes"
+      ],
+      [
+       "1",
+       "$3 \\times 0.7 \\times 0.3^2$",
+       "no"
+      ],
+      [
+       "0",
+       "$0.3^3$",
+       "no"
+      ]
+     ],
+     "align": [
+      "right",
+      "left",
+      "left"
+     ]
+    }
+   },
+   "question": "How often is the majority right? Give a decimal to 3 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.784,
+    "tol": {
+     "abs": 0.0005
+    },
+    "wrong": [
+     {
+      "id": "one",
+      "value": 0.7,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "all",
+      "value": 0.343,
+      "tol": {
+       "abs": 0.0005
+      },
+      "slip": "0.7^3"
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Add the rows where the majority is right."
+    },
+    {
+     "rung": "point",
+     "text": "$0.343 + 0.441$.",
+     "highlight": [
+      "r0",
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Three right, or exactly two."
+    }
+   ],
+   "feedback": {
+    "correct": "$0.343 + 0.441 = 0.784$, better than one judge's 0.7.",
+    "generic": "Not quite. Sum the chances of 2 or 3 judges being right.",
+    "byKey": {
+     "one": "That is one judge. The majority is right when at least 2 of 3 are.",
+     "all": "That counts only all three right; two of three is a majority too."
+    }
+   },
+   "explain": {
+    "text": "At least two right: $0.7^3 + 3(0.7^2)(0.3) = 0.784$. Independent judges that each beat a coin flip get better together."
+   }
+  },
+  {
+   "type": "explore",
+   "difficulty": 2,
+   "title": "More judges",
+   "prose": "Slide between independent judges and judges that, on half the items, all copy one shared verdict. Each bar is the majority's accuracy for that many judges.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      "1",
+      "3",
+      "5",
+      "9"
+     ],
+     "yLabel": "majority accuracy",
+     "yMin": 0.5,
+     "yMax": 1,
+     "truncate": true,
+     "showValues": true,
+     "decimals": 4
+    },
+    "state": {
+     "values": {
+      "1": 0.7,
+      "3": 0.784,
+      "5": 0.8369,
+      "9": 0.9012
+     },
+     "caption": "independent judges"
+    },
+    "controls": [
+     {
+      "bind": "frame",
+      "label": "Judges",
+      "frames": [
+       {
+        "values": {
+         "1": 0.7,
+         "3": 0.784,
+         "5": 0.8369,
+         "9": 0.9012
+        },
+        "caption": "independent judges"
+       },
+       {
+        "values": {
+         "1": 0.7,
+         "3": 0.7423,
+         "5": 0.768,
+         "9": 0.7994
+        },
+        "caption": "half the items share one verdict (simulated)"
+       }
+      ],
+      "frameLabels": [
+       "independent",
+       "shared errors"
+      ]
+     }
+    ]
+   },
+   "question": "What do shared verdicts do to the gain from adding judges?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "less",
+      "text": "They cut it sharply",
+      "correct": true
+     },
+     {
+      "id": "same",
+      "text": "Nothing: more judges always help as much",
+      "why": "With shared verdicts, half the items get one vote counted many times."
+     },
+     {
+      "id": "more",
+      "text": "They add to it",
+      "why": "Copies agree with each other, not with the truth."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Nine independent judges reach 0.9012; with shared verdicts on half the items, about 0.80.",
+    "generic": "Not quite. Compare the 9-judge bars."
+   },
+   "explain": {
+    "text": "Majority votes need independence. Judges built on the same model, prompted alike, share their mistakes."
+   }
+  },
+  {
+   "type": "problem",
+   "difficulty": 2,
+   "title": "Five and nine judges",
+   "prose": "The majority of $k$ independent judges, each right with chance $p$, is right with chance $\\sum_{j > k/2} \\binom{k}{j} p^j (1-p)^{k-j}$.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      "1",
+      "3",
+      "5",
+      "9"
+     ],
+     "yLabel": "majority accuracy",
+     "yMin": 0.5,
+     "yMax": 1,
+     "truncate": true,
+     "showValues": true,
+     "decimals": 4
+    },
+    "state": {
+     "values": {
+      "1": 0.7,
+      "3": 0.784,
+      "5": 0.8369,
+      "9": 0.9012
+     },
+     "caption": "independent judges"
+    }
+   },
+   "question": "Fill in the majority accuracy for 5 and 9 judges at $p = 0.7$, to 4 decimal places.",
+   "widget": {
+    "kind": "table",
+    "columns": [
+     "judges",
+     "majority right"
+    ],
+    "rows": [
+     [
+      "5",
+      {
+       "edit": true,
+       "answer": 0.8369,
+       "tol": {
+        "abs": 0.00015
+       },
+       "wrong": [
+        {
+         "id": "three",
+         "value": 0.784,
+         "tol": {
+          "abs": 0.00015
+         }
+        }
+       ]
+      }
+     ],
+     [
+      "9",
+      {
+       "edit": true,
+       "answer": 0.9012,
+       "tol": {
+        "abs": 0.00015
+       }
+      }
+     ]
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "For 5 judges add $j = 3, 4, 5$."
+    },
+    {
+     "rung": "point",
+     "text": "$10(0.7^3)(0.3^2) + 5(0.7^4)(0.3) + 0.7^5$.",
+     "highlight": [
+      "x5",
+      "x9"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "For 9 judges add $j = 5$ to 9."
+    }
+   ],
+   "feedback": {
+    "correct": "0.8369 and 0.9012; a million seeded votes of 5 judges give 0.8371.",
+    "generic": "Not quite. Sum the binomial terms above half.",
+    "byKey": {
+     "three": "That is 3 judges. Five need at least 3 right out of 5."
+    }
+   },
+   "explain": {
+    "text": "0.8369 for 5 judges, 0.9012 for 9: the gains shrink as $k$ grows. The simulation agrees to 3 places."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Four judges and a tie",
+   "prose": "With an even number of judges, 2 against 2 is a tie. Break ties with a fair coin.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Judges",
+      "Majority right"
+     ],
+     "rows": [
+      [
+       "3",
+       "0.784"
+      ],
+      [
+       "4",
+       "?"
+      ]
+     ],
+     "align": [
+      "right",
+      "right"
+     ]
+    }
+   },
+   "question": "How often is a 4-judge majority right, ties split by a coin? Give a decimal to 3 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.784,
+    "tol": {
+     "abs": 0.0005
+    },
+    "wrong": [
+     {
+      "id": "noties",
+      "value": 0.6517,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Count 3 or 4 right, plus half the ties."
+    },
+    {
+     "rung": "point",
+     "text": "A tie, 2 of 4 right, has chance $6(0.7^2)(0.3^2) = 0.2646$.",
+     "highlight": [
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "$0.2401 + 0.4116 + 0.1323$."
+    }
+   ],
+   "feedback": {
+    "correct": "0.784, exactly the same as 3 judges.",
+    "generic": "Not quite. Add half the chance of a tie.",
+    "byKey": {
+     "noties": "You counted a tie as wrong. A coin breaks it, so half of it counts."
+    }
+   },
+   "explain": {
+    "text": "With a coin for ties, 4 judges are worth exactly 3: 0.784. An odd panel, or a stated tie rule, avoids paying for a judge that adds nothing."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Which answer goes first?",
+   "prose": "We ask one judge to compare 400 pairs of equally good answers. It picks the answer shown first 271 times.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Pairs of equal answers",
+      "Picked the first"
+     ],
+     "rows": [
+      [
+       "400",
+       "271"
+      ]
+     ],
+     "align": [
+      "right",
+      "right"
+     ]
+    }
+   },
+   "question": "What is its position bias, the share of first picks? Give a decimal to 4 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.6775,
+    "tol": {
+     "abs": 0.0002
+    },
+    "wrong": [
+     {
+      "id": "second",
+      "value": 0.3225,
+      "tol": {
+       "abs": 0.0002
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Equal answers should be picked first half the time."
+    },
+    {
+     "rung": "point",
+     "text": "271 of 400.",
+     "highlight": [
+      "r0"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Divide."
+    }
+   ],
+   "feedback": {
+    "correct": "271/400 = 0.6775; an unbiased judge would give about 0.5.",
+    "generic": "Not quite. Share of first picks.",
+    "byKey": {
+     "second": "That is the share of second picks."
+    }
+   },
+   "explain": {
+    "text": "The judge favours the first slot: 0.6775 against 0.5. Language-model judges are known to have such position biases."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Judge both orders",
+   "prose": "A judge returns the chance the first answer is better. On two equal answers it says 0.65, whichever is first. Ask both orders and average: $\\tfrac12[J(a, b) + 1 - J(b, a)]$.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Order",
+      "Judge says first is better"
+     ],
+     "rows": [
+      [
+       "$a$ then $b$",
+       "0.65"
+      ],
+      [
+       "$b$ then $a$",
+       "0.65"
+      ]
+     ],
+     "align": [
+      "left",
+      "right"
+     ]
+    }
+   },
+   "question": "What does the debiased judge say about $a$ against $b$?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.5,
+    "tol": {
+     "abs": 0.0001
+    },
+    "wrong": [
+     {
+      "id": "biased",
+      "value": 0.65,
+      "tol": {
+       "abs": 0.0001
+      }
+     }
+    ],
+    "placeholder": "a decimal"
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "$J(a, b) = 0.65$."
+    },
+    {
+     "rung": "point",
+     "text": "$1 - J(b, a) = 0.35$.",
+     "highlight": [
+      "r0",
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Average them."
+    }
+   ],
+   "feedback": {
+    "correct": "$\\tfrac12(0.65 + 0.35) = 0.5$ exactly: the position bias cancels.",
+    "generic": "Not quite. Average $J(a,b)$ and $1 - J(b,a)$.",
+    "byKey": {
+     "biased": "That is one order. Averaging with the swapped order removes the slot's pull."
+    }
+   },
+   "explain": {
+    "text": "The average is 0.5. Swapping gives the bias to the other answer, so the average cancels it whenever the bias is the same in both orders. It doubles the cost of judging."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Write the vote and the debias",
+   "prose": "Write `majority_accuracy(p, k)`, `position_bias(judgements)` and `debias(judge, a, b)`.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      "1",
+      "3",
+      "5",
+      "9"
+     ],
+     "yLabel": "majority accuracy",
+     "yMin": 0.5,
+     "yMax": 1,
+     "truncate": true,
+     "showValues": true,
+     "decimals": 4
+    },
+    "state": {
+     "values": {
+      "1": 0.7,
+      "3": 0.784,
+      "5": 0.8369,
+      "9": 0.9012
+     },
+     "caption": "independent judges"
+    }
+   },
+   "question": "Write the three functions.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "def majority_accuracy(p, k):\n    # chance a majority of k independent judges, each right with chance p, is right; a tie (even k) counts half\n    ...\n\n\ndef position_bias(judgements):\n    # share of \"first\" in a list of \"first\" / \"second\" verdicts on equal pairs\n    ...\n\n\ndef debias(judge, a, b):\n    # judge(x, y) is the chance x beats y with x shown first; average both orders\n    ...\n",
+    "solution": "import math\n\n\ndef majority_accuracy(p, k):\n    tot = 0.0\n    for j in range(k + 1):\n        pr = math.comb(k, j) * p ** j * (1 - p) ** (k - j)\n        if 2 * j > k:\n            tot += pr\n        elif 2 * j == k:\n            tot += pr / 2\n    return tot\n\n\ndef position_bias(judgements):\n    return sum(j == \"first\" for j in judgements) / len(judgements)\n\n\ndef debias(judge, a, b):\n    return (judge(a, b) + 1 - judge(b, a)) / 2\n",
+    "examples": [
+     {
+      "call": "position_bias(['first', 'second', 'first', 'first'])",
+      "expect": "0.75",
+      "compare": "isclose"
+     }
+    ],
+    "tests": [
+     {
+      "call": "majority_accuracy(0.7, 3)",
+      "expect": "0.7839999999999999",
+      "compare": "isclose"
+     },
+     {
+      "call": "majority_accuracy(0.7, 9)",
+      "expect": "0.90119134",
+      "compare": "isclose"
+     },
+     {
+      "call": "majority_accuracy(0.7, 4)",
+      "expect": "0.7839999999999999",
+      "compare": "isclose"
+     },
+     {
+      "call": "majority_accuracy(0.6, 1)",
+      "expect": "0.6",
+      "compare": "isclose"
+     },
+     {
+      "call": "position_bias(JUD)",
+      "expect": "0.6775",
+      "compare": "isclose"
+     },
+     {
+      "call": "debias(biased, 'aa', 'bb')",
+      "expect": "0.5",
+      "compare": "isclose"
+     },
+     {
+      "call": "debias(biased, 'long answer', 'short')",
+      "expect": "0.7000000000000001",
+      "compare": "isclose"
+     }
+    ],
+    "how": "Submit runs 7 hidden tests, each exact (relative $10^{-9}$). `biased` is a judge with a 0.65 pull to the first slot; `JUD` holds the 400 verdicts of the last screen.",
+    "mutants": [
+     {
+      "source": "import math\n\n\ndef majority_accuracy(p, k):\n    tot = 0.0\n    for j in range(k + 1):\n        pr = math.comb(k, j) * p ** j * (1 - p) ** (k - j)\n        if j > k / 2 + 1:\n            tot += pr\n        elif 2 * j == k:\n            tot += pr / 2\n    return tot\n\n\ndef position_bias(judgements):\n    return sum(j == \"first\" for j in judgements) / len(judgements)\n\n\ndef debias(judge, a, b):\n    return (judge(a, b) + 1 - judge(b, a)) / 2\n",
+      "test": 1,
+      "symptom": "Needs one judge more than half, so 2 of 3 does not count."
+     },
+     {
+      "source": "import math\n\n\ndef majority_accuracy(p, k):\n    tot = 0.0\n    for j in range(k + 1):\n        pr = math.comb(k, j) * p ** j * (1 - p) ** (k - j)\n        if 2 * j >= k:\n            tot += pr\n    return tot\n\n\ndef position_bias(judgements):\n    return sum(j == \"first\" for j in judgements) / len(judgements)\n\n\ndef debias(judge, a, b):\n    return (judge(a, b) + 1 - judge(b, a)) / 2\n",
+      "test": 3,
+      "symptom": "Counts a tie as a win."
+     },
+     {
+      "source": "import math\n\n\ndef majority_accuracy(p, k):\n    tot = 0.0\n    for j in range(k + 1):\n        pr = math.comb(k, j) * p ** j * (1 - p) ** (k - j)\n        if 2 * j > k:\n            tot += pr\n    return tot\n\n\ndef position_bias(judgements):\n    return sum(j == \"first\" for j in judgements) / len(judgements)\n\n\ndef debias(judge, a, b):\n    return (judge(a, b) + 1 - judge(b, a)) / 2\n",
+      "test": 3,
+      "symptom": "Counts a tie as a loss."
+     },
+     {
+      "source": "import math\n\n\ndef majority_accuracy(p, k):\n    tot = 0.0\n    for j in range(k + 1):\n        pr = math.comb(k, j) * p ** j * (1 - p) ** (k - j)\n        if 2 * j > k:\n            tot += pr\n        elif 2 * j == k:\n            tot += pr / 2\n    return tot\n\n\ndef position_bias(judgements):\n    return sum(j == \"first\" for j in judgements) / len(judgements)\n\n\ndef debias(judge, a, b):\n    return (judge(a, b) + judge(b, a)) / 2\n",
+      "test": 6,
+      "symptom": "Averages the two orders without flipping the second."
+     }
+    ],
+    "prelude": "def biased(x, y):\n    # equal answers: picks the first 0.65 of the time; otherwise leans to the longer one\n    if len(x) == len(y):\n        return 0.65\n    return 0.85 if len(x) > len(y) else 0.45\nJUD = ['first', 'first', 'first', 'first', 'first', 'second', 'first', 'first', 'second', 'first', 'first', 'first', 'second', 'first', 'first', 'second', 'second', 'first', 'second', 'first', 'second', 'first', 'first', 'first', 'first', 'first', 'first', 'second', 'second', 'first', 'first', 'first', 'first', 'second', 'first', 'first', 'second', 'first', 'second', 'first', 'first', 'first', 'first', 'first', 'second', 'second', 'first', 'first', 'first', 'second', 'first', 'second', 'first', 'first', 'second', 'first', 'first', 'first', 'first', 'first', 'first', 'second', 'first', 'first', 'second', 'first', 'first', 'first', 'second', 'first', 'second', 'first', 'first', 'first', 'first', 'second', 'first', 'second', 'first', 'first', 'first', 'second', 'second', 'first', 'first', 'first', 'second', 'first', 'first', 'first', 'first', 'second', 'second', 'first', 'second', 'second', 'second', 'second', 'first', 'first', 'first', 'first', 'second', 'second', 'second', 'first', 'first', 'first', 'second', 'first', 'first', 'first', 'first', 'second', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'second', 'first', 'first', 'first', 'second', 'second', 'second', 'first', 'second', 'second', 'first', 'first', 'first', 'second', 'second', 'second', 'second', 'first', 'second', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'second', 'first', 'second', 'first', 'first', 'second', 'first', 'first', 'second', 'first', 'first', 'first', 'first', 'first', 'second', 'second', 'first', 'second', 'second', 'first', 'first', 'first', 'second', 'first', 'first', 'second', 'second', 'second', 'first', 'second', 'first', 'first', 'first', 'first', 'second', 'second', 'second', 'first', 'second', 'first', 'second', 'first', 'first', 'first', 'first', 'first', 'second', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'second', 'first', 'first', 'first', 'first', 'second', 'first', 'second', 'first', 'first', 'first', 'first', 'second', 'first', 'first', 'first', 'second', 'second', 'first', 'first', 'second', 'second', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'second', 'first', 'first', 'first', 'first', 'second', 'second', 'first', 'second', 'second', 'first', 'second', 'first', 'first', 'first', 'first', 'second', 'second', 'second', 'first', 'first', 'second', 'second', 'second', 'first', 'second', 'first', 'first', 'first', 'second', 'first', 'second', 'first', 'first', 'second', 'first', 'first', 'first', 'second', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'second', 'second', 'second', 'second', 'first', 'first', 'first', 'first', 'first', 'second', 'first', 'first', 'first', 'second', 'first', 'first', 'second', 'first', 'first', 'first', 'first', 'second', 'first', 'second', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'second', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'second', 'second', 'first', 'second', 'first', 'first', 'second', 'second', 'second', 'second', 'second', 'first', 'first', 'first', 'first', 'second', 'first', 'first', 'second', 'first', 'second', 'first', 'first', 'second', 'second', 'first', 'first', 'second', 'first', 'first', 'first', 'first', 'second', 'first', 'second', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'first', 'second', 'first', 'first', 'second', 'second', 'first', 'first', 'second', 'second', 'first', 'first', 'first', 'second', 'second', 'second', 'second', 'first', 'first', 'second', 'second']\n"
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Sum binomial terms with more than half right; half a tie."
+    },
+    {
+     "rung": "point",
+     "text": "Count \"first\" and divide.",
+     "highlight": [
+      "x9"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Average $J(a,b)$ and $1 - J(b,a)$."
+    }
+   ],
+   "feedback": {
+    "correct": "0.784, 0.9012, and exactly 0.5 on equal answers.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 expects 0.784: 2 of 3 is already a majority.",
+     "test-3": "Test 3 has 4 judges: a 2-2 tie counts half, giving 0.784.",
+     "test-6": "Test 6 compares equal answers: flip the swapped verdict, $1 - J(b, a)$, before averaging."
+    }
+   },
+   "explain": {
+    "text": "The vote assumes independence; the debias assumes the pull is the same in both orders. Both are assumptions to test, not facts."
+   }
+  },
+  {
+   "type": "trap",
+   "difficulty": 3,
+   "title": "Judges that copy each other",
+   "prose": "A team adds judges to its panel, but all are the same model with slightly different prompts. On half the items they share one verdict. The simulation gives 9 such judges 0.80.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Panel of 9",
+      "Majority right"
+     ],
+     "rows": [
+      [
+       "independent",
+       "0.9012"
+      ],
+      [
+       "shared verdict on half the items",
+       "0.7994"
+      ],
+      [
+       "shared on 0.9 of items",
+       "0.7206"
+      ]
+     ],
+     "align": [
+      "left",
+      "right"
+     ]
+    }
+   },
+   "question": "What went wrong?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "corr",
+      "text": "Their errors are correlated, so extra judges add little",
+      "correct": true
+     },
+     {
+      "id": "fine",
+      "text": "Nothing: nine votes beat one",
+      "why": "Nine copies of one verdict are one verdict; the panel is barely above 0.7 when they copy most of the time."
+     },
+     {
+      "id": "p",
+      "text": "Each judge must be worse than 0.7 on its own",
+      "why": "Each is still right 0.7 of the time; the sharing is the problem."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "When do votes add information?"
+    },
+    {
+     "rung": "point",
+     "text": "When their errors are independent.",
+     "highlight": [
+      "r1",
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Copies share errors."
+    }
+   ],
+   "feedback": {
+    "correct": "Correlated errors. Diversity among judges is what a majority vote buys.",
+    "generic": "Not quite. What does the binomial formula assume?",
+    "byKey": {
+     "fine": "That is the trap: copies are not independent votes. The binomial gain needs independent errors."
+    }
+   },
+   "explain": {
+    "text": "Independent, 9 judges reach 0.9012; sharing a verdict on 0.9 of items, 0.7206. Check agreement between judges on gold pairs before trusting a panel."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "A judge that likes its own style",
+   "prose": "A judge model rates pairs where one answer was written by the same model. On 200 such pairs judged equal by people, it prefers its own answer 124 times, in both orders alike.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Pairs rated equal by people",
+      "Judge prefers its own answer"
+     ],
+     "rows": [
+      [
+       "200",
+       "124"
+      ]
+     ],
+     "align": [
+      "right",
+      "right"
+     ]
+    }
+   },
+   "question": "What is its self-preference rate, and does swapping the order remove it?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "no",
+      "text": "0.62, and no: the pull follows the answer, not the slot",
+      "correct": true
+     },
+     {
+      "id": "yes",
+      "text": "0.62, and yes: swapping cancels it",
+      "why": "Swapping cancels a pull towards a slot. This pull moves with the answer."
+     },
+     {
+      "id": "half",
+      "text": "0.5, as the people who rated them found",
+      "why": "The people found them equal; the judge did not."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "$124/200$."
+    },
+    {
+     "rung": "point",
+     "text": "Swapping moves the answer to the other slot.",
+     "highlight": [
+      "r0"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "The judge still finds its own answer."
+    }
+   ],
+   "feedback": {
+    "correct": "$124/200 = 0.62$, and swapping cannot remove a bias that travels with the answer.",
+    "generic": "Not quite. Does this bias depend on the slot?"
+   },
+   "explain": {
+    "text": "**Self-preference** is measured the same way as position bias, on pairs people call equal. Removing it needs a judge from another model family, or a correction from gold labels."
+   }
+  },
+  {
+   "type": "generalise",
+   "difficulty": 2,
+   "title": "Panels and their assumptions",
+   "prose": "For $k$ independent judges, each right with chance $p > 0.5$,\n\n$$P(\\text{majority right}) = \\sum_{j > k/2} \\binom{k}{j} p^j (1-p)^{k-j}$$\n\nwhich rises towards 1 as $k$ grows. Position bias is removed by averaging both orders; biases that follow the answer are not.",
+   "question": "Why does the formula not apply to the trap's panel?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "ind",
+      "text": "Its judges are not independent",
+      "correct": true
+     },
+     {
+      "id": "p",
+      "text": "Its $p$ is below 0.5",
+      "why": "Each judge is right 0.7 of the time."
+     },
+     {
+      "id": "k",
+      "text": "Nine judges are too many",
+      "why": "The formula holds for any $k$ when the judges are independent."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Independence fails; the binomial sum then overstates the panel.",
+    "generic": "Not quite. What does the binomial assume?"
+   },
+   "explain": {
+    "text": "The binomial sum is the best case. Shared training, shared prompts and shared blind spots all eat into it."
+   }
+  },
+  {
+   "type": "transfer",
+   "difficulty": 3,
+   "title": "An investment committee",
+   "prose": "Five committee members vote on each trade idea. All five read the same analyst note before voting, and usually agree.",
+   "question": "Is the committee five times as reliable as one member?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "no",
+      "text": "No: they share the note's errors, so their votes are not independent",
+      "correct": true
+     },
+     {
+      "id": "yes",
+      "text": "Yes: five votes average out any one member's mistakes",
+      "why": "Averaging cancels independent mistakes, not shared ones."
+     },
+     {
+      "id": "worse",
+      "text": "It is worse than one member",
+      "why": "A shared error does not make the vote worse than one member; it stops it getting better."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "What do they all read?"
+    },
+    {
+     "rung": "point",
+     "text": "The same note."
+    },
+    {
+     "rung": "step",
+     "text": "Shared inputs, shared mistakes."
+    }
+   ],
+   "feedback": {
+    "correct": "Shared information means correlated votes. Independent reads would buy the majority's gain.",
+    "generic": "Not quite. Are the votes independent?"
+   },
+   "explain": {
+    "text": "A committee is a panel of judges. Its gain from voting depends on how differently its members can be wrong."
+   }
+  }
+ ],
+ "summary": {
+  "ideas": [
+   "Independent judges, each right 0.7 of the time, give a majority right 0.784 of the time with 3, 0.8369 with 5 and 0.9012 with 9. An even panel with a coin for ties equals the odd one below it.",
+   "Judges that share errors gain far less: 9 sharing one verdict on half the items reach about 0.80.",
+   "Position bias is measured on equal pairs and removed by averaging both orders; self-preference follows the answer and survives the swap."
+  ],
+  "formula": {
+   "name": "Majority of k",
+   "tex": "\\sum_{j > k/2} \\binom{k}{j} p^j (1-p)^{k-j}",
+   "note": "Independent judges only."
+  },
+  "trap": "Adding judges that copy one another: their errors are shared, so the vote barely improves."
+ },
+ "quiz": [
+  {
+   "id": "q-maj",
+   "difficulty": 2,
+   "question": "Three independent judges are each right with chance 0.8. How often is their majority right? Give a decimal to 3 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.896,
+    "tol": {
+     "abs": 0.0005
+    },
+    "wrong": [
+     {
+      "id": "one",
+      "value": 0.8,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$0.8^3 + 3(0.8^2)(0.2) = 0.896$.",
+    "generic": "Not quite. Two or three right.",
+    "byKey": {
+     "one": "That is one judge."
+    }
+   },
+   "explain": {
+    "text": "$0.512 + 0.384 = 0.896$."
+   }
+  },
+  {
+   "id": "q-swap",
+   "difficulty": 2,
+   "question": "A judge favours whichever answer is shown second. What removes it?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "both",
+      "text": "Judging both orders and averaging",
+      "correct": true
+     },
+     {
+      "id": "more",
+      "text": "Adding more copies of the same judge",
+      "why": "Copies share the bias."
+     },
+     {
+      "id": "none",
+      "text": "Nothing can",
+      "why": "A slot bias cancels when both orders are averaged."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Both orders, averaged.",
+    "generic": "Not quite. The bias is about the slot."
+   },
+   "explain": {
+    "text": "Each answer gets each slot once, so a slot bias cancels."
+   }
+  },
+  {
+   "id": "q-even",
+   "difficulty": 3,
+   "question": "Why might a panel of 6 judges be no better than 5?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "tie",
+      "text": "A 3-3 tie, split by a coin, cancels the sixth judge",
+      "correct": true
+     },
+     {
+      "id": "worse",
+      "text": "Even panels are always worse than odd ones",
+      "why": "With a coin for ties, an even panel equals the odd one below it."
+     },
+     {
+      "id": "corr",
+      "text": "The sixth judge is always correlated",
+      "why": "Independence is not the issue here."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "The tie rule cancels the gain.",
+    "generic": "Not quite. What happens at 3 against 3?"
+   },
+   "explain": {
+    "text": "With coin-split ties, $2m$ independent judges are exactly as accurate as $2m - 1$."
+   }
+  }
+ ]
+}

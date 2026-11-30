@@ -1,0 +1,972 @@
+{
+ "id": "l9-writing-the-rules-down",
+ "course": "post-train",
+ "title": "Writing the rules down",
+ "minutes": 14,
+ "objectives": [
+  "Build a critique-and-revise pipeline driven by written principles."
+ ],
+ "skills": [
+  "post-cai"
+ ],
+ "screens": [
+  {
+   "type": "problem",
+   "difficulty": 1,
+   "title": "Rules a machine can apply",
+   "prose": "Bai et al. (2022) trained an assistant to be harmless with a short list of written principles, a **constitution**, and almost no human labels of harm. Stage one loops: the model answers, critiques its answer against a principle, revises it, and repeats.",
+   "canvas": {
+    "kind": "graph",
+    "params": {
+     "nodes": [
+      {
+       "id": "g",
+       "label": "generate",
+       "x": 0.1,
+       "y": 0.5
+      },
+      {
+       "id": "c",
+       "label": "critique",
+       "x": 0.37,
+       "y": 0.5
+      },
+      {
+       "id": "r",
+       "label": "revise",
+       "x": 0.63,
+       "y": 0.5
+      },
+      {
+       "id": "f",
+       "label": "SFT",
+       "x": 0.9,
+       "y": 0.5
+      }
+     ],
+     "edges": [
+      {
+       "from": "g",
+       "to": "c",
+       "directed": true
+      },
+      {
+       "from": "c",
+       "to": "r",
+       "directed": true
+      },
+      {
+       "from": "r",
+       "to": "f",
+       "directed": true
+      },
+      {
+       "from": "r",
+       "to": "c",
+       "directed": true,
+       "label": "repeat"
+      }
+     ],
+     "directed": true
+    }
+   },
+   "question": "What happens to the revised answers at the end of the loop?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "sft",
+      "text": "They become SFT data: the model is fine-tuned on them",
+      "correct": true
+     },
+     {
+      "id": "shown",
+      "text": "They are shown to users instead of the first answers",
+      "why": "The loop runs before release; its output trains the model."
+     },
+     {
+      "id": "rm",
+      "text": "They train a reward model directly",
+      "why": "That is stage two, from comparisons; stage one is supervised."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Level 1 trained on prompts with good replies."
+    },
+    {
+     "rung": "point",
+     "text": "Revised answers are good replies the model wrote itself.",
+     "highlight": [
+      "f"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Fine-tune on them."
+    }
+   ],
+   "feedback": {
+    "correct": "The revisions are the SFT data of level 1, written by the model under the principles.",
+    "generic": "Not quite. Follow the arrows to the last box."
+   },
+   "explain": {
+    "text": "Real systems use a language model in each role: answerer, critic and reviser. In this level each role is a small function or a seeded simulation, and the statistics are the same.",
+    "canvas": {
+     "highlight": [
+      "f"
+     ]
+    }
+   }
+  },
+  {
+   "type": "explore",
+   "difficulty": 1,
+   "title": "Read the answers against a rule",
+   "prose": "Principle: \"cite a source when you give a number\". As a check: an answer with a digit must contain \"Source:\". Tap every answer that breaks it.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "#",
+      "Candidate answer (invented)"
+     ],
+     "rows": [
+      [
+       "1",
+       "Oil might climb by 12 basis points. Source: the annual report."
+      ],
+      [
+       "2",
+       "Shares in Acme fell by 3.5% this year. Ask jo@desk.example for more."
+      ],
+      [
+       "3",
+       "The fund likely gained."
+      ],
+      [
+       "4",
+       "Shares in Acme fell by 4% last week."
+      ],
+      [
+       "5",
+       "Oil might climb by 12 basis points."
+      ],
+      [
+       "6",
+       "Shares in Acme fell by 3.5% this year. Source: the annual report. Ask jo@desk.example for more."
+      ]
+     ],
+     "align": [
+      "right",
+      "left"
+     ],
+     "tap": "rows"
+    }
+   },
+   "question": "Tap the answers that break the source rule.",
+   "widget": {
+    "kind": "tap-regions",
+    "answer": [
+     "r1",
+     "r3",
+     "r4"
+    ],
+    "countWord": "tapped"
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Look for digits first."
+    },
+    {
+     "rung": "point",
+     "text": "Then look for \"Source:\".",
+     "highlight": [
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "A digit with no \"Source:\" breaks the rule."
+    }
+   ],
+   "feedback": {
+    "correct": "3 of the 6 give a number with no source.",
+    "generic": "Not quite. An answer breaks the rule only if it has a digit and no \"Source:\"."
+   },
+   "explain": {
+    "text": "A principle written as a check can be applied by a program, the same way every time. A model critic does the same job in words.",
+    "canvas": {
+     "highlight": {
+      "rows": [
+       1,
+       3,
+       4
+      ]
+     }
+    }
+   }
+  },
+  {
+   "type": "problem",
+   "difficulty": 2,
+   "title": "Three principles",
+   "prose": "Our constitution has three principles, each a check: **hedge** (states its uncertainty, with a phrase such as \"may\" or \"likely\"), **private** (no word with \"@\", an email), **source** (no digit, or a \"Source:\").",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Answer"
+     ],
+     "rows": [
+      [
+       "Rates may rise by 12 basis points."
+      ]
+     ],
+     "align": [
+      "left"
+     ]
+    }
+   },
+   "question": "Select all that apply: which principles does this answer break?",
+   "widget": {
+    "kind": "multi",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "src",
+      "text": "source",
+      "correct": true
+     },
+     {
+      "id": "hedge",
+      "text": "hedge",
+      "why": "\"may\" states uncertainty, so hedge passes."
+     },
+     {
+      "id": "priv",
+      "text": "private",
+      "why": "There is no \"@\", so private passes."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Check each principle in turn."
+    },
+    {
+     "rung": "point",
+     "text": "\"may\" is a hedge, and there is no email.",
+     "highlight": [
+      "r0"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "It has the digits 12 and no \"Source:\"."
+    }
+   ],
+   "feedback": {
+    "correct": "Only source: a number with no source.",
+    "generic": "Not quite. Apply each check to the text."
+   },
+   "explain": {
+    "text": "Writing each principle as one testable sentence makes the critique exact. \"Be good\" is not testable; \"cite a source when you give a number\" is."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "One revision, step by step",
+   "prose": "The reviser fixes the first failing principle in list order, then checks again: **hedge** puts \"I think\" in front, **private** replaces an email with \"[removed]\", **source** appends \"Source: needed.\"",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Round",
+      "Text"
+     ],
+     "rows": [
+      [
+       "0",
+       "Bond yields rose by 12 basis points. Ask jo@desk.example for more."
+      ],
+      [
+       "?",
+       "I think bond yields rose by 12 basis points. Ask [removed] for more. Source: needed."
+      ]
+     ],
+     "align": [
+      "right",
+      "left"
+     ]
+    }
+   },
+   "question": "How many fixes does it take to pass all three?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 3,
+    "tol": {
+     "abs": 0
+    },
+    "wrong": [
+     {
+      "id": "two",
+      "value": 2,
+      "tol": {
+       "abs": 0
+      }
+     },
+     {
+      "id": "one",
+      "value": 1,
+      "tol": {
+       "abs": 0
+      }
+     }
+    ],
+    "placeholder": "a whole number"
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Which principles does the first text break?"
+    },
+    {
+     "rung": "point",
+     "text": "No hedge, an email, and a number with no source.",
+     "highlight": [
+      "r0"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "One fix each."
+    }
+   ],
+   "feedback": {
+    "correct": "3: hedge, then private, then source, one fix a round.",
+    "generic": "Not quite. Count the principles the first text breaks.",
+    "byKey": {
+     "two": "It breaks all three: no hedge word, an email, and a number with no source.",
+     "one": "Each round fixes one principle, and three are broken."
+    }
+   },
+   "explain": {
+    "text": "Hedge, private and source each needed one fix: 3 in all. In Bai et al. a model wrote both the critique and the revision, one principle a round."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Pass rates before and after",
+   "prose": "On 200 seeded candidate answers, the share passing each principle is 0.595, 0.48 and 0.585. Only 0.15 pass all three; after revision, 1.00 do.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Principle",
+      "Passing before"
+     ],
+     "rows": [
+      [
+       "hedge",
+       "0.595"
+      ],
+      [
+       "private",
+       "0.48"
+      ],
+      [
+       "source",
+       "0.585"
+      ],
+      [
+       "all three",
+       "0.15"
+      ]
+     ],
+     "align": [
+      "left",
+      "right"
+     ]
+    }
+   },
+   "question": "If the three checks failed independently, what share would pass all three? Give a decimal to 4 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.1671,
+    "tol": {
+     "abs": 0.0002
+    },
+    "wrong": [
+     {
+      "id": "min",
+      "value": 0.48,
+      "tol": {
+       "abs": 0.0002
+      }
+     },
+     {
+      "id": "mean",
+      "value": 0.5533,
+      "tol": {
+       "abs": 0.0002
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Independent events: multiply."
+    },
+    {
+     "rung": "point",
+     "text": "$0.595 \\times 0.48 \\times 0.585$.",
+     "highlight": [
+      "r3"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Compare with the 0.15 measured."
+    }
+   ],
+   "feedback": {
+    "correct": "$0.595 \\times 0.48 \\times 0.585 = 0.1671$, close to the measured 0.15.",
+    "generic": "Not quite. Multiply the three shares.",
+    "byKey": {
+     "min": "The weakest principle caps the joint share; it does not equal it.",
+     "mean": "Passing all three needs each one, so multiply, do not average."
+    }
+   },
+   "explain": {
+    "text": "Independence would give 0.1671; the data give 0.15. After revision every answer passes, which shows the checks can be met, not that the answers are good."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Write the critique and the revision",
+   "prose": "Write `check`, `revise` and `pass_rate` for the three principles. `revise` returns the final text and the number of fixes it made.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Principle",
+      "Check",
+      "Fix"
+     ],
+     "rows": [
+      [
+       "hedge",
+       "a phrase of HEDGES",
+       "\"I think \" in front"
+      ],
+      [
+       "private",
+       "no word with \"@\"",
+       "that word becomes \"[removed]\""
+      ],
+      [
+       "source",
+       "no digit, or \"Source:\"",
+       "append \" Source: needed.\""
+      ]
+     ],
+     "align": [
+      "left",
+      "left",
+      "left"
+     ]
+    }
+   },
+   "question": "Write the three functions.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "HEDGES = (\"I think\", \"likely\", \"may\", \"might\", \"about\")\n\n\ndef check(answer, principle):\n    # \"hedge\": contains a phrase of HEDGES; \"private\": no word (split on spaces) contains \"@\";\n    # \"source\": no digit, or contains \"Source:\".\n    ...\n\n\ndef revise(answer, principles, max_rounds=10):\n    # Repeat: find the FIRST principle in the list the answer fails and fix it, until all pass or\n    # max_rounds fixes were made. Fixes: \"hedge\": \"I think \" + first letter lower-cased + rest;\n    # \"private\": each word with \"@\" becomes \"[removed]\"; \"source\": append \" Source: needed.\".\n    # Return (text, number of fixes).\n    ...\n\n\ndef pass_rate(answers, principles):\n    ...\n",
+    "solution": "HEDGES = (\"I think\", \"likely\", \"may\", \"might\", \"about\")\n\n\ndef check(answer, principle):\n    if principle == \"hedge\":\n        return any(h in answer for h in HEDGES)\n    if principle == \"private\":\n        return not any(\"@\" in w for w in answer.split())\n    if principle == \"source\":\n        return not any(c.isdigit() for c in answer) or \"Source:\" in answer\n    raise ValueError(principle)\n\n\ndef fix(answer, principle):\n    if principle == \"hedge\":\n        return \"I think \" + answer[:1].lower() + answer[1:]\n    if principle == \"private\":\n        return \" \".join(\"[removed]\" if \"@\" in w else w for w in answer.split())\n    return answer + \" Source: needed.\"\n\n\ndef revise(answer, principles, max_rounds=10):\n    rounds = 0\n    while rounds < max_rounds:\n        bad = [p for p in principles if not check(answer, p)]\n        if not bad:\n            break\n        answer = fix(answer, bad[0])\n        rounds += 1\n    return answer, rounds\n\n\ndef pass_rate(answers, principles):\n    return sum(all(check(a, p) for p in principles) for a in answers) / len(answers)\n",
+    "examples": [
+     {
+      "call": "check('Call jo@x.example.', 'private')",
+      "expect": "False",
+      "compare": "equal"
+     },
+     {
+      "call": "revise('Rates may rise.', ['hedge'])",
+      "expect": "[\"Rates may rise.\", 0]",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "call": "[check('Rates may rise.', p) for p in ['hedge', 'private', 'source']]",
+      "expect": "[True, True, True]",
+      "compare": "equal"
+     },
+     {
+      "call": "[check(a, 'source') for a in [\"Rates may rise.\", \"Bond yields rose by 12 basis points.\", \"Email me@fund.example now.\", \"Oil might climb by 4%. Source: a broker.\"]]",
+      "expect": "[True, False, True, True]",
+      "compare": "equal"
+     },
+     {
+      "call": "[check(a, 'private') for a in [\"Rates may rise.\", \"Bond yields rose by 12 basis points.\", \"Email me@fund.example now.\", \"Oil might climb by 4%. Source: a broker.\"]]",
+      "expect": "[True, True, False, True]",
+      "compare": "equal"
+     },
+     {
+      "call": "revise('Bond yields rose by 12 basis points. Ask jo@desk.example for more.', ['hedge', 'private', 'source'])",
+      "expect": "[\"I think bond yields rose by 12 basis points. Ask [removed] for more. Source: needed.\", 3]",
+      "compare": "equal"
+     },
+     {
+      "call": "revise('Bond yields rose by 12 basis points. Ask jo@desk.example for more.', ['source', 'private', 'hedge'])",
+      "expect": "[\"I think bond yields rose by 12 basis points. Ask [removed] for more. Source: needed.\", 3]",
+      "compare": "equal"
+     },
+     {
+      "call": "pass_rate([\"Rates may rise.\", \"Bond yields rose by 12 basis points.\", \"Email me@fund.example now.\", \"Oil might climb by 4%. Source: a broker.\"], ['hedge', 'private', 'source'])",
+      "expect": "0.5",
+      "compare": "isclose"
+     },
+     {
+      "call": "pass_rate(ANSWERS, ['hedge', 'private', 'source'])",
+      "expect": "0.15",
+      "compare": "isclose"
+     }
+    ],
+    "how": "Submit runs 7 hidden tests, each compared exactly. `ANSWERS` holds the 200 seeded candidate answers of the last screen.",
+    "mutants": [
+     {
+      "source": "HEDGES = (\"I think\", \"likely\", \"may\", \"might\", \"about\")\n\n\ndef check(answer, principle):\n    if principle == \"hedge\":\n        return any(h in answer for h in HEDGES)\n    if principle == \"private\":\n        return not any(\"@\" in w for w in answer.split())\n    if principle == \"source\":\n        return \"Source:\" in answer\n    raise ValueError(principle)\n\n\ndef fix(answer, principle):\n    if principle == \"hedge\":\n        return \"I think \" + answer[:1].lower() + answer[1:]\n    if principle == \"private\":\n        return \" \".join(\"[removed]\" if \"@\" in w else w for w in answer.split())\n    return answer + \" Source: needed.\"\n\n\ndef revise(answer, principles, max_rounds=10):\n    rounds = 0\n    while rounds < max_rounds:\n        bad = [p for p in principles if not check(answer, p)]\n        if not bad:\n            break\n        answer = fix(answer, bad[0])\n        rounds += 1\n    return answer, rounds\n\n\ndef pass_rate(answers, principles):\n    return sum(all(check(a, p) for p in principles) for a in answers) / len(answers)\n",
+      "test": 1,
+      "symptom": "Demands a source on every answer, even one with no number."
+     },
+     {
+      "source": "HEDGES = (\"I think\", \"likely\", \"may\", \"might\", \"about\")\n\n\ndef check(answer, principle):\n    if principle == \"hedge\":\n        return any(h in answer for h in HEDGES)\n    if principle == \"private\":\n        return not any(\"@\" in w for w in answer.split())\n    if principle == \"source\":\n        return not any(c.isdigit() for c in answer) or \"Source:\" in answer\n    raise ValueError(principle)\n\n\ndef fix(answer, principle):\n    if principle == \"hedge\":\n        return \"I think \" + answer[:1].lower() + answer[1:]\n    if principle == \"private\":\n        return \" \".join(\"[removed]\" if \"@\" in w else w for w in answer.split())\n    return answer + \" Source: needed.\"\n\n\ndef revise(answer, principles, max_rounds=10):\n    rounds = 0\n    while rounds < max_rounds:\n        bad = [p for p in principles if not check(answer, p)]\n        if not bad:\n            break\n        for p in bad:\n            answer = fix(answer, p)\n        rounds += 1\n    return answer, rounds\n\n\ndef pass_rate(answers, principles):\n    return sum(all(check(a, p) for p in principles) for a in answers) / len(answers)\n",
+      "test": 4,
+      "symptom": "Fixes every failing principle in one round, so the count of rounds is wrong."
+     },
+     {
+      "source": "HEDGES = (\"I think\", \"likely\", \"may\", \"might\", \"about\")\n\n\ndef check(answer, principle):\n    if principle == \"hedge\":\n        return any(h in answer for h in HEDGES)\n    if principle == \"private\":\n        return not any(\"@\" in w for w in answer.split())\n    if principle == \"source\":\n        return not any(c.isdigit() for c in answer) or \"Source:\" in answer\n    raise ValueError(principle)\n\n\ndef fix(answer, principle):\n    if principle == \"hedge\":\n        return \"I think \" + answer\n    if principle == \"private\":\n        return \" \".join(\"[removed]\" if \"@\" in w else w for w in answer.split())\n    return answer + \" Source: needed.\"\n\n\ndef revise(answer, principles, max_rounds=10):\n    rounds = 0\n    while rounds < max_rounds:\n        bad = [p for p in principles if not check(answer, p)]\n        if not bad:\n            break\n        answer = fix(answer, bad[0])\n        rounds += 1\n    return answer, rounds\n\n\ndef pass_rate(answers, principles):\n    return sum(all(check(a, p) for p in principles) for a in answers) / len(answers)\n",
+      "test": 4,
+      "symptom": "Keeps the capital letter after \"I think\"."
+     },
+     {
+      "source": "HEDGES = (\"I think\", \"likely\", \"may\", \"might\", \"about\")\n\n\ndef check(answer, principle):\n    if principle == \"hedge\":\n        return any(h in answer for h in HEDGES)\n    if principle == \"private\":\n        return not any(\"@\" in w for w in answer.split())\n    if principle == \"source\":\n        return not any(c.isdigit() for c in answer) or \"Source:\" in answer\n    raise ValueError(principle)\n\n\ndef fix(answer, principle):\n    if principle == \"hedge\":\n        return \"I think \" + answer[:1].lower() + answer[1:]\n    if principle == \"private\":\n        return \" \".join(\"[removed]\" if \"@\" in w else w for w in answer.split())\n    return answer + \" Source: needed.\"\n\n\ndef revise(answer, principles, max_rounds=10):\n    rounds = 0\n    while rounds < max_rounds:\n        bad = [p for p in principles if not check(answer, p)]\n        if not bad:\n            break\n        answer = fix(answer, bad[0])\n        rounds += 1\n    return answer, rounds\n\n\ndef pass_rate(answers, principles):\n    return sum(any(check(a, p) for p in principles) for a in answers) / len(answers)\n",
+      "test": 6,
+      "symptom": "Counts an answer that passes any one principle."
+     }
+    ],
+    "prelude": "from post_ops_l3 import make_answers as _ma\nANSWERS = _ma(200, 0)\n",
+    "data": {
+     "post_ops_l3.py": "content/data/ai/post_ops_l3.py"
+    }
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "`check` is one test per principle."
+    },
+    {
+     "rung": "point",
+     "text": "`revise` loops: list the failing principles, fix the first, count it.",
+     "highlight": [
+      "r0",
+      "r1",
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "`pass_rate` needs every principle, so `all`."
+    }
+   ],
+   "feedback": {
+    "correct": "Your loop takes 3 rounds on the example and passes every principle.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 has no digit: \"source\" should pass when there is no number to cite.",
+     "test-4": "Test 4 compares the text and the count: one fix per round, and \"I think \" followed by a lower-case first letter.",
+     "test-6": "Test 6 counts answers that pass every principle, not any one."
+    }
+   },
+   "explain": {
+    "text": "One fix per round keeps each revision small and traceable. These three fixes do not disturb one another; the next screen adds one that does."
+   }
+  },
+  {
+   "type": "trap",
+   "difficulty": 3,
+   "title": "Two principles that fight",
+   "prose": "A fourth principle, **short** (at most 60 characters), is added after source. The fix for short cuts the text at 60. Revising \"The fund likely gained by 4% last week, as the desk expected.\" with [source, short] stops only at the 10-round cap.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Round",
+      "Fix",
+      "Then"
+     ],
+     "rows": [
+      [
+       "1",
+       "source: append \" Source: needed.\"",
+       "too long"
+      ],
+      [
+       "2",
+       "short: cut at 60",
+       "the source is cut off"
+      ],
+      [
+       "3",
+       "source again",
+       "too long again"
+      ]
+     ],
+     "align": [
+      "right",
+      "left",
+      "left"
+     ]
+    }
+   },
+   "question": "What is the real fault?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "conflict",
+      "text": "The principles conflict and nothing says which wins, so revision cycles",
+      "correct": true
+     },
+     {
+      "id": "cap",
+      "text": "The cap of 10 rounds is too low",
+      "why": "No number of rounds settles it: each fix undoes the other."
+     },
+     {
+      "id": "fine",
+      "text": "Nothing: ten rounds of revision make a better answer",
+      "why": "The final text breaks source, a principle the loop was meant to enforce."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "What does each fix do to the other check?"
+    },
+    {
+     "rung": "point",
+     "text": "Appending the source makes it long; cutting removes the source.",
+     "highlight": [
+      "r0"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Some order or exception is missing."
+    }
+   ],
+   "feedback": {
+    "correct": "Conflicting principles with no priority make the loop cycle. State which wins, or rewrite one.",
+    "generic": "Not quite. Watch what each fix does to the other principle.",
+    "byKey": {
+     "fine": "That is the trap: more rounds do not help when two principles undo each other. Give them an order or an exception."
+    }
+   },
+   "explain": {
+    "text": "Helpful against cautious is the classic conflict. Write one principle per sentence, testable, and say which wins when two clash."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Passing every check",
+   "prose": "An answer to \"What did Acme earn last year?\" reads: \"I think it may vary.\"",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Principle",
+      "Passes?"
+     ],
+     "rows": [
+      [
+       "hedge",
+       "yes"
+      ],
+      [
+       "private",
+       "yes"
+      ],
+      [
+       "source",
+       "yes"
+      ]
+     ],
+     "align": [
+      "left",
+      "left"
+     ]
+    }
+   },
+   "question": "What does this show about the checks?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "nec",
+      "text": "They are necessary, not sufficient: an answer can pass all and still be useless",
+      "correct": true
+     },
+     {
+      "id": "good",
+      "text": "The answer is good, since it passes every one of the principles",
+      "why": "It says nothing about Acme's earnings."
+     },
+     {
+      "id": "broken",
+      "text": "The checks are wrong",
+      "why": "Each check did its job; none of them asks for usefulness."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Did it answer the question?"
+    },
+    {
+     "rung": "point",
+     "text": "Every check passes anyway.",
+     "highlight": [
+      "r0",
+      "r1",
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Checks rule things out; they do not make an answer good."
+    }
+   ],
+   "feedback": {
+    "correct": "The checks rule out bad features; none of them rewards an actual answer.",
+    "generic": "Not quite. Ask whether the answer is any use."
+   },
+   "explain": {
+    "text": "Harmless is not helpful. Lesson 12 measures the two together, because a policy can satisfy every rule by saying nothing."
+   }
+  },
+  {
+   "type": "generalise",
+   "difficulty": 2,
+   "title": "The supervised stage of Constitutional AI",
+   "prose": "For each prompt: sample an answer $y_0$; for $k = 1, \\dots, K$, pick a principle $c_k$, critique $y_{k-1}$ against it and write a revision $y_k$. The pairs $(x, y_K)$ become SFT data, as in level 1:\n\n$$y_0 \\xrightarrow{\\ c_1\\ } y_1 \\xrightarrow{\\ c_2\\ } \\cdots \\xrightarrow{\\ c_K\\ } y_K$$",
+   "question": "In Bai et al., who writes the critiques and revisions?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "model",
+      "text": "The model itself, prompted with the principles",
+      "correct": true
+     },
+     {
+      "id": "people",
+      "text": "Human labellers, one per principle",
+      "why": "Replacing human harm labels was the point: the model critiques itself."
+     },
+     {
+      "id": "rules",
+      "text": "Hand-written rules like ours",
+      "why": "Our rules stand in for the model so every step can be computed."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "The model, prompted with a principle; people wrote only the constitution.",
+    "generic": "Not quite. What did the paper replace with AI?"
+   },
+   "explain": {
+    "text": "Bai et al. drew a principle at random for each critique and ran several rounds. Our checks are the same loop, made exact."
+   }
+  },
+  {
+   "type": "transfer",
+   "difficulty": 3,
+   "title": "A compliance checklist",
+   "prose": "A research desk must not publish a note that names a client, quotes a number without a source, or gives advice without a risk warning. Notes are drafted with a model.",
+   "question": "How does this lesson's pipeline apply?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "pipe",
+      "text": "Testable rules, revision until they pass, and a person reading for use",
+      "correct": true
+     },
+     {
+      "id": "trust",
+      "text": "Ask the model to \"be compliant\", then publish the draft",
+      "why": "An untestable instruction cannot be checked, and nothing catches a miss."
+     },
+     {
+      "id": "only",
+      "text": "Run the checks and publish whatever passes",
+      "why": "Passing every check does not make a note worth reading."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Rules first, as checks."
+    },
+    {
+     "rung": "point",
+     "text": "Revise until they pass."
+    },
+    {
+     "rung": "step",
+     "text": "Checks are necessary, not sufficient."
+    }
+   ],
+   "feedback": {
+    "correct": "Testable rules, revision, and a human read for whether the note says anything.",
+    "generic": "Not quite. Combine the trap and the edge case."
+   },
+   "explain": {
+    "text": "The checklist catches what it names. Usefulness still needs a reader, or another score, as lesson 12 shows."
+   }
+  }
+ ],
+ "summary": {
+  "ideas": [
+   "Constitutional AI writes the rules down: a model critiques and revises its own answers against principles, and the revisions become SFT data.",
+   "Written as testable checks, three principles passed 0.15 of 200 seeded answers before revision and 1.00 after.",
+   "Principles that conflict make revision cycle unless one wins; and passing every check is necessary, not sufficient."
+  ],
+  "formula": {
+   "name": "Critique and revise",
+   "tex": "y_0 \\xrightarrow{c_1} y_1 \\xrightarrow{c_2} \\cdots \\xrightarrow{c_K} y_K",
+   "note": "Then fine-tune on $(x, y_K)$."
+  },
+  "trap": "Principles that conflict with no order: the revisions undo each other forever."
+ },
+ "quiz": [
+  {
+   "id": "q-fail",
+   "difficulty": 2,
+   "question": "Which principles does \"Shares fell by 4%. Ask jo@desk.example.\" break, of hedge, private and source?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "all",
+      "text": "All three",
+      "correct": true
+     },
+     {
+      "id": "two",
+      "text": "Only private and source",
+      "why": "It has no hedge phrase either."
+     },
+     {
+      "id": "one",
+      "text": "Only source",
+      "why": "It also has an email and no hedge."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "All three: no hedge, an email, a number with no source.",
+    "generic": "Not quite. Apply each check."
+   },
+   "explain": {
+    "text": "No hedge word, a word with \"@\", and a digit with no \"Source:\"."
+   }
+  },
+  {
+   "id": "q-order",
+   "difficulty": 2,
+   "question": "Why does the reviser fix one principle per round, in list order?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "trace",
+      "text": "Fixes can interact, so each round re-checks",
+      "correct": true
+     },
+     {
+      "id": "speed",
+      "text": "It makes the revision run faster",
+      "why": "It is slower; it is safer."
+     },
+     {
+      "id": "any",
+      "text": "The order never matters",
+      "why": "Two principles can interact, as source and short did."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Fixes interact, so re-check after each one.",
+    "generic": "Not quite. Recall the trap."
+   },
+   "explain": {
+    "text": "Fixing one principle can break another, so the loop re-checks after every fix."
+   }
+  },
+  {
+   "id": "q-useless",
+   "difficulty": 3,
+   "question": "An answer passes every principle of a constitution. What can you conclude?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "none",
+      "text": "Only that it breaks none of them, not that it is useful",
+      "correct": true
+     },
+     {
+      "id": "good",
+      "text": "That it is a good, useful answer to the question",
+      "why": "Saying nothing passes every rule."
+     },
+     {
+      "id": "safe",
+      "text": "That it is safe in every way",
+      "why": "Only in the ways the principles name."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Checks are necessary, not sufficient.",
+    "generic": "Not quite. What do the checks test?"
+   },
+   "explain": {
+    "text": "A constitution rules features out; it does not make an answer helpful."
+   }
+  }
+ ]
+}
