@@ -318,7 +318,7 @@
    "type": "ladder",
    "difficulty": 2,
    "title": "Twenty chances to be lucky",
-   "prose": "A release tests 20 independent benchmarks at 5% each, and the new model is truly no better on any of them. Each test then has a 0.05 chance of a false win.",
+   "prose": "A release tests 20 independent benchmarks at 5% each, and the new model is truly no better on any of them. Each test then has a 0.05 chance of a false alarm, a significant change either way.",
    "canvas": {
     "kind": "table",
     "params": {
@@ -332,13 +332,13 @@
        "20"
       ],
       [
-       "chance of no false win on one",
+       "chance of no false alarm on one",
        "0.95"
       ]
      ]
     }
    },
-   "question": "What is the chance of at least one false win? Give a decimal to 4 places.",
+   "question": "What is the chance of at least one false alarm? Give a decimal to 4 places.",
    "widget": {
     "kind": "numeric",
     "answer": 0.6415,
@@ -372,7 +372,7 @@
    "hints": [
     {
      "rung": "nudge",
-     "text": "First find the chance of no false win at all."
+     "text": "First find the chance of no false alarm at all."
     },
     {
      "rung": "point",
@@ -391,19 +391,19 @@
     "generic": "Not quite. One minus the chance that all 20 come up clean.",
     "byKey": {
      "sum": "You added $20 \\times 0.05$. Chances of overlapping events do not add; that is only a bound.",
-     "one": "That is one test. With 20, a false win somewhere is likely.",
-     "none": "That is the chance of no false win. Subtract it from 1."
+     "one": "That is one test. With 20, a false alarm somewhere is likely.",
+     "none": "That is the chance of no false alarm. Subtract it from 1."
     }
    },
    "explain": {
-    "text": "$1 - 0.95^{20} = 0.6415$, and on average one false win in 20. This is the **family-wise error**: `testing` l9's twenty tests, now benchmarks."
+    "text": "$1 - 0.95^{20} = 0.6415$, and on average one false alarm in 20. This is the **family-wise error**: `testing` l9's twenty tests, now benchmarks."
    }
   },
   {
    "type": "ladder",
    "difficulty": 3,
    "title": "Bonferroni's bar",
-   "prose": "Bonferroni tests each of $m$ benchmarks at $\\alpha/m$. The union bound then keeps the chance of any false win at or below $\\alpha$, however the tests depend on each other.",
+   "prose": "Bonferroni tests each of $m$ benchmarks at $\\alpha/m$. The union bound then keeps the chance of any false alarm at or below $\\alpha$, however the tests depend on each other.",
    "canvas": {
     "kind": "table",
     "params": {
@@ -480,8 +480,8 @@
   {
    "type": "ladder",
    "difficulty": 3,
-   "title": "Controlling the share of false wins",
-   "prose": "Benjamini-Hochberg sorts the $m$ p-values and finds the largest rank $k$ with $p_{(k)} \\le kq/m$. It keeps the first $k$, holding the expected share of false wins among them at $q$. Here $m = 8$ benchmarks and $q = 0.1$.",
+   "title": "Controlling the share of false alarms",
+   "prose": "Benjamini-Hochberg sorts the $m$ p-values and finds the largest rank $k$ with $p_{(k)} \\le kq/m$. It keeps the first $k$, holding the expected share of false alarms among them at or below $q$. Here $m = 8$ benchmarks and $q = 0.1$.",
    "canvas": {
     "kind": "table",
     "params": {
@@ -657,7 +657,7 @@
    "widget": {
     "kind": "code",
     "language": "python",
-    "starter": "import math\n\n\ndef family_error(alpha, m):\n    # chance of at least one false win in m independent tests at level alpha\n    ...\n\n\ndef bonferroni(pvalues, alpha):\n    # list of booleans: which tests are kept at the corrected level\n    ...\n\n\ndef benjamini_hochberg(pvalues, q):\n    # list of booleans, in the input order\n    ...\n\n\ndef selection_inflation(n_checkpoints, se):\n    # se * sqrt(2 ln N)\n    ...\n",
+    "starter": "import math\n\n\ndef family_error(alpha, m):\n    # chance of at least one false alarm in m independent tests at level alpha\n    ...\n\n\ndef bonferroni(pvalues, alpha):\n    # list of booleans: which tests are kept at the corrected level\n    ...\n\n\ndef benjamini_hochberg(pvalues, q):\n    # list of booleans, in the input order\n    ...\n\n\ndef selection_inflation(n_checkpoints, se):\n    # se * sqrt(2 ln N)\n    ...\n",
     "solution": "import math\n\n\ndef family_error(alpha, m):\n    return 1 - (1 - alpha) ** m\n\n\ndef bonferroni(pvalues, alpha):\n    m = len(pvalues)\n    return [p <= alpha / m for p in pvalues]\n\n\ndef benjamini_hochberg(pvalues, q):\n    m = len(pvalues)\n    order = sorted(range(m), key=lambda i: pvalues[i])\n    k = 0\n    for rank, i in enumerate(order, start=1):\n        if pvalues[i] <= rank * q / m:\n            k = rank\n    keep = set(order[:k])\n    return [i in keep for i in range(m)]\n\n\ndef selection_inflation(n_checkpoints, se):\n    return se * math.sqrt(2 * math.log(n_checkpoints))\n",
     "prelude": "PV = [0.2, 0.004, 0.9, 0.035, 0.6, 0.03, 0.7, 0.5]\n",
     "examples": [
@@ -707,9 +707,19 @@
       "call": "selection_inflation(1, 0.02)",
       "expect": "0.0",
       "compare": "isclose"
+     },
+     {
+      "call": "bonferroni([0.01, 0.02, 0.5, 0.6], 0.05)",
+      "expect": "[True, False, False, False]",
+      "compare": "equal"
+     },
+     {
+      "call": "bonferroni([0.0125, 0.5, 0.5, 0.5], 0.05)",
+      "expect": "[True, False, False, False]",
+      "compare": "equal"
      }
     ],
-    "how": "Submit runs 8 hidden tests: lists of booleans compared exactly, numbers within relative $10^{-9}$. `PV` holds the 8 p-values of the last screen, unsorted: 0.2, 0.004, 0.9, 0.035, 0.6, 0.03, 0.7, 0.5.",
+    "how": "Submit runs 10 hidden tests: lists of booleans compared exactly, numbers within relative $10^{-9}$. `PV` holds the 8 p-values of the last screen, unsorted: 0.2, 0.004, 0.9, 0.035, 0.6, 0.03, 0.7, 0.5.",
     "mutants": [
      {
       "source": "import math\n\n\ndef family_error(alpha, m):\n    return alpha * m\n\n\ndef bonferroni(pvalues, alpha):\n    m = len(pvalues)\n    return [p <= alpha / m for p in pvalues]\n\n\ndef benjamini_hochberg(pvalues, q):\n    m = len(pvalues)\n    order = sorted(range(m), key=lambda i: pvalues[i])\n    k = 0\n    for rank, i in enumerate(order, start=1):\n        if pvalues[i] <= rank * q / m:\n            k = rank\n    keep = set(order[:k])\n    return [i in keep for i in range(m)]\n\n\ndef selection_inflation(n_checkpoints, se):\n    return se * math.sqrt(2 * math.log(n_checkpoints))\n",
@@ -740,6 +750,16 @@
       "source": "import math\n\n\ndef family_error(alpha, m):\n    return 1 - (1 - alpha) ** m\n\n\ndef bonferroni(pvalues, alpha):\n    m = len(pvalues)\n    return [p <= alpha / m for p in pvalues]\n\n\ndef benjamini_hochberg(pvalues, q):\n    m = len(pvalues)\n    order = sorted(range(m), key=lambda i: pvalues[i])\n    k = 0\n    for rank, i in enumerate(order, start=1):\n        if pvalues[i] <= rank * q / m:\n            k = rank\n    keep = set(order[:k])\n    return [i in keep for i in range(m)]\n\n\ndef selection_inflation(n_checkpoints, se):\n    return se * math.sqrt(math.log(n_checkpoints))\n",
       "test": 7,
       "symptom": "Leaves the 2 out of the square root."
+     },
+     {
+      "source": "import math\n\n\ndef family_error(alpha, m):\n    return 1 - (1 - alpha) ** m\n\n\ndef bonferroni(pvalues, alpha):\n    m = max(1, sum(1 for p in pvalues if p < alpha))\n    return [p <= alpha / m for p in pvalues]\n\n\ndef benjamini_hochberg(pvalues, q):\n    m = len(pvalues)\n    order = sorted(range(m), key=lambda i: pvalues[i])\n    k = 0\n    for rank, i in enumerate(order, start=1):\n        if pvalues[i] <= rank * q / m:\n            k = rank\n    keep = set(order[:k])\n    return [i in keep for i in range(m)]\n\n\ndef selection_inflation(n_checkpoints, se):\n    return se * math.sqrt(2 * math.log(n_checkpoints))\n",
+      "test": 9,
+      "symptom": "Divides by the number of p-values under alpha, not by every test run."
+     },
+     {
+      "source": "import math\n\n\ndef family_error(alpha, m):\n    return 1 - (1 - alpha) ** m\n\n\ndef bonferroni(pvalues, alpha):\n    m = len(pvalues)\n    return [p < alpha / m for p in pvalues]\n\n\ndef benjamini_hochberg(pvalues, q):\n    m = len(pvalues)\n    order = sorted(range(m), key=lambda i: pvalues[i])\n    k = 0\n    for rank, i in enumerate(order, start=1):\n        if pvalues[i] <= rank * q / m:\n            k = rank\n    keep = set(order[:k])\n    return [i in keep for i in range(m)]\n\n\ndef selection_inflation(n_checkpoints, se):\n    return se * math.sqrt(2 * math.log(n_checkpoints))\n",
+      "test": 10,
+      "symptom": "Drops a p-value that sits exactly at the corrected level."
      }
     ]
    },
@@ -767,11 +787,13 @@
      "test-1": "Test 1 expects 0.6415: one minus the chance that all 20 tests come up clean, not $20 \\times 0.05$.",
      "test-3": "Test 3 expects one benchmark kept: compare each p-value with $\\alpha/m = 0.05/8$.",
      "test-4": "Test 4 keeps three: the largest rank with $p_{(k)} \\le kq/m$ wins even past a failing rank, and the answer is in the input order.",
-     "test-7": "Test 7 expects 0.0387: $0.0158 \\times \\sqrt{2 \\ln 20}$, with the 2 inside the root."
+     "test-7": "Test 7 expects 0.0387: $0.0158 \\times \\sqrt{2 \\ln 20}$, with the 2 inside the root.",
+     "test-9": "Test 9 has four tests: divide by every test run, $m = 4$, not only the ones that look significant.",
+     "test-10": "Test 10 has a p-value exactly at $\\alpha/m$: it is kept, $p \\le \\alpha/m$."
     }
    },
    "explain": {
-    "text": "Bonferroni controls the chance of any false win; Benjamini-Hochberg the share of false wins among those kept. Pick the promise the reader needs."
+    "text": "Bonferroni controls the chance of any false alarm; Benjamini-Hochberg the share of false alarms among those kept. Pick the promise the reader needs."
    }
   },
   {
@@ -856,7 +878,7 @@
    "type": "ladder",
    "difficulty": 3,
    "title": "The best of twenty checkpoints",
-   "prose": "A team scores 20 checkpoints of equal true skill on one test set; each score has standard error 0.0158. It ships the best and reports its test score. The best of $N$ such scores sits about $\\mathrm{SE}\\sqrt{2\\ln N}$ above their common true score (`validation` l12).",
+   "prose": "A team scores 20 checkpoints of equal true skill on one test set; each score has standard error 0.0158. It ships the best and reports its test score. The best of $N$ such scores rarely sits more than about $\\mathrm{SE}\\sqrt{2\\ln N}$ above their common true score, and on average a little less (`validation` l12).",
    "canvas": {
     "kind": "table",
     "params": {
@@ -880,7 +902,7 @@
      ]
     }
    },
-   "question": "By about how much is the reported score inflated? Give a decimal to 4 places.",
+   "question": "At most about how much is the reported score inflated? Give a decimal to 4 places.",
    "widget": {
     "kind": "numeric",
     "answer": 0.0387,
@@ -923,22 +945,22 @@
     }
    ],
    "feedback": {
-    "correct": "$0.0158 \\times 2.4477 = 0.0387$: nearly four points of pure selection.",
-    "generic": "Not quite. $\\mathrm{{SE}} \\times \\sqrt{{2\\ln N}}$.",
+    "correct": "$0.0158 \\times 2.4477 = 0.0387$: up to four points of pure selection.",
+    "generic": "Not quite. $\\mathrm{SE} \\times \\sqrt{2\\ln N}$.",
     "byKey": {
-     "se": "That is one score's standard error. Picking the best of 20 pushes it up by 2.45 of them.",
+     "se": "That is one score's standard error. Picking the best of 20 pushes it up by as much as 2.45 of them.",
      "factor": "That is the factor in standard errors. Multiply by 0.0158."
     }
    },
    "explain": {
-    "text": "About 0.0387 of the winner's score is selection, not skill. Choose the checkpoint on a validation set and score it once on the test set."
+    "text": "Up to about 0.0387 of the winner's score is selection, not skill; the 20 scores share their questions, so the true figure is lower. Choose the checkpoint on a validation set and score it once on the test set."
    }
   },
   {
    "type": "trap",
    "difficulty": 3,
    "title": "Only the wins",
-   "prose": "A model card says: \"State of the art on MathBench, CodeBench and LawBench\" (invented benchmarks). The team ran 20 benchmarks; on the other 17 the new model was level or worse.",
+   "prose": "A model card says: \"State of the art on Bench A, Bench B and Bench C\" (invented benchmarks). The team ran 20 benchmarks; on the other 17 the new model was level or worse.",
    "canvas": {
     "kind": "table",
     "params": {
@@ -971,7 +993,7 @@
      {
       "id": "fine",
       "text": "Nothing: the three wins are real results",
-      "why": "Each might be; but three wins in 20 is about what chance gives, and the card hides the 20."
+      "why": "Each might be; but 20 tests at 5% give one false alarm on average, and the card hides the 17 others."
      },
      {
       "id": "few",
@@ -987,7 +1009,7 @@
     },
     {
      "rung": "point",
-     "text": "20 at 5% give one false win on average.",
+     "text": "20 at 5% give one false alarm on average.",
      "highlight": [
       "r1"
      ]
@@ -1001,7 +1023,7 @@
     "correct": "Report every benchmark run, with its interval, so the family can be corrected.",
     "generic": "Not quite. What does the reader not see?",
     "byKey": {
-     "fine": "That is the trap: reporting only the benchmarks that improved. Without the 17 others no correction is possible, and three of 20 is close to chance."
+     "fine": "That is the trap: reporting only the benchmarks that improved. Without the 17 others no correction is possible, and three of 20 can easily be chance."
     }
    },
    "explain": {
@@ -1036,7 +1058,7 @@
      ]
     }
    },
-   "question": "If the model is no better, what is the real chance of at least one false win? Give a decimal to 3 places.",
+   "question": "If the model is no better, what is the real chance of at least one false alarm? Give a decimal to 3 places.",
    "widget": {
     "kind": "numeric",
     "answer": 0.01,
@@ -1093,7 +1115,7 @@
    "type": "generalise",
    "difficulty": 2,
    "title": "Many tests, one claim",
-   "prose": "$m$ independent tests at level $\\alpha$ give a false win with chance $1 - (1-\\alpha)^m$. Bonferroni ($\\alpha/m$ each) bounds that chance by $\\alpha$; Benjamini-Hochberg bounds the share of false wins. Picking the best of $N$ on the test set adds about $\\mathrm{SE}\\sqrt{2\\ln N}$. Judges: swap and average.",
+   "prose": "$m$ independent tests at level $\\alpha$ give a false alarm with chance $1 - (1-\\alpha)^m$. Bonferroni ($\\alpha/m$ each) bounds that chance by $\\alpha$; Benjamini-Hochberg bounds the share of false alarms. Picking the best of $N$ on the test set adds up to about $\\mathrm{SE}\\sqrt{2\\ln N}$. Judges: swap and average.",
    "question": "A release corrects for 12 benchmarks, but picked the best of 30 checkpoints on those same benchmarks. What else must it correct for?",
    "widget": {
     "kind": "choice",
@@ -1128,7 +1150,7 @@
    "type": "transfer",
    "difficulty": 3,
    "title": "The best ten of two hundred",
-   "prose": "A fund tried 200 strategies over 4 years and markets the best ten. If every strategy were noise, the best Sharpe ratio of 200 would sit near $\\sqrt{2\\ln N}/\\sqrt T$ (T in years).",
+   "prose": "A fund tried 200 strategies over 4 years and markets the best ten. If every strategy were noise, the best Sharpe ratio of 200 would sit a little under $\\sqrt{2\\ln N}/\\sqrt T$ (T in years).",
    "canvas": {
     "kind": "table",
     "params": {
@@ -1152,7 +1174,7 @@
      ]
     }
    },
-   "question": "About what Sharpe ratio would the best noise strategy show? Give a decimal to 2 places.",
+   "question": "At most about what Sharpe ratio would the best noise strategy show? Give a decimal to 2 places.",
    "widget": {
     "kind": "numeric",
     "answer": 1.63,
@@ -1194,7 +1216,7 @@
     }
    ],
    "feedback": {
-    "correct": "$3.2552/2 = 1.63$: a marketed Sharpe near that is what noise delivers.",
+    "correct": "$3.2552/2 = 1.63$: a marketed Sharpe near that is what noise can deliver.",
     "generic": "Not quite. $\\sqrt{2\\ln N}/\\sqrt T$.",
     "byKey": {
      "nosqrt": "You left out $\\sqrt T$: annual Sharpe ratios shrink with the years of data.",
@@ -1202,14 +1224,14 @@
     }
    },
    "explain": {
-    "text": "1.63 from pure noise. Ten winners of 200 are the benchmarks a model card reports: ask for the 200."
+    "text": "Up to about 1.63 from pure noise. Ten winners of 200 are the benchmarks a model card reports: ask for the 200."
    }
   }
  ],
  "summary": {
   "ideas": [
-   "Twenty independent benchmarks at 5% give at least one false win with chance $1 - 0.95^{20} = 0.6415$. Bonferroni tests each at $0.05/20 = 0.0025$ ($|z| > 3.02$); Benjamini-Hochberg controls the share of false wins instead.",
-   "Picking the best of 20 checkpoints on the test set inflates its score by about $\\mathrm{SE}\\sqrt{2\\ln 20}$: 0.0387 when one score has SE 0.0158.",
+   "Twenty independent benchmarks at 5% give at least one false alarm with chance $1 - 0.95^{20} = 0.6415$. Bonferroni tests each at $0.05/20 = 0.0025$ ($|z| > 3.02$); Benjamini-Hochberg controls the share of false alarms instead.",
+   "Picking the best of 20 checkpoints on the test set inflates its score by up to about $\\mathrm{SE}\\sqrt{2\\ln 20}$: 0.0387 when one score has SE 0.0158.",
    "A judge's position bias passes into the scores; swap the order and average. Correlated benchmarks make Bonferroni conservative, and reporting only the wins hides the family."
   ],
   "formula": {
@@ -1223,7 +1245,7 @@
   {
    "id": "q16-fam",
    "difficulty": 2,
-   "question": "Ten independent benchmarks are tested at 5% each, with no real change. What is the chance of at least one false win? Give a decimal to 4 places.",
+   "question": "Ten independent benchmarks are tested at 5% each, with no real change. What is the chance of at least one false alarm? Give a decimal to 4 places.",
    "widget": {
     "kind": "numeric",
     "answer": 0.4013,

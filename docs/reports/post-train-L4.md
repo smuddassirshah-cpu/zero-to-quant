@@ -24,11 +24,11 @@ Canvases: `number-line` with `intervals` (score bars against $n$ by a control; t
 3. Numbers: `node tools/run-number-scripts.mjs --python <venv> --only post-train-L4`: passed; strict coverage, 0 uncovered, 7 literals with reasons; 516 checks.
 4. Playthrough with `--local-cdn` and `--why`, desktop and `--mobile`: all seven files passed.
 
-Also `grade-all.mjs --file <each> --code --strict-feedback --local-cdn`: 0 failures (6 Python widgets, 34 mutants, each first failing its named test, every `byKey` test line reached). `same-course-reuse.mjs --all`: no error line for the course. `fresh-check.mjs --file problems-4.json`: 0 hits. `perf-reports.mjs`: no gap for post-train.
+Also `grade-all.mjs --file <each> --code --strict-feedback --local-cdn`: 0 failures (6 Python widgets, 44 mutants after the fix pass, each first failing its named test, every `byKey` test line reached). `same-course-reuse.mjs --all`: no error line for the course. `fresh-check.mjs --file problems-4.json`: 0 hits. `perf-reports.mjs`: no gap for post-train.
 
 ## What is real and what is invented
 
-- Every benchmark, model, score and question set is invented or seeded and says so where it could be mistaken for a real one ("MathBench, CodeBench and LawBench (invented benchmarks)"). No real benchmark or paper is quoted beyond the brief; the canary screen describes the practice without naming any benchmark. Miller 2024 is the brief's optional reference and is not cited on screen.
+- Every benchmark, model, score and question set is invented or seeded and says so where it could be mistaken for a real one ("Bench A, Bench B and Bench C (invented benchmarks)"; the names were MathBench, CodeBench and LawBench until the fix pass, which collided with real benchmarks). No real benchmark or paper is quoted beyond the brief; the canary screen describes the practice without naming any benchmark. Miller 2024 is the brief's optional reference and is not cited on screen.
 - Seeded data, all from `post_ops_l4.py` with Python's `random` (the same in CPython and Pyodide), shipped to the widgets as literals in the `prelude`, so no learner case imports a module or NumPy: 500 passage questions (`make_clustered(50, 10, 0.8, 0.3, seed 32)`, score 0.802, naive SE 0.0178, clustered 0.0340, ratio 1.91 against the design effect's 1.92); a pair of models on 1,000 shared questions (`make_paired(1000, 0.80, 0.78, 0.8, seed 0)`, paired SE 0.00927 against 0.01858, ratio 0.50); ten benchmarks (`make_paired` seeds 120 to 129, real gains planted on 3 and 7, a false win at $z = 2.31$ on 2); the homework's 60 and 32 template questions.
 
 ## Numbers and sources (two routes each, in the script)
@@ -67,6 +67,11 @@ Pure Python (`math`, `random`, `re`, `statistics`). Results are lists of 0 and 1
 - `questions_needed(p, delta, power=0.8, alpha=0.05)` = ceil$(2p(1-p)(z_{1-\alpha/2} + z_{\text{power}})^2/\delta^2)$
 - `paired_diff(a, b) -> (d, se, z)` (sd with $n - 1$; $z = 0$ when se is 0); `unpaired_se(a, b)`; `mcnemar(a, b) -> (statistic, p)` ($(0, 1)$ with no discordant question); `mcnemar_exact(a, b)` (two-sided binomial)
 - `words(text)`; `ngrams(tokens, n)`; `overlap_share(test_item, train_ngrams, n)` (0.0 below $n$ words); `split_by_contamination(items, train_text, n, threshold) -> (clean, contaminated)`
-- `family_error(alpha, m)`; `bonferroni(pvalues, alpha)`; `benjamini_hochberg(pvalues, q)` (booleans in input order); `selection_inflation(n_checkpoints, se)` = se $\sqrt{2\ln N}$
+- `family_error(alpha, m)`; `bonferroni(pvalues, alpha)`; `benjamini_hochberg(pvalues, q)` (booleans in input order); `selection_inflation(n_checkpoints, se)` = se $\sqrt{2\ln N}$ (a ceiling on the expected best of $N$ equal scores, not the expected best: that is 1.63, 1.87, 2.25 and 2.75 standard errors for $N$ = 12, 20, 50 and 200)
 - `eval_report(a, b, clusters, train_text, items, n=5, threshold=0.5) -> dict` (score_a, se_a, score_b, se_b, diff, se_diff, p_mcnemar, diff_clean)
 - Generators: `make_clustered(n_passages, per, p, rho, seed) -> (results, cluster_ids)`; `make_paired(n, p_a, p_b, shared, seed) -> (a, b)`; `from_table(n11, n10, n01, n00) -> (a, b)`
+
+### Contract notes for callers (second read, fix pass; the module is unchanged)
+
+- `paired_diff` returns $z = 0$ whenever every difference is equal, including all +1 or all -1 (`paired_diff([1, 1, 1], [0, 0, 0])` gives `(1.0, 0.0, 0.0)`): check the mean difference before reading $z$.
+- `clustered_se` is CR0 and understates with few clusters (8 passages: CR1 is $\sqrt{8/7} = 1.069$ times larger). `paired_diff` and `eval_report` raise at $n = 1$. `selection_inflation` is the upper-end rule of thumb, not the expected best of $N$.

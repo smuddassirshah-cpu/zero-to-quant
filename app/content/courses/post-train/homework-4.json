@@ -67,9 +67,20 @@
       "call": "report(*([1, 0, 1, 0], [1, 0, 1, 0], [0, 0, 1, 1], 'nothing in common here', ['what moved the gilt curve on monday', 'why did sterling fall after the vote', 'which banks raised their savings rates', 'how large was the trade deficit in may']))",
       "expect": "{'score_a': 0.5, 'se_a': 0.0, 'score_b': 0.5, 'se_b': 0.0, 'diff': 0.0, 'se_diff': 0.0, 'p_mcnemar': 1.0, 'diff_clean': 0.0}",
       "compare": "isclose"
+     },
+     {
+      "setup": "IDX = list(range(0, 60, 2)) + list(range(1, 60, 2))",
+      "call": "[report([A1[i] for i in IDX], [B1[i] for i in IDX], [C1[i] for i in IDX], TR1, [Q1[i] for i in IDX])[k] for k in ('se_a', 'se_b')]",
+      "expect": "[0.06718548123582124, 0.03967460238079361]",
+      "compare": "isclose"
+     },
+     {
+      "call": "report([1, 0], [0, 0], [0, 1], 'a b c d e a', ['a b c d e a b c d e', 'one two three four five six'])['diff_clean']",
+      "expect": "0.0",
+      "compare": "isclose"
      }
     ],
-    "how": "Submit runs 8 hidden tests, exact (relative $10^{-9}$). `A1`, `B1`, `C1`, `TR1`, `Q1`: 60 planted questions in passages of 5 and a training text holding some of them, reformatted; `A2` to `Q2`: 32 more in passages of 4. Pure Python is enough.",
+    "how": "Submit runs 10 hidden tests, exact (relative $10^{-9}$). `A1`, `B1`, `C1`, `TR1`, `Q1`: 60 planted questions in passages of 5 and a training text holding some of them, reformatted; `A2` to `Q2`: 32 more in passages of 4. Pure Python is enough.",
     "mutants": [
      {
       "source": "import math\nimport re\n\n\ndef report(a, b, clusters, train_text, items):\n    n = len(a)\n\n    def words(t):\n        return re.findall(r\"[a-z0-9]+\", t.lower())\n\n    def grams(ws):\n        return [tuple(ws[i:i + 5]) for i in range(len(ws) - 4)]\n\n    def clustered(r):\n        p = sum(r) / n\n        s = {}\n        for y, g in zip(r, clusters):\n            s[g] = s.get(g, 0.0) + (y - p) ** 2\n        return p, math.sqrt(sum(s.values())) / n\n\n    sa, sea = clustered(a)\n    sb, seb = clustered(b)\n    d = [x - y for x, y in zip(a, b)]\n    m = sum(d) / n\n    se = math.sqrt(sum((x - m) ** 2 for x in d) / (n - 1) / n)\n    n10 = sum(1 for x in d if x == 1)\n    n01 = sum(1 for x in d if x == -1)\n    p = 1.0 if n10 + n01 == 0 else math.erfc(math.sqrt((n10 - n01) ** 2 / (n10 + n01) / 2))\n    train = set(grams(words(train_text)))\n    clean = []\n    for i, t in enumerate(items):\n        g = grams(words(t))\n        share = sum(1 for x in g if x in train) / len(g) if g else 0.0\n        if share < 0.5:\n            clean.append(d[i])\n    dc = sum(clean) / len(clean) if clean else float(\"nan\")\n    return {\"score_a\": sa, \"se_a\": sea, \"score_b\": sb, \"se_b\": seb, \"diff\": m, \"se_diff\": se,\n            \"p_mcnemar\": p, \"diff_clean\": dc}\n",
@@ -100,6 +111,16 @@
       "source": "import math\nimport re\n\n\ndef report(a, b, clusters, train_text, items):\n    n = len(a)\n\n    def words(t):\n        return re.findall(r\"[a-z0-9]+\", t.lower())\n\n    def grams(ws):\n        return [tuple(ws[i:i + 5]) for i in range(len(ws) - 4)]\n\n    def clustered(r):\n        p = sum(r) / n\n        s = {}\n        for y, g in zip(r, clusters):\n            s[g] = s.get(g, 0.0) + (y - p)\n        return p, math.sqrt(sum(v * v for v in s.values())) / n\n\n    sa, sea = clustered(a)\n    sb, seb = clustered(b)\n    d = [x - y for x, y in zip(a, b)]\n    m = sum(d) / n\n    se = math.sqrt(sum((x - m) ** 2 for x in d) / (n - 1) / n)\n    n10 = sum(1 for x in d if x == 1)\n    n01 = sum(1 for x in d if x == -1)\n    p = math.erfc(math.sqrt((n10 - n01) ** 2 / (n10 + n01) / 2))\n    train = set(grams(words(train_text)))\n    clean = []\n    for i, t in enumerate(items):\n        g = grams(words(t))\n        share = sum(1 for x in g if x in train) / len(g) if g else 0.0\n        if share < 0.5:\n            clean.append(d[i])\n    dc = sum(clean) / len(clean) if clean else float(\"nan\")\n    return {\"score_a\": sa, \"se_a\": sea, \"score_b\": sb, \"se_b\": seb, \"diff\": m, \"se_diff\": se,\n            \"p_mcnemar\": p, \"diff_clean\": dc}\n",
       "test": 8,
       "symptom": "Divides by zero when the models never disagree."
+     },
+     {
+      "source": "import math\nimport re\nfrom itertools import groupby\n\n\ndef report(a, b, clusters, train_text, items):\n    n = len(a)\n\n    def words(t):\n        return re.findall(r\"[a-z0-9]+\", t.lower())\n\n    def grams(ws):\n        return [tuple(ws[i:i + 5]) for i in range(len(ws) - 4)]\n\n    def clustered(r):\n        p = sum(r) / n\n        tot = 0.0\n        for _, grp in groupby(zip(r, clusters), key=lambda t: t[1]):\n            s = sum(y - p for y, _ in grp)\n            tot += s * s\n        return p, math.sqrt(tot) / n\n\n    sa, sea = clustered(a)\n    sb, seb = clustered(b)\n    d = [x - y for x, y in zip(a, b)]\n    m = sum(d) / n\n    se = math.sqrt(sum((x - m) ** 2 for x in d) / (n - 1) / n)\n    n10 = sum(1 for x in d if x == 1)\n    n01 = sum(1 for x in d if x == -1)\n    p = 1.0 if n10 + n01 == 0 else math.erfc(math.sqrt((n10 - n01) ** 2 / (n10 + n01) / 2))\n    train = set(grams(words(train_text)))\n    clean = []\n    for i, t in enumerate(items):\n        g = grams(words(t))\n        share = sum(1 for x in g if x in train) / len(g) if g else 0.0\n        if share < 0.5:\n            clean.append(d[i])\n    dc = sum(clean) / len(clean) if clean else float(\"nan\")\n    return {\"score_a\": sa, \"se_a\": sea, \"score_b\": sb, \"se_b\": seb, \"diff\": m, \"se_diff\": se,\n            \"p_mcnemar\": p, \"diff_clean\": dc}\n",
+      "test": 9,
+      "symptom": "Adds up runs of equal passage numbers, so passages whose questions are not next to each other are split."
+     },
+     {
+      "source": "import math\nimport re\n\n\ndef report(a, b, clusters, train_text, items):\n    n = len(a)\n\n    def words(t):\n        return re.findall(r\"[a-z0-9]+\", t.lower())\n\n    def grams(ws):\n        return [tuple(ws[i:i + 5]) for i in range(len(ws) - 4)]\n\n    def clustered(r):\n        p = sum(r) / n\n        s = {}\n        for y, g in zip(r, clusters):\n            s[g] = s.get(g, 0.0) + (y - p)\n        return p, math.sqrt(sum(v * v for v in s.values())) / n\n\n    sa, sea = clustered(a)\n    sb, seb = clustered(b)\n    d = [x - y for x, y in zip(a, b)]\n    m = sum(d) / n\n    se = math.sqrt(sum((x - m) ** 2 for x in d) / (n - 1) / n)\n    n10 = sum(1 for x in d if x == 1)\n    n01 = sum(1 for x in d if x == -1)\n    p = 1.0 if n10 + n01 == 0 else math.erfc(math.sqrt((n10 - n01) ** 2 / (n10 + n01) / 2))\n    train = set(grams(words(train_text)))\n    clean = []\n    for i, t in enumerate(items):\n        g = list(set(grams(words(t))))\n        share = sum(1 for x in g if x in train) / len(g) if g else 0.0\n        if share < 0.5:\n            clean.append(d[i])\n    dc = sum(clean) / len(clean) if clean else float(\"nan\")\n    return {\"score_a\": sa, \"se_a\": sea, \"score_b\": sb, \"se_b\": seb, \"diff\": m, \"se_diff\": se,\n            \"p_mcnemar\": p, \"diff_clean\": dc}\n",
+      "test": 10,
+      "symptom": "Counts each distinct 5-gram once, so a repeated window is lost."
      }
     ]
    },
@@ -112,7 +133,9 @@
      "test-5": "Test 5: McNemar divides $(n_{10} - n_{01})^2$ by the discordant count only.",
      "test-6": "Test 6: the training text holds the questions in capitals and with punctuation. Lower-case and keep runs of letters and digits before cutting 5-grams.",
      "test-7": "Test 7 has a question with exactly half its 5-grams in the training text: that counts as contaminated.",
-     "test-8": "Test 8 has two identical answer sheets: no discordant question, so $p = 1$."
+     "test-8": "Test 8 has two identical answer sheets: no discordant question, so $p = 1$.",
+     "test-9": "Test 9 has passages whose questions are not next to each other: sum by passage number, not by runs of equal numbers.",
+     "test-10": "Test 10 repeats a window: count every position, even when two windows are the same."
     }
    },
    "explain": {
@@ -125,7 +148,7 @@
    "skills": [
     "post-eval"
    ],
-   "prose": "A release table gives, for each benchmark, its name, the paired gain and the gain's standard error. Turn each into a two-sided p-value, $p = \\operatorname{erfc}(|z|/\\sqrt 2)$ with $z$ the gain over its error, and keep the benchmarks Benjamini-Hochberg keeps at level $q$.",
+   "prose": "An invented release table gives, for each invented benchmark, its name, the paired gain and the gain's standard error. Turn each into a two-sided p-value, $p = \\operatorname{erfc}(|z|/\\sqrt 2)$ with $z$ the gain over its error, and keep the benchmarks Benjamini-Hochberg keeps at level $q$.",
    "canvas": {
     "kind": "table",
     "params": {
@@ -136,42 +159,42 @@
      ],
      "rows": [
       [
-       "MathBench",
+       "Bench A",
        "0.031",
        "0.012"
       ],
       [
-       "CodeBench",
+       "Bench B",
        "0.017",
        "0.009"
       ],
       [
-       "LawBench",
+       "Bench C",
        "0.021",
        "0.009"
       ],
       [
-       "MedBench",
+       "Bench D",
        "-0.006",
        "0.012"
       ],
       [
-       "ChemBench",
+       "Bench E",
        "0.040",
        "0.013"
       ],
       [
-       "HistBench",
+       "Bench F",
        "0.008",
        "0.010"
       ],
       [
-       "FinBench",
+       "Bench G",
        "0.016",
        "0.007"
       ],
       [
-       "GeoBench",
+       "Bench H",
        "0.002",
        "0.011"
       ]
@@ -184,7 +207,7 @@
     "language": "python",
     "starter": "import math\n\n\ndef significant_benchmarks(rows, q):\n    # rows: (name, gain, se); return the names Benjamini-Hochberg keeps, in table order\n    ...\n",
     "solution": "import math\n\n\ndef significant_benchmarks(rows, q):\n    p = [math.erfc(abs(g / s) / math.sqrt(2)) for _, g, s in rows]\n    m = len(p)\n    order = sorted(range(m), key=lambda i: p[i])\n    k = 0\n    for rank, i in enumerate(order, start=1):\n        if p[i] <= rank * q / m:\n            k = rank\n    keep = set(order[:k])\n    return [rows[i][0] for i in range(m) if i in keep]\n",
-    "prelude": "ROWS = [('MathBench', 0.031, 0.012), ('CodeBench', 0.017, 0.009), ('LawBench', 0.021, 0.009), ('MedBench', -0.006, 0.012), ('ChemBench', 0.04, 0.013), ('HistBench', 0.008, 0.01), ('FinBench', 0.016, 0.007), ('GeoBench', 0.002, 0.011)]\n",
+    "prelude": "ROWS = [('Bench A', 0.031, 0.012), ('Bench B', 0.017, 0.009), ('Bench C', 0.021, 0.009), ('Bench D', -0.006, 0.012), ('Bench E', 0.04, 0.013), ('Bench F', 0.008, 0.01), ('Bench G', 0.016, 0.007), ('Bench H', 0.002, 0.011)]\n",
     "examples": [
      {
       "call": "significant_benchmarks([('a', 0.05, 0.01), ('b', 0.0, 0.01)], 0.05)",
@@ -195,12 +218,12 @@
     "tests": [
      {
       "call": "significant_benchmarks(ROWS, 0.1)",
-      "expect": "['MathBench', 'CodeBench', 'LawBench', 'ChemBench', 'FinBench']",
+      "expect": "['Bench A', 'Bench B', 'Bench C', 'Bench E', 'Bench G']",
       "compare": "equal"
      },
      {
       "call": "significant_benchmarks(ROWS, 0.05)",
-      "expect": "['MathBench', 'LawBench', 'ChemBench', 'FinBench']",
+      "expect": "['Bench A', 'Bench C', 'Bench E', 'Bench G']",
       "compare": "equal"
      },
      {
@@ -217,9 +240,14 @@
       "call": "significant_benchmarks([('only', 0.0, 0.01)], 0.05)",
       "expect": "[]",
       "compare": "equal"
+     },
+     {
+      "call": "significant_benchmarks([('a', 0.0, 0.01), ('b', 0.0, 0.01)], 1.0)",
+      "expect": "['a', 'b']",
+      "compare": "equal"
      }
     ],
-    "how": "Submit runs 5 hidden tests; each list of names must match exactly. `ROWS` is the table shown (invented benchmarks).",
+    "how": "Submit runs 6 hidden tests; each list of names must match exactly. `ROWS` is the table shown (invented benchmarks and figures).",
     "mutants": [
      {
       "source": "import math\n\n\ndef significant_benchmarks(rows, q):\n    p = [0.5 * math.erfc(abs(g / s) / math.sqrt(2)) for _, g, s in rows]\n    m = len(p)\n    order = sorted(range(m), key=lambda i: p[i])\n    k = 0\n    for rank, i in enumerate(order, start=1):\n        if p[i] <= rank * q / m:\n            k = rank\n    keep = set(order[:k])\n    return [rows[i][0] for i in range(m) if i in keep]\n",
@@ -240,16 +268,22 @@
       "source": "import math\n\n\ndef significant_benchmarks(rows, q):\n    p = [math.erfc(g / s / math.sqrt(2)) for _, g, s in rows]\n    m = len(p)\n    order = sorted(range(m), key=lambda i: p[i])\n    k = 0\n    for rank, i in enumerate(order, start=1):\n        if p[i] <= rank * q / m:\n            k = rank\n    keep = set(order[:k])\n    return [rows[i][0] for i in range(m) if i in keep]\n",
       "test": 3,
       "symptom": "Drops the absolute value, so a loss never counts."
+     },
+     {
+      "source": "import math\n\n\ndef significant_benchmarks(rows, q):\n    p = [math.erfc(abs(g / s) / math.sqrt(2)) for _, g, s in rows]\n    m = len(p)\n    order = sorted(range(m), key=lambda i: p[i])\n    k = 0\n    for rank, i in enumerate(order, start=1):\n        if p[i] < rank * q / m:\n            k = rank\n    keep = set(order[:k])\n    return [rows[i][0] for i in range(m) if i in keep]\n",
+      "test": 6,
+      "symptom": "Drops a p-value that sits exactly at its Benjamini-Hochberg bar."
      }
     ]
    },
    "feedback": {
-    "correct": "At $q = 0.1$ the table keeps MathBench, CodeBench, LawBench, ChemBench, FinBench.",
+    "correct": "At $q = 0.1$ the table keeps Bench A, Bench B, Bench C, Bench E, Bench G.",
     "generic": "Not quite. Check the first failing test.",
     "byKey": {
      "test-1": "Test 1 wants the kept names in table order, not sorted by p-value.",
      "test-2": "Test 2 uses $q = 0.05$: the p-value is two-sided, $\\operatorname{erfc}(|z|/\\sqrt 2)$, and the largest passing rank wins even past a rank that fails.",
-     "test-3": "Test 3 has a large loss: a significant change either way counts, so use $|z|$."
+     "test-3": "Test 3 has a large loss: a significant change either way counts, so use $|z|$.",
+     "test-6": "Test 6 has p-values exactly at their bars (both 1.0 at $q = 1$): keep a p-value with $p \\le kq/m$."
     }
    },
    "explain": {
@@ -338,7 +372,7 @@
    "widget": {
     "kind": "longform",
     "prompt": "Critique the claim \"state of the art on 12 of 20 benchmarks\" and list what the release should report instead.",
-    "model": "Each score is an estimate from a sample of questions, so each needs a standard error: about $\\sqrt{p(1-p)/n}$, 0.016 for a score of 0.8 on 600 questions, larger when questions share passages. \"Best\" on a benchmark means a higher point estimate, often by less than one standard error.\n\nThe comparison with the previous model should be paired: same questions, per-question differences, a paired $z$ or McNemar's test. With 20 benchmarks, some wins come by chance: at 5% each, the chance of at least one false win is $1 - 0.95^{20} = 0.64$. The release should correct (Bonferroni, or Benjamini-Hochberg for the share of false wins) and report all 20, not only the wins.\n\nOne run each ignores sampling noise from decoding at temperature: average several runs or decode greedily. A judge from the same family can prefer its own family's answers; swapping the order removes position bias, not that. Use a judge from another family or check it against human labels.\n\nThe two old benchmarks may be in the training data. Run an n-gram overlap check and report clean and flagged scores separately.\n\nFor every benchmark the release should give the score with a clustered standard error, and the paired gain with its interval and $p$. It should also give the corrected decision, the number of runs, the judge and its bias checks, and the clean-subset score.",
+    "model": "Each score is an estimate from a sample of questions, so each needs a standard error: about $\\sqrt{p(1-p)/n}$, 0.016 for a score of 0.8 on 600 questions, larger when questions share passages. \"Best\" on a benchmark means a higher point estimate, often by less than one standard error.\n\nThe comparison with the previous model should be paired: same questions, per-question differences, a paired $z$ or McNemar's test. With 20 benchmarks, some wins come by chance: at 5% each, the chance of at least one false alarm is $1 - 0.95^{20} = 0.64$. The release should correct (Bonferroni, or Benjamini-Hochberg for the share of false alarms) and report all 20, not only the wins.\n\nOne run each ignores sampling noise from decoding at temperature: average several runs or decode greedily. A judge from the same family can prefer its own family's answers; swapping the order removes position bias, not that. Use a judge from another family or check it against human labels.\n\nThe two old benchmarks may be in the training data. Run an n-gram overlap check and report clean and flagged scores separately.\n\nFor every benchmark the release should give the score with a clustered standard error, and the paired gain with its interval and $p$. It should also give the corrected decision, the number of runs, the judge and its bias checks, and the clean-subset score.",
     "rubric": [
      {
       "points": 2,
@@ -352,7 +386,7 @@
      },
      {
       "points": 2,
-      "text": "Names multiple testing over 20 benchmarks (about 0.64 chance of a false win at 5% each) and a correction; all 20 reported",
+      "text": "Names multiple testing over 20 benchmarks (about 0.64 chance of a false alarm at 5% each) and a correction; all 20 reported",
       "required": true
      },
      {
