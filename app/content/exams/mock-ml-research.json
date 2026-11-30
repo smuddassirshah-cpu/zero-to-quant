@@ -1,0 +1,868 @@
+{
+  "id": "mock-ml-research",
+  "name": "ML research interview",
+  "style": "research",
+  "models": "Reported, as of Nov 2026: machine learning interview rounds as Chang's Machine Learning Interviews (O'Reilly, 2023) sets them out: algorithms, model training and evaluation, and coding.",
+  "description": "The format follows one published guide, Susan Shu Chang's Machine Learning Interviews (O'Reilly, 2023), as reported by Nov 2026. It describes technical rounds on machine learning algorithms, on model training and evaluation, and on coding. The research discussion paper is this app's own addition, not a reported round. Real rounds are spoken, so say each answer aloud before you type it. Six of the eight quickfire questions are drawn afresh each time you sit. No calculator and no search engine. The 70% pass mark on each paper is the exit line of the Frontier AI topic, not a published cut-off.",
+  "requires": [
+    "ml-int/L3",
+    "interp/L2",
+    "gpt/L5",
+    "post-train/L4",
+    "rl/L4"
+  ],
+  "skills": {
+    "mi-theory": "Theory questions",
+    "mi-code": "Coding",
+    "mi-case": "Research discussion"
+  },
+  "parts": [
+    {
+      "kind": "paper",
+      "id": "quick",
+      "name": "Quickfire",
+      "minutes": 25,
+      "scoring": {
+        "right": 1,
+        "wrong": 0,
+        "blank": 0
+      },
+      "pass": 0.7,
+      "items": [
+        {
+          "id": "v1-exact-match",
+          "difficulty": 3,
+          "skills": [
+            "mi-theory"
+          ],
+          "tags": [
+            "scaling-law"
+          ],
+          "pace": 150,
+          "title": "Per token against exact match",
+          "question": "A model gets each token of a 10-token answer right with chance 0.9, independently. An answer scores only if every token is right. What is its exact-match score? Give four decimals.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.3487,
+            "tol": {
+              "abs": 0.0005
+            },
+            "placeholder": "four decimals",
+            "label": "Your answer",
+            "wrong": [
+              {
+                "id": "per-token",
+                "value": 0.9,
+                "tol": {
+                  "abs": 0.0005
+                }
+              },
+              {
+                "id": "subtracted",
+                "value": 0.0,
+                "tol": {
+                  "abs": 0.0005
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Ten independent tokens, each right with chance 0.9: $0.9^{10}$.",
+            "generic": "Multiply the chance for each token.",
+            "byKey": {
+              "per-token": "You gave the per-token accuracy. Exact match needs all 10 tokens right.",
+              "subtracted": "You subtracted ten misses of 0.1 from 1. The chances multiply: $0.9^{10}$."
+            }
+          },
+          "explain": {
+            "text": "$0.9^{10} = 0.3487$. At 0.8 per token it would be $0.8^{10} = 0.1074$. A smooth rise per token shows as a sudden jump in exact match, which can look like a new ability."
+          }
+        },
+        {
+          "id": "v1-probe-base-rate",
+          "difficulty": 4,
+          "skills": [
+            "mi-theory"
+          ],
+          "tags": [
+            "ip-features"
+          ],
+          "pace": 180,
+          "title": "A probe against the base rate",
+          "question": "A linear probe reads sentiment from layer 8 and scores 0.83 on 600 held-out sentences. Three quarters of the sentences are positive. How many standard errors is the probe above always guessing positive? Use the base rate for the standard error and give two decimals.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 4.525,
+            "tol": {
+              "abs": 0.01
+            },
+            "placeholder": "two decimals",
+            "label": "Your answer",
+            "wrong": [
+              {
+                "id": "probe-se",
+                "value": 5.22,
+                "tol": {
+                  "abs": 0.01
+                }
+              },
+              {
+                "id": "no-root",
+                "value": 256,
+                "tol": {
+                  "abs": 0.01
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The gap is 0.08 and the standard error $\\sqrt{0.75 \\times 0.25/600}$.",
+            "generic": "Compare 0.83 with the 0.75 a constant guess gets.",
+            "byKey": {
+              "probe-se": "You used 0.83 in the standard error. Under the guess-positive baseline the rate is 0.75.",
+              "no-root": "You divided by the variance, not its square root."
+            }
+          },
+          "explain": {
+            "text": "The standard error under the baseline is $\\sqrt{0.75 \\times 0.25/600} = 0.0177$. The gap of 0.08 is 4.53 of them. So the probe beats the base rate, though a control task would still be needed."
+          }
+        }
+      ],
+      "draw": [
+        {
+          "from": "bank/ml",
+          "tags": [
+            "mi-theory"
+          ],
+          "n": 6
+        }
+      ]
+    },
+    {
+      "kind": "paper",
+      "id": "worked",
+      "name": "Worked problems",
+      "minutes": 40,
+      "scoring": {
+        "right": 1,
+        "wrong": 0,
+        "blank": 0
+      },
+      "pass": 0.7,
+      "items": [
+        {
+          "id": "v1-mixture-of-experts",
+          "difficulty": 4,
+          "skills": [
+            "mi-theory"
+          ],
+          "tags": [
+            "network-params",
+            "parameter-counts"
+          ],
+          "pace": 420,
+          "title": "Experts in the MLP",
+          "prose": "A transformer layer of width 1,024 replaces its MLP with 8 experts. Each expert is an MLP from 1,024 to 4,096 and back, with no biases. A router sends each token to its top 2 experts.",
+          "parts": [
+            {
+              "question": "How many parameters does one expert hold?",
+              "widget": {
+                "kind": "numeric",
+                "answer": 8388608,
+                "tol": {
+                  "abs": 0
+                },
+                "placeholder": "a whole number",
+                "label": "Parameters",
+                "wrong": [
+                  {
+                    "id": "one-matrix",
+                    "value": 4194304,
+                    "tol": {
+                      "abs": 0
+                    }
+                  },
+                  {
+                    "id": "all-experts",
+                    "value": 67108864,
+                    "tol": {
+                      "abs": 0
+                    }
+                  }
+                ]
+              },
+              "feedback": {
+                "correct": "Two matrices of $1024 \\times 4096$.",
+                "generic": "Count the up and the down projection.",
+                "byKey": {
+                  "one-matrix": "You counted one matrix. An expert has an up and a down projection.",
+                  "all-experts": "You counted all 8 experts. The question asks for one."
+                }
+              },
+              "explain": {
+                "text": "Each projection has $1024 \\times 4096 = 4{,}194{,}304$ weights, so one expert has 8,388,608. Eight experts hold 67,108,864."
+              }
+            },
+            {
+              "question": "What share of the layer's expert parameters does one token use?",
+              "widget": {
+                "kind": "numeric",
+                "answer": 0.25,
+                "tol": {
+                  "abs": 0.005
+                },
+                "placeholder": "a decimal",
+                "label": "Your answer",
+                "wrong": [
+                  {
+                    "id": "one-expert",
+                    "value": 0.125,
+                    "tol": {
+                      "abs": 0.005
+                    }
+                  },
+                  {
+                    "id": "all",
+                    "value": 1,
+                    "tol": {
+                      "abs": 0.005
+                    }
+                  }
+                ]
+              },
+              "feedback": {
+                "correct": "2 of 8 experts run for each token.",
+                "generic": "Count the experts a token passes through.",
+                "byKey": {
+                  "one-expert": "You used one expert. The router picks the top 2.",
+                  "all": "You assumed every expert runs. Only the 2 chosen experts compute for a token."
+                }
+              },
+              "explain": {
+                "text": "Each token passes through 2 of the 8 experts, so it uses $2/8 = 0.25$ of the expert weights. Its compute is that of a dense MLP twice the size of one expert."
+              }
+            },
+            {
+              "question": "What does the mixture of experts save, compared with a dense layer of the same total size?",
+              "widget": {
+                "kind": "choice",
+                "layout": "stack",
+                "shuffle": true,
+                "label": "Answer options",
+                "options": [
+                  {
+                    "id": "a",
+                    "text": "Compute per token, but not memory: all 8 experts must still be held.",
+                    "correct": true
+                  },
+                  {
+                    "id": "b",
+                    "text": "Memory, because only 2 experts are loaded at a time.",
+                    "why": "You assumed idle experts leave memory. Any token may need any expert, so all stay loaded."
+                  },
+                  {
+                    "id": "c",
+                    "text": "Both compute and memory by a factor of 4.",
+                    "why": "You applied the 0.25 to memory too. Only the arithmetic per token falls."
+                  },
+                  {
+                    "id": "d",
+                    "text": "Neither, since the router adds as much work as it saves.",
+                    "why": "You overrated the router. It is one small matrix product per token."
+                  }
+                ]
+              },
+              "feedback": {
+                "correct": "Compute falls with the experts used; memory still holds them all.",
+                "generic": "Separate what runs from what is stored."
+              },
+              "explain": {
+                "text": "Each token runs 2 experts, so its arithmetic is a quarter of the dense layer's. Every expert stays in memory, because the next token may need it. That is why such models are large to serve but cheap to run per token."
+              }
+            }
+          ]
+        },
+        {
+          "id": "v1-noise-scale",
+          "difficulty": 5,
+          "skills": [
+            "mi-theory"
+          ],
+          "tags": [
+            "optimisers"
+          ],
+          "pace": 480,
+          "title": "How large a batch",
+          "prose": "A gradient noise model says the per-example gradient noise has total variance $\\operatorname{tr}\\Sigma = 4.0$, and the true gradient has squared length $\\lvert G \\rvert^2 = 0.01$. The noise scale is $B_{\\text{noise}} = \\operatorname{tr}\\Sigma / \\lvert G \\rvert^2$. Steps to a target loss behave like $S = S_{\\min}(1 + B_{\\text{noise}}/B)$ for batch size $B$.",
+          "parts": [
+            {
+              "question": "What is the noise scale $B_{\\text{noise}}$?",
+              "widget": {
+                "kind": "numeric",
+                "answer": 400.0,
+                "tol": {
+                  "abs": 0
+                },
+                "placeholder": "a whole number",
+                "label": "Your answer",
+                "wrong": [
+                  {
+                    "id": "inverted",
+                    "value": 0.0025,
+                    "tol": {
+                      "abs": 0.0005
+                    }
+                  },
+                  {
+                    "id": "root",
+                    "value": 20,
+                    "tol": {
+                      "abs": 0.0005
+                    }
+                  }
+                ]
+              },
+              "feedback": {
+                "correct": "$4.0/0.01 = 400$.",
+                "generic": "Divide the noise variance by the squared gradient length.",
+                "byKey": {
+                  "inverted": "You divided the other way. The noise variance goes on top.",
+                  "root": "You took a square root. The ratio of variance to squared length is the scale itself."
+                }
+              },
+              "explain": {
+                "text": "$B_{\\text{noise}} = 4.0/0.01 = 400$. Batches well below 400 are dominated by noise; well above it, extra examples add little."
+              }
+            },
+            {
+              "question": "How many times fewer steps does a batch of 400 need than a batch of 100?",
+              "widget": {
+                "kind": "numeric",
+                "answer": 2.5,
+                "tol": {
+                  "abs": 0.005
+                },
+                "placeholder": "a decimal",
+                "label": "Your answer",
+                "wrong": [
+                  {
+                    "id": "linear",
+                    "value": 4,
+                    "tol": {
+                      "abs": 0.005
+                    }
+                  },
+                  {
+                    "id": "one-side",
+                    "value": 5,
+                    "tol": {
+                      "abs": 0.005
+                    }
+                  }
+                ]
+              },
+              "feedback": {
+                "correct": "$(1 + 4)/(1 + 1) = 2.5$.",
+                "generic": "Work out $1 + 400/B$ for each batch.",
+                "byKey": {
+                  "linear": "You scaled steps with the batch ratio. The step count follows $1 + 400/B$.",
+                  "one-side": "You gave the step count at 100 alone, $S_{\\min}(1 + 4)$, without dividing by the count at 400."
+                }
+              },
+              "explain": {
+                "text": "At $B = 100$ the factor is $1 + 4 = 5$; at $B = 400$ it is $1 + 1 = 2$. So the larger batch needs $5/2 = 2.5$ times fewer steps, not 4."
+              }
+            },
+            {
+              "question": "Examples processed behave like $E = E_{\\min}(1 + B/B_{\\text{noise}})$. Which summary of moving from batch 100 to 400 is right?",
+              "widget": {
+                "kind": "choice",
+                "layout": "stack",
+                "shuffle": true,
+                "label": "Answer options",
+                "options": [
+                  {
+                    "id": "a",
+                    "text": "It takes 2.5 times fewer steps but reads 1.6 times as many examples.",
+                    "correct": true
+                  },
+                  {
+                    "id": "b",
+                    "text": "It takes 4 times fewer steps and reads the same number of examples.",
+                    "why": "You assumed perfect scaling. Near the noise scale the gain per example falls."
+                  },
+                  {
+                    "id": "c",
+                    "text": "It takes 2.5 times fewer steps and reads fewer examples.",
+                    "why": "You missed that each step now reads 4 times as many examples."
+                  },
+                  {
+                    "id": "d",
+                    "text": "It takes the same number of steps, since the noise is unchanged.",
+                    "why": "You forgot the batch averages the noise down."
+                  }
+                ]
+              },
+              "feedback": {
+                "correct": "Steps fall by 2.5 while examples rise by $2/1.25 = 1.6$.",
+                "generic": "Work out $1 + B/400$ at both batches."
+              },
+              "explain": {
+                "text": "Examples scale by $(1 + 400/400)/(1 + 100/400) = 2/1.25 = 1.6$. So the larger batch trades 1.6 times the data for 2.5 times fewer steps. Near the noise scale that trade stays good; far above it, it does not."
+              }
+            }
+          ]
+        },
+        {
+          "id": "v1-judge-agreement",
+          "difficulty": 4,
+          "skills": [
+            "mi-theory"
+          ],
+          "tags": [
+            "post-eval"
+          ],
+          "pace": 420,
+          "title": "Do two judges agree",
+          "prose": "Two graders mark 100 model answers as good or bad. Both say good on 60, both say bad on 20, the first says good and the second bad on 12, and the reverse on 8.",
+          "parts": [
+            {
+              "question": "On what share of answers do the graders agree?",
+              "widget": {
+                "kind": "numeric",
+                "answer": 0.8,
+                "tol": {
+                  "abs": 0.005
+                },
+                "placeholder": "a decimal",
+                "label": "Your answer",
+                "wrong": [
+                  {
+                    "id": "good-only",
+                    "value": 0.6,
+                    "tol": {
+                      "abs": 0.005
+                    }
+                  },
+                  {
+                    "id": "disagreement",
+                    "value": 0.2,
+                    "tol": {
+                      "abs": 0.005
+                    }
+                  }
+                ]
+              },
+              "feedback": {
+                "correct": "$(60 + 20)/100$.",
+                "generic": "Add the two agreeing cells.",
+                "byKey": {
+                  "good-only": "You counted the agreements on good only. Agreeing on bad counts too.",
+                  "disagreement": "You gave the share where they disagree."
+                }
+              },
+              "explain": {
+                "text": "They agree on $60 + 20 = 80$ of 100 answers, a share of 0.8."
+              }
+            },
+            {
+              "question": "What agreement would two graders with these same good rates reach by chance? Give four decimals.",
+              "widget": {
+                "kind": "numeric",
+                "answer": 0.5792,
+                "tol": {
+                  "abs": 0.0005
+                },
+                "placeholder": "four decimals",
+                "label": "Your answer",
+                "wrong": [
+                  {
+                    "id": "coin",
+                    "value": 0.5,
+                    "tol": {
+                      "abs": 0.0005
+                    }
+                  },
+                  {
+                    "id": "good-only",
+                    "value": 0.4896,
+                    "tol": {
+                      "abs": 0.0005
+                    }
+                  }
+                ]
+              },
+              "feedback": {
+                "correct": "$0.72 \\times 0.68 + 0.28 \\times 0.32$.",
+                "generic": "The first says good on 72, the second on 68.",
+                "byKey": {
+                  "coin": "You assumed each grader says good half the time. Their rates are 0.72 and 0.68.",
+                  "good-only": "You counted chance agreement on good only. Add both saying bad."
+                }
+              },
+              "explain": {
+                "text": "Chance agreement is $0.72 \\times 0.68 + 0.28 \\times 0.32 = 0.4896 + 0.0896 = 0.5792$."
+              }
+            },
+            {
+              "question": "What is Cohen's $\\kappa$, the agreement beyond chance as a share of the most possible? Give four decimals.",
+              "widget": {
+                "kind": "numeric",
+                "answer": 0.5247,
+                "tol": {
+                  "abs": 0.0005
+                },
+                "placeholder": "four decimals",
+                "label": "Your answer",
+                "wrong": [
+                  {
+                    "id": "no-divide",
+                    "value": 0.2208,
+                    "tol": {
+                      "abs": 0.0005
+                    }
+                  },
+                  {
+                    "id": "over-observed",
+                    "value": 0.276,
+                    "tol": {
+                      "abs": 0.0005
+                    }
+                  }
+                ]
+              },
+              "feedback": {
+                "correct": "$\\kappa = (0.8 - 0.5792)/(1 - 0.5792)$.",
+                "generic": "Measure the gap above chance, then scale it by the room above chance.",
+                "byKey": {
+                  "no-divide": "You stopped at the gap $0.8 - 0.5792$. Divide it by $1 - 0.5792$.",
+                  "over-observed": "You divided by the observed 0.8. The scale is the room above chance, $1 - 0.5792$."
+                }
+              },
+              "explain": {
+                "text": "$\\kappa = 0.2208/0.4208 = 0.5247$. Raw agreement of 0.8 looks strong, but half of it is what chance gives. Report $\\kappa$ before trusting either grader as a reference."
+              }
+            }
+          ]
+        },
+        {
+          "id": "v1-off-policy",
+          "difficulty": 5,
+          "skills": [
+            "mi-theory"
+          ],
+          "tags": [
+            "rl-mdp"
+          ],
+          "pace": 480,
+          "title": "Scoring a policy from old logs",
+          "prose": "A logging policy chose action L with chance 0.8 and R with chance 0.2, once per episode. Four logged episodes went L with reward 1, L with reward 0, L with reward 1, and R with reward 3. You want the value of a new policy that picks each action with chance 0.5.",
+          "parts": [
+            {
+              "question": "What importance weight does an episode that chose L get?",
+              "widget": {
+                "kind": "numeric",
+                "answer": 0.625,
+                "tol": {
+                  "abs": 0.0005
+                },
+                "placeholder": "three decimals",
+                "label": "Your answer",
+                "wrong": [
+                  {
+                    "id": "inverted",
+                    "value": 1.6,
+                    "tol": {
+                      "abs": 0.0005
+                    }
+                  },
+                  {
+                    "id": "target-only",
+                    "value": 0.5,
+                    "tol": {
+                      "abs": 0.0005
+                    }
+                  }
+                ]
+              },
+              "feedback": {
+                "correct": "$0.5/0.8 = 0.625$.",
+                "generic": "Divide the new policy's chance by the logging policy's.",
+                "byKey": {
+                  "inverted": "You divided the logging chance by the new chance. The weight is new over old, $0.5/0.8$.",
+                  "target-only": "You used the new policy's chance alone. Divide it by the logging chance."
+                }
+              },
+              "explain": {
+                "text": "The weight is $\\pi_{\\text{new}}/\\pi_{\\text{old}} = 0.5/0.8 = 0.625$. An R episode gets $0.5/0.2 = 2.5$."
+              }
+            },
+            {
+              "question": "What is the ordinary importance-sampling estimate of the new policy's value? Give four decimals.",
+              "widget": {
+                "kind": "numeric",
+                "answer": 2.1875,
+                "tol": {
+                  "abs": 0.0005
+                },
+                "placeholder": "four decimals",
+                "label": "Your answer",
+                "wrong": [
+                  {
+                    "id": "plain-mean",
+                    "value": 1.25,
+                    "tol": {
+                      "abs": 0.0005
+                    }
+                  },
+                  {
+                    "id": "normalised",
+                    "value": 2.0,
+                    "tol": {
+                      "abs": 0.0005
+                    }
+                  }
+                ]
+              },
+              "feedback": {
+                "correct": "Average weight times reward over the 4 episodes.",
+                "generic": "Multiply each reward by its weight, then average.",
+                "byKey": {
+                  "plain-mean": "You averaged the rewards unweighted. That estimates the logging policy.",
+                  "normalised": "You divided by the sum of the weights, 4.375. That is the weighted estimator; the ordinary one divides by 4."
+                }
+              },
+              "explain": {
+                "text": "$(0.625 + 0 + 0.625 + 2.5 \\times 3)/4 = 8.75/4 = 2.1875$. Unweighted, the rewards average 1.25."
+              }
+            },
+            {
+              "question": "Why is this estimate fragile?",
+              "widget": {
+                "kind": "choice",
+                "layout": "stack",
+                "shuffle": true,
+                "label": "Answer options",
+                "options": [
+                  {
+                    "id": "a",
+                    "text": "The one R episode carries weight 2.5 and supplies most of the total.",
+                    "correct": true
+                  },
+                  {
+                    "id": "b",
+                    "text": "The weights should sum to 1, and here they do not.",
+                    "why": "You expected normalised weights. Ordinary importance sampling is unbiased without that."
+                  },
+                  {
+                    "id": "c",
+                    "text": "The new policy is greedy, so importance weights do not apply.",
+                    "why": "You misread the new policy: it picks each action half the time."
+                  },
+                  {
+                    "id": "d",
+                    "text": "Importance sampling is biased whenever rewards differ.",
+                    "why": "You called it biased. It is unbiased; its trouble is variance."
+                  }
+                ]
+              },
+              "feedback": {
+                "correct": "One rare action with a large weight dominates.",
+                "generic": "Look at which episode contributes most to 8.75."
+              },
+              "explain": {
+                "text": "The R episode contributes 7.5 of the 8.75. Without it, the three L episodes alone would give $1.25/3 = 0.42$. Large weights on rare actions make the estimate high-variance."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "paper",
+      "id": "code",
+      "name": "Coding",
+      "minutes": 25,
+      "scoring": {
+        "right": 1,
+        "wrong": 0,
+        "blank": 0
+      },
+      "pass": 0.7,
+      "items": [
+        {
+          "id": "v1-top-p",
+          "difficulty": 4,
+          "skills": [
+            "mi-code"
+          ],
+          "tags": [
+            "mi-code",
+            "softmax-cross-entropy"
+          ],
+          "pace": 900,
+          "title": "top_p_keep",
+          "prose": "Nucleus sampling keeps the smallest set of tokens whose probabilities add up to at least `p`, taking tokens from the most likely down. Ties in probability go to the lower index. At least one token is always kept. `top_p_keep(probs, p)` returns the kept token indices in ascending order. `top_p_keep([0.5, 0.3, 0.2], 0.6)` is `[0, 1]`: 0.5 alone falls short of 0.6.",
+          "question": "Complete `top_p_keep`.",
+          "widget": {
+            "kind": "code",
+            "language": "python",
+            "starter": "def top_p_keep(probs, p):\n    ...\n",
+            "examples": [
+              {
+                "call": "top_p_keep([0.5, 0.3, 0.2], 0.6)",
+                "expect": "[0, 1]",
+                "compare": "equal"
+              },
+              {
+                "call": "top_p_keep([0.25, 0.25, 0.25, 0.25], 0.5)",
+                "expect": "[0, 1]",
+                "compare": "equal"
+              }
+            ],
+            "tests": [
+              {
+                "call": "top_p_keep([0.5, 0.3, 0.2], 0.6)",
+                "expect": "[0, 1]",
+                "compare": "equal"
+              },
+              {
+                "call": "top_p_keep([0.1, 0.6, 0.3], 0.6)",
+                "expect": "[1]",
+                "compare": "equal"
+              },
+              {
+                "call": "top_p_keep([0.25, 0.25, 0.25, 0.25], 0.5)",
+                "expect": "[0, 1]",
+                "compare": "equal"
+              },
+              {
+                "call": "top_p_keep([0.2, 0.7, 0.1], 1.0)",
+                "expect": "[0, 1, 2]",
+                "compare": "equal"
+              },
+              {
+                "call": "top_p_keep([0.05, 0.05, 0.9], 0.9)",
+                "expect": "[2]",
+                "compare": "equal"
+              },
+              {
+                "call": "top_p_keep([0.4, 0.35, 0.25], 0.1)",
+                "expect": "[0]",
+                "compare": "equal"
+              },
+              {
+                "call": "top_p_keep([0.3, 0.1, 0.4, 0.2], 0.75)",
+                "expect": "[0, 2, 3]",
+                "compare": "equal"
+              },
+              {
+                "call": "top_p_keep([0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1], 0.95)",
+                "expect": "[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]",
+                "compare": "equal"
+              }
+            ],
+            "how": "Submit runs 8 hidden tests. Each result must equal the expected list.",
+            "solution": "def top_p_keep(probs, p):\n    order = sorted(range(len(probs)), key=lambda i: (-probs[i], i))\n    kept, total = [], 0.0\n    for i in order:\n        kept.append(i)\n        total += probs[i]\n        if total >= p:\n            break\n    return sorted(kept)\n",
+            "mutants": [
+              {
+                "source": "def top_p_keep(probs, p):\n    order = sorted(range(len(probs)), key=lambda i: (-probs[i], i))\n    kept, total = [], 0.0\n    for i in order:\n        if kept and total + probs[i] > p:\n            break\n        kept.append(i)\n        total += probs[i]\n    return sorted(kept)\n",
+                "test": 1,
+                "symptom": "Stops before the token that crosses p, so the kept mass falls short."
+              },
+              {
+                "source": "def top_p_keep(probs, p):\n    order = sorted(range(len(probs)), key=lambda i: (-probs[i], i))\n    kept, total = [], 0.0\n    for i in order:\n        kept.append(i)\n        total += probs[i]\n        if total > p:\n            break\n    return sorted(kept)\n",
+                "test": 2,
+                "symptom": "Uses > for >=, so a set that reaches p exactly takes one token too many."
+              },
+              {
+                "source": "def top_p_keep(probs, p):\n    order = sorted(range(len(probs)), key=lambda i: (-probs[i], i))\n    kept, total = [], 0.0\n    for i in order:\n        kept.append(i)\n        total += probs[i]\n        if total >= p:\n            break\n    return kept\n",
+                "test": 4,
+                "symptom": "Returns the indices in probability order, not ascending."
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Every hidden test passed.",
+            "generic": "Not all tests pass yet. Try a set whose probabilities reach p exactly.",
+            "byKey": {
+              "test-1": "Keep adding tokens until the kept mass reaches p, including the token that crosses it.",
+              "test-2": "A kept mass exactly equal to p is enough: compare with >=.",
+              "test-4": "Return the kept indices sorted in ascending order."
+            }
+          },
+          "explain": {
+            "text": "Sort the indices by falling probability, breaking ties by index. Add tokens until the running total reaches `p`, keeping the one that crosses it. Return the kept indices sorted."
+          }
+        }
+      ]
+    },
+    {
+      "kind": "paper",
+      "id": "talk",
+      "name": "Research discussion",
+      "minutes": 20,
+      "scoring": {
+        "right": 1,
+        "wrong": 0,
+        "blank": 0
+      },
+      "pass": 0.7,
+      "items": [
+        {
+          "id": "v1-one-seed-claim",
+          "difficulty": 5,
+          "skills": [
+            "mi-case"
+          ],
+          "tags": [
+            "ablation"
+          ],
+          "pace": 1200,
+          "title": "One seed each",
+          "kind": "longform",
+          "prompt": "Say your answer aloud first, then type it in at most 250 words.\n\nA colleague says their new optimiser beats the baseline: 71.8% against 71.2% accuracy, one training run each. Across seeds, either method's accuracy varies with a standard deviation of about 0.4 points. What do you tell them, and what do you run before believing it?",
+          "model": "*An example answer. Your own words are the real answer.*\n\nOne run each cannot separate a 0.6-point gap from seed noise. With a spread of 0.4 points per run, the difference of two single runs has a standard deviation of about $0.4 \\times \\sqrt 2 = 0.57$ points. The gap is about one of those, which is what chance gives often.\n\nI would run five seeds of each, with the same seeds and data order for both methods so the runs pair up. Unpaired, the standard error of the mean difference is about $0.4 \\times \\sqrt{2/5} = 0.25$ points, and pairing usually lowers it. A gap of 0.6 would then be over two standard errors.\n\nI would also check the tuning was fair: the same budget of learning-rate trials for both. I would report the mean and spread over seeds, not the best run. If the gap holds, I would test one more dataset before any claim.",
+          "rubric": [
+            {
+              "points": 2,
+              "text": "Says one run each cannot separate the gap from seed noise"
+            },
+            {
+              "points": 2,
+              "text": "Gives the spread of a single difference, about 0.57 points"
+            },
+            {
+              "points": 2,
+              "text": "Plans several seeds per method, paired by seed and data order"
+            },
+            {
+              "points": 2,
+              "text": "Gives the standard error with five seeds, about 0.25 points, and judges the gap against it"
+            },
+            {
+              "points": 1,
+              "text": "Checks the tuning budget was equal for both methods"
+            },
+            {
+              "points": 1,
+              "text": "Reports mean and spread over seeds, not the best run"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "check",
+      "id": "aloud",
+      "name": "I said each answer aloud before I typed it",
+      "detail": "Tick this only if you spoke every answer, as a real round asks."
+    },
+    {
+      "kind": "check",
+      "id": "no-lookup",
+      "name": "I used no search engine, no notes and no calculator",
+      "detail": "Tick this only if you sat all four papers without them."
+    }
+  ]
+}

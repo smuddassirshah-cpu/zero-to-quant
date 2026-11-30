@@ -1,0 +1,577 @@
+{
+  "id": "ml-4",
+  "name": "Machine learning interviews, set 4",
+  "description": "Machine learning research interview questions: a learning curve, norm clipping, longer contexts, tokens per step, a data term, steering, sampling noise and the learning rate. One short coding task.",
+  "items": [
+    {
+      "id": "ml4-learning-curve",
+      "difficulty": 3,
+      "skills": [
+        "nt-general"
+      ],
+      "tags": [
+        "bias-variance",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 120,
+      "requires": [
+        "stat-learning/l3-bias-variance"
+      ],
+      "question": "With 1,000 training rows a model has training error 0.10 and validation error 0.30. With 4,000 rows the validation error is 0.22 and the training error 0.13. What is the best next step?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "shuffle": true,
+        "label": "Answer options",
+        "options": [
+          {
+            "id": "a",
+            "text": "Collect more data or regularise: the gap is closing as rows are added, a sign of variance.",
+            "correct": true
+          },
+          {
+            "id": "b",
+            "text": "Use a bigger model: the training error rose, so the model is too small.",
+            "why": "You read the small rise in training error as bias. It rises because more rows are harder to memorise."
+          },
+          {
+            "id": "c",
+            "text": "Stop: the validation error is now close to the noise floor.",
+            "why": "You assumed a floor of 0.22. Nothing here measures the noise, and the curve is still falling."
+          },
+          {
+            "id": "d",
+            "text": "Train longer on the 1,000 rows to lower the training error.",
+            "why": "You chased training error. The gap to validation is the problem, and longer training widens it."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "A wide gap that narrows with more data marks variance.",
+        "generic": "Compare the gap between training and validation error at both sizes."
+      },
+      "explain": {
+        "text": "The gap falls from 0.20 to 0.09 as rows grow fourfold, and validation error keeps falling. That is a high-variance model that data helps. Regularising attacks the same gap from the other side."
+      }
+    },
+    {
+      "id": "ml4-clip-gradient",
+      "difficulty": 3,
+      "skills": [
+        "nt-optim"
+      ],
+      "tags": [
+        "optimisers",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 120,
+      "requires": [
+        "nn-train/l3-adam"
+      ],
+      "question": "A gradient is $(6, -8, 0)$. Clipping by global norm rescales it to length 2.5 whenever its length is above 2.5. What is the first component after clipping?",
+      "widget": {
+        "kind": "numeric",
+        "answer": 1.5,
+        "tol": {
+          "abs": 0.005
+        },
+        "placeholder": "a number",
+        "label": "Your answer",
+        "wrong": [
+          {
+            "id": "elementwise",
+            "value": 2.5,
+            "tol": {
+              "abs": 0.005
+            }
+          },
+          {
+            "id": "unit",
+            "value": 0.6,
+            "tol": {
+              "abs": 0.005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Scale the vector by $2.5/10$.",
+        "generic": "Find the length first: $\\sqrt{36 + 64}$.",
+        "byKey": {
+          "elementwise": "You clipped each entry to 2.5 on its own. Norm clipping scales the whole vector, keeping its direction.",
+          "unit": "You divided by the length but did not scale back up to 2.5."
+        }
+      },
+      "explain": {
+        "text": "The length is 10, so every entry is scaled by $2.5/10 = 0.25$. The first becomes $6 \\times 0.25 = 1.5$. The direction is kept, unlike clipping each entry."
+      }
+    },
+    {
+      "id": "ml4-longer-context",
+      "difficulty": 4,
+      "skills": [
+        "gpt-scale"
+      ],
+      "tags": [
+        "sqn-attend",
+        "attention-arithmetic",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 180,
+      "requires": [
+        "gpt/l14-counting-compute"
+      ],
+      "question": "At a context of 2,048 tokens, the attention scores and their weighted sums take 20% of a forward pass on one sequence; everything else costs the same per token. You double the context to 4,096 tokens. By what factor does the compute per sequence grow?",
+      "widget": {
+        "kind": "numeric",
+        "answer": 2.4000000000000004,
+        "tol": {
+          "abs": 0.05
+        },
+        "placeholder": "one decimal",
+        "label": "Factor",
+        "wrong": [
+          {
+            "id": "all-linear",
+            "value": 2,
+            "tol": {
+              "abs": 0.05
+            }
+          },
+          {
+            "id": "all-quadratic",
+            "value": 4,
+            "tol": {
+              "abs": 0.05
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "The 20% grows fourfold and the 80% twofold.",
+        "generic": "Split the compute into the part that grows with the length and the part that grows with its square.",
+        "byKey": {
+          "all-linear": "You scaled everything with the length. The attention part grows with its square.",
+          "all-quadratic": "You scaled everything with the square. Only the 20% of attention does."
+        }
+      },
+      "explain": {
+        "text": "Doubling the length multiplies the attention part by 4 and the rest by 2. So $0.2 \\times 4 + 0.8 \\times 2 = 0.8 + 1.6 = 2.4$. At long contexts the quadratic part takes over."
+      }
+    },
+    {
+      "id": "ml4-tokens-per-step",
+      "difficulty": 3,
+      "skills": [
+        "gpt-hardware"
+      ],
+      "tags": [
+        "gpt-hardware",
+        "flop-memory",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 120,
+      "requires": [
+        "gpt/l16-a-fixed-budget"
+      ],
+      "question": "Training runs on 64 GPUs. Each GPU takes micro-batches of 8 sequences of 2,048 tokens and accumulates gradients over 4 micro-batches before every optimiser step. How many million tokens does one optimiser step see? Give two decimals.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 4.19,
+        "tol": {
+          "abs": 0.005
+        },
+        "placeholder": "two decimals",
+        "label": "Million tokens",
+        "wrong": [
+          {
+            "id": "no-accum",
+            "value": 1.05,
+            "tol": {
+              "abs": 0.005
+            }
+          },
+          {
+            "id": "no-gpus",
+            "value": 0.07,
+            "tol": {
+              "abs": 0.005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Multiply GPUs, sequences, accumulation steps and tokens per sequence.",
+        "generic": "A step sees every micro-batch of every GPU since the last step.",
+        "byKey": {
+          "no-accum": "You left out the 4 accumulated micro-batches. Each step sums all of them.",
+          "no-gpus": "You counted one GPU. Data parallelism averages the gradients of all 64."
+        }
+      },
+      "explain": {
+        "text": "$64 \\times 8 \\times 4 \\times 2{,}048 = 4{,}194{,}304$ tokens, or 4.19 million. Accumulation lets a small GPU reach a large batch at the cost of more passes per step."
+      }
+    },
+    {
+      "id": "ml4-halve-data-term",
+      "difficulty": 3,
+      "skills": [
+        "gpt-scale"
+      ],
+      "tags": [
+        "scaling-law",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 150,
+      "requires": [
+        "gpt/l15-power-laws"
+      ],
+      "question": "A fit says the data part of the loss scales as $D^{-0.3}$ in the number of training tokens $D$. By what factor must $D$ grow to halve that part? Give two decimals.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 10.08,
+        "tol": {
+          "abs": 0.005
+        },
+        "placeholder": "two decimals",
+        "label": "Factor",
+        "wrong": [
+          {
+            "id": "wrong-way",
+            "value": 1.23,
+            "tol": {
+              "abs": 0.005
+            }
+          },
+          {
+            "id": "reciprocal",
+            "value": 3.33,
+            "tol": {
+              "abs": 0.005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Solve $k^{-0.3} = 0.5$: $k = 2^{1/0.3}$.",
+        "generic": "Write the factor as $k$ and set $k^{-0.3} = 1/2$.",
+        "byKey": {
+          "wrong-way": "You raised 2 to the power 0.3. Solve $k^{-0.3} = 1/2$, which gives $k = 2^{1/0.3}$.",
+          "reciprocal": "You took $1/0.3$. That is the exponent, not the factor."
+        }
+      },
+      "explain": {
+        "text": "$k = 2^{1/0.3} = 2^{3.333} = 10.08$. So about ten times the data halves the data term. A small exponent makes each halving expensive."
+      }
+    },
+    {
+      "id": "ml4-steering-size",
+      "difficulty": 3,
+      "skills": [
+        "ip-stream"
+      ],
+      "tags": [
+        "ip-stream",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 150,
+      "requires": [
+        "interp/l3-direct-logit-attribution"
+      ],
+      "question": "The model prefers token B to token A by 2.0 logits. You add $\\alpha \\mathbf{v}$ to the final residual stream, where $\\mathbf{v}$ has dot product 0.75 with A's unembedding row and 0.5 with B's. Ignoring the final layer norm, what is the smallest $\\alpha$ that makes A and B tie?",
+      "widget": {
+        "kind": "numeric",
+        "answer": 8.0,
+        "tol": {
+          "abs": 0.005
+        },
+        "placeholder": "a number",
+        "label": "Your answer",
+        "wrong": [
+          {
+            "id": "only-a",
+            "value": 2.6667,
+            "tol": {
+              "abs": 0.005
+            }
+          },
+          {
+            "id": "multiplied",
+            "value": 0.5,
+            "tol": {
+              "abs": 0.005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Each unit of $\\alpha$ closes the gap by $0.75 - 0.5 = 0.25$.",
+        "generic": "Find how much one unit of $\\alpha$ moves logit A minus logit B.",
+        "byKey": {
+          "only-a": "You used A's row alone. The gap moves by the difference, $0.75 - 0.5$, per unit of $\\alpha$.",
+          "multiplied": "You multiplied the gap by 0.25. Divide the gap by the shift per unit instead."
+        }
+      },
+      "explain": {
+        "text": "Logit A minus logit B moves by $\\alpha(0.75 - 0.5) = 0.25\\alpha$. Closing a gap of 2.0 needs $\\alpha = 2.0/0.25 = 8$. With a final layer norm the effect would be scaled down."
+      }
+    },
+    {
+      "id": "ml4-sampling-noise",
+      "difficulty": 4,
+      "skills": [
+        "post-eval"
+      ],
+      "tags": [
+        "post-eval",
+        "standard-error",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 240,
+      "requires": [
+        "post-train/l13-error-bars"
+      ],
+      "question": "A fixed set of 200 questions is answered once each at a nonzero temperature. On 100 questions the model is right with chance 0.9 per answer, on the other 100 with chance 0.5. What is the standard error of one run's accuracy from the sampling alone? Give four decimals.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.0292,
+        "tol": {
+          "abs": 0.0005
+        },
+        "placeholder": "four decimals",
+        "label": "Your answer",
+        "wrong": [
+          {
+            "id": "pooled",
+            "value": 0.0324,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "no-root",
+            "value": 0.00085,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Add $p(1 - p)$ over the questions, take the root, divide by 200.",
+        "generic": "Each answer is a coin with its own chance; the variances add.",
+        "byKey": {
+          "pooled": "You treated every answer as a coin with chance 0.7. Per-question chances differ, and their variances $p(1 - p)$ add.",
+          "no-root": "You stopped at the variance. Take its square root."
+        }
+      },
+      "explain": {
+        "text": "The variance of the count right is $100 \\times 0.09 + 100 \\times 0.25 = 34$. The standard error of the accuracy is $\\sqrt{34}/200 = 0.0292$. Treating all answers alike at 0.7 overstates it."
+      }
+    },
+    {
+      "id": "ml4-scaled-rate",
+      "difficulty": 2,
+      "skills": [
+        "nt-optim"
+      ],
+      "tags": [
+        "optimisers",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 90,
+      "requires": [
+        "nn-train/l1-noisy-steps"
+      ],
+      "question": "A run uses a learning rate of $3 \\times 10^{-4}$ at a batch of 256. You move to a batch of 2,048 and follow the linear scaling rule. What learning rate do you use, in units of $10^{-3}$? Give one decimal.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 2.4,
+        "tol": {
+          "abs": 0.05
+        },
+        "placeholder": "one decimal",
+        "label": "Units of $10^{-3}$",
+        "wrong": [
+          {
+            "id": "square-root",
+            "value": 0.85,
+            "tol": {
+              "abs": 0.005
+            }
+          },
+          {
+            "id": "same",
+            "value": 0.3,
+            "tol": {
+              "abs": 0.005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "The batch grows 8 times, and so does the rate.",
+        "generic": "Find the batch ratio, $2048/256$.",
+        "byKey": {
+          "square-root": "You scaled by $\\sqrt 8$. The linear rule scales by the batch ratio itself, 8.",
+          "same": "You kept the rate. The linear rule scales it with the batch."
+        }
+      },
+      "explain": {
+        "text": "The batch grows by $2048/256 = 8$, so the rate becomes $8 \\times 3 \\times 10^{-4} = 2.4 \\times 10^{-3}$. Larger batches average away more noise, so a larger step is safe, up to a point."
+      }
+    },
+    {
+      "id": "ml4-returns-to-go",
+      "difficulty": 3,
+      "skills": [
+        "mi-code"
+      ],
+      "tags": [
+        "mi-code",
+        "bellman-backups"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "coding",
+      "source": "Original",
+      "pace": 300,
+      "requires": [
+        "rl/l14-reinforce"
+      ],
+      "prose": "Policy-gradient methods weight each step by its return to go, $G_t = r_t + \\gamma r_{t+1} + \\gamma^2 r_{t+2} + \\dots$ to the end of the episode. `returns_to_go(rewards, gamma)` returns the list of $G_t$ for every step, first step first, as floats. `returns_to_go([1, 1, 1], 0.5)` is `[1.75, 1.5, 1.0]`.",
+      "question": "Complete `returns_to_go`.",
+      "widget": {
+        "kind": "code",
+        "language": "python",
+        "starter": "def returns_to_go(rewards, gamma):\n    ...\n",
+        "examples": [
+          {
+            "call": "returns_to_go([1, 1, 1], 0.5)",
+            "expect": "[1.75, 1.5, 1.0]",
+            "compare": "isclose"
+          },
+          {
+            "call": "returns_to_go([0, 0, 10], 0.9)",
+            "expect": "[8.1, 9.0, 10.0]",
+            "compare": "isclose"
+          }
+        ],
+        "tests": [
+          {
+            "call": "returns_to_go([2.0], 0.3)",
+            "expect": "[2.0]",
+            "compare": "isclose"
+          },
+          {
+            "call": "returns_to_go([1, 2, 3], 1.0)",
+            "expect": "[6.0, 5.0, 3.0]",
+            "compare": "isclose"
+          },
+          {
+            "call": "returns_to_go([0, 0, 10], 0.9)",
+            "expect": "[8.1, 9.0, 10.0]",
+            "compare": "isclose"
+          },
+          {
+            "call": "returns_to_go([], 0.9)",
+            "expect": "[]",
+            "compare": "isclose"
+          },
+          {
+            "call": "returns_to_go([1, 1, 1], 0.5)",
+            "expect": "[1.75, 1.5, 1.0]",
+            "compare": "isclose"
+          },
+          {
+            "call": "returns_to_go([1, -1, 1, -1], 1.0)",
+            "expect": "[0.0, -1.0, 0.0, -1.0]",
+            "compare": "isclose"
+          },
+          {
+            "call": "returns_to_go([0.5, 2, -1], 0.8)",
+            "expect": "[1.46, 1.2, -1.0]",
+            "compare": "isclose"
+          },
+          {
+            "call": "returns_to_go([1.0] * 200, 0.99)[0]",
+            "expect": "86.60203251420373",
+            "compare": "isclose"
+          }
+        ],
+        "how": "Submit runs 8 hidden tests. Each result must equal the expected value, to a relative 1e-9.",
+        "solution": "def returns_to_go(rewards, gamma):\n    out = []\n    g = 0.0\n    for r in reversed(rewards):\n        g = r + gamma * g\n        out.append(g)\n    return out[::-1]\n",
+        "mutants": [
+          {
+            "source": "def returns_to_go(rewards, gamma):\n    out = []\n    g = 0.0\n    for r in reversed(rewards):\n        g = gamma * (r + g)\n        out.append(g)\n    return out[::-1]\n",
+            "test": 1,
+            "symptom": "Discounts the reward of the step itself as well as the future."
+          },
+          {
+            "source": "def returns_to_go(rewards, gamma):\n    out = []\n    g = 0.0\n    for r in reversed(rewards):\n        g = r + gamma * g\n        out.append(g)\n    return out\n",
+            "test": 2,
+            "symptom": "Returns the list in reverse time order."
+          },
+          {
+            "source": "def returns_to_go(rewards, gamma):\n    out = []\n    for t in range(len(rewards)):\n        out.append(sum(gamma ** k * rewards[k] for k in range(t, len(rewards))))\n    return out\n",
+            "test": 3,
+            "symptom": "Discounts from time 0 instead of from each step."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Every hidden test passed.",
+        "generic": "Not all tests pass yet. Try one reward, then three rewards with gamma 1.",
+        "byKey": {
+          "test-1": "The reward at step t is not discounted: G_t = r_t + gamma * G_{t+1}.",
+          "test-2": "Return the returns in time order, the first step first.",
+          "test-3": "Discount from each step, not from time 0: the next reward gets one factor of gamma."
+        }
+      },
+      "explain": {
+        "text": "Walk the rewards backwards, keeping $G \\leftarrow r + \\gamma G$, and reverse at the end. Each step then costs one multiply and one add. A forward sum per step would be quadratic."
+      }
+    }
+  ]
+}
