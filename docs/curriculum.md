@@ -70,7 +70,7 @@ Stage hours are the sum of topic hours; nothing stores them. In the app counts e
 | 3.3 | Interview preparation | 44 | 206 | 96 | 96 |
 | 3.4 | Pure mathematics | 21 | 0 (stores 0; its lesson minutes would give about 7 h) | 30 | 30 |
 | 3.5 | Interviews by role | 30 | 120 | 57 | 57 |
-| 3.6 | Frontier AI | 27 | 173 | 52 | 32 |
+| 3.6 | Frontier AI | 27 | 173 | 52 | 36 |
 <!-- /generated -->
 
 | Stage | Hours | Quant path | At 15 h/week | You leave when |
@@ -328,9 +328,9 @@ AI strand (optional, outside every stage figure above and the quant path): 6 top
 | 2. Intermediate | 2.7 | Deep learning | 240 | 45 | 195 | 4 | 16 of 16 | 64 of 64 |
 | 2. Intermediate | 2.8 | Reinforcement learning | 120 | 15 | 105 | 1 | 5 of 5 | 20 of 20 |
 | 2. Intermediate | 2.9 | Language models | 200 | 33 | 167 | 3 | 12 of 12 | 48 of 48 |
-| 3. Advanced | 3.6 | Frontier AI | 200 | 27 | 173 | 4 | 8 of 13 | 32 of 52 |
+| 3. Advanced | 3.6 | Frontier AI | 200 | 27 | 173 | 4 | 9 of 13 | 36 of 52 |
 
-Levels written today: 58 of 63. A level counts as written when every lesson file in its list exists; a later run of the tool updates the marks.
+Levels written today: 59 of 63. A level counts as written when every lesson file in its list exists; a later run of the tool updates the marks.
 
 | Topic | Course | Name | Levels | Lessons written |
 | --- | --- | --- | --- | --- |
@@ -348,7 +348,7 @@ Levels written today: 58 of 63. A level counts as written when every lesson file
 | 2.9 | post-train | Base Model to Assistant | 1 written, 2 written, 3 written, 4 written | 16 of 16 |
 | 2.9 | llm-apps | Language Models at Work | 1 written, 2 written, 3 written | 12 of 12 |
 | 3.6 | interp | Interpretability | 1 written, 2 written, 3 written, 4 written | 16 of 16 |
-| 3.6 | ai-papers | Reading and Replicating ML Papers | 1 written, 2 to write, 3 to write | 4 of 12 |
+| 3.6 | ai-papers | Reading and Replicating ML Papers | 1 written, 2 written, 3 to write | 8 of 12 |
 | 3.6 | ai-safety | Alignment and Safety | 1 to write, 2 to write, 3 to write | 0 of 12 |
 | 3.6 | ml-int | ML Interviews | 1 written, 2 written, 3 written | 12 of 12 |
 <!-- /generated -->
