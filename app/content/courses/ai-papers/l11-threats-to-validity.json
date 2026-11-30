@@ -1,0 +1,1392 @@
+{
+ "id": "l11-threats-to-validity",
+ "course": "ai-papers",
+ "title": "Threats to validity",
+ "minutes": 15,
+ "objectives": [
+  "List the threats to a result's validity, from contamination to tuning on the test set."
+ ],
+ "skills": [
+  "ap-critique"
+ ],
+ "screens": [
+  {
+   "type": "problem",
+   "difficulty": 1,
+   "title": "A methods paragraph",
+   "tags": [
+    "threats"
+   ],
+   "prose": "Before trusting a result, a reader asks what could make it wrong even if every number is typed correctly. Read the methods paragraph of an invented paper.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "",
+      "Methods paragraph of FlexAttend (invented)"
+     ],
+     "rows": [
+      [
+       "1",
+       "We compare FlexAttend with a dense baseline on 16 standard benchmarks."
+      ],
+      [
+       "2",
+       "For each benchmark, the learning rate and warm-up were chosen by accuracy on its test split."
+      ],
+      [
+       "3",
+       "Both models train for 20,000 steps on the same data, in the same order."
+      ],
+      [
+       "4",
+       "We report the best of five training seeds for each model."
+      ],
+      [
+       "5",
+       "FlexAttend wins on 3 of the 16 benchmarks; Table 2 shows these three."
+      ],
+      [
+       "6",
+       "The training corpus is a 2024 web crawl, which we do not release."
+      ],
+      [
+       "7",
+       "The baseline gets the same 24 tuning trials as FlexAttend."
+      ]
+     ],
+     "align": "left",
+     "tap": "rows"
+    },
+    "state": {
+     "caption": "FlexAttend is invented for this lesson."
+    }
+   },
+   "question": "Tap every sentence that could make the reported gain look larger than it is, or leave that unknowable.",
+   "widget": {
+    "kind": "tap-regions",
+    "answer": [
+     "r1",
+     "r3",
+     "r4",
+     "r5"
+    ],
+    "countWord": "sentences"
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "For each sentence ask: would the gain survive a fresh test set, a typical seed and an honest count?"
+    },
+    {
+     "rung": "point",
+     "text": "Sentence 2 tunes on the test split.",
+     "highlight": [
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Four sentences qualify: the test-set tuning, the best seed, the chosen wins and the unreleased corpus."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. Tuning on test, the best seed, three chosen wins and an unreleased corpus.",
+    "generic": "Not quite. Keep the sentences that tune on, select from or cannot be checked against the test data.",
+    "byKey": {
+     "r2": "Same data and order for both models is a fair control, not a threat.",
+     "r6": "Equal tuning trials make the comparison fairer. It is not a threat.",
+     "r0": "Sixteen benchmarks is a threat only once wins are picked from them, as sentence 5 does."
+    }
+   },
+   "explain": {
+    "text": "Sentences 2, 4 and 5 each select on noise: settings, a seed and benchmarks chosen by the results. Sentence 6 makes contamination impossible to check. Sentences 3 and 7 are the controls that make the rest worth reading.",
+    "canvas": {
+     "highlight": [
+      "r1",
+      "r3",
+      "r4",
+      "r5"
+     ]
+    }
+   }
+  },
+  {
+   "type": "explore",
+   "difficulty": 1,
+   "title": "The best of k seeds",
+   "tags": [
+    "many-benchmarks",
+    "threats"
+   ],
+   "prose": "Run $k$ seeds of a method that changes nothing and report the best. In seed sds, a typical seed sits at 0. The solid curve is one seed’s score; the other is the best of $k$. Slide $k$.",
+   "canvas": {
+    "kind": "plane",
+    "params": {
+     "x": [
+      -3,
+      4
+     ],
+     "y": [
+      0,
+      0.9
+     ],
+     "xLabel": "Score in seed sds",
+     "yLabel": "Density",
+     "params": {
+      "k": 1
+     },
+     "functions": [
+      {
+       "id": "one",
+       "expr": "exp(-x^2/2)/sqrt(2*pi)",
+       "label": "one seed",
+       "dashed": true
+      },
+      {
+       "id": "best",
+       "expr": "k*exp(-x^2/2)/sqrt(2*pi)*Phi(x)^(k-1)",
+       "label": "best of k"
+      }
+     ]
+    },
+    "state": {
+     "vlines": [
+      {
+       "id": "m",
+       "x": 0,
+       "label": "mean of the best"
+      }
+     ]
+    },
+    "controls": [
+     {
+      "bind": "k",
+      "min": 1,
+      "max": 20,
+      "stops": [
+       1,
+       2,
+       3,
+       5,
+       10,
+       20
+      ],
+      "start": 1,
+      "label": "Seeds tried, $k$"
+     }
+    ],
+    "derive": {
+     "let": {
+      "em": "integral(-8, 8, \"x*k*exp(-x^2/2)/sqrt(2*pi)*Phi(x)^(k-1)\", \"k\", k)"
+     },
+     "m.x": "em",
+     "caption": "Best of {{k}}: on average {{fixed(em, 2)}} seed sds above a typical seed"
+    }
+   },
+   "question": "At $k = 5$, about how many seed sds above a typical seed does the best of five sit on average? Give 2 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 1.16,
+    "tol": {
+     "abs": 0.01
+    },
+    "accept": "1.16 ± 0.01 (1.163)",
+    "wrong": [
+     {
+      "id": "ceiling",
+      "value": 1.79,
+      "tol": {
+       "abs": 0.01
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Move the slider to 5 and read the caption."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. The best of five sits 1.16 seed sds up on average.",
+    "generic": "Not quite. Set $k$ to 5 and read the caption.",
+    "byKey": {
+     "ceiling": "You used the ceiling $\\sqrt{2 \\ln 5} = 1.79$ from `post-train` level 4. It bounds the best from above; the average is lower."
+    }
+   },
+   "explain": {
+    "text": "The best of five averages 1.163 seed sds above a typical seed, with no real gain at all. `post-train` level 4 gave a ceiling, $\\sqrt{2\\ln k}$, which is 1.79 here. The average grows slowly: 1.54 at 10 seeds."
+   }
+  },
+  {
+   "type": "problem",
+   "difficulty": 2,
+   "title": "Three kinds of threat",
+   "tags": [
+    "threats"
+   ],
+   "prose": "Name the kinds. An **internal** threat makes the result wrong for these very runs. An **external** threat stops it carrying to other settings. A **construct** threat means the benchmark does not measure what the claim names.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "",
+      "Methods paragraph of FlexAttend (invented)"
+     ],
+     "rows": [
+      [
+       "1",
+       "We compare FlexAttend with a dense baseline on 16 standard benchmarks."
+      ],
+      [
+       "2",
+       "For each benchmark, the learning rate and warm-up were chosen by accuracy on its test split."
+      ],
+      [
+       "3",
+       "Both models train for 20,000 steps on the same data, in the same order."
+      ],
+      [
+       "4",
+       "We report the best of five training seeds for each model."
+      ],
+      [
+       "5",
+       "FlexAttend wins on 3 of the 16 benchmarks; Table 2 shows these three."
+      ],
+      [
+       "6",
+       "The training corpus is a 2024 web crawl, which we do not release."
+      ],
+      [
+       "7",
+       "The baseline gets the same 24 tuning trials as FlexAttend."
+      ]
+     ],
+     "align": "left",
+     "tap": "rows"
+    },
+    "state": {
+     "caption": "FlexAttend is invented for this lesson."
+    }
+   },
+   "question": "Place each problem under its kind of threat.",
+   "widget": {
+    "kind": "place",
+    "tokens": [
+     {
+      "id": "t1",
+      "text": "Settings chosen on the test split"
+     },
+     {
+      "id": "t2",
+      "text": "Best of five seeds reported"
+     },
+     {
+      "id": "t3",
+      "text": "Test questions in the training data"
+     },
+     {
+      "id": "t4",
+      "text": "Only one model size, 350 million parameters"
+     },
+     {
+      "id": "t5",
+      "text": "All 16 benchmarks are English multiple choice"
+     },
+     {
+      "id": "t6",
+      "text": "A claim of “reasoning” from fact-recall questions"
+     }
+    ],
+    "slots": [
+     {
+      "id": "internal",
+      "label": "Internal",
+      "accepts": [
+       "t1",
+       "t2",
+       "t3"
+      ]
+     },
+     {
+      "id": "external",
+      "label": "External",
+      "accepts": [
+       "t4",
+       "t5"
+      ]
+     },
+     {
+      "id": "construct",
+      "label": "Construct",
+      "accepts": [
+       "t6"
+      ]
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Ask of each: is the number wrong, does it not travel, or does it measure the wrong thing?"
+    },
+    {
+     "rung": "point",
+     "text": "Tuning, seed choice and contamination all bias these runs’ own numbers.",
+     "highlight": [
+      "r1",
+      "r3",
+      "r5"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "One size and one language limit where the result applies."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. Three internal, two external, one construct.",
+    "generic": "Not quite. Internal threats bias these runs; external ones limit where the result applies.",
+    "byKey": {
+     "t4": "One model size does not bias the measured gain. It limits where the gain is known to hold: an external threat.",
+     "t6": "Fact recall can be measured perfectly and still not be reasoning. The claim names the wrong construct.",
+     "t3": "Contamination inflates these very scores, so it is internal."
+    }
+   },
+   "explain": {
+    "text": "Internal threats bias the numbers in hand, so a replication of the same runs would repeat them. External threats need new settings to test. Construct threats need a different benchmark, or a narrower claim."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Sixteen chances",
+   "tags": [
+    "many-benchmarks",
+    "threats"
+   ],
+   "prose": "FlexAttend tests each of 16 benchmarks at the 5% level. Suppose it changes nothing, and the tests are independent.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "",
+      "Methods paragraph of FlexAttend (invented)"
+     ],
+     "rows": [
+      [
+       "1",
+       "We compare FlexAttend with a dense baseline on 16 standard benchmarks."
+      ],
+      [
+       "2",
+       "For each benchmark, the learning rate and warm-up were chosen by accuracy on its test split."
+      ],
+      [
+       "3",
+       "Both models train for 20,000 steps on the same data, in the same order."
+      ],
+      [
+       "4",
+       "We report the best of five training seeds for each model."
+      ],
+      [
+       "5",
+       "FlexAttend wins on 3 of the 16 benchmarks; Table 2 shows these three."
+      ],
+      [
+       "6",
+       "The training corpus is a 2024 web crawl, which we do not release."
+      ],
+      [
+       "7",
+       "The baseline gets the same 24 tuning trials as FlexAttend."
+      ]
+     ],
+     "align": "left",
+     "tap": "rows"
+    },
+    "state": {
+     "caption": "FlexAttend is invented for this lesson."
+    }
+   },
+   "question": "What is the chance that at least one benchmark comes out significant? Give 2 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.56,
+    "tol": {
+     "abs": 0.005
+    },
+    "accept": "0.56 ± 0.005 (0.5599)",
+    "wrong": [
+     {
+      "id": "added",
+      "value": 0.8,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "complement",
+      "value": 0.44,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Find the chance that all 16 come out clear first."
+    },
+    {
+     "rung": "point",
+     "text": "$0.95^{16} = 0.4401$.",
+     "highlight": [
+      "r0"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Subtract from 1."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. $1 - 0.95^{16} = 0.56$.",
+    "generic": "Not quite. Compute $1 - 0.95^{16}$.",
+    "byKey": {
+     "added": "You added 16 × 0.05 = 0.8. Chances of overlapping events do not add; take 1 minus the chance of none.",
+     "complement": "You stopped at $0.95^{16} = 0.44$, the chance that none is significant."
+    }
+   },
+   "explain": {
+    "text": "$1 - 0.95^{16} = 0.5599$. More often than not, a method that does nothing shows at least one significant benchmark. A win also needs the right direction, which halves each test’s 5%: $1 - 0.975^{16} = 0.33$.",
+    "canvas": {
+     "highlight": [
+      "r4"
+     ]
+    }
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Bonferroni’s bar",
+   "tags": [
+    "many-benchmarks",
+    "threats"
+   ],
+   "prose": "Bonferroni tests each of the 16 at $0.05/16$, which keeps the chance of any false alarm at or below 5%. FlexAttend’s three wins have $p$-values 0.012, 0.031 and 0.044.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Win",
+      "$p$-value"
+     ],
+     "rows": [
+      [
+       "1",
+       "0.012"
+      ],
+      [
+       "2",
+       "0.031"
+      ],
+      [
+       "3",
+       "0.044"
+      ]
+     ]
+    }
+   },
+   "question": "What level does each benchmark’s test need? Give 6 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.003125,
+    "tol": {
+     "abs": 1e-06
+    },
+    "accept": "0.003125",
+    "wrong": [
+     {
+      "id": "times",
+      "value": 0.8,
+      "tol": {
+       "abs": 0.001
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Divide the 5% budget equally among the tests."
+    },
+    {
+     "rung": "point",
+     "text": "$0.05/16$, then compare each $p$-value with it.",
+     "highlight": [
+      "r0"
+     ]
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. $0.05/16 = 0.003125$, and none of the three wins clears it.",
+    "generic": "Not quite. Divide 0.05 by 16.",
+    "byKey": {
+     "times": "You multiplied by 16. Bonferroni divides the budget among the tests."
+    }
+   },
+   "explain": {
+    "text": "$0.05/16 = 0.003125$. The smallest $p$-value, 0.012, is almost four times that, so no win survives. `testing` level 3 gives less strict corrections too; homework 3 writes one."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "The best seed, in points",
+   "tags": [
+    "many-benchmarks",
+    "threats"
+   ],
+   "prose": "FlexAttend reports the best of five seeds. Its seed sd is about 0.9 points. With no real gain, the best of five sits 1.163 seed sds above a typical seed on average.",
+   "canvas": {
+    "kind": "plane",
+    "params": {
+     "x": [
+      -3,
+      4
+     ],
+     "y": [
+      0,
+      0.9
+     ],
+     "xLabel": "Score in seed sds",
+     "yLabel": "Density",
+     "functions": [
+      {
+       "id": "one",
+       "expr": "exp(-x^2/2)/sqrt(2*pi)",
+       "label": "one seed",
+       "dashed": true
+      },
+      {
+       "id": "best",
+       "expr": "5*exp(-x^2/2)/sqrt(2*pi)*Phi(x)^4",
+       "label": "best of 5"
+      }
+     ]
+    },
+    "state": {
+     "vlines": [
+      {
+       "id": "m",
+       "x": 1.163,
+       "label": "1.163"
+      }
+     ]
+    }
+   },
+   "question": "By how many points does reporting the best seed inflate the score, on average? Give 2 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 1.05,
+    "tol": {
+     "abs": 0.01
+    },
+    "accept": "1.05 ± 0.01 (1.047)",
+    "wrong": [
+     {
+      "id": "ceiling",
+      "value": 1.61,
+      "tol": {
+       "abs": 0.01
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Convert seed sds to points."
+    },
+    {
+     "rung": "point",
+     "text": "Multiply 1.163 by 0.9.",
+     "highlight": [
+      "m"
+     ]
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. $1.163 \\times 0.9 = 1.05$ points.",
+    "generic": "Not quite. Multiply 1.163 by the seed sd, 0.9.",
+    "byKey": {
+     "ceiling": "You used the ceiling 1.79 seed sds. The average inflation is 1.163 sds."
+    }
+   },
+   "explain": {
+    "text": "$1.163 \\times 0.9 = 1.05$ points of the reported gain can come from picking the seed. If both models were picked this way, the bias partly cancels, but the noise does not. Ask for every seed.",
+    "canvas": {
+     "highlight": [
+      "m"
+     ]
+    }
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Flagged and clean questions",
+   "tags": [
+    "contamination",
+    "threats"
+   ],
+   "prose": "A different paper releases its training data and checks each test question for a 13-word overlap with it, as in `post-train` level 4. 46 of 1,150 questions are flagged. The model gets 817 right in all, 43 of them flagged.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Questions",
+      "Count",
+      "Right"
+     ],
+     "rows": [
+      [
+       "All",
+       "1,150",
+       "817"
+      ],
+      [
+       "Flagged",
+       "46",
+       "43"
+      ],
+      [
+       "Clean",
+       "?",
+       "?"
+      ]
+     ]
+    }
+   },
+   "question": "What is its accuracy on the clean questions? Give 4 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.7011,
+    "tol": {
+     "abs": 0.0005
+    },
+    "accept": "0.7011 ± 0.0005 (774 of 1,104)",
+    "wrong": [
+     {
+      "id": "overall",
+      "value": 0.7104,
+      "tol": {
+       "abs": 0.0003
+      }
+     },
+     {
+      "id": "flagged",
+      "value": 0.9348,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Remove the flagged questions from both counts."
+    },
+    {
+     "rung": "point",
+     "text": "$817 - 43 = 774$ right out of $1150 - 46 = 1104$.",
+     "highlight": [
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Divide."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. $774/1104 = 0.7011$.",
+    "generic": "Not quite. Compute $(817 - 43)/(1150 - 46)$.",
+    "byKey": {
+     "overall": "That is the overall score, $817/1150$. Take the flagged questions out first.",
+     "flagged": "That is the score on the flagged questions, $43/46$. The clean score uses the other 1,104."
+    }
+   },
+   "explain": {
+    "text": "$774/1104 = 0.7011$, against 0.7104 overall and 0.9348 on the flagged 4%. A gain that shrinks on clean questions was partly recall. Report both scores.",
+    "canvas": {
+     "highlight": [
+      "r1"
+     ]
+    }
+   }
+  },
+  {
+   "type": "trap",
+   "difficulty": 2,
+   "title": "“Held-out” test sets",
+   "tags": [
+    "threats"
+   ],
+   "prose": "A paper says: “All results are on held-out test sets.” Its appendix adds that the learning rate was picked by test accuracy from 8 values.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "",
+      "Methods paragraph of FlexAttend (invented)"
+     ],
+     "rows": [
+      [
+       "1",
+       "We compare FlexAttend with a dense baseline on 16 standard benchmarks."
+      ],
+      [
+       "2",
+       "For each benchmark, the learning rate and warm-up were chosen by accuracy on its test split."
+      ],
+      [
+       "3",
+       "Both models train for 20,000 steps on the same data, in the same order."
+      ],
+      [
+       "4",
+       "We report the best of five training seeds for each model."
+      ],
+      [
+       "5",
+       "FlexAttend wins on 3 of the 16 benchmarks; Table 2 shows these three."
+      ],
+      [
+       "6",
+       "The training corpus is a 2024 web crawl, which we do not release."
+      ],
+      [
+       "7",
+       "The baseline gets the same 24 tuning trials as FlexAttend."
+      ]
+     ],
+     "align": "left",
+     "tap": "rows"
+    },
+    "state": {
+     "caption": "FlexAttend is invented for this lesson."
+    }
+   },
+   "question": "Is the test set still held out?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "no",
+      "text": "No: a setting picked on it makes its score an optimistic estimate",
+      "correct": true
+     },
+     {
+      "id": "yes",
+      "text": "Yes: the model never trained on those test questions",
+      "why": "Picking a setting by test accuracy fits that choice to the test noise. The questions were used, just not for gradients."
+     },
+     {
+      "id": "few",
+      "text": "Yes, because only 8 settings were tried, a small number",
+      "why": "Eight looks are eight chances to pick a lucky one. The bias is smaller than with 100, not zero."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "What is the best of 8 test scores, compared with a typical one?"
+    },
+    {
+     "rung": "point",
+     "text": "Choosing among settings by test score is a best-of selection.",
+     "highlight": [
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Only a split the choices never saw gives an unbiased score."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. Any choice made by test score leaks into that score.",
+    "generic": "Not quite. Ask whether any decision was made by looking at the test score.",
+    "byKey": {
+     "yes": "You took “held out” to mean “not trained on”. A test set is held out only if no choice looked at it."
+    }
+   },
+   "explain": {
+    "text": "Choosing the best of 8 settings by test accuracy is a best-of selection, like the best seed. The reported score is biased up by an unknown amount. Tuning belongs on a validation split, with the test used once.",
+    "canvas": {
+     "highlight": [
+      "r1"
+     ]
+    }
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "A threat that cannot be checked",
+   "tags": [
+    "contamination",
+    "threats"
+   ],
+   "prose": "FlexAttend’s corpus is not released, so no reader can run an overlap check against its test questions.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "",
+      "Methods paragraph of FlexAttend (invented)"
+     ],
+     "rows": [
+      [
+       "1",
+       "We compare FlexAttend with a dense baseline on 16 standard benchmarks."
+      ],
+      [
+       "2",
+       "For each benchmark, the learning rate and warm-up were chosen by accuracy on its test split."
+      ],
+      [
+       "3",
+       "Both models train for 20,000 steps on the same data, in the same order."
+      ],
+      [
+       "4",
+       "We report the best of five training seeds for each model."
+      ],
+      [
+       "5",
+       "FlexAttend wins on 3 of the 16 benchmarks; Table 2 shows these three."
+      ],
+      [
+       "6",
+       "The training corpus is a 2024 web crawl, which we do not release."
+      ],
+      [
+       "7",
+       "The baseline gets the same 24 tuning trials as FlexAttend."
+      ]
+     ],
+     "align": "left",
+     "tap": "rows"
+    },
+    "state": {
+     "caption": "FlexAttend is invented for this lesson."
+    }
+   },
+   "question": "How should a critique report contamination?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "unknown",
+      "text": "As unknown: unchecked, and checkable only with the corpus",
+      "correct": true
+     },
+     {
+      "id": "absent",
+      "text": "As absent: the paper reports no overlap problems at all",
+      "why": "No check was run, so nothing was found. Silence is not a negative result."
+     },
+     {
+      "id": "present",
+      "text": "As present: an unreleased corpus means a contaminated test",
+      "why": "Unknown is not guilty either. The critique states what could not be checked."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Was any overlap check run?"
+    },
+    {
+     "rung": "point",
+     "text": "Without the corpus, neither absence nor presence can be shown.",
+     "highlight": [
+      "r5"
+     ]
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. Unknown, not absent: say so and say what would settle it.",
+    "generic": "Not quite. Ask what a reader could actually check here.",
+    "byKey": {
+     "absent": "You read “no problems reported” as “no problems found”. No check was possible."
+    }
+   },
+   "explain": {
+    "text": "The honest entry reads: contamination unknown; checkable only with the corpus. A test set written after the crawl’s cut-off date would sidestep it. Unknowns belong in the threats list with that label.",
+    "canvas": {
+     "highlight": [
+      "r5"
+     ]
+    }
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Both threats in code",
+   "tags": [
+    "many-benchmarks",
+    "threats"
+   ],
+   "prose": "Write `false_alarm_rate(k, alpha)` and `expected_best_of(k)`. The best of $k$ standard normals has density $k\\varphi(x)\\Phi(x)^{k-1}$, so its mean is $\\int x\\,k\\varphi(x)\\Phi(x)^{k-1}\\,dx$. Integrate numerically; `math.erf` gives $\\Phi$.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "",
+      "Methods paragraph of FlexAttend (invented)"
+     ],
+     "rows": [
+      [
+       "1",
+       "We compare FlexAttend with a dense baseline on 16 standard benchmarks."
+      ],
+      [
+       "2",
+       "For each benchmark, the learning rate and warm-up were chosen by accuracy on its test split."
+      ],
+      [
+       "3",
+       "Both models train for 20,000 steps on the same data, in the same order."
+      ],
+      [
+       "4",
+       "We report the best of five training seeds for each model."
+      ],
+      [
+       "5",
+       "FlexAttend wins on 3 of the 16 benchmarks; Table 2 shows these three."
+      ],
+      [
+       "6",
+       "The training corpus is a 2024 web crawl, which we do not release."
+      ],
+      [
+       "7",
+       "The baseline gets the same 24 tuning trials as FlexAttend."
+      ]
+     ],
+     "align": "left",
+     "tap": "rows"
+    },
+    "state": {
+     "caption": "FlexAttend is invented for this lesson."
+    }
+   },
+   "question": "Write both functions.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import math\n\n\ndef false_alarm_rate(k, alpha):\n    # chance at least one of k independent tests of true nulls is significant\n    ...\n\n\ndef expected_best_of(k):\n    # E[max of k standard normals], by numerical integration of\n    # x * k * phi(x) * Phi(x) ** (k - 1) over a wide interval\n    ...\n",
+    "solution": "import math\n\n\ndef false_alarm_rate(k, alpha):\n    return 1 - (1 - alpha) ** k\n\n\ndef expected_best_of(k, steps=4000, lim=10.0):\n    h = 2 * lim / steps\n    total = 0.0\n    for i in range(steps + 1):\n        x = -lim + i * h\n        phi = math.exp(-x * x / 2) / math.sqrt(2 * math.pi)\n        Phi = 0.5 * (1 + math.erf(x / math.sqrt(2)))\n        w = 1 if i in (0, steps) else (4 if i % 2 else 2)\n        total += w * x * k * phi * Phi ** (k - 1)\n    return total * h / 3\n",
+    "examples": [
+     {
+      "call": "round(false_alarm_rate(16, 0.05), 4)",
+      "expect": "0.5599",
+      "compare": "isclose"
+     }
+    ],
+    "tests": [
+     {
+      "call": "false_alarm_rate(16, 0.05)",
+      "expect": "0.5598733313482347",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     },
+     {
+      "call": "false_alarm_rate(1, 0.05)",
+      "expect": "0.05",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     },
+     {
+      "call": "false_alarm_rate(40, 0.05)",
+      "expect": "0.8714878434348969",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     },
+     {
+      "call": "expected_best_of(5)",
+      "expect": "1.1629644736405196",
+      "compare": "isclose",
+      "tol": {
+       "abs": 0.0001
+      }
+     },
+     {
+      "call": "expected_best_of(1)",
+      "expect": "0.0",
+      "compare": "isclose",
+      "tol": {
+       "abs": 0.0001
+      }
+     },
+     {
+      "call": "expected_best_of(10)",
+      "expect": "1.538752730835173",
+      "compare": "isclose",
+      "tol": {
+       "abs": 0.0001
+      }
+     },
+     {
+      "call": "expected_best_of(2)",
+      "expect": "0.5641895835477563",
+      "compare": "isclose",
+      "tol": {
+       "abs": 0.0001
+      }
+     }
+    ],
+    "how": "Submit runs 7 hidden tests: three false-alarm rates (relative 1e-9) and the expected best of 5, 1, 10 and 2 seeds (within 1e-4 of an adaptive integral).",
+    "mutants": [
+     {
+      "source": "import math\n\n\ndef false_alarm_rate(k, alpha):\n    return k * alpha\n\n\ndef expected_best_of(k, steps=4000, lim=10.0):\n    h = 2 * lim / steps\n    total = 0.0\n    for i in range(steps + 1):\n        x = -lim + i * h\n        phi = math.exp(-x * x / 2) / math.sqrt(2 * math.pi)\n        Phi = 0.5 * (1 + math.erf(x / math.sqrt(2)))\n        w = 1 if i in (0, steps) else (4 if i % 2 else 2)\n        total += w * x * k * phi * Phi ** (k - 1)\n    return total * h / 3\n",
+      "test": 1,
+      "symptom": "Adds the chances: k times alpha."
+     },
+     {
+      "source": "import math\n\n\ndef false_alarm_rate(k, alpha):\n    return (1 - alpha) ** k\n\n\ndef expected_best_of(k, steps=4000, lim=10.0):\n    h = 2 * lim / steps\n    total = 0.0\n    for i in range(steps + 1):\n        x = -lim + i * h\n        phi = math.exp(-x * x / 2) / math.sqrt(2 * math.pi)\n        Phi = 0.5 * (1 + math.erf(x / math.sqrt(2)))\n        w = 1 if i in (0, steps) else (4 if i % 2 else 2)\n        total += w * x * k * phi * Phi ** (k - 1)\n    return total * h / 3\n",
+      "test": 1,
+      "symptom": "Returns the chance that none is significant."
+     },
+     {
+      "source": "import math\n\n\ndef false_alarm_rate(k, alpha):\n    return 1 - (1 - alpha) ** k\n\n\ndef expected_best_of(k, steps=4000, lim=10.0):\n    h = 2 * lim / steps\n    total = 0.0\n    for i in range(steps + 1):\n        x = -lim + i * h\n        phi = math.exp(-x * x / 2) / math.sqrt(2 * math.pi)\n        Phi = 0.5 * (1 + math.erf(x / math.sqrt(2)))\n        w = 1 if i in (0, steps) else (4 if i % 2 else 2)\n        total += w * x * phi * Phi ** (k - 1)\n    return total * h / 3\n",
+      "test": 4,
+      "symptom": "Leaves the factor k out of the density."
+     },
+     {
+      "source": "import math\n\n\ndef false_alarm_rate(k, alpha):\n    return 1 - (1 - alpha) ** k\n\n\ndef expected_best_of(k, steps=4000, lim=10.0):\n    h = 2 * lim / steps\n    total = 0.0\n    for i in range(steps + 1):\n        x = -lim + i * h\n        phi = math.exp(-x * x / 2) / math.sqrt(2 * math.pi)\n        Phi = 0.5 * (1 + math.erf(x / math.sqrt(2)))\n        w = 1 if i in (0, steps) else (4 if i % 2 else 2)\n        total += w * x * k * phi * Phi ** k\n    return total * h / 3\n",
+      "test": 4,
+      "symptom": "Raises Phi to the power k instead of k - 1."
+     },
+     {
+      "source": "import math\n\n\ndef false_alarm_rate(k, alpha):\n    return 1 - (1 - alpha) ** k\n\n\ndef expected_best_of(k, steps=4000, lim=10.0):\n    return math.sqrt(2 * math.log(k))\n    h = 2 * lim / steps\n    total = 0.0\n    for i in range(steps + 1):\n        x = -lim + i * h\n        phi = math.exp(-x * x / 2) / math.sqrt(2 * math.pi)\n        Phi = 0.5 * (1 + math.erf(x / math.sqrt(2)))\n        w = 1 if i in (0, steps) else (4 if i % 2 else 2)\n        total += w * x * k * phi * Phi ** (k - 1)\n    return total * h / 3\n",
+      "test": 4,
+      "symptom": "Returns the ceiling sqrt(2 ln k) instead of the mean."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "`1 - (1 - alpha) ** k` for the first."
+    },
+    {
+     "rung": "point",
+     "text": "For the second, Simpson’s rule from $-10$ to 10 with a few thousand steps is plenty.",
+     "highlight": [
+      "r3"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "`Phi = 0.5 * (1 + math.erf(x / math.sqrt(2)))`."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. 0.5599 for 16 benchmarks, and 1.163 seed sds for the best of five.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 wants 0.5599 for 16 tests at 5%: 1 minus the chance that all 16 are clear, $1 - 0.95^{16}$.",
+     "test-4": "Test 4 wants 1.1630 for five seeds: integrate $x \\cdot k\\varphi(x)\\Phi(x)^{k-1}$, with the factor $k$ and the power $k - 1$; $\\sqrt{2 \\ln k}$ is only a ceiling."
+    }
+   },
+   "explain": {
+    "text": "Both functions price a selection: the first counts chances to be lucky, the second measures how lucky the luckiest is. Put either beside any paper that reports a best seed or a count of wins."
+   }
+  },
+  {
+   "type": "generalise",
+   "difficulty": 2,
+   "title": "What a threats section holds",
+   "tags": [
+    "threats"
+   ],
+   "prose": "A threats section lists each threat with what was checked, how, and the result, and then what was not checked. For many tests and a best-of selection: $$P(\\text{at least one}) = 1 - (1 - \\alpha)^k, \\qquad \\alpha_{\\text{Bonf}} = \\alpha/k.$$",
+   "question": "Which entry belongs in FlexAttend’s threats section?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "checked",
+      "text": "“Wins on 3 of 16; none clears Bonferroni’s 0.003125; seeds: best of 5 shown.”",
+      "correct": true
+     },
+     {
+      "id": "vague",
+      "text": "“We are aware of possible limitations in our evaluation.”",
+      "why": "It names no threat and no check, so a reader learns nothing to verify."
+     },
+     {
+      "id": "only",
+      "text": "“Our results are robust across the three benchmarks in Table 2.”",
+      "why": "The three were picked by their results; robustness on them is the selection talking."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Which entry could a reader check?"
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. It names the threat, the check and the result.",
+    "generic": "Not quite. Choose the entry a reader could verify."
+   },
+   "explain": {
+    "text": "Every entry should name the threat, the check and the number it gave. Unchecked threats are listed as unchecked. A section with no numbers is a disclaimer, not a check."
+   }
+  },
+  {
+   "type": "transfer",
+   "difficulty": 3,
+   "title": "Forty strategies, one shown",
+   "tags": [
+    "many-benchmarks",
+    "threats"
+   ],
+   "prose": "A vendor backtests 40 strategies on the same history and shows the one with a significant Sharpe ratio at 5%. As in `testing` l12-data-snooping, assume none has a real edge and the tests are independent.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Threat in a backtest",
+      "Paper version"
+     ],
+     "rows": [
+      [
+       "40 strategies tried, best shown",
+       "best seed, chosen benchmarks"
+      ],
+      [
+       "Parameters fitted on the whole history",
+       "tuning on the test split"
+      ],
+      [
+       "Prices known only later",
+       "contamination"
+      ],
+      [
+       "Delisted firms dropped",
+       "a test set that drops hard cases"
+      ]
+     ]
+    }
+   },
+   "question": "What is the chance that at least one of the 40 passes? Give 2 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.87,
+    "tol": {
+     "abs": 0.005
+    },
+    "accept": "0.87 ± 0.005 (0.8715)",
+    "wrong": [
+     {
+      "id": "added",
+      "value": 2.0,
+      "tol": {
+       "abs": 0.01
+      }
+     },
+     {
+      "id": "complement",
+      "value": 0.13,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "This is the same count as sixteen benchmarks, with $k = 40$."
+    },
+    {
+     "rung": "point",
+     "text": "$0.95^{40} = 0.1285$.",
+     "highlight": [
+      "r0"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Subtract from 1."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. $1 - 0.95^{40} = 0.87$.",
+    "generic": "Not quite. Compute $1 - 0.95^{40}$.",
+    "byKey": {
+     "added": "You added 40 × 0.05 = 2.0, which is not a probability. Take 1 minus the chance that all 40 fail.",
+     "complement": "That is $0.95^{40}$, the chance that none passes."
+    }
+   },
+   "explain": {
+    "text": "$1 - 0.95^{40} = 0.8715$: the shown strategy is close to guaranteed. Look-ahead in prices and survivorship in the universe are a backtest’s contamination and selection. Ask how many were tried.",
+    "canvas": {
+     "highlight": [
+      "r0"
+     ]
+    }
+   }
+  }
+ ],
+ "summary": {
+  "ideas": [
+   "Internal threats bias these runs (tuning on test, the best seed, contamination); external ones limit where a result holds; construct ones measure the wrong thing.",
+   "Sixteen tests at 5% give a 0.56 chance of some significant result from nothing, and Bonferroni asks 0.003125 of each; the best of five seeds averages 1.163 seed sds up.",
+   "A threats section lists what was checked, how and with what result, and marks what could not be checked as unknown, not absent."
+  ],
+  "formula": {
+   "name": "Many tests",
+   "tex": "P(\\text{at least one}) = 1 - (1 - \\alpha)^k",
+   "note": "For $k$ independent tests of true nulls; Bonferroni tests each at $\\alpha/k$."
+  },
+  "trap": "A test set used to pick settings is no longer held out, even if the model never trained on it."
+ },
+ "quiz": [
+  {
+   "id": "q-one-sided",
+   "difficulty": 3,
+   "tags": [
+    "many-benchmarks",
+    "threats"
+   ],
+   "question": "FlexAttend runs 16 independent two-sided tests at 5%. A “win” needs the right direction, so each test gives a false win with chance 0.025. If it changes nothing, what is the chance of at least one false win? Give 3 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.333,
+    "tol": {
+     "abs": 0.002
+    },
+    "accept": "0.333 ± 0.002",
+    "wrong": [
+     {
+      "id": "two-sided",
+      "value": 0.56,
+      "tol": {
+       "abs": 0.002
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. $1 - 0.975^{16} = 0.333$.",
+    "generic": "Not quite. Compute $1 - 0.975^{16}$.",
+    "byKey": {
+     "two-sided": "You counted significance in either direction, $1 - 0.95^{16}$. A win needs the method ahead: 0.025 a test."
+    }
+   },
+   "explain": {
+    "text": "$1 - 0.975^{16} = 0.333$: a one-in-three chance of a false win. The 0.56 also counts significant losses, which no paper reports as wins."
+   }
+  },
+  {
+   "id": "q-bonf",
+   "difficulty": 2,
+   "tags": [
+    "many-benchmarks",
+    "threats"
+   ],
+   "question": "A paper reports 10 benchmarks and wants the chance of any false alarm at or below 5%. What level should each test use under Bonferroni? Give 3 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.005,
+    "tol": {
+     "abs": 0.0001
+    },
+    "accept": "0.005",
+    "wrong": [
+     {
+      "id": "times",
+      "value": 0.5,
+      "tol": {
+       "abs": 0.001
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. $0.05/10 = 0.005$.",
+    "generic": "Not quite. Divide 0.05 by 10.",
+    "byKey": {
+     "times": "You multiplied. Bonferroni divides the 5% among the 10 tests."
+    }
+   },
+   "explain": {
+    "text": "$0.05/10 = 0.005$. The bound holds for any dependence between the tests. Less strict corrections exist when the tests are independent."
+   }
+  },
+  {
+   "id": "q-construct",
+   "difficulty": 2,
+   "tags": [
+    "threats"
+   ],
+   "question": "A paper claims its model “understands chemistry”, from a benchmark of 500 chemistry trivia questions. Which threat is this?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "construct",
+      "text": "Construct: trivia recall is not the understanding claimed",
+      "correct": true
+     },
+     {
+      "id": "internal",
+      "text": "Internal: the score on the trivia is biased",
+      "why": "Nothing says the trivia score is wrong. The problem is what it measures."
+     },
+     {
+      "id": "external",
+      "text": "External: the result may not hold at other model sizes",
+      "why": "That would be a limit on where it holds. The claim names a different skill altogether."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. The benchmark measures something other than the claim.",
+    "generic": "Not quite. Ask whether the benchmark measures what the claim names."
+   },
+   "explain": {
+    "text": "A perfect trivia score shows recall, not understanding. Either narrow the claim to recall or test the claimed skill directly. That is a construct threat."
+   }
+  }
+ ]
+}

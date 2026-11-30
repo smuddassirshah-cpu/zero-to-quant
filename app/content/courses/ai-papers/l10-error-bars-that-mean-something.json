@@ -1,0 +1,1430 @@
+{
+ "id": "l10-error-bars-that-mean-something",
+ "course": "ai-papers",
+ "title": "Error bars that mean something",
+ "minutes": 15,
+ "objectives": [
+  "Build a paired confidence interval for a difference, over seeds and over evaluation items."
+ ],
+ "skills": [
+  "ap-critique"
+ ],
+ "screens": [
+  {
+   "type": "problem",
+   "difficulty": 1,
+   "title": "Two charts, one set of runs",
+   "tags": [
+    "paired-interval"
+   ],
+   "prose": "Both charts come from TwinNorm’s same five paired seeds. On the left the two intervals overlap. On the right the interval of the gap stays clear of zero.",
+   "canvas": {
+    "kind": "pair",
+    "tap": "sides",
+    "leftLabel": "Two means with their own intervals",
+    "rightLabel": "The gap with its paired interval",
+    "left": {
+     "kind": "plane",
+     "params": {
+      "x": [
+       0.5,
+       2.5
+      ],
+      "y": [
+       70,
+       74.5
+      ],
+      "xLabel": "Method",
+      "yLabel": "Accuracy (%)",
+      "xTicks": "integer"
+     },
+     "state": {
+      "points": [
+       {
+        "id": "A",
+        "x": 1,
+        "y": 71.9,
+        "label": "A"
+       },
+       {
+        "id": "B",
+        "x": 2,
+        "y": 72.6,
+        "label": "B"
+       }
+      ],
+      "segments": [
+       {
+        "id": "ia",
+        "from": [
+         1,
+         70.74
+        ],
+        "to": [
+         1,
+         73.06
+        ]
+       },
+       {
+        "id": "ib",
+        "from": [
+         2,
+         71.12
+        ],
+        "to": [
+         2,
+         74.08
+        ]
+       }
+      ]
+     }
+    },
+    "right": {
+     "kind": "plane",
+     "params": {
+      "x": [
+       -0.5,
+       1.5
+      ],
+      "y": [
+       0,
+       2
+      ],
+      "xLabel": "Gap B − A (points)",
+      "yLabel": " "
+     },
+     "state": {
+      "points": [
+       {
+        "id": "g",
+        "x": 0.7,
+        "y": 1,
+        "label": "0.7"
+       }
+      ],
+      "segments": [
+       {
+        "id": "ig",
+        "from": [
+         0.28,
+         1
+        ],
+        "to": [
+         1.12,
+         1
+        ]
+       }
+      ],
+      "vlines": [
+       {
+        "id": "z",
+        "x": 0,
+        "label": "no gain"
+       }
+      ]
+     }
+    },
+    "state": {
+     "caption": "Left: each method’s mean with a 95% interval. Right: the gap B − A with a 95% interval from the paired seeds."
+    }
+   },
+   "question": "Tap the chart that answers “is B better than A on these seeds?”",
+   "widget": {
+    "kind": "tap-regions",
+    "answer": [
+     "right"
+    ],
+    "countWord": "charts"
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Which chart shows a number for the gap itself?"
+    },
+    {
+     "rung": "point",
+     "text": "The right chart puts an interval on B − A.",
+     "highlight": [
+      "right"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "The left chart’s intervals each include seed noise the two methods share."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. The question is about the gap, so the interval must be the gap’s.",
+    "generic": "Not quite. The question is about B − A. Which chart has an interval on B − A?",
+    "byKey": {
+     "left": "You read the overlap of two separate intervals. Each carries seed noise that cancels in the paired gap."
+    }
+   },
+   "explain": {
+    "text": "The left intervals each carry the seed noise both methods share. The right interval is built from the five gaps, where that noise cancels: 0.28 to 1.12. An error bar answers only the question it was built for."
+   }
+  },
+  {
+   "type": "explore",
+   "difficulty": 1,
+   "title": "How pairing narrows the bar",
+   "tags": [
+    "paired-interval"
+   ],
+   "prose": "The standard error of a gap is $\\sqrt{(s_A^2 + s_B^2 - 2\\rho s_A s_B)/n}$, where $\\rho$ is the correlation of A and B across seeds. Slide $\\rho$ and watch the 95% interval of the gap.",
+   "canvas": {
+    "kind": "plane",
+    "params": {
+     "x": [
+      -1.5,
+      3
+     ],
+     "y": [
+      0,
+      2
+     ],
+     "xLabel": "Gap B − A (points)",
+     "yLabel": " ",
+     "params": {
+      "rho": 0
+     }
+    },
+    "state": {
+     "points": [
+      {
+       "id": "g",
+       "x": 0.7,
+       "y": 1,
+       "label": "gap 0.7"
+      }
+     ],
+     "segments": [
+      {
+       "id": "ci",
+       "from": [
+        -1.18,
+        1
+       ],
+       "to": [
+        2.58,
+        1
+       ]
+      }
+     ],
+     "vlines": [
+      {
+       "id": "z",
+       "x": 0,
+       "label": "no gain"
+      }
+     ]
+    },
+    "controls": [
+     {
+      "bind": "rho",
+      "min": 0,
+      "max": 0.99,
+      "step": 0.01,
+      "start": 0,
+      "label": "Correlation $\\rho$",
+      "decimals": 2
+     }
+    ],
+    "derive": {
+     "let": {
+      "se": "sqrt(0.875 + 1.415 - 2*rho*0.9354*1.1895)/sqrt(5)"
+     },
+     "ci.from.0": "0.7 - 2.776*se",
+     "ci.to.0": "0.7 + 2.776*se",
+     "caption": "Standard error {{fixed(se, 3)}}; interval {{fixed(0.7 - 2.776*se, 2)}} to {{fixed(0.7 + 2.776*se, 2)}}"
+    }
+   },
+   "question": "Slide the correlation to 0.98, about the value in TwinNorm’s seeds. Does the interval of the gap still contain zero?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "no",
+      "text": "No: it runs from about 0.29 to 1.11",
+      "correct": true
+     },
+     {
+      "id": "yes",
+      "text": "Yes: it still reaches below zero",
+      "why": "Slide to 0.98 and read the ends again: the left end has moved past zero."
+     },
+     {
+      "id": "same",
+      "text": "It does not change with the correlation",
+      "why": "The term $-2\\rho s_A s_B$ shrinks the standard error as the correlation grows."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. At a correlation of 0.98 the interval runs from about 0.29 to 1.11.",
+    "generic": "Not quite. Move the slider to 0.98 and read both ends."
+   },
+   "explain": {
+    "text": "At $\\rho = 0$ the standard error is 0.68 and the interval spans zero. TwinNorm’s seeds correlate at 0.977, which shrinks it to 0.15. Pairing removes the shared noise; ignoring it throws that away."
+   }
+  },
+  {
+   "type": "problem",
+   "difficulty": 2,
+   "title": "The paired standard error",
+   "tags": [
+    "paired-interval"
+   ],
+   "prose": "Name what you just used: a **paired interval** is built from the per-seed gaps. Their sd is 0.3391 over $n = 5$ seeds.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Seed",
+      "A",
+      "B",
+      "B − A"
+     ],
+     "rows": [
+      [
+       "0",
+       "71.2",
+       "72.0",
+       "0.8"
+      ],
+      [
+       "1",
+       "72.5",
+       "73.6",
+       "1.1"
+      ],
+      [
+       "2",
+       "70.8",
+       "71.1",
+       "0.3"
+      ],
+      [
+       "3",
+       "73.1",
+       "74.0",
+       "0.9"
+      ],
+      [
+       "4",
+       "71.9",
+       "72.3",
+       "0.4"
+      ],
+      [
+       "sd",
+       "0.9354",
+       "1.1895",
+       "0.3391"
+      ]
+     ]
+    },
+    "state": {
+     "caption": "TwinNorm’s five paired seeds (invented paper), accuracy in %."
+    }
+   },
+   "question": "What is the standard error of the mean gap? Give 4 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.1517,
+    "tol": {
+     "abs": 0.0005
+    },
+    "accept": "0.1517 ± 0.0005",
+    "wrong": [
+     {
+      "id": "divide-n",
+      "value": 0.0678,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "A standard error is an sd over $\\sqrt n$."
+    },
+    {
+     "rung": "point",
+     "text": "Use the sd of the gaps, 0.3391.",
+     "highlight": [
+      "r5"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "$0.3391/\\sqrt 5$."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. $0.3391/\\sqrt 5 = 0.1517$.",
+    "generic": "Not quite. Divide the sd of the gaps by $\\sqrt 5$.",
+    "byKey": {
+     "divide-n": "You divided by 5. A standard error divides the sd by $\\sqrt n$."
+    }
+   },
+   "explain": {
+    "text": "$0.3391/\\sqrt 5 = 0.1517$. The gap is 0.7, so $t = 4.62$ on 4 degrees of freedom, a two-sided $p$ of 0.0099. `scipy.stats.ttest_rel` gives the same.",
+    "canvas": {
+     "highlight": [
+      "c3"
+     ]
+    }
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "The same runs, unpaired",
+   "tags": [
+    "paired-interval"
+   ],
+   "prose": "A reader who ignores the pairing combines the seed sds as if the runs were unrelated: $\\sqrt{s_A^2/5 + s_B^2/5}$, with $s_A = 0.9354$ and $s_B = 1.1895$.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Seed",
+      "A",
+      "B",
+      "B − A"
+     ],
+     "rows": [
+      [
+       "0",
+       "71.2",
+       "72.0",
+       "0.8"
+      ],
+      [
+       "1",
+       "72.5",
+       "73.6",
+       "1.1"
+      ],
+      [
+       "2",
+       "70.8",
+       "71.1",
+       "0.3"
+      ],
+      [
+       "3",
+       "73.1",
+       "74.0",
+       "0.9"
+      ],
+      [
+       "4",
+       "71.9",
+       "72.3",
+       "0.4"
+      ],
+      [
+       "sd",
+       "0.9354",
+       "1.1895",
+       "0.3391"
+      ]
+     ]
+    },
+    "state": {
+     "caption": "TwinNorm’s five paired seeds (invented paper), accuracy in %."
+    }
+   },
+   "question": "What standard error does that give? Give 4 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.6768,
+    "tol": {
+     "abs": 0.0005
+    },
+    "accept": "0.6768 ± 0.0005",
+    "wrong": [
+     {
+      "id": "no-n",
+      "value": 1.5133,
+      "tol": {
+       "abs": 0.001
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Square each sd and divide by 5."
+    },
+    {
+     "rung": "point",
+     "text": "$0.875/5 + 1.415/5 = 0.458$.",
+     "highlight": [
+      "r5"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Take the square root."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. $\\sqrt{0.458} = 0.6768$, four and a half times the paired 0.1517.",
+    "generic": "Not quite. Compute $\\sqrt{0.9354^2/5 + 1.1895^2/5}$.",
+    "byKey": {
+     "no-n": "You left out the division by 5, which turns the seed sds into standard errors of the means."
+    }
+   },
+   "explain": {
+    "text": "$\\sqrt{0.458} = 0.6768$. Welch’s test then gives $t = 1.03$ and $p = 0.33$ on the same runs that gave $p = 0.0099$ paired. The data did not change; the question did."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "The interval of the gap",
+   "tags": [
+    "paired-interval"
+   ],
+   "prose": "A 95% interval for the mean gap over 5 seeds uses $t$ on 4 degrees of freedom: $\\bar d \\pm t_{0.975,4}\\,\\mathrm{SE}$, with $t_{0.975,4} = 2.776$, $\\bar d = 0.7$ and $\\mathrm{SE} = 0.1517$.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Seed",
+      "A",
+      "B",
+      "B − A"
+     ],
+     "rows": [
+      [
+       "0",
+       "71.2",
+       "72.0",
+       "0.8"
+      ],
+      [
+       "1",
+       "72.5",
+       "73.6",
+       "1.1"
+      ],
+      [
+       "2",
+       "70.8",
+       "71.1",
+       "0.3"
+      ],
+      [
+       "3",
+       "73.1",
+       "74.0",
+       "0.9"
+      ],
+      [
+       "4",
+       "71.9",
+       "72.3",
+       "0.4"
+      ],
+      [
+       "sd",
+       "0.9354",
+       "1.1895",
+       "0.3391"
+      ]
+     ]
+    },
+    "state": {
+     "caption": "TwinNorm’s five paired seeds (invented paper), accuracy in %."
+    }
+   },
+   "question": "What is the lower end of the interval? Give 2 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.28,
+    "tol": {
+     "abs": 0.005
+    },
+    "accept": "0.28 ± 0.005 (0.279)",
+    "wrong": [
+     {
+      "id": "used-z",
+      "value": 0.4,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "unpaired",
+      "value": -1.18,
+      "tol": {
+       "abs": 0.01
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Multiply the standard error by 2.776."
+    },
+    {
+     "rung": "point",
+     "text": "$2.776 \\times 0.1517 = 0.421$.",
+     "highlight": [
+      "c3"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Subtract from 0.7."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. $0.7 - 2.776 \\times 0.1517 = 0.28$; the interval is 0.28 to 1.12.",
+    "generic": "Not quite. Compute $0.7 - 2.776 \\times 0.1517$.",
+    "byKey": {
+     "used-z": "You used 1.96. With 5 seeds the $t$ quantile on 4 degrees of freedom, 2.776, is much wider.",
+     "unpaired": "You used the unpaired 0.6768. These seeds are paired, so the paired standard error applies."
+    }
+   },
+   "explain": {
+    "text": "$0.7 - 0.421 = 0.28$, so the interval runs from 0.28 to 1.12 and excludes zero. With 1.96 it would look tighter than five seeds allow."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Pairing over items",
+   "tags": [
+    "paired-interval"
+   ],
+   "prose": "Pairing works over test items too. Each question gives A and B a 0 or 1; the gap on a question is $-1$, 0 or 1. With $a$ questions only A gets right and $b$ only B gets right, the paired standard error is $\\sqrt{a + b - (b - a)^2/n}\\,/\\,n$.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "",
+      "B right",
+      "B wrong"
+     ],
+     "rows": [
+      [
+       "A right",
+       "529",
+       "31"
+      ],
+      [
+       "A wrong",
+       "55",
+       "185"
+      ]
+     ]
+    },
+    "state": {
+     "caption": "Two models on the same 800 questions: A scores 70.0%, B 73.0%."
+    }
+   },
+   "question": "What is the paired standard error of B’s 3-point gain? Give 4 significant figures.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.01154,
+    "tol": {
+     "abs": 1e-05
+    },
+    "accept": "0.01154 ± 0.00001",
+    "wrong": [
+     {
+      "id": "unpaired",
+      "value": 0.02256,
+      "tol": {
+       "abs": 5e-05
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Here $a = 31$, $b = 55$ and $n = 800$."
+    },
+    {
+     "rung": "point",
+     "text": "$86 - 24^2/800 = 85.28$.",
+     "highlight": [
+      "r0c2",
+      "r1c1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "$\\sqrt{85.28}/800$."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. $\\sqrt{85.28}/800 = 0.01154$.",
+    "generic": "Not quite. Put $a = 31$, $b = 55$, $n = 800$ into $\\sqrt{a + b - (b - a)^2/n}/n$.",
+    "byKey": {
+     "unpaired": "You treated the two scores as independent: $\\sqrt{0.7 \\times 0.3/800 + 0.73 \\times 0.27/800}$. They share every question."
+    }
+   },
+   "explain": {
+    "text": "$\\sqrt{85.28}/800 = 0.01154$, so $z = 0.03/0.01154 = 2.60$. Treated as independent the error is 0.02256 and $z = 1.33$. Only the 86 discordant questions carry information about the gap.",
+    "canvas": {
+     "highlight": [
+      "r0c2",
+      "r1c1"
+     ]
+    }
+   }
+  },
+  {
+   "type": "trap",
+   "difficulty": 2,
+   "title": "The bars overlap",
+   "tags": [
+    "paired-interval"
+   ],
+   "prose": "The paper’s figure shows each model’s accuracy with a 95% interval. A reviewer writes: “The intervals overlap, so the 3-point gain is noise.”",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "",
+      "Accuracy",
+      "95% interval"
+     ],
+     "rows": [
+      [
+       "A",
+       "0.700",
+       "0.668 to 0.732"
+      ],
+      [
+       "B",
+       "0.730",
+       "0.699 to 0.761"
+      ],
+      [
+       "B − A, paired",
+       "0.030",
+       "0.007 to 0.053"
+      ]
+     ]
+    },
+    "state": {
+     "caption": "The same 800 questions. Each model’s interval uses $\\sqrt{p(1 - p)/800}$; the gap’s uses the paired 0.01154."
+    }
+   },
+   "question": "Is the reviewer right?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "no",
+      "text": "No: the paired interval of the gap, 0.007 to 0.053, excludes zero",
+      "correct": true
+     },
+     {
+      "id": "yes",
+      "text": "Yes: overlapping 95% intervals mean no significant gap",
+      "why": "Two separate intervals each carry the question-to-question noise that the paired gap cancels. Overlap says little about a paired gap."
+     },
+     {
+      "id": "half",
+      "text": "Only if the overlap is more than half of a bar",
+      "why": "No rule about the size of an overlap fixes this. Build the interval of the gap itself."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Which row answers the reviewer’s question?"
+    },
+    {
+     "rung": "point",
+     "text": "The last row is the gap itself.",
+     "highlight": [
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Does 0.007 to 0.053 contain zero?"
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. The question is about the gap, and its paired interval excludes zero.",
+    "generic": "Not quite. Read the interval of the gap, not the two separate ones.",
+    "byKey": {
+     "yes": "You compared two separate intervals. They overlap even when the paired interval of the gap excludes zero, as here."
+    }
+   },
+   "explain": {
+    "text": "The separate intervals overlap from 0.699 to 0.732. The gap’s paired interval, $0.03 \\pm 1.96 \\times 0.01154$, runs from 0.007 to 0.053. Report the interval of the difference.",
+    "canvas": {
+     "highlight": [
+      "r2"
+     ]
+    }
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Intervals in code",
+   "tags": [
+    "paired-interval"
+   ],
+   "prose": "Write `paired_interval(a, b, level)`, returning the mean gap and the ends of its $t$ interval, and `discordant_se(b_only, a_only, n)`. `stats.t.ppf(q, df)` gives the $t$ quantile.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Seed",
+      "A",
+      "B",
+      "B − A"
+     ],
+     "rows": [
+      [
+       "0",
+       "71.2",
+       "72.0",
+       "0.8"
+      ],
+      [
+       "1",
+       "72.5",
+       "73.6",
+       "1.1"
+      ],
+      [
+       "2",
+       "70.8",
+       "71.1",
+       "0.3"
+      ],
+      [
+       "3",
+       "73.1",
+       "74.0",
+       "0.9"
+      ],
+      [
+       "4",
+       "71.9",
+       "72.3",
+       "0.4"
+      ],
+      [
+       "sd",
+       "0.9354",
+       "1.1895",
+       "0.3391"
+      ]
+     ]
+    },
+    "state": {
+     "caption": "TwinNorm’s five paired seeds (invented paper), accuracy in %."
+    }
+   },
+   "question": "Write both functions.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import math\nfrom scipy import stats\n\n\ndef paired_interval(a, b, level=0.95):\n    # a, b: paired scores; return (mean of b - a, low, high), t on n - 1 df\n    ...\n\n\ndef discordant_se(b_only, a_only, n):\n    # paired standard error of accuracy(B) - accuracy(A) on n shared items\n    ...\n",
+    "solution": "import math\nfrom scipy import stats\n\n\ndef paired_interval(a, b, level=0.95):\n    d = [y - x for x, y in zip(a, b)]\n    n = len(d)\n    m = sum(d) / n\n    sd = math.sqrt(sum((v - m) ** 2 for v in d) / (n - 1))\n    h = stats.t.ppf(0.5 + level / 2, n - 1) * sd / math.sqrt(n)\n    return (m, m - h, m + h)\n\n\ndef discordant_se(b_only, a_only, n):\n    return math.sqrt(b_only + a_only - (b_only - a_only) ** 2 / n) / n\n",
+    "examples": [
+     {
+      "call": "round(discordant_se(55, 31, 800), 5)",
+      "expect": "0.01154",
+      "compare": "isclose"
+     }
+    ],
+    "tests": [
+     {
+      "setup": "A = [71.2, 72.5, 70.8, 73.1, 71.9]\nB = [72.0, 73.6, 71.1, 74.0, 72.3]",
+      "call": "list(paired_interval(A, B))",
+      "expect": "[0.6999999999999972, 0.2789312518007657, 1.1210687481992285]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-06
+      }
+     },
+     {
+      "setup": "A10 = [60.1, 61.4, 59.8, 62.0, 60.7, 61.1, 59.5, 60.9, 61.8, 60.3]\nB10 = [60.6, 61.6, 60.7, 61.9, 61.1, 61.7, 59.8, 61.7, 61.8, 60.8]",
+      "call": "list(paired_interval(A10, B10))",
+      "expect": "[0.41000000000000086, 0.18016859265670182, 0.6398314073432999]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-06
+      }
+     },
+     {
+      "setup": "A = [71.2, 72.5, 70.8, 73.1, 71.9]\nB = [72.0, 73.6, 71.1, 74.0, 72.3]",
+      "call": "list(paired_interval(A, B, 0.9))",
+      "expect": "[0.6999999999999972, 0.37668942706966435, 1.02331057293033]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-06
+      }
+     },
+     {
+      "call": "discordant_se(55, 31, 800)",
+      "expect": "0.011543396380615197",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     },
+     {
+      "call": "discordant_se(60, 60, 1000)",
+      "expect": "0.010954451150103323",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     },
+     {
+      "call": "discordant_se(34, 18, 500)",
+      "expect": "0.014351027837754339",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     }
+    ],
+    "how": "Submit runs 6 hidden tests: TwinNorm’s interval, a ten-seed interval and a 90% one, each end within 1e-6, and three discordant standard errors within 1e-9.",
+    "mutants": [
+     {
+      "source": "import math\nfrom scipy import stats\n\n\ndef paired_interval(a, b, level=0.95):\n    d = [y - x for x, y in zip(a, b)]\n    n = len(d)\n    m = sum(d) / n\n    sd = math.sqrt(sum((v - m) ** 2 for v in d) / (n - 1))\n    h = stats.norm.ppf(0.5 + level / 2) * sd / math.sqrt(n)\n    return (m, m - h, m + h)\n\n\ndef discordant_se(b_only, a_only, n):\n    return math.sqrt(b_only + a_only - (b_only - a_only) ** 2 / n) / n\n",
+      "test": 1,
+      "symptom": "Uses the normal 1.96 instead of t on n - 1 degrees of freedom."
+     },
+     {
+      "source": "import math\nfrom scipy import stats\n\n\ndef paired_interval(a, b, level=0.95):\n    d = [y - x for x, y in zip(a, b)]\n    n = len(d)\n    m = sum(d) / n\n    sd = math.sqrt(sum((v - m) ** 2 for v in d) / (n - 1))\n    sa = math.sqrt(sum((v - sum(a) / n) ** 2 for v in a) / (n - 1))\n    sb = math.sqrt(sum((v - sum(b) / n) ** 2 for v in b) / (n - 1))\n    h = stats.t.ppf(0.5 + level / 2, n - 1) * math.sqrt(sa ** 2 / n + sb ** 2 / n)\n    return (m, m - h, m + h)\n\n\ndef discordant_se(b_only, a_only, n):\n    return math.sqrt(b_only + a_only - (b_only - a_only) ** 2 / n) / n\n",
+      "test": 1,
+      "symptom": "Builds the interval from the two seed sds, ignoring the pairing."
+     },
+     {
+      "source": "import math\nfrom scipy import stats\n\n\ndef paired_interval(a, b, level=0.95):\n    d = [y - x for x, y in zip(a, b)]\n    n = len(d)\n    m = sum(d) / n\n    sd = math.sqrt(sum((v - m) ** 2 for v in d) / (n - 1))\n    h = stats.t.ppf(0.975, n - 1) * sd / math.sqrt(n)\n    return (m, m - h, m + h)\n\n\ndef discordant_se(b_only, a_only, n):\n    return math.sqrt(b_only + a_only - (b_only - a_only) ** 2 / n) / n\n",
+      "test": 3,
+      "symptom": "Ignores the level and always uses 95%."
+     },
+     {
+      "source": "import math\nfrom scipy import stats\n\n\ndef paired_interval(a, b, level=0.95):\n    d = [y - x for x, y in zip(a, b)]\n    n = len(d)\n    m = sum(d) / n\n    sd = math.sqrt(sum((v - m) ** 2 for v in d) / (n - 1))\n    h = stats.t.ppf(0.5 + level / 2, n - 1) * sd / math.sqrt(n)\n    return (m, m - h, m + h)\n\n\ndef discordant_se(b_only, a_only, n):\n    return math.sqrt(b_only + a_only) / n\n",
+      "test": 4,
+      "symptom": "Leaves out the (b - a)^2 / n term."
+     },
+     {
+      "source": "import math\nfrom scipy import stats\n\n\ndef paired_interval(a, b, level=0.95):\n    d = [y - x for x, y in zip(a, b)]\n    n = len(d)\n    m = sum(d) / n\n    sd = math.sqrt(sum((v - m) ** 2 for v in d) / (n - 1))\n    h = stats.t.ppf(0.5 + level / 2, n - 1) * sd / math.sqrt(n)\n    return (m, m - h, m + h)\n\n\ndef discordant_se(b_only, a_only, n):\n    return math.sqrt(b_only + a_only - (b_only - a_only) ** 2 / n) / math.sqrt(n)\n",
+      "test": 4,
+      "symptom": "Divides by the square root of n at the end."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Build the list of gaps, then its mean and sd with $n - 1$."
+    },
+    {
+     "rung": "point",
+     "text": "`stats.t.ppf(0.5 + level / 2, n - 1)` is the multiplier.",
+     "highlight": [
+      "c3"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "`math.sqrt(b_only + a_only - (b_only - a_only) ** 2 / n) / n`."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. TwinNorm’s gap: 0.7, from 0.28 to 1.12.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 wants 0.7 with ends 0.279 and 1.121: $t_{0.975,4} = 2.776$ times the sd of the gaps over $\\sqrt 5$.",
+     "test-3": "Test 3 asks for a 90% interval: use `level`, so the quantile is $t_{0.95,4} = 2.132$.",
+     "test-4": "Test 4 wants 0.011543 for 55 and 31 on 800: $\\sqrt{a + b - (b - a)^2/n}$, then divide by $n$."
+    }
+   },
+   "explain": {
+    "text": "The interval and the item formula are the same idea: take the gap on each unit, then its spread. On items the gap takes only the values $-1$, 0 and 1, so the counts suffice."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "A bootstrap over items",
+   "tags": [
+    "paired-interval"
+   ],
+   "prose": "A bootstrap checks the formula without it. Write `item_bootstrap(a_items, b_items, n_boot, seed)`: make one `np.random.default_rng(seed)`, and for each resample draw `rng.integers(0, n, n)`, the same rows for A and B. Return the 2.5% and 97.5% quantiles of the mean gap.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "",
+      "B right",
+      "B wrong"
+     ],
+     "rows": [
+      [
+       "A right",
+       "529",
+       "31"
+      ],
+      [
+       "A wrong",
+       "55",
+       "185"
+      ]
+     ]
+    },
+    "state": {
+     "caption": "Two models on the same 800 questions: A scores 70.0%, B 73.0%."
+    }
+   },
+   "question": "Write `item_bootstrap`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import numpy as np\n\n\ndef item_bootstrap(a_items, b_items, n_boot, seed):\n    # resample items with replacement, the same rows for A and B\n    # return the 2.5% and 97.5% quantiles of the mean of b - a\n    ...\n",
+    "solution": "import numpy as np\n\n\ndef item_bootstrap(a_items, b_items, n_boot, seed):\n    d = np.asarray(b_items, float) - np.asarray(a_items, float)\n    rng = np.random.default_rng(seed)\n    n = len(d)\n    means = [d[rng.integers(0, n, n)].mean() for _ in range(n_boot)]\n    lo, hi = np.quantile(means, [0.025, 0.975])\n    return float(lo), float(hi)\n",
+    "examples": [
+     {
+      "setup": "a = [1] * 560 + [0] * 240\nb = [1] * 529 + [0] * 31 + [1] * 55 + [0] * 185",
+      "call": "len(item_bootstrap(a, b, 50, 0))",
+      "expect": "2",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "setup": "a = [1] * 560 + [0] * 240\nb = [1] * 529 + [0] * 31 + [1] * 55 + [0] * 185",
+      "call": "(lambda r: r[0] < 0.03 < r[1])(item_bootstrap(a, b, 2000, 0))",
+      "expect": "True",
+      "compare": "equal"
+     },
+     {
+      "setup": "a = [1] * 560 + [0] * 240\nb = [1] * 529 + [0] * 31 + [1] * 55 + [0] * 185",
+      "call": "(lambda r: abs((r[1] - r[0]) / 2 / (1.96 * 0.011543396380615197) - 1) < 0.1)(item_bootstrap(a, b, 2000, 0))",
+      "expect": "True",
+      "compare": "equal"
+     },
+     {
+      "setup": "a = [1] * 560 + [0] * 240\nb = [1] * 529 + [0] * 31 + [1] * 55 + [0] * 185",
+      "call": "list(item_bootstrap(a, b, 200, 1))",
+      "expect": "[0.00875, 0.05375]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     },
+     {
+      "call": "list(item_bootstrap([1, 0, 1, 1], [1, 0, 1, 1], 100, 3))",
+      "expect": "[0.0, 0.0]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-12
+      }
+     }
+    ],
+    "how": "Submit runs 4 hidden tests on the 800 questions: the interval holds 0.03; its half-width is within 10% of $1.96 \\times 0.01154$; 200 resamples from seed 1 give our exact ends; identical models give 0 to 0.",
+    "mutants": [
+     {
+      "source": "import numpy as np\n\n\ndef item_bootstrap(a_items, b_items, n_boot, seed):\n    d = np.asarray(a_items, float) - np.asarray(b_items, float)\n    rng = np.random.default_rng(seed)\n    n = len(d)\n    means = [d[rng.integers(0, n, n)].mean() for _ in range(n_boot)]\n    lo, hi = np.quantile(means, [0.025, 0.975])\n    return float(lo), float(hi)\n",
+      "test": 1,
+      "symptom": "Takes a - b instead of b - a."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef item_bootstrap(a_items, b_items, n_boot, seed):\n    xa = np.asarray(a_items, float)\n    xb = np.asarray(b_items, float)\n    rng = np.random.default_rng(seed)\n    n = len(xa)\n    means = [xb[rng.integers(0, n, n)].mean() - xa[rng.integers(0, n, n)].mean() for _ in range(n_boot)]\n    lo, hi = np.quantile(means, [0.025, 0.975])\n    return float(lo), float(hi)\n",
+      "test": 2,
+      "symptom": "Resamples A and B with separate rows, losing the pairing."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef item_bootstrap(a_items, b_items, n_boot, seed):\n    d = np.asarray(b_items, float) - np.asarray(a_items, float)\n    rng = np.random.default_rng(seed)\n    n = len(d)\n    means = [d[rng.integers(0, n, n)].mean() for _ in range(n_boot)]\n    lo, hi = np.quantile(means, [0.05, 0.95])\n    return float(lo), float(hi)\n",
+      "test": 2,
+      "symptom": "Returns the 5% and 95% quantiles."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef item_bootstrap(a_items, b_items, n_boot, seed):\n    d = np.asarray(b_items, float) - np.asarray(a_items, float)\n    rng = np.random.default_rng(seed)\n    n = len(d)\n    means = [d[rng.integers(0, n - 1, n)].mean() for _ in range(n_boot)]\n    lo, hi = np.quantile(means, [0.025, 0.975])\n    return float(lo), float(hi)\n",
+      "test": 3,
+      "symptom": "Draws rows from 0 to n - 2, so the last question is never drawn."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Form the 800 gaps first: `d = b - a` as arrays."
+    },
+    {
+     "rung": "point",
+     "text": "Index the gaps with one draw of rows: `d[rng.integers(0, n, n)].mean()`.",
+     "highlight": [
+      "r0c2",
+      "r1c1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "`np.quantile(means, [0.025, 0.975])`."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. The bootstrap gives about 0.009 to 0.053, close to $0.03 \\pm 0.0226$.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 wants an interval around +0.03: subtract A from B.",
+     "test-2": "Test 2 wants a half-width near $1.96 \\times 0.01154 = 0.0226$. Draw one set of rows for both models, and take the 2.5% and 97.5% quantiles.",
+     "test-3": "Test 3 replays our draws: one generator from `seed`, then `rng.integers(0, n, n)` for each resample; the upper end `n` is excluded, so every row can be drawn."
+    }
+   },
+   "explain": {
+    "text": "Drawing the same rows for A and B keeps each question’s pairing, so the bootstrap agrees with the paired formula. Resampling the two models separately doubles the width. The bootstrap needs no formula, which is why it extends to seeds and items together."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "A small benchmark",
+   "tags": [
+    "paired-interval"
+   ],
+   "prose": "Some benchmarks are small. A model scores 70% on a benchmark of 200 questions.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Questions",
+      "Standard error of a 70% score"
+     ],
+     "rows": [
+      [
+       "800",
+       "0.0162"
+      ],
+      [
+       "200",
+       "?"
+      ]
+     ]
+    }
+   },
+   "question": "What is the standard error of that one score? Give 4 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.0324,
+    "tol": {
+     "abs": 0.0005
+    },
+    "accept": "0.0324 ± 0.0005 (3.2 points)",
+    "wrong": [
+     {
+      "id": "no-root",
+      "value": 0.00105,
+      "tol": {
+       "abs": 0.0001
+      }
+     },
+     {
+      "id": "whole",
+      "value": 0.0162,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "One score is a mean of 0 and 1 outcomes."
+    },
+    {
+     "rung": "point",
+     "text": "$\\sqrt{0.7 \\times 0.3/200}$.",
+     "highlight": [
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Its square root of 0.00105."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. $\\sqrt{0.21/200} = 0.0324$, about 3.2 points.",
+    "generic": "Not quite. Compute $\\sqrt{0.7 \\times 0.3/200}$.",
+    "byKey": {
+     "no-root": "You stopped at the variance, 0.00105. Take its square root.",
+     "whole": "That is the error on 800 questions. With 200 it doubles."
+    }
+   },
+   "explain": {
+    "text": "$\\sqrt{0.00105} = 0.0324$: a single score carries a 3.2-point standard error. A 2-point gain between two models on such a benchmark is smaller than one score’s error, unless the comparison is paired.",
+    "canvas": {
+     "highlight": [
+      "r1"
+     ]
+    }
+   }
+  },
+  {
+   "type": "generalise",
+   "difficulty": 2,
+   "title": "Report the interval of the difference",
+   "tags": [
+    "paired-interval"
+   ],
+   "prose": "An error bar must say what it covers, seeds or items or both, and how it was built. For a comparison, report the interval of the gap itself: $$\\bar d \\pm t_{0.975,\\,n-1}\\,\\frac{s_d}{\\sqrt n}$$ over paired units.",
+   "question": "A paper’s table shows “73.0 ± 1.6” and “70.0 ± 1.6”. What should a reader ask first?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "what",
+      "text": "What the ± covers and how it was built, and the interval of the gap",
+      "correct": true
+     },
+     {
+      "id": "size",
+      "text": "Whether 1.6 is small enough to trust both scores",
+      "why": "The size of each bar matters less than what it covers. The comparison needs the bar of the gap."
+     },
+     {
+      "id": "over",
+      "text": "Whether the two bars overlap, which settles it",
+      "why": "Overlap of two separate bars says little about a paired gap, as the trap showed."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Could “± 1.6” be a standard error, a 95% half-width or a seed sd?"
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. First what the bar covers, then the interval of the gap.",
+    "generic": "Not quite. Start with what the ± means."
+   },
+   "explain": {
+    "text": "The same “± 1.6” could be a seed sd, a standard error or a 95% half-width, over seeds or questions. Each gives a different verdict. Ask for the paired interval of the gap."
+   }
+  },
+  {
+   "type": "transfer",
+   "difficulty": 3,
+   "title": "Two signals, same days",
+   "tags": [
+    "paired-interval"
+   ],
+   "prose": "A fund compares two signals on the same 250 trading days. The daily return gap, new minus old, has mean 0.06% and sd 0.40%. The days are the paired units.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Quantity",
+      "Value"
+     ],
+     "rows": [
+      [
+       "Days",
+       "250"
+      ],
+      [
+       "Mean daily gap",
+       "0.06%"
+      ],
+      [
+       "sd of the daily gap",
+       "0.40%"
+      ]
+     ]
+    }
+   },
+   "question": "What is $t$ for the mean gap? Give 2 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 2.37,
+    "tol": {
+     "abs": 0.01
+    },
+    "accept": "2.37 ± 0.01",
+    "wrong": [
+     {
+      "id": "divide-n",
+      "value": 37.5,
+      "tol": {
+       "abs": 0.5
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "$t = \\bar d / (s_d/\\sqrt n)$."
+    },
+    {
+     "rung": "point",
+     "text": "$0.40/\\sqrt{250} = 0.0253$.",
+     "highlight": [
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "$0.06/0.0253$."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. $0.06/(0.40/\\sqrt{250}) = 2.37$.",
+    "generic": "Not quite. Divide the mean gap by $0.40/\\sqrt{250}$.",
+    "byKey": {
+     "divide-n": "You divided the sd by 250. The standard error divides by $\\sqrt{250}$."
+    }
+   },
+   "explain": {
+    "text": "$0.40/\\sqrt{250} = 0.0253$ and $0.06/0.0253 = 2.37$. Both signals face the same market each day, so the daily gap removes the shared moves. Comparing the two signals’ separate return series would bury this."
+   }
+  }
+ ],
+ "summary": {
+  "ideas": [
+   "An error bar must say what it covers and how it was built; for a comparison, report the interval of the gap.",
+   "Paired over seeds: TwinNorm’s gap 0.7 has standard error 0.1517 and interval 0.28 to 1.12; unpaired, 0.6768 and $p = 0.33$.",
+   "Paired over items: $\\sqrt{a + b - (b - a)^2/n}/n$ gives 0.01154 for a 3-point gap on 800 questions, against 0.02256 unpaired."
+  ],
+  "formula": {
+   "name": "Paired interval",
+   "tex": "\\bar d \\pm t_{0.975,\\,n-1}\\,\\dfrac{s_d}{\\sqrt n}",
+   "note": "Over paired units: seeds, questions or days."
+  },
+  "trap": "Two overlapping intervals do not show that a paired gap is noise."
+ },
+ "quiz": [
+  {
+   "id": "q-disc",
+   "difficulty": 3,
+   "tags": [
+    "paired-interval"
+   ],
+   "question": "Two models answer the same 400 questions. A alone gets 12 right, B alone gets 28. What is the paired standard error of B − A? Give 4 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.0157,
+    "tol": {
+     "abs": 0.0001
+    },
+    "accept": "0.0157 ± 0.0001",
+    "wrong": [
+     {
+      "id": "root-n",
+      "value": 0.3137,
+      "tol": {
+       "abs": 0.001
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. $\\sqrt{40 - 16^2/400}/400 = 0.0157$.",
+    "generic": "Not quite. Use $\\sqrt{a + b - (b - a)^2/n}/n$.",
+    "byKey": {
+     "root-n": "You divided by $\\sqrt{400}$ at the end. The formula divides by $n$ itself."
+    }
+   },
+   "explain": {
+    "text": "$\\sqrt{40 - 0.64}/400 = 6.274/400 = 0.0157$. Only the 40 discordant questions enter. The gap is 0.04, about 2.55 standard errors."
+   }
+  },
+  {
+   "id": "q-covers",
+   "difficulty": 2,
+   "tags": [
+    "paired-interval"
+   ],
+   "question": "A paper’s interval for a gain comes from five seeds evaluated on one fixed test set. What does it leave out?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "items",
+      "text": "The noise from which test questions were drawn",
+      "correct": true
+     },
+     {
+      "id": "seeds",
+      "text": "The noise from the seeds",
+      "why": "Five seeds are exactly what it covers."
+     },
+     {
+      "id": "nothing",
+      "text": "Nothing, since five seeds is enough",
+      "why": "The count of seeds does not add a source of noise that was never varied."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. A fixed test set hides the question-sampling noise.",
+    "generic": "Not quite. Which source of noise was never varied?"
+   },
+   "explain": {
+    "text": "Every seed was scored on the same questions, so their sampling noise is not in the interval. A new test set from the same source would move the result again. Homework 3 builds an interval that covers both."
+   }
+  },
+  {
+   "id": "q-zero",
+   "difficulty": 2,
+   "tags": [
+    "paired-interval"
+   ],
+   "question": "A paired 95% interval for a gain runs from −0.1 to 0.9 points. What should the write-up say?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "consistent",
+      "text": "The gain is consistent with zero; these runs cannot tell",
+      "correct": true
+     },
+     {
+      "id": "none",
+      "text": "There is no gain between the two methods",
+      "why": "An interval that includes zero also includes gains up to 0.9. Absence of evidence is not evidence of absence."
+     },
+     {
+      "id": "real",
+      "text": "There is a gain of 0.4, the interval’s midpoint",
+      "why": "The midpoint is the estimate, but the interval says zero is also plausible."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. Zero and 0.9 are both inside the interval.",
+    "generic": "Not quite. Read both ends of the interval."
+   },
+   "explain": {
+    "text": "The data fit a gain of zero and a gain near 0.9 alike. Report the interval and say that more seeds or items are needed. Do not report \"no gain\"."
+   }
+  }
+ ]
+}
