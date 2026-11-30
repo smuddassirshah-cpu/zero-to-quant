@@ -1,0 +1,482 @@
+{
+ "id": "homework-3",
+ "course": "ai-papers",
+ "level": 3,
+ "dueDays": 7,
+ "items": [
+  {
+   "id": "h-gap-intervals",
+   "difficulty": 5,
+   "skills": [
+    "ap-critique"
+   ],
+   "tags": [
+    "paired-interval",
+    "seed-variance"
+   ],
+   "pace": 1800,
+   "title": "One gap, three intervals",
+   "performance": "code",
+   "prose": "Two methods ran 5 paired seeds each on the same 500 questions; `ai-papers-l3-seed-items.json` holds each seed’s 0 or 1 per question. Write `method_gap_intervals(items_a, items_b, n_boot, seed)` from a blank function. Rows are seeds, columns questions, and row $s$ of A pairs with row $s$ of B.",
+   "question": "Return a dict with four keys. `gap` is the mean of B − A. `seed_ci` is a $t$ interval (95%, $S - 1$ df) over the per-seed gaps. `item_ci` is $\\pm 1.96$ standard errors over the per-question gaps averaged across seeds. `boot_ci` holds the 2.5% and 97.5% quantiles of a bootstrap: one `np.random.default_rng(seed)`, and per resample `rng.integers(0, S, S)` seeds, then `rng.integers(0, n, n)` questions.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "def method_gap_intervals(items_a, items_b, n_boot, seed):\n    ...\n",
+    "solution": "import math\nimport numpy as np\nfrom scipy import stats\n\n\ndef method_gap_intervals(items_a, items_b, n_boot, seed):\n    D = np.asarray(items_b, float) - np.asarray(items_a, float)\n    S, n = D.shape\n    gap = float(D.mean())\n    ds = D.mean(axis=1)\n    hs = stats.t.ppf(0.975, S - 1) * ds.std(ddof=1) / math.sqrt(S)\n    di = D.mean(axis=0)\n    hi_ = 1.96 * di.std(ddof=1) / math.sqrt(n)\n    rng = np.random.default_rng(seed)\n    means = []\n    for _ in range(n_boot):\n        si = rng.integers(0, S, S)\n        ii = rng.integers(0, n, n)\n        means.append(D[np.ix_(si, ii)].mean())\n    lo, hi = np.quantile(means, [0.025, 0.975])\n    return {'gap': gap, 'seed_ci': (gap - hs, gap + hs),\n            'item_ci': (gap - hi_, gap + hi_), 'boot_ci': (float(lo), float(hi))}\n",
+    "examples": [
+     {
+      "setup": "import json\nd = json.load(open('ai-papers-l3-seed-items.json'))\nA = [[int(c) for c in row] for row in d['a']]\nB = [[int(c) for c in row] for row in d['b']]",
+      "call": "round(method_gap_intervals(A, B, 200, 0)['gap'], 4)",
+      "expect": "0.0312",
+      "compare": "isclose"
+     }
+    ],
+    "tests": [
+     {
+      "setup": "import json\nd = json.load(open('ai-papers-l3-seed-items.json'))\nA = [[int(c) for c in row] for row in d['a']]\nB = [[int(c) for c in row] for row in d['b']]",
+      "call": "sorted(method_gap_intervals(A, B, 50, 0))",
+      "expect": "['boot_ci', 'gap', 'item_ci', 'seed_ci']",
+      "compare": "equal"
+     },
+     {
+      "setup": "import json\nd = json.load(open('ai-papers-l3-seed-items.json'))\nA = [[int(c) for c in row] for row in d['a']]\nB = [[int(c) for c in row] for row in d['b']]",
+      "call": "method_gap_intervals(A, B, 50, 0)['gap']",
+      "expect": "0.0312",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-12
+      }
+     },
+     {
+      "setup": "import json\nd = json.load(open('ai-papers-l3-seed-items.json'))\nA = [[int(c) for c in row] for row in d['a']]\nB = [[int(c) for c in row] for row in d['b']]",
+      "call": "list(method_gap_intervals(A, B, 50, 0)['seed_ci'])",
+      "expect": "[0.007021004559786041, 0.055378995440213956]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     },
+     {
+      "setup": "import json\nd = json.load(open('ai-papers-l3-seed-items.json'))\nA = [[int(c) for c in row] for row in d['a']]\nB = [[int(c) for c in row] for row in d['b']]",
+      "call": "list(method_gap_intervals(A, B, 50, 0)['item_ci'])",
+      "expect": "[0.007921731736688885, 0.05447826826331111]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     },
+     {
+      "setup": "import json\nd = json.load(open('ai-papers-l3-seed-items.json'))\nA = [[int(c) for c in row] for row in d['a']]\nB = [[int(c) for c in row] for row in d['b']]",
+      "call": "list(method_gap_intervals(A, B, 300, 2)['boot_ci'])",
+      "expect": "[-0.006229999999999999, 0.06384999999999995]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     },
+     {
+      "setup": "import json\nd = json.load(open('ai-papers-l3-seed-items.json'))\nA = [[int(c) for c in row] for row in d['a']]\nB = [[int(c) for c in row] for row in d['b']]",
+      "call": "(lambda r: r['boot_ci'][1] - r['boot_ci'][0] > max(r['seed_ci'][1] - r['seed_ci'][0], r['item_ci'][1] - r['item_ci'][0]))(method_gap_intervals(A, B, 2000, 0))",
+      "expect": "True",
+      "compare": "equal"
+     },
+     {
+      "setup": "import json\nd = json.load(open('ai-papers-l3-seed-items.json'))\nA = [[int(c) for c in row] for row in d['a']]\nB = [[int(c) for c in row] for row in d['b']]",
+      "call": "(lambda r: r['boot_ci'][0] < 0 < r['seed_ci'][0] and 0 < r['item_ci'][0])(method_gap_intervals(A, B, 2000, 0))",
+      "expect": "True",
+      "compare": "equal"
+     },
+     {
+      "setup": "A2 = [[1, 0, 1], [1, 1, 0]]\nB2 = [[1, 1, 1], [1, 1, 1]]",
+      "call": "[list(method_gap_intervals(A2, B2, 50, 0)[k]) for k in ('seed_ci', 'item_ci')]",
+      "expect": "[[0.3333333333333333, 0.3333333333333333], [0.006666666666666599, 0.66]]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     }
+    ],
+    "how": "Submit runs 8 hidden tests. They check the keys, the gap, the seed and question intervals and a 300-resample bootstrap from seed 2, each within 1e-9. Then: the combined interval is wider than either, only it reaches below zero here, and a 2 by 3 planted case.",
+    "mutants": [
+     {
+      "source": "import math\nimport numpy as np\nfrom scipy import stats\n\n\ndef method_gap_intervals(items_a, items_b, n_boot, seed):\n    D = np.asarray(items_b, float) - np.asarray(items_a, float)\n    S, n = D.shape\n    gap = float(D.mean())\n    ds = D.mean(axis=1)\n    hs = 1.96 * ds.std(ddof=1) / math.sqrt(S)\n    di = D.mean(axis=0)\n    hi_ = 1.96 * di.std(ddof=1) / math.sqrt(n)\n    rng = np.random.default_rng(seed)\n    means = []\n    for _ in range(n_boot):\n        si = rng.integers(0, S, S)\n        ii = rng.integers(0, n, n)\n        means.append(D[np.ix_(si, ii)].mean())\n    lo, hi = np.quantile(means, [0.025, 0.975])\n    return {'gap': gap, 'seed_ci': (gap - hs, gap + hs),\n            'item_ci': (gap - hi_, gap + hi_), 'boot_ci': (float(lo), float(hi))}\n",
+      "test": 3,
+      "symptom": "Uses 1.96 for five seeds instead of t on 4 degrees of freedom."
+     },
+     {
+      "source": "import math\nimport numpy as np\nfrom scipy import stats\n\n\ndef method_gap_intervals(items_a, items_b, n_boot, seed):\n    D = np.asarray(items_b, float) - np.asarray(items_a, float)\n    S, n = D.shape\n    gap = float(D.mean())\n    ds = D.mean(axis=1)\n    hs = stats.t.ppf(0.975, S - 1) * ds.std(ddof=1) / math.sqrt(S)\n    di = D.mean(axis=0)\n    hi_ = 1.96 * D.std(ddof=1) / math.sqrt(S * n)\n    rng = np.random.default_rng(seed)\n    means = []\n    for _ in range(n_boot):\n        si = rng.integers(0, S, S)\n        ii = rng.integers(0, n, n)\n        means.append(D[np.ix_(si, ii)].mean())\n    lo, hi = np.quantile(means, [0.025, 0.975])\n    return {'gap': gap, 'seed_ci': (gap - hs, gap + hs),\n            'item_ci': (gap - hi_, gap + hi_), 'boot_ci': (float(lo), float(hi))}\n",
+      "test": 4,
+      "symptom": "Treats all 2,500 seed-question cells as independent."
+     },
+     {
+      "source": "import math\nimport numpy as np\nfrom scipy import stats\n\n\ndef method_gap_intervals(items_a, items_b, n_boot, seed):\n    D = np.asarray(items_b, float) - np.asarray(items_a, float)\n    S, n = D.shape\n    gap = float(D.mean())\n    ds = D.mean(axis=1)\n    hs = stats.t.ppf(0.975, S - 1) * ds.std(ddof=1) / math.sqrt(S)\n    di = D.mean(axis=0)\n    hi_ = 1.96 * di.std(ddof=1) / math.sqrt(n)\n    rng = np.random.default_rng(seed)\n    means = []\n    for _ in range(n_boot):\n        si = np.arange(S)\n        ii = rng.integers(0, n, n)\n        means.append(D[np.ix_(si, ii)].mean())\n    lo, hi = np.quantile(means, [0.025, 0.975])\n    return {'gap': gap, 'seed_ci': (gap - hs, gap + hs),\n            'item_ci': (gap - hi_, gap + hi_), 'boot_ci': (float(lo), float(hi))}\n",
+      "test": 5,
+      "symptom": "Resamples questions only, keeping the five seeds fixed."
+     },
+     {
+      "source": "import math\nimport numpy as np\nfrom scipy import stats\n\n\ndef method_gap_intervals(items_a, items_b, n_boot, seed):\n    D = np.asarray(items_b, float) - np.asarray(items_a, float)\n    S, n = D.shape\n    gap = float(D.mean())\n    ds = D.mean(axis=1)\n    hs = stats.t.ppf(0.975, S - 1) * ds.std(ddof=1) / math.sqrt(S)\n    di = D.mean(axis=0)\n    hi_ = 1.96 * di.std(ddof=1) / math.sqrt(n)\n    rng = np.random.default_rng(seed)\n    means = []\n    for _ in range(n_boot):\n        ii = rng.integers(0, n, n)\n        si = rng.integers(0, S, S)\n        means.append(D[np.ix_(si, ii)].mean())\n    lo, hi = np.quantile(means, [0.025, 0.975])\n    return {'gap': gap, 'seed_ci': (gap - hs, gap + hs),\n            'item_ci': (gap - hi_, gap + hi_), 'boot_ci': (float(lo), float(hi))}\n",
+      "test": 5,
+      "symptom": "Draws the questions before the seeds."
+     }
+    ],
+    "budget": 10000,
+    "data": {
+     "ai-papers-l3-seed-items.json": "content/data/ai/ai-papers-l3-seed-items.json"
+    }
+   },
+   "feedback": {
+    "correct": "Correct. Each one-source interval excludes zero; the combined one, about −0.004 to 0.063, does not.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-3": "Test 3 wants the seed interval with $t_{0.975,4} = 2.776$: five seeds are too few for 1.96.",
+     "test-4": "Test 4 averages each question over the 5 seeds first, then takes the sd of those 500 gaps over $\\sqrt{500}$. The 2,500 cells are not independent.",
+     "test-5": "Test 5 replays our draws: per resample, `rng.integers(0, S, S)` for the seeds first, then `rng.integers(0, n, n)` for the questions, and the mean of `D[np.ix_(si, ii)]`."
+    }
+   },
+   "explain": {
+    "text": "The seed interval sees only seed noise and the question interval only question noise; each excludes zero. Resampling both at once adds them, and the gap of 0.0312 is no longer clear. A paper’s error bar should cover the noise its claim generalises over."
+   }
+  },
+  {
+   "id": "h-holm",
+   "difficulty": 3,
+   "skills": [
+    "ap-critique"
+   ],
+   "tags": [
+    "many-benchmarks",
+    "threats"
+   ],
+   "pace": 600,
+   "title": "A step-down correction",
+   "prose": "Holm’s method is a less strict cousin of Bonferroni. Sort the $m$ $p$-values from smallest; multiply the $k$-th smallest by $m - k + 1$; cap each at 1; then carry the largest value so far forward, so the adjusted values never fall. A benchmark wins when its adjusted value is under 0.05.",
+   "question": "Write `holm_adjust(pvalues)`, returning the adjusted values in the input order.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "def holm_adjust(pvalues):\n    # return Holm-adjusted p-values, in the input order\n    ...\n",
+    "solution": "def holm_adjust(pvalues):\n    m = len(pvalues)\n    order = sorted(range(m), key=lambda i: pvalues[i])\n    out = [0.0] * m\n    running = 0.0\n    for rank, i in enumerate(order):\n        running = max(running, min(1.0, (m - rank) * pvalues[i]))\n        out[i] = running\n    return out\n",
+    "examples": [
+     {
+      "call": "holm_adjust([0.01, 0.04])",
+      "expect": "[0.02, 0.04]",
+      "compare": "isclose"
+     }
+    ],
+    "tests": [
+     {
+      "call": "holm_adjust([0.004, 0.03])",
+      "expect": "[0.008, 0.03]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     },
+     {
+      "call": "holm_adjust([0.03, 0.004])",
+      "expect": "[0.03, 0.008]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     },
+     {
+      "call": "holm_adjust([0.01, 0.012, 0.02])",
+      "expect": "[0.03, 0.03, 0.03]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     },
+     {
+      "call": "holm_adjust([0.6, 0.7])",
+      "expect": "[1.0, 1.0]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     },
+     {
+      "setup": "P = [0.0052, 0.21, 0.0009, 0.048, 0.013, 0.62, 0.0048, 0.33, 0.003, 0.071, 0.029, 0.44]",
+      "call": "holm_adjust(P)",
+      "expect": "[0.047999999999999994, 0.84, 0.0108, 0.28800000000000003, 0.104, 0.99, 0.047999999999999994, 0.99, 0.033, 0.355, 0.203, 0.99]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     },
+     {
+      "setup": "P = [0.0052, 0.21, 0.0009, 0.048, 0.013, 0.62, 0.0048, 0.33, 0.003, 0.071, 0.029, 0.44]",
+      "call": "sum(q < 0.05 for q in holm_adjust(P))",
+      "expect": "4",
+      "compare": "equal"
+     },
+     {
+      "call": "holm_adjust([0.03])",
+      "expect": "[0.03]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     }
+    ],
+    "how": "Submit runs 7 hidden tests: two-value and three-value cases, the cap at 1, twelve benchmarks against a hand loop (relative 1e-9), the count that survive, and one value.",
+    "mutants": [
+     {
+      "source": "def holm_adjust(pvalues):\n    m = len(pvalues)\n    order = sorted(range(m), key=lambda i: pvalues[i])\n    out = [0.0] * m\n    running = 0.0\n    for rank, i in enumerate(order):\n        running = max(running, min(1.0, m * pvalues[i]))\n        out[i] = running\n    return out\n",
+      "test": 1,
+      "symptom": "Multiplies every p-value by m, which is Bonferroni."
+     },
+     {
+      "source": "def holm_adjust(pvalues):\n    m = len(pvalues)\n    order = sorted(range(m), key=lambda i: pvalues[i])\n    out = [0.0] * m\n    running = 0.0\n    for rank, i in enumerate(order):\n        running = max(running, min(1.0, (m - rank) * pvalues[i]))\n        out[rank] = running\n    return out\n",
+      "test": 2,
+      "symptom": "Returns the values in sorted order, not the input order."
+     },
+     {
+      "source": "def holm_adjust(pvalues):\n    m = len(pvalues)\n    order = sorted(range(m), key=lambda i: pvalues[i])\n    out = [0.0] * m\n    running = 0.0\n    for rank, i in enumerate(order):\n        running = min(1.0, (m - rank) * pvalues[i])\n        out[i] = running\n    return out\n",
+      "test": 3,
+      "symptom": "Leaves out the running maximum, so adjusted values can fall."
+     },
+     {
+      "source": "def holm_adjust(pvalues):\n    m = len(pvalues)\n    order = sorted(range(m), key=lambda i: pvalues[i])\n    out = [0.0] * m\n    running = 0.0\n    for rank, i in enumerate(order):\n        running = max(running, (m - rank) * pvalues[i])\n        out[i] = running\n    return out\n",
+      "test": 4,
+      "symptom": "Does not cap the adjusted values at 1."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. Four of the twelve benchmarks survive Holm, against two under Bonferroni and seven uncorrected.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 wants [0.008, 0.03]: the smallest is multiplied by 2, the next by 1, not both by 2.",
+     "test-2": "Test 2 gives the same values reversed and wants [0.03, 0.008]: return each adjusted value at its input position.",
+     "test-3": "Test 3 wants [0.03, 0.03, 0.03]: carry the largest adjusted value so far forward, so a later value never falls below an earlier one.",
+     "test-4": "Test 4 wants [1.0, 1.0]: an adjusted $p$-value is capped at 1."
+    }
+   },
+   "explain": {
+    "text": "Holm tests the smallest $p$-value at $\\alpha/m$, the next at $\\alpha/(m - 1)$, and stops at the first failure. It keeps the chance of any false win at or below $\\alpha$, like Bonferroni, and finds more. Here: 4 wins instead of 2."
+   }
+  },
+  {
+   "id": "h-note-order",
+   "difficulty": 3,
+   "skills": [
+    "ap-critique"
+   ],
+   "tags": [
+    "replication-note"
+   ],
+   "pace": 240,
+   "title": "The note in order",
+   "prose": "Put the sections of a replication note in the order a reader needs them. One line does not belong: leave it out.",
+   "question": "Order the sections.",
+   "widget": {
+    "kind": "order",
+    "lines": [
+     {
+      "id": "s1",
+      "text": "Target and tolerance, as written before any run"
+     },
+     {
+      "id": "s2",
+      "text": "Setup: data, method, seeds and starts"
+     },
+     {
+      "id": "s3",
+      "text": "Results against the tolerance, with intervals"
+     },
+     {
+      "id": "s4",
+      "text": "What did not match, and the causes checked"
+     },
+     {
+      "id": "s5",
+      "text": "What was not tried"
+     },
+     {
+      "id": "s6",
+      "text": "How to rerun: command, seeds, versions"
+     },
+     {
+      "id": "d1",
+      "text": "Only the runs that matched the paper",
+      "why": "A note reports every run, including those that failed or missed. Picking the matches overstates the result."
+     }
+    ],
+    "answer": [
+     "s1",
+     "s2",
+     "s3",
+     "s4",
+     "s5",
+     "s6"
+    ],
+    "after": {
+     "s2": [
+      "s1"
+     ],
+     "s3": [
+      "s2"
+     ],
+     "s4": [
+      "s3"
+     ],
+     "s5": [
+      "s3"
+     ],
+     "s6": [
+      "s4",
+      "s5"
+     ]
+    },
+    "distractors": [
+     "d1"
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. Target first, then what was done, what came out, what is open, and how to check it.",
+    "generic": "Not quite. The target was fixed first, so it comes first.",
+    "byKey": {
+     "d1": "You kept only the matching runs. A note reports every run, matched or not.",
+     "left-out": "Every line but one belongs; put the left-out section back."
+    }
+   },
+   "explain": {
+    "text": "The target comes first because it was fixed before the runs. Results follow the setup they came from. The gaps and the untried list can come either way round, and the rerun section closes the note."
+   }
+  },
+  {
+   "id": "h-critique",
+   "difficulty": 5,
+   "skills": [
+    "ap-critique"
+   ],
+   "tags": [
+    "threats",
+    "paired-interval",
+    "seed-variance"
+   ],
+   "pace": 1800,
+   "title": "A critique of a results section",
+   "question": "Write the critique a careful reviewer would send.",
+   "widget": {
+    "kind": "longform",
+    "prompt": "GateMix is an invented paper. Its results section says:\n\n1. GateMix improves average accuracy over 14 benchmarks by 1.8 points over the baseline (Table 1) and wins on 9 of the 14.\n2. Baseline numbers are copied from the baseline’s original paper.\n3. We report the best of three seeds for GateMix.\n4. Hyperparameters were selected on each benchmark’s test split.\n5. Removing the gate costs 1.2 points (Table 2, one seed).\n6. Figure 3 shows the gain growing from 125 million to 350 million parameters.\n7. The pre-training data are not released.\n\nWrite a critique: the claim, the baselines and their budgets, the ablation, seeds and intervals, the threats, and what a replication should try first.",
+    "model": "**The claim.** GateMix claims 1.8 points of average accuracy over 14 benchmarks against one baseline, at 125 million to 350 million parameters. No interval is given, and “wins on 9 of 14” counts wins without saying how each was tested.\n\n**Baselines.** The baseline numbers are copied, so they come from other code, other data and an unknown tuning budget. Nothing shows equal compute or equal tuning. A fair comparison retrains the baseline with the same data, steps and number of tuning trials.\n\n**Ablation.** The gate’s 1.2 points come from one seed. A gap between two single runs varies by about 1.4 times the seed sd, which the paper never reports, so 1.2 may be noise.\n\n**Seeds and intervals.** Reporting the best of three seeds inflates a score by about 0.85 seed sds on average (the expected best of three standard normals is 0.846). With a seed sd near 1 point, about half of the 1.8 could be selection. I would ask for at least 5 paired seeds of both models and the paired interval of the gap, per benchmark and on the average.\n\n**Threats.** Tuning on the test splits makes every score optimistic (internal). Fourteen tests at 5% give a 0.51 chance of at least one significant result from a method that does nothing, $1 - 0.95^{14}$. Bonferroni asks each test to clear $0.05/14 = 0.0036$; Holm’s step-down gives a little more power. The unreleased data make contamination unknown, not absent. Two model sizes cannot establish a trend with scale (external).\n\n**What to replicate first.** Retrain the baseline with equal data, compute and tuning on a validation split, then run 5 paired seeds of each model and report every seed. Write the target first: the average gain with a tolerance from the paired interval. That single run tests the largest threats, the copied baseline, the best seed and tuning on test, at once.",
+    "rubric": [
+     {
+      "points": 2,
+      "text": "States the claim with its number, comparison and condition, and notes it has no interval"
+     },
+     {
+      "points": 2,
+      "text": "Says the copied baseline has unknown data, compute and tuning, and asks for a retrained baseline with equal budgets"
+     },
+     {
+      "points": 1,
+      "text": "Says the one-seed ablation cannot be judged without the spread of a difference of two runs"
+     },
+     {
+      "points": 2,
+      "text": "Quantifies the best-of-three inflation (about 0.85 seed sds) and asks for paired seeds and the interval of the gap"
+     },
+     {
+      "points": 2,
+      "text": "Names the threats: tuning on test, 14 benchmarks with a number (0.51, or Bonferroni 0.0036, or Holm), contamination unknown, two sizes only"
+     },
+     {
+      "points": 1,
+      "text": "Says what to replicate first, with the target and tolerance written before the run"
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Marked.",
+    "generic": "Compare your critique with the model answer and the rubric."
+   },
+   "explain": {
+    "text": "A critique names each weakness with a number where one can be computed, and separates what is wrong from what is unknown. It ends with the cheapest run that tests the most."
+   }
+  },
+  {
+   "id": "h-detect",
+   "difficulty": 4,
+   "skills": [
+    "ap-critique"
+   ],
+   "tags": [
+    "seed-variance"
+   ],
+   "question": "A paper claims a 0.6-point gain from 4 paired seeds. Its gaps have sd 0.6. What is the smallest gain those seeds could detect with 80% power, two-sided at 5%? Use $z_{0.975} + z_{0.8} = 2.802$. Give 2 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.84,
+    "tol": {
+     "abs": 0.005
+    },
+    "accept": "0.84 ± 0.005",
+    "wrong": [
+     {
+      "id": "divide-n",
+      "value": 0.42,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. $2.802 \\times 0.6/\\sqrt 4 = 0.84$.",
+    "generic": "Not quite. Compute $2.802 \\times 0.6/2$.",
+    "byKey": {
+     "divide-n": "You divided by 4. The standard error divides by $\\sqrt 4 = 2$."
+    }
+   },
+   "explain": {
+    "text": "$2.802 \\times 0.6/2 = 0.84$. The claimed 0.6 sits below that, so the four seeds cannot support it. With $t$ on 3 degrees of freedom the bar is higher still."
+   },
+   "pace": 300
+  },
+  {
+   "id": "h-items-z",
+   "difficulty": 4,
+   "skills": [
+    "ap-critique"
+   ],
+   "tags": [
+    "paired-interval"
+   ],
+   "question": "A leaderboard pairs two models on 1,200 shared questions: 40 are solved only by A and 66 only by B. Using the paired standard error, what is $z$ for B − A? Give 2 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 2.53,
+    "tol": {
+     "abs": 0.01
+    },
+    "accept": "2.53 ± 0.01",
+    "wrong": [
+     {
+      "id": "root-n",
+      "value": 0.07,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. The gap is $26/1200 = 0.02167$ and its paired standard error 0.008557, so $z = 2.53$.",
+    "generic": "Not quite. Divide the gap, $26/1200$, by $\\sqrt{106 - 26^2/1200}/1200$.",
+    "byKey": {
+     "root-n": "You divided by $\\sqrt{1200}$ at the end. The paired standard error divides by $n$: $\\sqrt{a + b - (b - a)^2/n}/n$."
+    }
+   },
+   "explain": {
+    "text": "The gap is 0.02167; the paired standard error is $\\sqrt{105.44}/1200 = 0.008557$; $z = 2.53$. The 1,094 questions both models agree on carry no information about the gap."
+   },
+   "pace": 360
+  }
+ ]
+}
