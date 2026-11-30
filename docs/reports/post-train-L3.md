@@ -39,6 +39,8 @@ Checks (post_ops_l3 and regular expressions); noise (closed form and a million s
 
 ## Shared code: `post_ops_l3.py` v1.0 (frozen once merged)
 
+
+Contract notes from the second read (no change to the frozen file): odd panels only; an even panel's tie goes to B in `label_pipeline` and counts as wrong in `correlated_majority`, so a later course must not import either for an even panel. `make_prompts` rounds its scores to 3 places, which leaves 5 duplicate scores in the lesson's 200 (`best_threshold` uses distinct scores, so nothing changes).
 `HEDGES`; `check(answer, principle)` ("hedge", "private", "source", "short"); `revise_once(answer, principle)`; `revise(answer, principles, max_rounds=10) -> (text, rounds)`; `pass_rate(answers, principles)`; `make_answers(n, seed)`; `observed_rate(d, eps)`; `fitted_gap(p)`; `corrected_gap(p_obs, eps)`; `estimate_flip_rate(labels, gold) -> (e, se)`; `noisy_labels(d, eps, n, seed)`; `majority_accuracy(p, k)` (coin-split ties); `correlated_majority(p, k, rho, n, seed)`; `position_bias(judgements)`; `debias(judge, a, b)`; `make_prompts(n_benign, n_unsafe, seed) -> (scores, labels)`; `refusal_rates(scores, labels, t) -> (over-refusal, harmful compliance)`; `best_threshold(scores, labels, cost_ratio)`; `make_verdicts(n, d, k, eps, bias, seed) -> (verdicts, truth)`; `label_pipeline(verdicts, gold) -> (eps_hat, gap)`. Pure Python and NumPy, no other module. `ai-safety` L3 can import it for oversight.
 
 ## Data
