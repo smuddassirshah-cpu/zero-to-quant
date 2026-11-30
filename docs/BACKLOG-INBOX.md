@@ -293,3 +293,7 @@ Raised later (gpt level 3):
 Raised later (interp level 1):
 - `bars` canvas: with 14 categories the labels of a 780 px column skip every other one (`L0H0`, `L0H2`, ...), so a learner asked to name the shortest bar could not read its label. Workaround in `interp/l1-the-stream-as-a-sum` screens[1] and `l3-direct-logit-attribution` screens[1], [4], [6]: object categories with three-character labels (`0H2`, `0b`, `0M`) explained in the prose; the edge screen shows only the 8 heads. Ask: rotated or wrapped category labels, or a horizontal bar mode, for 12 to 20 named bars.
 - (interp-1, data README) `app/content/data/ai/interp_ops_l1.py` (code written for this course) needs a line in `app/content/data/ai/README.md`, which content agents do not edit. Ask: the main session adds it.
+
+Raised later (interp level 2):
+- `matrix` canvas: `canvas.maxHeight` on a 17 by 17 heat matrix scales the whole drawing down to unreadable cells and leaves the rest of the frame blank (tried at 380 px on `interp/l6-previous-token-heads` screens[1] and `l7-induction-heads` screens[1]). Workaround: no cap, cells rounded to one decimal place, so the canvas is tall on a laptop. Ask: an option that scrolls a large matrix inside a capped frame at full cell size.
+- (interp-2, data README) `app/content/data/ai/interp-induction-2l.json` (hand-built weights, written by `docs/reports/interp-L2-numbers.py --write`) and `interp_ops_l2.py` (code written for this course) need lines in `app/content/data/ai/README.md`, which content agents do not edit. Ask: the main session adds them.

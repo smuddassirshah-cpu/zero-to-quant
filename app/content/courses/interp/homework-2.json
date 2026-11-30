@@ -1,0 +1,359 @@
+{
+ "id": "homework-2",
+ "course": "interp",
+ "level": 2,
+ "dueDays": 7,
+ "items": [
+  {
+   "id": "h-prev-head",
+   "difficulty": 5,
+   "skills": [
+    "ip-circuits"
+   ],
+   "prose": "Build a previous-token head from nothing. Its input at position $i$ is the one-hot vector $\\mathbf e_i$ of length $T$, and scores are divided by $\\sqrt d$ for a head of width $d$. Write `build_previous_token_head(T, beta)` returning $(\\mathbf W_Q, \\mathbf W_K)$ so that the query at $i$ scores the key at $i - 1$ at `beta` and every other key at 0.",
+   "question": "Write `build_previous_token_head`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import numpy as np\n\n\ndef build_previous_token_head(T, beta):\n    # Return (W_Q, W_K), each T by d, for a head whose input at position i is the one-hot vector e_i.\n    # After dividing scores by sqrt(d), the query at i must score the key at i - 1 at beta and every other key at 0.\n    ...\n",
+    "solution": "import numpy as np\n\n\ndef build_previous_token_head(T, beta):\n    c = np.sqrt(beta * np.sqrt(T))\n    return np.eye(T) * c, np.eye(T, k=1) * c\n",
+    "prelude": "import numpy as np\n\n\ndef prev_score(WQ, WK, T):\n    P = np.eye(T)\n    s = (P @ WQ) @ (P @ WK).T / np.sqrt(WQ.shape[1]) + np.triu(np.full((T, T), -np.inf), 1)\n    a = np.exp(s - s.max(1, keepdims=True))\n    a = a / a.sum(1, keepdims=True)\n    return float(np.mean([a[i, i - 1] for i in range(1, T)]))\n",
+    "examples": [
+     {
+      "call": "np.shape(build_previous_token_head(5, 8)[0])[0]",
+      "expect": "5",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "call": "[np.shape(m)[0] for m in build_previous_token_head(17, 8)] == [17, 17] and np.shape(build_previous_token_head(17, 8)[0]) == np.shape(build_previous_token_head(17, 8)[1])",
+      "expect": "True",
+      "compare": "equal"
+     },
+     {
+      "call": "prev_score(*build_previous_token_head(17, 8), 17) >= 0.95",
+      "expect": "True",
+      "compare": "equal"
+     },
+     {
+      "call": "prev_score(*build_previous_token_head(9, 8), 9) >= 0.95",
+      "expect": "True",
+      "compare": "equal"
+     },
+     {
+      "call": "prev_score(*build_previous_token_head(17, 2), 17) < prev_score(*build_previous_token_head(17, 8), 17)",
+      "expect": "True",
+      "compare": "equal"
+     },
+     {
+      "call": "prev_score(*build_previous_token_head(17, 0), 17)",
+      "expect": "0.15247203266504739",
+      "compare": "isclose"
+     }
+    ],
+    "how": "Submit runs 5 hidden tests with a hidden scorer that applies your weights to one-hot positions with the causal mask. They check the shapes, and a previous-token score of at least 0.95 at T = 17 and T = 9 with beta 8. Then a smaller beta must give a lower score, and beta 0 must give uniform attention.",
+    "mutants": [
+     {
+      "source": "import numpy as np\n\n\ndef build_previous_token_head(T, beta):\n    c = np.sqrt(beta * np.sqrt(T))\n    return np.eye(T) * c, np.eye(T) * c\n",
+      "test": 2,
+      "symptom": "Matches each query with its own position, not the one before."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef build_previous_token_head(T, beta):\n    c = np.sqrt(beta * np.sqrt(T))\n    return np.eye(T) * c, np.eye(T, k=-1) * c\n",
+      "test": 2,
+      "symptom": "Shifts the key the wrong way, towards a future position the mask removes."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef build_previous_token_head(T, beta):\n    c = np.sqrt(beta)\n    return np.eye(T) * c, np.eye(T, k=1) * c\n",
+      "test": 2,
+      "symptom": "Forgets that scores are divided by the square root of the head width."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef build_previous_token_head(T, beta):\n    c = np.sqrt(8 * np.sqrt(T))\n    return np.eye(T) * c, np.eye(T, k=1) * c\n",
+      "test": 4,
+      "symptom": "Ignores beta and always builds a score of 8."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Your head attends one back: at beta 8 its previous-token score is above 0.99.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-2": "Test 2 wants most weight one back. The key of position $i - 1$ must match the query of $i$, and the scale must make up for dividing by $\\sqrt d$.",
+     "test-4": "Test 4 lowers beta and expects a lower score: use the beta you are given."
+    }
+   },
+   "explain": {
+    "text": "$\\mathbf W_Q = c\\mathbf I$ and $\\mathbf W_K = c$ times the identity shifted one place, with $c^2 = \\beta\\sqrt T$, give a score of $\\beta$ one back and 0 elsewhere."
+   },
+   "performance": "code",
+   "pace": 1200,
+   "title": "Build a previous-token head"
+  },
+  {
+   "id": "h-icl-score",
+   "difficulty": 3,
+   "skills": [
+    "ip-circuits"
+   ],
+   "prose": "Write `in_context_score(model, seqs)` for the two-layer model: the first-half loss minus the second-half loss, with the halves of l7.",
+   "question": "Write `in_context_score`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import numpy as np\nfrom interp_ops_l2 import run_model, token_losses\n\n\ndef in_context_score(model, seqs):\n    # Mean loss of the predictions of positions 1 to 8 minus the mean loss of the predictions\n    # made at positions 9 to 15, averaged over the sequences.\n    ...\n",
+    "solution": "import numpy as np\nfrom interp_ops_l2 import run_model, token_losses\n\n\ndef in_context_score(model, seqs):\n    first, second = [], []\n    for q in seqs:\n        l = token_losses(run_model(model, q)[0], q)\n        first.append(l[:8].mean())\n        second.append(l[9:].mean())\n    return float(np.mean(first) - np.mean(second))\n",
+    "prelude": "import numpy as np\nimport interp_ops_l2 as _I\nMODEL = _I.load_induction()\nSEQS = _I.induction_seqs(1, 200)\nNEW = _I.induction_seqs(5, 20)\n",
+    "data": {
+     "interp_ops_l2.py": "content/data/ai/interp_ops_l2.py",
+     "interp-induction-2l.json": "content/data/ai/interp-induction-2l.json"
+    },
+    "examples": [
+     {
+      "call": "in_context_score(MODEL, SEQS[:2]) > 0",
+      "expect": "True",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "call": "in_context_score(MODEL, SEQS)",
+      "expect": "2.434328660583479",
+      "compare": "isclose",
+      "tol": {
+       "abs": 0.001
+      }
+     },
+     {
+      "call": "in_context_score(MODEL, NEW)",
+      "expect": "2.444693780301576",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     },
+     {
+      "call": "in_context_score(MODEL, SEQS[:1]) > 2",
+      "expect": "True",
+      "compare": "equal"
+     }
+    ],
+    "how": "Submit runs 3 hidden tests: the 200 sequences against 2.434 to $10^{-3}$, 20 sequences of another seed to $10^{-9}$ (relative), and one sequence above 2 nats.",
+    "mutants": [
+     {
+      "source": "import numpy as np\nfrom interp_ops_l2 import run_model, token_losses\n\n\ndef in_context_score(model, seqs):\n    first, second = [], []\n    for q in seqs:\n        l = token_losses(run_model(model, q)[0], q)\n        first.append(l[:8].mean())\n        second.append(l[9:].mean())\n    return float(np.mean(second) - np.mean(first))\n",
+      "test": 1,
+      "symptom": "Subtracts the wrong way round."
+     },
+     {
+      "source": "import numpy as np\nfrom interp_ops_l2 import run_model, token_losses\n\n\ndef in_context_score(model, seqs):\n    first, second = [], []\n    for q in seqs:\n        l = token_losses(run_model(model, q)[0], q)\n        first.append(l[:8].mean())\n        second.append(l[8:].mean())\n    return float(np.mean(first) - np.mean(second))\n",
+      "test": 1,
+      "symptom": "Counts position 8, whose next token cannot be predicted, in the second half."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Your score is 2.434 nats.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1: first half (losses 0 to 7) minus second half (losses 9 to 15); position 8 belongs to neither."
+    }
+   },
+   "explain": {
+    "text": "The loss at position 8 is left out: nothing in the context predicts the first token of the repeat."
+   },
+   "title": "The in-context learning score"
+  },
+  {
+   "id": "h-induction-order",
+   "difficulty": 3,
+   "skills": [
+    "ip-circuits"
+   ],
+   "prose": "Put the induction mechanism in order, from the first layer to the prediction. Leave out the step that does not belong.",
+   "question": "Order the steps.",
+   "widget": {
+    "kind": "order",
+    "lines": [
+     {
+      "id": "s1",
+      "text": "The previous-token head attends one back and writes that token into the previous-token slot"
+     },
+     {
+      "id": "s2",
+      "text": "At a later position, the induction head's query carries the current token"
+     },
+     {
+      "id": "s3",
+      "text": "Its key reads the previous-token slot, so it matches the position just after an earlier copy"
+     },
+     {
+      "id": "s4",
+      "text": "Attention lands on the token after the earlier copy"
+     },
+     {
+      "id": "s5",
+      "text": "Its OV circuit copies that token into the output slot"
+     },
+     {
+      "id": "s6",
+      "text": "The unembedding reads the output slot and predicts that token"
+     },
+     {
+      "id": "d1",
+      "text": "The induction head looks up the sequence in a table stored in its weights",
+      "why": "Nothing is stored: the head copies from the context, which is why unseen sequences work."
+     }
+    ],
+    "answer": [
+     "s1",
+     "s2",
+     "s3",
+     "s4",
+     "s5",
+     "s6"
+    ],
+    "distractors": [
+     "d1"
+    ]
+   },
+   "feedback": {
+    "correct": "Write the slot, query, match, attend, copy, read.",
+    "generic": "Each step needs the one before.",
+    "byKey": {
+     "d1": "Nothing is stored; the model copies from the context.",
+     "left-out": "Every line but one belongs."
+    }
+   },
+   "explain": {
+    "text": "Layer 0 prepares the previous-token slot; layer 1 uses it to find and copy. K-composition links the two."
+   },
+   "title": "The mechanism in order"
+  },
+  {
+   "id": "h-bos-sink",
+   "difficulty": 4,
+   "skills": [
+    "ip-circuits"
+   ],
+   "prose": "An induction head gives a matching key a score of 8 and BOS a score of 4. At one query, 9 keys are visible: BOS, the match, and 7 others scoring 0.",
+   "question": "What weight does the match get? Give 4 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.9798,
+    "tol": {
+     "abs": 0.0005
+    },
+    "accept": "0.9798: e⁸ / (e⁸ + e⁴ + 7)",
+    "wrong": [
+     {
+      "id": "nobos",
+      "value": 0.9973,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "linear",
+      "value": 0.6667,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$e^8/(e^8 + e^4 + 7) = 0.9798$.",
+    "generic": "Softmax over the 9 scores.",
+    "byKey": {
+     "nobos": "You scored BOS at 0 like the others; it scores 4, so it takes $e^4 \\approx 54.6$.",
+     "linear": "You shared the scores themselves; the softmax uses exponentials."
+    }
+   },
+   "explain": {
+    "text": "$2981.0/(2981.0 + 54.6 + 7) = 0.9798$. With no match, BOS at 4 would take most of the weight, and BOS writes nothing: the head rests safely."
+   },
+   "title": "The BOS resting place"
+  },
+  {
+   "id": "h-circuit-claim",
+   "difficulty": 3,
+   "skills": [
+    "ip-circuits"
+   ],
+   "question": "A colleague finds that a head's attention pattern looks one back on every sequence. Which further check tells you what it writes?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "a",
+      "text": "Its OV circuit, restricted to the slots later heads read",
+      "correct": true
+     },
+     {
+      "id": "b",
+      "text": "Its pattern on more sequences",
+      "why": "More patterns only confirm where it looks."
+     },
+     {
+      "id": "c",
+      "text": "Its QK circuit's positional part",
+      "why": "That explains where it looks, again."
+     },
+     {
+      "id": "d",
+      "text": "Its previous-token score over 1,000 sequences",
+      "why": "A score is about where it looks, not what it writes."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "The OV circuit.",
+    "generic": "Where it looks is settled; what it writes is OV."
+   },
+   "explain": {
+    "text": "QK and the pattern answer where; OV answers what. Both are needed before calling it a previous-token head."
+   },
+   "title": "What does it write?"
+  },
+  {
+   "id": "h-l1h1-argument",
+   "difficulty": 4,
+   "skills": [
+    "ip-circuits"
+   ],
+   "question": "Write the argument for a reviewer.",
+   "widget": {
+    "kind": "longform",
+    "prompt": "Your score says head L1H1 composes strongly with L0H1. Write the argument a reviewer would accept that L1H1 matters, or that it does not, and the experiment that decides.",
+    "model": "**What the score shows.** K-composition from L0H1 into L1H1 is 0.2788, about twice the random baseline $1/\\sqrt{50} = 0.1414$. That says L0H1's output lands in the subspace L1H1's key reads. L0H1 writes into the token slot, which every layer-1 query and key reads, so it also scores 0.2836 for Q-composition into L1H0. A weight score is necessary-looking for a link, not sufficient: it says the heads could talk, not that the model relies on it.\n\n**What argues against L1H1 mattering.** Its write goes into the previous-token slot with weight 0.1, and nothing after layer 1 reads that slot: its OV meets the unembedding at 0.1329, against 0.3134 for the induction head. Its pattern is a duplicate-token pattern (same-token score 0.3042), not an induction one (0.0371).\n\n**The experiment that decides.** Ablate L1H1: set its output to zero (and, separately, to its mean output) and measure the second-half loss over the 200 sequences. If the loss barely moves, L1H1 does not matter for this behaviour. Then patch: run a clean and a corrupted sequence and paste L1H1's clean output into the corrupted run; a share recovered near 0 confirms it. Report both with the denominator and the sequences used.",
+    "rubric": [
+     {
+      "points": 3,
+      "text": "Says a composition score shows alignment (could talk), not use, and compares it with the random baseline",
+      "required": true
+     },
+     {
+      "points": 2,
+      "text": "Uses where L1H1 writes: a slot nothing later reads (or its weak link to the unembedding)"
+     },
+     {
+      "points": 2,
+      "text": "Notes L0H1 writes the token slot every layer-1 head reads, explaining the high scores"
+     },
+     {
+      "points": 3,
+      "text": "Proposes an ablation or patching experiment with a stated measure",
+      "required": true
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Compare your argument with the model answer.",
+    "generic": "Compare your argument with the model answer."
+   },
+   "title": "Does L1H1 matter?"
+  }
+ ]
+}
