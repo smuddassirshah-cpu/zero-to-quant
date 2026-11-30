@@ -49,3 +49,13 @@ None.
 ## Backlog bullets
 
 Two, under "Raised later (ml-int level 3):".
+
+## Problem set (`problems-3.json`, added on branch `ai-ps-ml-int`)
+
+| Item | Parts | Lessons drawn on | Difficulty |
+|---|---|---|---|
+| `p1-overlap`: 10-day labels: training days after the $h - 1$ purge, the plain paired $t$, the Newey-West factor for $\rho_k = 1 - k/10$ with 9 lags, the corrected $t$, and the verdict | 4 numeric, 1 choice | l10, l12 | 5 |
+| `p2-steps-on-a-slope`: a straight signal: the oracle's $R^2$, a stump's $R^2$, its share of the oracle, the leaves needed for 99 per cent ($1 - 1/m^2$), and the baseline to beat | 4 numeric, 1 choice | l9, l11 | 4 |
+| `p3-five-seeds`: five training-seed gaps: sd, $t$, seeds by the rule of 2, seeds with the $t_{0.975,k-1}$ bar, and what training seeds show | 4 numeric, 1 choice | l12, l10 | 4 |
+
+The review's finding classes are kept out by design: the purge is $h - 1$ as in `validation` l7 (741 days); Newey-West with at least $h - 1$ lags is used exactly where the labels overlap; every key that carries a rounded figure has a `shown_route` (1.2, 1.4, 2.3, 3.2), and the seeds problem says that training seeds measure only the model's own noise on one period. Numbers in `ml-int-L3-numbers.py` (section "problems-3"): the Newey-West factor by the closed form $\sqrt{1 + 2\sum j^2/100}$ against the Bartlett loop and against statsmodels HAC(9) on 400,000 simulated overlapping 10-day sums (whose autocorrelations match $1 - k/10$ to 0.01); $R^2$ in exact Fractions against a million-draw Monte Carlo, $1 - 1/m^2$ against a staircase fitted on a grid; the seed figures against `statistics`, `scipy.stats.ttest_1samp` and `stats.t.ppf`; `lv.slip` for all 21 numeric `wrong` entries. Checks: validator 0 errors (two advisory `O2-long-sentence`); voice scan 0 and 0; script through the CI runner and with `ZQ_NUMBERS_STRICT=1` (395 of 395, 0 uncovered; a direct run needs `OMP_NUM_THREADS=1` as well as the BLAS setting, or scikit-learn's threads stretch it from 13 s to over ten minutes); `same-course-reuse` no ml-int error; `fresh-check` 0 hits; `grade-all --code --strict-feedback` 0 failures; playthrough green with and without `--mobile` (440 px shots read).
