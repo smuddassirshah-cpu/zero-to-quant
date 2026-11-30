@@ -115,6 +115,11 @@
         }
         const x = sx(Math.min(max, Math.max(min, p.x))), w = estW(p.label);
         const b = side === 'left' ? { x0: x - 9 - w, x1: x - 9, y: -15, anchor: 'end', dx: -9 } : side === 'right' ? { x0: x + 9, x1: x + 9 + w, y: -15, anchor: 'start', dx: 9 } : { x0: x - w / 2, x1: x + w / 2, y: side === 'below' ? 0 : -22, anchor: 'middle', dx: 0 };
+        /* ENGINE-BACKLOG 1277: a label above its point lifts clear of the highest interval row (1 or more) whose bar covers the point's x, so it never sits on a bar */
+        if (side === 'above') {
+          const r = Math.max(0, ...I2.map((it, k) => { const lo = it.from == null || it.from === '-inf' ? -Infinity : +it.from, hi = it.to == null || it.to === 'inf' ? Infinity : +it.to, rw = rowOf(it, k); return rw >= 1 && p.x >= lo - 1e-9 && p.x <= hi + 1e-9 ? rw : 0; }));
+          if (r) b.y -= ROW * r;
+        }
         items.push({ kind: 'pt', id: p.id, band: side === 'below' ? 'below' : 'above', ...b });
       });
       I2.forEach((it, k) => {

@@ -211,6 +211,7 @@ A pmf drawn as bars, or a pdf drawn as a curve, with a shaded probability.
 - `params`: the family parameters. Greek keys (`μ`, `σ`, `λ`, `ν`) also work.
 - `x: [min, max]` (default from the family), `yMax`, `height`, `xLabel`, `yLabel`.
 - `showMean`, `showSd`, `showValues`, `variable` (default `X`), `dp` (default 4), `snap` (drag step for continuous families, default 0.01), `colour`.
+- `hlines: [{ id, y, label, dashed, colour }]` (ENGINE-BACKLOG 1277; also patchable as `state.hlines`, as on `bars` and `series`): a horizontal reference line at a probability or density, such as the 0.05 a sliding `p` is to reach. The label sits at the right end above the line. `y` is in the axis units (the cdf value in cdf mode); a line above the top of the axis is not drawn, so give `yMax` when the line is above the curve. Without it nothing changes.
 
 **state**
 - `shade: { from, to }`. Either end may be `null` for an open tail. Discrete bounds are inclusive integers. The probability label, for example `P(0 ≤ X ≤ 3) = 0.6496`, is computed and placed automatically. `probLabel` overrides its text and `showProb: false` hides it.
@@ -427,7 +428,7 @@ Random walks or price paths from the seeded RNG.
 
 **Integration pass 5 additions**
 - `highlight` object form draws (`{ "A": { "rows": [1] } }`), and a matrix may take several groups with their own colours: `{ "A": [{ "rows": [0], "cols": [0], "colour": 2 }, { "cells": [[1, 1], [1, 2]], "colour": 3 }] }` (a cofactor's crossed-out row and column in one wash, the minor in another). A later patch replaces the groups whole. `hidden` applies before `highlight`, so a patch that shows a matrix and highlights it works in the Why? copy.
-- `rowLabels: ["$R_1$", ...]`, `colLabels: ["$x$", ...]` per matrix; `scale: "\\tfrac{1}{\\sqrt{2}}"` (a factor before the brackets); `bar: k` (an augmented bar before column k).
+- `rowLabels: ["$R_1$", ...]`, `colLabels: ["$x$", ...]` per matrix; `scale: "\\tfrac{1}{\\sqrt{2}}"` (a factor before the brackets); `bar: k` (an augmented bar before column k). A column wider than its cells' numbers widens to fit its `colLabels` (ENGINE-BACKLOG 1277), so long labels no longer run together; short labels leave the layout as it was.
 - Operators in `ops` may be KaTeX (`"$\\cdot$"`, `"\\otimes"`). Cell widths are measured from the rendered KaTeX, so `\cos\theta` and `\tfrac{5}{6}` fit. Negative numbers print with the minus sign. `{{expr}}` in a cell fills live from params and `state.params` (controls write them).
 - The pivot ring grows with a wide entry; `rowOp` defaults to the matrix that has the rows it names.
 - **Heat (ENGINE-BACKLOG 1228)**: a matrix entry `{ "id": "A", "rows": [...], "heat": true }` (or `heat: { "mode": "seq" | "div", "range": [lo, hi], "legend": false, "decimals": 2, "label": "weight" }`) fills every numeric cell by value, for attention, confusion and similarity matrices. Sequential (the default for non-negative data) walks the `seq` tokens from the palest cell at the low end to the deepest at the high end; diverging (the default when any entry is negative) mixes `div-mid` towards `div-pos` or `div-neg`, symmetric about zero. `range` fixes the ends (needed for a sequential heat with negative entries); without it the ends are the data's (sequential from the lowest of 0 and the minimum to the maximum). Cell text on the strong end flips to the page colour, so it stays readable in light and dark (text contrast of at least 3 to 1 is tested). A colour bar legend with the end values (and 0 for diverging) sits under the matrix unless `legend: false`; it adds 30 px to the frame. Text cells and `$...$` KaTeX cells with no number get no fill. Heat follows `state.rows` and `state.values`, so a patch recolours the cells; it combines with `highlight`, `pivot` and `hidden`. A matrix without `heat` is drawn exactly as before.
@@ -507,7 +508,7 @@ Sampling: each curve starts with 180 to 240 samples, is subdivided where the ima
 
 **params**
 - `nodes: [{ id, label, x, y, colour }]`. `x` and `y` are fractions from 0 to 1 of the frame.
-- `edges: [{ from, to, w, label, directed, dashed, bend, colour }]`. Edge ids are `e-{from}-{to}`.
+- `edges: [{ from, to, w, label, directed, dashed, bend, colour, labelAt }]`. `labelAt` (0 to 1, default 0.5, ENGINE-BACKLOG 1277) slides the weight label along the edge from the first node to the second (along the curve for a `bend`), so two crossing edges can carry their labels apart; omit it and the label sits at the midpoint as before. Edge ids are `e-{from}-{to}`.
 - `directed: true` (params, for all edges, or per edge) draws arrowheads; without it edges are undirected (a flowchart or pipeline needs `directed: true`), `markov: true`, `nodeRadius`, `height`.
 - `layout: "ring"`: the nodes sit evenly round a circle in list order (seats round a table), ignoring `x` and `y`.
 - Without `nodeRadius` the radius grows to fit the longest label (22 up to 34); a label still too long shrinks (down to 10px).

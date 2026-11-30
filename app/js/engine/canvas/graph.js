@@ -210,6 +210,12 @@
             const s = [ax + ra * Math.cos(sa), ay + ra * Math.sin(sa)], t = [bx + rb * Math.cos(ea), by + rb * Math.sin(ea)];
             d = bend ? `M${s[0]},${s[1]}Q${2 * mx - (s[0] + t[0]) / 2},${2 * my - (s[1] + t[1]) / 2} ${t[0]},${t[1]}` : `M${s[0]},${s[1]}L${t[0]},${t[1]}`;
             lx = mx + nx * (bend ? 8 : 0); ly = my + ny * (bend ? 8 : 0); hx = t[0]; hy = t[1];
+            /* ENGINE-BACKLOG 1277: labelAt (0 to 1, from the first node to the second; default 0.5 as before) slides the weight label along the edge, so the labels of two crossing edges stand apart */
+            if (e.labelAt != null && Number.isFinite(+e.labelAt)) {
+              const f = K.clamp(+e.labelAt, 0, 1);
+              if (bend) { const cx = 2 * mx - (s[0] + t[0]) / 2, cy = 2 * my - (s[1] + t[1]) / 2, g = 1 - f; lx = g * g * s[0] + 2 * g * f * cx + f * f * t[0] + nx * 8; ly = g * g * s[1] + 2 * g * f * cy + f * f * t[1] + ny * 8; }
+              else { lx = ax + f * dx; ly = ay + f * dy; }
+            }
             tx = t[0] - (bend ? 2 * mx - (s[0] + t[0]) / 2 : s[0]); ty = t[1] - (bend ? 2 * my - (s[1] + t[1]) / 2 : s[1]);
           }
           /* 1227: edgeWidth: width follows |w| (norm: the largest |w| unless given); a negative weight is red and dashed

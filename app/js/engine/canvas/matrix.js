@@ -44,6 +44,8 @@
     };
     const t0w = (v) => { const t = text(v); return t.includes('$') ? texW(t) : K.tw(t, 15); };
     const cellW = (rows) => Math.max(38, ...rows.flat().map((v) => { const t = text(v); return (t.includes('$') ? texW(t) : K.tw(t, 15)) + 18; }));
+    /* ENGINE-BACKLOG 1277: a column label wider than its cells widens the column (a gap of 8 px), so neighbouring labels never run together; labels that fit change nothing */
+    const colLabW = (m) => (Array.isArray(m.colLabels) ? Math.max(0, ...m.colLabels.map((t) => (String(t).includes('$') ? texW(String(t)) : K.tw(String(t), 13)) + 8)) : 0);
     const toIds = (v, kind) => {
       if (!v) return [];
       if (Array.isArray(v)) return v.map(String);
@@ -79,7 +81,7 @@
     const def = {
       kind: 'matrix', aria: params.aria || 'Matrices',
       modes: ['tap'],
-      size: () => { if (!fitW) return { w: W, h: H }; const L = mats.map((m) => { const rows = m.rows || []; return (rows[0] || []).length * cellW(rows) + 20 + (Array.isArray(m.rowLabels) ? 60 : 0) + (m.scale != null ? 50 : 0); }); W = Math.max(160, Math.min(540, Math.ceil(L.reduce((a, b) => a + b, 0) + Math.max(0, L.length - 1) * 36 + 24))); return { w: W, h: H, fit: true }; },
+      size: () => { if (!fitW) return { w: W, h: H }; const L = mats.map((m) => { const rows = m.rows || []; return (rows[0] || []).length * Math.max(cellW(rows), colLabW(m)) + 20 + (Array.isArray(m.rowLabels) ? 60 : 0) + (m.scale != null ? 50 : 0); }); W = Math.max(160, Math.min(540, Math.ceil(L.reduce((a, b) => a + b, 0) + Math.max(0, L.length - 1) * 36 + 24))); return { w: W, h: H, fit: true }; },
       skip: ['rows', 'values', 'product', 'rowOp', 'pivot', 'cell', 'hidden'],
       init: () => ({ highlight: null, pivot: null, rowOp: null, cell: null, hidden: [], rows: {}, values: {}, product: null }),
       hlIds: (view) => (Array.isArray(view.highlight) ? view.highlight.filter((x) => typeof x !== 'object').map(String) : []),
@@ -105,7 +107,7 @@
         /* item 248: rowLabels and colLabels; item 260: a scalar factor before the brackets (scale: "\\tfrac{1}{\\sqrt{2}}") */
         const lw = (m) => (Array.isArray(m.rowLabels) ? Math.max(0, ...m.rowLabels.map((t) => (String(t).includes('$') ? texW(String(t)) : K.tw(String(t), 13)))) + 12 : 0);
         const sw = (m) => (m.scale != null ? (String(m.scale).includes('$') || /\\/.test(String(m.scale)) ? texW(/\$/.test(String(m.scale)) ? String(m.scale) : `$${m.scale}$`) : K.tw(String(m.scale), 16)) + 10 : 0);
-        const layout = mats.map((m) => { const rows = rowsOf(m), cw = cellW(rows); return { m, rows, cw, lw: lw(m), sw: sw(m), w: (rows[0] || []).length * cw + 20 + lw(m) + sw(m) }; });
+        const layout = mats.map((m) => { const rows = rowsOf(m), cw = Math.max(cellW(rows), colLabW(m)); return { m, rows, cw, lw: lw(m), sw: sw(m), w: (rows[0] || []).length * cw + 20 + lw(m) + sw(m) }; });
         const opW = 36, rowOpW = view.rowOp ? 120 : 0;
         const total = layout.reduce((s, l) => s + l.w, 0) + Math.max(0, layout.length - 1) * opW + rowOpW;
         let x = Math.max(8, (W - total) / 2);

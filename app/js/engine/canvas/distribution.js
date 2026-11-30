@@ -144,8 +144,8 @@
       kind: 'distribution', aria: params.aria || 'Probability distribution',
       modes: ['drag', 'slider'],
       size: () => ({ w: W, h: H }),
-      listKeys: ['overlay'],
-      init: () => ({ shade: null, params: { ...(params.params || {}) }, highlight: [], showMean: params.showMean ?? false, showSd: params.showSd ?? false, overlay: params.overlay || [], observed: null, rug: null }),
+      listKeys: ['overlay', 'hlines'],
+      init: () => ({ hlines: [], shade: null, params: { ...(params.params || {}) }, highlight: [], showMean: params.showMean ?? false, showSd: params.showSd ?? false, overlay: params.overlay || [], observed: null, rug: null }),
       render(view, R) {
         const { F, cdfMode, range, yMax, sx, sy, ml, mr } = geom(view);
         const g = R.F.g, x0 = ml, x1 = W - mr, base = sy(0), top = sy(yMax);
@@ -291,6 +291,16 @@
           const lyO = pillBox && x > pillBox[0] - 120 && x < pillBox[1] + 120 ? pillBox[2] + 14 + 22 * j : top + 8 + 22 * j;
           o.append(K.lab(x + (x > x1 - 110 ? -6 : 6), lyO, lt, { anchor: x > x1 - 110 ? 'end' : 'start', halo: true, cls: 'cvb-strong' }));
           over.insertBefore(o, over.firstChild); // under the probability pill
+        });
+
+        /* ENGINE-BACKLOG 1277: horizontal reference lines, hlines: [{ id, y, label, dashed, colour }] in params or state (as bars and series have them), drawn
+           over the curve in density units (probability for a pmf, the cdf value in cdf mode); one above the top of the axis is not drawn (set params.yMax to include it) */
+        [].concat(params.hlines || [], view.hlines || []).forEach((hl, k) => {
+          if (!hl || !Number.isFinite(+hl.y)) return; const yy = sy(+hl.y); if (yy < top - 0.5 || yy > base + 0.5) return;
+          const o = K.obj(hl.id || 'hline' + k, 'cvb-hline', hl.colour || 'muted');
+          o.append(svg('line', { x1: x0, x2: x1, y1: yy, y2: yy, class: 'cvb-ln thin' + (hl.dashed === false ? '' : ' cvb-dash') }));
+          if (hl.label) o.append(K.lab(x1 - 4, yy - 10, String(hl.label), { anchor: 'end', halo: true, cls: 'cvb-strong', size: 12 }));
+          over.insertBefore(o, over.firstChild);
         });
 
         /* Drag handles on the first region's bounds: in drag mode, or (item 307) with drag: true on an explore screen */
