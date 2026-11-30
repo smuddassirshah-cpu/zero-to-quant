@@ -121,7 +121,13 @@ def lensA(r):
 lv.claim(float(np.abs(sum(VECS) - C['h1.post']).max()) < 1e-9, 'route A: the 14 parts add to the final residual')
 lv.claim(max(float(np.abs(sum(LOOP[k][0][t]) - LOOP[k][1][2][t]).max()) for k in range(62) for t in range(32)) < 1e-9, 'route B: the 14 parts add to the final residual')
 lv.claim(max(float(np.abs(np.stack(LOOP[k][0][t]) - np.stack([v[k, t] for v in VECS])).max()) for k in range(0, 62, 7) for t in range(32)) < 1e-9, 'route A and B parts agree')
-lv.claim(len(NAMES) == 14 == 2 + 2 * 6 and 2 + 6 + 4 + 1 == 13 and 2 + 6 + 5 - 1 == 12, '14 terms; block 1 MLP reads 12', covers=[14, 12])
+# structure: every term named before 'L1.mlp' is one it reads (13 of 14, all but itself); leaving out the attention bias gives the wrong 12
+_before = NAMES[:NAMES.index('L1.mlp')]
+lv.claim(len(NAMES) == 14 and NAMES.index('L1.mlp') == 13 and len(_before) == 13 and len(_before) == len(NAMES) - 1
+         and sum('.bias' in n and n.startswith('L1') for n in _before) == 1 and sum(n.startswith('L0') for n in _before) == 6
+         and sum(n.startswith('L1') for n in _before) == 5 and len(_before) - 1 == 12, '14 terms; block 1 MLP reads 13 (12 without its attention bias)',
+         covers=[len(NAMES), len(_before), len(_before) - 1])
+lv.claim(sum('.bias' not in n for n in NAMES) == 12, 'a stream_parts that drops both attention biases has 12 parts', covers=[12])
 
 # ---------------- stages: lens chances (5 readings), raw chances, norms
 stagesA5 = [C['x0'], C['h0.mid'], C['h0.post'], C['h1.mid'], C['h1.post']]
@@ -150,6 +156,10 @@ lv.claim(pt5[2] - pt5[1] > max(pt5[1] - pt5[0], pt5[3] - pt5[2], pt5[4] - pt5[3]
          covers=[pt5[2] - pt5[1], pt5[4] - pt5[3], pt5[1] - pt5[0]])
 lv.claim(close(1 / 65, 0.0153846, 1e-5) and close(pt5[0] * 65, 6.677, 1e-3), 'uniform 1/65 and the embedding reading x 65', covers=[1 / 65, pt5[0] * 65, 1 / (pt5[0] * 65)])
 lv.claim(norm3[0] < norm3[1] < norm3[2], 'stream grows with depth')
+gap3 = [pt5[2 * s] - rawA[s] for s in range(3)]
+ratio3 = [pt5[2 * s] / rawA[s] for s in range(3)]
+lv.claim(gap3[0] < gap3[1] < gap3[2] and ratio3[0] > ratio3[1] > ratio3[2] and ratio3[0] > 4 and 2.65 < ratio3[1] < 2.75 and 2.2 < ratio3[2] < 2.3,
+         'norm gap smallest after the embedding but its ratio largest (over four times)', covers=gap3 + ratio3)
 
 # agreement and first agreeing
 L3A = [lensA(r) for r in (C['x0'], C['h0.post'], C['h1.post'])]
@@ -203,7 +213,35 @@ means = [two(f'mean contribution {n}', float(ATT[i].mean()), float(ATTB[i].mean(
 sd13 = two('sd of block 1 MLP', float(ATT[13].std()), float(np.sqrt(((ATTB[13] - ATTB[13].mean()) ** 2).mean())))
 pos13 = two('share block 1 MLP above 0', float((ATT[13] > 0).mean()), float((ATTB[13] > 0).mean()), covers=[float((ATT[13] > 0).mean()), float((ATT[13] > 0).mean()) * 100])
 lv.claim(close(sum(means), float((LD - BIAS).mean())), 'means add to the mean frozen difference', covers=[sum(means)])
+
+# block 1's MLP mean depends on how the rival is chosen (review finding): the runner-up is read from the final logits, which this MLP helped set
+RIGHT_A, RIGHT_B = C['logits'].argmax(-1) == Y, topB[2] == Y
+lv.claim(bool((RIGHT_A == RIGHT_B).all()) and int(RIGHT_A.sum()) == 944 and int((~RIGHT_A).sum()) == n_wrong == 1040, 'model right at 944 positions, wrong at 1,040', covers=[int(RIGHT_A.sum()), n_wrong])
+m_right = two('block 1 MLP mean where the model is right', float(ATT[13][RIGHT_A].mean()), float(ATTB[13][RIGHT_B].mean()))
+m_wrong = two('block 1 MLP mean where the model is wrong', float(ATT[13][~RIGHT_A].mean()), float(ATTB[13][~RIGHT_B].mean()))
+lv.claim(close(m_right * 944 + m_wrong * 1040, float(ATT[13].sum())) and m_right > 0 > m_wrong, 'right and wrong means recombine into the overall mean; the sign follows the outcome', covers=[m_right, m_wrong])
+# a rival fixed before block 1 runs: the best character other than the truth on the lens after block 0
+_l0 = lensA(C['h0.post']).copy()
+np.put_along_axis(_l0, Y[..., None], -np.inf, -1)
+RU0 = _l0.argmax(-1)
+WD0 = np.moveaxis(W['head_w'][:, Y] - W['head_w'][:, RU0], 0, -1)
+ATT0 = np.stack([(W['lnf_g'] * (p - p.mean(-1, keepdims=True)) / SC * WD0).sum(-1) for p in VECS])
+RU0B = np.array([[int(np.argmax([(-np.inf if c == Y[k, t] else v) for c, v in enumerate(lens_b(stB5(k, t)[2])[0])])) for t in range(32)] for k in range(62)])
+lv.claim(bool((RU0 == RU0B).all()), 'rival fixed after block 0: both routes pick the same character at every position')
+fixed13 = two('block 1 MLP mean against a rival fixed after block 0', float(ATT0[13].mean()),
+              float(np.mean([att_b(k, t, Y[k, t], RU0B[k, t])[0][13] for k in range(62) for t in range(32)])))
+lv.claim(int(np.argmax(ATT0.mean((1, 2)))) == 13 and fixed13 > 0.9 and fixed13 > means[13] + 1, 'against a fixed rival block 1 MLP has the largest mean of the 14', covers=[fixed13])
 NORMS = np.stack([np.linalg.norm(v, axis=-1) for v in VECS])
+# L0H2's rows of the output matrix (l1 stream_parts test 6): head 2 of width d/4 owns rows 2*dh to 3*dh - 1
+_dh = W['wte'].shape[1] // 4
+lv.claim(NAMES[4] == 'L0H2' and (2 * _dh, 3 * _dh - 1) == (16, 23) and np.allclose(VECS[4], C['h0.z'][..., 2 * _dh:3 * _dh] @ W['h0.proj_w'][2 * _dh:3 * _dh], atol=1e-12), 'L0H2 owns rows 16 to 23 of h0.proj_w',
+         covers=[2 * _dh, 3 * _dh - 1])
+# the explore screen: block 1's MLP write against the token and position writes in each of the three views
+for lab_, sel in [('BUCKI', NORMS[:, 0, 6]), ('BUCKINGHA', NORMS[:, 0, 10]), ('mean', NORMS.mean((1, 2)))]:
+    lv.claim(sel[13] > 2 * sel[0] and sel[0] < sel[13] / 2 and sel[1] < sel[13] / 5 and sel[13] == sel.max(), f'{lab_}: block 1 MLP over twice the token write, over five times the position write, the longest',
+             covers=[float(sel[0]), float(sel[1]), float(sel[13])])
+lv.claim(max(float(NORMS[i].mean()) for i in (2, 3, 4, 5, 8, 9, 10, 11)) < 1.4 and max(float(NORMS[i][0, 6]) for i in (2, 3, 4, 5, 8, 9, 10, 11)) < 1.4
+         and max(float(NORMS[i][0, 10]) for i in (2, 3, 4, 5, 8, 9, 10, 11)) < 1.4, 'no head writes more than 1.4 in the three views')
 lv.claim(all(close(float(NORMS[i].mean()), float(np.mean([np.linalg.norm(LOOP[k][0][t][i]) for k in range(62) for t in range(32)]))) for i in range(14)), 'mean write norms by both routes',
          covers=[float(NORMS[i].mean()) for i in range(14)])
 for (k, t) in [(0, 6), (0, 10), (48, 24), (1, 25), (2, 25)]:
@@ -221,14 +259,13 @@ ne = NORMS[:, 48, 24]
 lv.claim(round(float(ne[9] / ne[11])) == 7 and float(ne[5] / ne[11]) > 10 and float(NORMS[11].mean() / ne[11]) > 6.5, 'L1H1 about seven times, L0H3 over ten times L1H3; L1H3 a seventh of its mean', covers=[7, 10])
 lv.claim(X.shape[1] == 32 == W['wte'].shape[1] and X.shape[0] == 62, 'width 32, 62 windows', covers=[32, 62])
 lv.claim(ATT.shape == (14, 62, 32) and close(float(ATT[13].max()), float(ATTB[13].max())), 'attribution grid')
-lv.claim(close(float(NORMS[:, 48, 24][11] / NORMS[11].mean()), float(NORMS[:, 48, 24][11]) / float(NORMS[11].mean())) and NORMS[:, 48, 24][11] < NORMS[:, 48, 24][9] / 6, 'L1H3 near zero at the edge position')
+lv.claim(NORMS[:, 48, 24][11] < NORMS[:, 48, 24][9] / 6, 'L1H3 near zero at the edge position')
 
 # raw logits of M and S after BUCKINGHA (the trap)
 Mi, Si = G.encode('M')[0], G.encode('S')[0]
 P10 = np.stack([v[0, 10] for v in VECS])
 rawM = (W['lnf_g'] * (P10 - P10.mean(-1, keepdims=True)) / SC[0, 10]) @ W['head_w'][:, Mi]
 rawS = (W['lnf_g'] * (P10 - P10.mean(-1, keepdims=True)) / SC[0, 10]) @ W['head_w'][:, Si]
-rawMb = att_b(0, 10, Mi, Mi)[0]
 lv.claim(close(float(rawM[2] - rawS[2]), float(ATT[2, 0, 10])), 'L0H0: raw M minus raw S equals its difference contribution', covers=[float(rawM[2]), float(rawS[2])])
 
 # coordinate c5 table of the l1 trap
@@ -293,12 +330,14 @@ la, lb, lab = lnv([1, 0, 0]), lnv([0, 2, 0]), lnv([1, 2, 0])
 lv.claim(np.allclose(lab, [0, math.sqrt(1.5), -math.sqrt(1.5)]) and np.allclose(la + lb, [1 / math.sqrt(2), 1 / math.sqrt(2), -math.sqrt(2)]), 'layer norm of the sum vs sum of norms',
          covers=list(la) + list(lb) + list(lab) + list(la + lb) + [math.sqrt(2 / 9), math.sqrt(8 / 9), math.sqrt(2 / 3), 1 / 3, 2 / 3, 0.5])
 # quiz and review hand items
-lv.claim(close(1 / (2 * math.e + 1), 0.155, 2e-3) and close(math.exp(3) / (1 + math.e + math.exp(3)), 0.844, 1e-3), 'softmax items', covers=[1 / (2 * math.e + 1), math.exp(3) / (1 + math.e + math.exp(3)), 0.75, 1 / 3, math.exp(3)])
+lv.claim(close(1 / (2 * math.e + 1), 0.155, 2e-3) and close(math.exp(3) / (1 + math.e + math.exp(3)), 0.844, 1e-3), 'softmax items', covers=[1 / (2 * math.e + 1), math.exp(3) / (1 + math.e + math.exp(3)), 3 / 4, 1 / 3, math.exp(3)])
+lv.claim(close(3 / 4, 0.75) and close(1 / 3, 0.333333, 1e-5), 'quarter and third items', covers=[3 / 4, 1 / 3])
 lv.claim(close(1 + math.e + math.exp(3), 23.81, 1e-3), 'denominator', covers=[2.718, 20.09])
-lv.claim(close(5.2 - 3.9 - 0.3, 1.0) and close(2.1 - 2.6, -0.5) and close((2 - 1) / 0.8, 1.25) and close(2 / 0.8, 2.5), 'hand differences', covers=[1.0, 1.6, 1.3, -0.5, 0.5, 2.1, 1.25, 2.5, -1.25, 0.8, 5.2, 3.9, 0.3, 2.6])
+lv.claim(close(5.2 - 3.9 - 0.3, 1.0) and close(5.2 - 3.9 + 0.3, 1.6) and close(5.2 - 3.9, 1.3) and close(2.1 - 2.6, -0.5) and close(-(2.1 - 2.6), 0.5) and close((2 - 1) / 0.8, 1.25) and close(2 / 0.8, 2.5) and close(-1 / 0.8, -1.25),
+         'hand differences', covers=[5.2 - 3.9 - 0.3, 5.2 - 3.9 + 0.3, 5.2 - 3.9, 2.1 - 2.6, -(2.1 - 2.6), (2 - 1) / 0.8, 2 / 0.8, -1 / 0.8, 2.1, 0.8, 5.2, 3.9, 0.3, 2.6])
 lv.claim((60 + 240) / 500 == 0.6 and 240 / 500 == 0.48 and 200 / 500 == 0.4 and 60 + 240 + 200 == 500, 'first agreeing quiz', covers=[0.6, 0.48, 0.4, 500, 60, 240, 200])
 lv.claim(len(G.VOCAB) == 65 and len(NAMES) + 1 == 15, 'vocabulary 65; 14 parts plus the bias term', covers=[65, 15])
-lv.claim(close(-1 * 3 + 1 * -1, -4), 'quiz dot -4', covers=[-4, -3])
+lv.claim(close(-1 * 3 + 1 * -1, -4) and close(1 + (-4), -3), 'quiz dot -4 and the slip -3', covers=[-1 * 3 + 1 * -1, 1 + (-4)])
 
 # literal givens
 for t_, why in [('0.42', 'an illustrative desk attribution in a transfer screen, given in the prompt'), ('0.25', 'an illustrative desk attribution in a transfer screen'),
@@ -397,4 +436,5 @@ for fid, doc in lv.files.items():
 print(f'code widgets {nw}, mutants {nm}')
 
 lv.check_wrongs()
+lv.check_slips()
 lv.report()

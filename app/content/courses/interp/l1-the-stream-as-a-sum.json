@@ -314,7 +314,7 @@
      {
       "id": "tok",
       "text": "The token embedding",
-      "why": "The token embedding is about 1.1 long. Both MLPs write more than twice that."
+      "why": "The token embedding is about 1.1 long. In every view block 1's MLP writes more than twice that."
      },
      {
       "id": "head",
@@ -324,7 +324,7 @@
      {
       "id": "pos",
       "text": "The position embedding",
-      "why": "The position embedding is the shortest write but one, about 0.5."
+      "why": "The position embedding is about 0.5 long, under a fifth of block 1's MLP write in every view."
      }
     ]
    },
@@ -349,9 +349,9 @@
     "correct": "An MLP: block 1's writes 3.87, 2.63 and 3.72 on average.",
     "generic": "Compare the tallest bar in each frame.",
     "byKey": {
-     "tok": "You picked the token embedding. It is about 1.1 long, under half an MLP's write.",
+     "tok": "You picked the token embedding. It is about 1.1 long, under half of block 1's MLP write.",
      "head": "You picked a head. Each head writes under 1.4 here; the MLPs write more.",
-     "pos": "You picked the position embedding. It is one of the shortest writes, about 0.5."
+     "pos": "You picked the position embedding. It is about 0.5 long, under a fifth of block 1's MLP write."
     }
    },
    "explain": {
@@ -846,9 +846,14 @@
       "call": "[list(v.shape) for v in stream_parts(W, X[:3], C3)[1]][:2]",
       "expect": "[[3, 32, 32], [3, 32, 32]]",
       "compare": "equal"
+     },
+     {
+      "call": "bool(np.allclose(stream_parts(W, X, C)[1][4], C['h0.z'][..., 16:24] @ W['h0.proj_w'][16:24], rtol=0, atol=1e-12))",
+      "expect": "True",
+      "compare": "equal"
      }
     ],
-    "how": "Submit runs 5 hidden tests on the tiny GPT. `W`, the held-out windows `X` and their cache `C` are defined. The tests check the 14 names in order and their count. Then the sum against the final residual to $10^{-9}$, a one-block model (8 parts) and the shape of the position part.",
+    "how": "Submit runs 5 hidden tests on the tiny GPT. `W`, the held-out windows `X` and their cache `C` are defined. The tests check the 14 names in order and their count. Then the sum against the final residual to $10^{-9}$, a one-block model (8 parts), the shape of the position part and L0H2 against its own rows of the output matrix.",
     "mutants": [
      {
       "source": "import numpy as np\n\n\ndef stream_parts(weights, idx, cache, n_head=4):\n    idx = np.asarray(idx)\n    shape = idx.shape + (weights['wte'].shape[1],)\n    names = ['tok', 'pos']\n    vecs = [weights['wte'][idx], np.broadcast_to(weights['wpe'][:idx.shape[-1]], shape)]\n    i = 0\n    while f'h{i}.proj_w' in weights:\n        for h, part in enumerate(split_head_writes(cache[f'h{i}.z'], weights[f'h{i}.proj_w'], n_head)):\n            names.append(f'L{i}H{h}')\n            vecs.append(part)\n        names += [f'L{i}.mlp']\n        vecs += [cache[f'h{i}.mlp_out']]\n        i += 1\n    return names, vecs\n",
@@ -864,6 +869,21 @@
       "source": "import numpy as np\n\n\ndef stream_parts(weights, idx, cache, n_head=4):\n    idx = np.asarray(idx)\n    shape = idx.shape + (weights['wte'].shape[1],)\n    names = ['tok', 'pos']\n    vecs = [weights['wte'][idx], np.broadcast_to(weights['wpe'][:idx.shape[-1]], shape)]\n    for i in range(2):\n        for h, part in enumerate(split_head_writes(cache[f'h{i}.z'], weights[f'h{i}.proj_w'], n_head)):\n            names.append(f'L{i}H{h}')\n            vecs.append(part)\n        names += [f'L{i}.bias', f'L{i}.mlp']\n        vecs += [np.broadcast_to(weights[f'h{i}.proj_b'], shape), cache[f'h{i}.mlp_out']]\n    return names, vecs\n",
       "test": 4,
       "symptom": "Assumes two blocks, so a one-block model fails."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef stream_parts(weights, idx, cache, n_head=4):\n    idx = np.asarray(idx)\n    shape = idx.shape + (weights['wte'].shape[1],)\n    names = ['tok', 'pos']\n    vecs = [weights['wte'][idx], np.broadcast_to(weights['wpe'][:idx.shape[-1]], shape)]\n    i = 0\n    while f'h{i}.proj_w' in weights:\n        for h, part in enumerate([cache[f'h{i}.z'][..., j::n_head] @ weights[f'h{i}.proj_w'][j::n_head] for j in range(n_head)]):\n            names.append(f'L{i}H{h}')\n            vecs.append(part)\n        names += [f'L{i}.bias', f'L{i}.mlp']\n        vecs += [np.broadcast_to(weights[f'h{i}.proj_b'], shape), cache[f'h{i}.mlp_out']]\n        i += 1\n    return names, vecs\n",
+      "test": 6,
+      "symptom": "Splits the heads by interleaving, taking every fourth column, so each head holds the wrong slice."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef stream_parts(weights, idx, cache, n_head=4):\n    idx = np.asarray(idx)\n    shape = idx.shape + (weights['wte'].shape[1],)\n    names = ['tok', 'pos']\n    vecs = [weights['wte'][idx], np.broadcast_to(weights['wpe'][:idx.shape[-1]], shape)]\n    i = 0\n    while f'h{i}.proj_w' in weights:\n        for h, part in enumerate(split_head_writes(cache[f'h{i}.z'], weights[f'h{i}.proj_w'], n_head)[::-1]):\n            names.append(f'L{i}H{h}')\n            vecs.append(part)\n        names += [f'L{i}.bias', f'L{i}.mlp']\n        vecs += [np.broadcast_to(weights[f'h{i}.proj_b'], shape), cache[f'h{i}.mlp_out']]\n        i += 1\n    return names, vecs\n",
+      "test": 6,
+      "symptom": "Lists the heads in reverse order, so each name carries another head's write."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef stream_parts(weights, idx, cache, n_head=4):\n    idx = np.asarray(idx)\n    shape = idx.shape + (weights['wte'].shape[1],)\n    names = ['tok', 'pos']\n    vecs = [weights['wte'][idx], np.broadcast_to(weights['wpe'][:idx.shape[-1]], shape)]\n    i = 0\n    while f'h{i}.proj_w' in weights:\n        for h, part in enumerate([cache[f'h{i}.z'] @ weights[f'h{i}.proj_w'] / n_head] * n_head):\n            names.append(f'L{i}H{h}')\n            vecs.append(part)\n        names += [f'L{i}.bias', f'L{i}.mlp']\n        vecs += [np.broadcast_to(weights[f'h{i}.proj_b'], shape), cache[f'h{i}.mlp_out']]\n        i += 1\n    return names, vecs\n",
+      "test": 6,
+      "symptom": "Gives every head an equal quarter of the attention write, so the sum is exact and every name is wrong."
      }
     ]
    },
@@ -891,7 +911,8 @@
     "byKey": {
      "test-1": "Test 1 checks the 14 names in order. Each block has a bias term between its heads and its MLP.",
      "test-3": "Test 3 adds your vectors. Each head gets only its own slice of the attention write.",
-     "test-4": "Test 4 uses a one-block model. Count the blocks from the weight names instead of assuming two."
+     "test-4": "Test 4 uses a one-block model. Count the blocks from the weight names instead of assuming two.",
+     "test-6": "Test 6 checks L0H2 against its own slice of `h0.z` times rows 16 to 23 of `h0.proj_w`."
     }
    },
    "explain": {
@@ -1172,15 +1193,15 @@
    "type": "generalise",
    "difficulty": 2,
    "title": "Every path through the stream",
-   "prose": "Because the stream is a sum, every part reads every earlier write. Block 1's MLP at a position sees the embeddings, block 0's heads, bias and MLP, and block 1's heads and bias:\n$$\\mathbf x_{\\text{final}} = \\mathbf x_{\\text{tok}} + \\mathbf x_{\\text{pos}} + \\sum_{\\ell} \\Big(\\sum_h \\mathbf z_{\\ell h} \\mathbf W_O^{(\\ell h)} + \\mathbf b_O^{(\\ell)} + \\text{MLP}_\\ell\\Big)$$\nThis is the paths view of Elhage et al. (2021).",
+   "prose": "Because the stream is a sum, every part reads every earlier write. Block 1's MLP at a position sees the embeddings, block 0's heads, bias and MLP, and block 1's heads and bias:\n$$\\mathbf x_{\\text{final}} = \\mathbf x_{\\text{tok}} + \\mathbf x_{\\text{pos}} + \\sum_{\\ell} \\Big(\\sum_h \\mathbf z_{\\ell h} \\mathbf W_O^{(\\ell h)} + \\mathbf b_O^{(\\ell)} + \\text{MLP}_\\ell\\Big)$$\nElhage et al. (2021) call this the residual stream view; they then expand it into paths through the heads.",
    "question": "How many of the 14 terms can block 1's MLP read?",
    "widget": {
     "kind": "numeric",
-    "answer": 12,
+    "answer": 13,
     "tol": {
      "abs": 0
     },
-    "accept": "12: every term written before it",
+    "accept": "13: every term written before it",
     "wrong": [
      {
       "id": "all",
@@ -1189,6 +1210,11 @@
      {
       "id": "block",
       "value": 6
+     },
+     {
+      "id": "nobias",
+      "value": 12,
+      "slip": "2 + 6 + 4"
      }
     ]
    },
@@ -1207,15 +1233,16 @@
     }
    ],
    "feedback": {
-    "correct": "12: $2 + 6 + 5$.",
+    "correct": "13: $2 + 6 + 5$.",
     "generic": "Count every term written before block 1's MLP.",
     "byKey": {
-     "all": "You counted its own write. It reads the stream before adding to it: $2 + 6 + 5 = 12$.",
-     "block": "You counted only block 0's terms. The embeddings and block 1's heads and bias are in the stream too."
+     "all": "You counted its own write. It reads the stream before adding to it: $2 + 6 + 5 = 13$.",
+     "block": "You counted only block 0's terms. The embeddings and block 1's heads and bias are in the stream too.",
+     "nobias": "You left out block 1's attention bias. It is written before the MLP reads the stream."
     }
    },
    "explain": {
-    "text": "Tok and pos, block 0's six terms and block 1's four heads and bias: $2 + 6 + 5 = 12$. Any of these can feed the MLP directly."
+    "text": "Tok and pos, block 0's six terms and block 1's four heads and bias: $2 + 6 + 5 = 13$. Any of these can feed the MLP directly."
    }
   },
   {
@@ -1406,7 +1433,7 @@
      {
       "id": "b",
       "text": "$(2, 0)$",
-      "why": "You used head 2's output with column 1. Head 2 owns row 2."
+      "why": "You took column 1 of $\\mathbf W_O$ with head 1's output. Head 2 owns row 2."
      },
      {
       "id": "c",

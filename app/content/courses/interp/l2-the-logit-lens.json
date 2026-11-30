@@ -556,9 +556,14 @@
       "call": "_G.VOCAB[int(np.argmax(lens_logits(C['h0.post'][0, 10], W['lnf_g'], W['lnf_b'], W['head_w'], W['head_b'])))]",
       "expect": "'R'",
       "compare": "equal"
+     },
+     {
+      "call": "lens_logits(H3[2:], None, None, WU3, np.array([1., 0., 0.])).tolist()",
+      "expect": "[[0.0, 2.0, 1.0]]",
+      "compare": "isclose"
      }
     ],
-    "how": "Submit runs 4 hidden tests: the hand case (no norm), the tiny GPT's final residual against its own logits to $10^{-9}$, the shape after the embedding, and the top guess after block 0 at `BUCKINGHA`.",
+    "how": "Submit runs 5 hidden tests: the hand case (no norm) and the tiny GPT's final residual against its own logits to $10^{-9}$. Then the shape after the embedding, the top guess after block 0 at `BUCKINGHA`, and the no-norm lens with a head bias.",
     "mutants": [
      {
       "source": "import numpy as np\n\n\ndef lens_logits(resid, ln_gain, ln_bias, W_U, b_U=0.0):\n    mu = resid.mean(-1, keepdims=True)\n    sd = np.sqrt(((resid - mu) ** 2).mean(-1, keepdims=True) + 1e-5)\n    return (ln_gain * (resid - mu) / sd + ln_bias) @ W_U + b_U\n",
@@ -579,6 +584,11 @@
       "source": "import numpy as np\n\n\ndef lens_logits(resid, ln_gain, ln_bias, W_U, b_U=0.0):\n    if ln_gain is None:\n        return resid @ W_U + b_U\n    mu = resid.mean(-1, keepdims=True)\n    sd = np.sqrt(((resid - mu) ** 2).mean(-1, keepdims=True) + 1e-5)\n    return (ln_gain * (resid - mu) / sd + ln_bias) @ W_U\n",
       "test": 2,
       "symptom": "Forgets the head's bias."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef lens_logits(resid, ln_gain, ln_bias, W_U, b_U=0.0):\n    if ln_gain is None:\n        return resid @ W_U\n    mu = resid.mean(-1, keepdims=True)\n    sd = np.sqrt(((resid - mu) ** 2).mean(-1, keepdims=True) + 1e-5)\n    return (ln_gain * (resid - mu) / sd + ln_bias) @ W_U + b_U\n",
+      "test": 5,
+      "symptom": "Drops the head's bias when there is no final norm."
      }
     ]
    },
@@ -604,7 +614,8 @@
     "generic": "Not quite. Check the first failing test.",
     "byKey": {
      "test-1": "Test 1 is the hand case with `ln_gain` `None`: return `resid @ W_U + b_U` with no norm.",
-     "test-2": "Test 2 compares with the model's logits to $10^{-9}$: subtract the mean, add `1e-5` inside the root, and add `b_U`."
+     "test-2": "Test 2 compares with the model's logits to $10^{-9}$: subtract the mean, add `1e-5` inside the root, and add `b_U`.",
+     "test-5": "Test 5 gives the no-norm lens a head bias: return `resid @ W_U + b_U` on that branch too."
     }
    },
    "explain": {
@@ -809,7 +820,7 @@
      {
       "id": "late",
       "text": "The head alone exaggerates the late stages; the early readings are the accurate part.",
-      "why": "Both curves end apart, and the early stream is the shortest, so it is the one the missing norm hurts most."
+      "why": "Both curves end apart, and the early stream is the shortest, so the missing norm hurts it most in proportion: 0.103 falls to 0.023, over four times lower."
      },
      {
       "id": "bias",
@@ -840,7 +851,7 @@
     "generic": "Think about what the final norm does to a short stream.",
     "byKey": {
      "right": "That is the trap. The model never feeds an un-normed stream to its head, so the reading without the norm is not the model's view.",
-     "late": "The early stage is hurt most: its stream is the shortest, so its un-normed logits are flattest.",
+     "late": "The early stage is hurt most in proportion: its stream is the shortest, so its un-normed logits are flattest.",
      "bias": "The bias is in both readings. The norm is the difference."
     }
    },
@@ -936,7 +947,7 @@
    "type": "generalise",
    "difficulty": 2,
    "title": "What the lens reads",
-   "prose": "The lens reads a prediction the model has not finished:\n$$\\hat{\\mathbf p}_\\ell = \\operatorname{softmax}\\big(\\operatorname{LN}_f(\\mathbf x_\\ell)\\,\\mathbf W_U + \\mathbf b_U\\big)$$\nEarly streams are not built to be read by the final head, so the lens drifts. The tuned lens (Belrose et al., 2023) trains one affine map per layer to correct this (read only).",
+   "prose": "The lens reads a prediction the model has not finished:\n$$\\hat{\\mathbf p}_\\ell = \\operatorname{softmax}\\big(\\operatorname{LN}_f(\\mathbf x_\\ell)\\,\\mathbf W_U + \\mathbf b_U\\big)$$\nThis model has two blocks, so its lens has three readings. Early streams are not built to be read by the final head, so in deep models the lens can mislead in early layers. The tuned lens (Belrose et al., 2023) trains one affine map per layer to correct this (read only).",
    "question": "What does the tuned lens add to the logit lens?",
    "widget": {
     "kind": "choice",
@@ -1128,7 +1139,7 @@
      {
       "id": "d",
       "text": "$(-2, 2)$",
-      "why": "You used row 1 for the second entry."
+      "why": "You dotted the stream with the rows of $\\mathbf W_U$. Each token's logit uses its column."
      }
     ]
    },
