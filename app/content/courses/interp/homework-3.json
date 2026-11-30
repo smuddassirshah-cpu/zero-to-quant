@@ -10,7 +10,7 @@
    "skills": [
     "ip-features"
    ],
-   "prose": "Write `sparsity_sweep(sparsities, seeds, steps, batch)`, the core of a replication of the sparsity figure, from a blank function. `interp_ops_l3` gives `train_toy`, `toy_eval_loss` and `count_represented`. For each sparsity, train every seed, score each run on one fixed batch, keep the lowest loss and report its seed, count and loss.",
+   "prose": "Write `sparsity_sweep(sparsities, seeds, steps, batch)`, the core of a replication of the sparsity figure, from a blank function. `interp_ops_l3` gives `train_toy`, `toy_eval_loss` and `count_represented`. For each sparsity, train every seed, score each run on the same 20,000 samples, `toy_eval_loss(W, b, S, IMP, 99, 20000)`, keep the lowest loss and report its seed, its count (`count_represented` at 0.5) and its loss.",
    "question": "Write `sparsity_sweep`.",
    "widget": {
     "kind": "code",
@@ -52,9 +52,14 @@
       "call": "sorted(R[0].keys())",
       "expect": "['S', 'count', 'loss', 'seed']",
       "compare": "equal"
+     },
+     {
+      "call": "sparsity_sweep([0.9], [1], 50, 256)[0]['count']",
+      "expect": "5",
+      "compare": "equal"
      }
     ],
-    "how": "Submit runs 4 hidden tests. Test 1 compares the kept seed and its loss after 5 steps (S = 0.9, seeds 0 and 1) to $10^{-6}$ (relative). Tests 2 and 3 sweep S = 0, 0.7 and 0.9 with seeds 0 and 1, 1,000 steps of 256 each, a few seconds: counts 2, at least 4, and 5, and the seeds kept. Test 4 checks the keys.",
+    "how": "Submit runs 5 hidden tests. Test 1 compares the kept seed and its loss after 5 steps (S = 0.9, seeds 0 and 1) to $10^{-6}$ (relative). Tests 2 and 3 sweep S = 0, 0.7 and 0.9 with seeds 0 and 1, 1,000 steps of 256 each, a few seconds: counts 2, at least 4, and 5, and the seeds kept. Test 4 checks the keys. Test 5 counts one short run (S = 0.9, seed 1, 50 steps) at threshold 0.5: 5 features.",
     "mutants": [
      {
       "source": "import numpy as np\nfrom interp_ops_l3 import train_toy, toy_eval_loss, count_represented\n\nIMP = 0.9 ** np.arange(5)\n\n\ndef sparsity_sweep(sparsities, seeds, steps, batch):\n    out = []\n    for S in sparsities:\n        best = None\n        for seed in seeds:\n            W, b, _ = train_toy(5, 2, S, IMP, steps, batch, 0.01, seed)\n            loss = toy_eval_loss(W, b, S, IMP, 99, 20000)\n            if True:\n                best = {'S': S, 'seed': seed, 'count': count_represented(W, 0.5), 'loss': loss}\n        out.append(best)\n    return out\n",
@@ -70,6 +75,11 @@
       "source": "import numpy as np\nfrom interp_ops_l3 import train_toy, toy_eval_loss, count_represented\n\nIMP = 0.9 ** np.arange(5)\n\n\ndef sparsity_sweep(sparsities, seeds, steps, batch):\n    out = []\n    for S in sparsities:\n        best = None\n        for seed in seeds:\n            W, b, _ = train_toy(5, 2, S, IMP, steps, batch, 0.01, seed)\n            loss = toy_eval_loss(W, b, S, IMP, 99, 20000)\n            if best is None or loss > best['loss']:\n                best = {'S': S, 'seed': seed, 'count': count_represented(W, 0.5), 'loss': loss}\n        out.append(best)\n    return out\n",
       "test": 1,
       "symptom": "Keeps the highest-loss run."
+     },
+     {
+      "source": "import numpy as np\nfrom interp_ops_l3 import train_toy, toy_eval_loss, count_represented\n\nIMP = 0.9 ** np.arange(5)\n\n\ndef sparsity_sweep(sparsities, seeds, steps, batch):\n    out = []\n    for S in sparsities:\n        best = None\n        for seed in seeds:\n            W, b, _ = train_toy(5, 2, S, IMP, steps, batch, 0.01, seed)\n            loss = toy_eval_loss(W, b, S, IMP, 99, 20000)\n            if best is None or loss < best['loss']:\n                best = {'S': S, 'seed': seed, 'count': count_represented(W, 0.9), 'loss': loss}\n        out.append(best)\n    return out\n",
+      "test": 5,
+      "symptom": "Counts a feature only above length 0.9, so a feature still growing at length 0.6 to 0.9 is missed."
      }
     ]
    },
@@ -78,7 +88,8 @@
     "generic": "Not quite. Check the first failing test.",
     "byKey": {
      "test-1": "Test 1: score every seed on the same fixed batch (20,000 samples from seed 99) and keep the lowest loss.",
-     "test-2": "Test 2: at S = 0.7 seed 1 stores only 3 features with a higher loss; keep the lowest-loss seed, not the last one tried."
+     "test-2": "Test 2: at S = 0.7 seed 1 stores only 3 features with a higher loss; keep the lowest-loss seed, not the last one tried.",
+     "test-5": "Test 5: count with the threshold 0.5, as the lesson does."
     }
    },
    "explain": {

@@ -37,7 +37,7 @@ The model is built after `build(seed=0, noise=0.02)` in `docs/briefs/ai-36-scrip
 The figures match the brief. Losses are 2.4448 and 0.0104. Head scores: L0H0 previous-token 0.9968; L1H0 induction 0.8605; decoys 0.1525, 0.0640, 0.0563, 0.0371, 0.0763, 0.0003. K-composition is 0.2678, 0.0200, 0.1246 and 0.2788; Q-composition L0H1 into L1H0 is 0.2836. The baseline $1/\sqrt{50}$ is 0.1414, and 200 random pairs give 0.1414.
 
 New figures, all from the script:
-- The in-context learning score is 2.434 nats (2.4343 exact; the brief's 2.4344 is the difference of the rounded halves).
+- The in-context learning score is -2.434 nats, late minus early as in Olsson et al. (2022), so a model that learns in context scores below zero (-2.4343 exact; the brief's 2.4344 is the difference of the rounded halves, with the opposite sign). The fix pass of `docs/reviews/review-interp-23.md` changed l7, review and `homework-2` to this sign.
 - The loss at position 8 is 2.4155.
 - Seed 5 gives halves of 2.4523 and 0.0104.
 - The positional QK band has mean 7.93, with entries from 7.64 to 8.25. The token QK stays under 0.0436.
@@ -81,3 +81,7 @@ None.
 ## Backlog
 
 Two bullets under "Raised later (interp level 2)" in `docs/BACKLOG-INBOX.md`.
+
+## Note for later users of `interp_ops_l2.py`
+
+A replacement stored by `run_model` through `np.broadcast_to` leaves `cache["out"][(l, h)]` of a hooked head a read-only view: writing to it raises `ValueError`, while unhooked heads give writeable arrays. Reading it, and patching from it, are unaffected. A widget in `interp` L4 or `ai-safety` L3 that edits a cached output in place must copy it first (`.copy()`). The module is frozen and unchanged.

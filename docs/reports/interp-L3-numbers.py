@@ -58,6 +58,18 @@ def sae_held(P, lam=0.3):
     return float(np.mean(np.sum((I3.sae_decode(f, P[2], P[3]) - HV) ** 2, 1)) + lam * np.mean(f.sum(1)))
 
 
+def sae_held_loop(P, lam=0.3):
+    """Second route: explicit per-row loop with plain Python arithmetic, on every 50th row of the held-out batch."""
+    tot = 0.0
+    rows = range(0, len(HV), 50)
+    for r_ in rows:
+        h = HV[r_]
+        f = [max(0.0, sum((h[k] - P[3][k]) * P[0][j][k] for k in range(2)) + P[1][j]) for j in range(5)]
+        hh = [sum(f[j] * P[2][k][j] for j in range(5)) + P[3][k] for k in range(2)]
+        tot += sum((hh[k] - h[k]) ** 2 for k in range(2)) + lam * sum(f)
+    return tot / len(rows)
+
+
 SAE_RUNS = {seed: I3.train_sae(WT, 0.9, 5, 0.3, 3000, 1024, 0.003, seed)[0] for seed in range(4)}
 SAE_HELD = {seed: sae_held(P) for seed, P in SAE_RUNS.items()}
 SAE_KEPT = min(range(4), key=lambda s: SAE_HELD[s])
@@ -174,7 +186,7 @@ lv.claim(abs(zero_sim - zero_closed) < 5e-4, 'zero model at S = 0.9: simulation 
 
 # seeds at S = 0.7 and 0.9 (the trap): the full runs of the header
 s7 = [(s, I3.count_represented(TOY_RUNS[(0.7, s)][0]), TOY_RUNS[(0.7, s)][2]) for s in range(4)]
-lv.claim([c for _, c, _ in s7] == [4, 3, 4, 4] and KEPT[0.7] == 3, f'S = 0.7 seeds {s7}', covers=[l_ for _, _, l_ in s7] + [3.75, 0.106, 0.111, 0.137])
+lv.claim([c for _, c, _ in s7] == [4, 3, 4, 4] and close(sum(c for _, c, _ in s7) / 4, 3.75) and KEPT[0.7] == 3, f'S = 0.7 seeds {s7}', covers=[l_ for _, _, l_ in s7] + [3.75, 0.106, 0.111, 0.137])
 
 # ---------------- the supplied autoencoder
 HV = I3.toy_batch(np.random.default_rng(42), 50000, n, 0.9) @ WT.T
@@ -189,19 +201,31 @@ mml = sum(max(float(FD[:, i] @ SAE[2][:, j]) / math.sqrt(float(SAE[2][:, j] @ SA
 two('mean maximum cosine', MMCS, mml)
 Cm = FD.T @ (SAE[2] / np.linalg.norm(SAE[2], axis=0))
 lv.claim(np.allclose(Cm.max(1), [max(FD[:, i] @ SAE[2][:, j] for j in range(5)) for i in range(5)]), 'cosine table', covers=[round(float(x), 2) for x in Cm.ravel()])
+ANG = [math.degrees(math.acos(min(1.0, float(x)))) for x in Cm.max(1)]
+lv.claim(8 < max(ANG) < 9 and min(ANG) > 1, f'every true direction has a decoder column within 9 degrees (largest {max(ANG):.1f})', covers=[9])
+# l9 screen 6 and l11: the trained pentagon's biases and which feature S = 0.7 drops
+BPENT = TOY[0.9][1]
+lv.claim(close(float(BPENT.mean()), -0.21, 0.005) and float(BPENT.min()) > -0.22 and float(BPENT.max()) < -0.19, f'pentagon biases near -0.21 (mean {BPENT.mean():.3f})', covers=[-0.21, float(BPENT.mean())])
+N07 = I3.feature_norms(TOY[0.7][0])
+lv.claim(int(np.argmin(N07)) == 3 and IMP[3] > IMP[4] and N07[4] > 0.5, f'S = 0.7 drops f4 (importance {IMP[3]:.3f}) and keeps f5 ({IMP[4]:.4f})', covers=[IMP[3], IMP[4]])
 hh = WT[:, 0] * 0.8
 f_hand = I3.sae_encode(hh, SAE[0], SAE[1], SAE[3])
 pre_shown = 0.796 * (0.641 - 0.001) + 0.745 * (0.607 - 0.003) - 0.258
 lv.claim(abs(pre_shown - f_hand[0]) < 0.002 and all(f_hand[1:] == 0) and np.allclose(np.round(hh, 3), [0.641, 0.607]) and np.allclose(np.round(SAE[0][0], 3), [0.796, 0.745]) and round(float(SAE[1][0]), 3) == -0.258,
          'hand encoding from the printed values', covers=[pre_shown, f_hand[0], 0.641, 0.607, 0.640, 0.604, 0.796, 0.745, 0.258, 0.001, 0.003, 0.959, pre_shown + 0.258, 0.8])
 for s_ in range(4):
-    two(f'autoencoder seed {s_} held-out loss', SAE_HELD[s_], sae_held(SAE_RUNS[s_]), covers=[SAE_HELD[s_], I3.mean_max_cosine(WT, SAE_RUNS[s_][2])])
+    two(f'autoencoder seed {s_} held-out loss (module route against a per-row loop over every 50th row)', SAE_HELD[s_], sae_held_loop(SAE_RUNS[s_]), tol=2e-2, covers=[SAE_HELD[s_], I3.mean_max_cosine(WT, SAE_RUNS[s_][2])])
 lv.claim(SAE_KEPT == 1 and max(SAE_HELD, key=SAE_HELD.get) == 0 and I3.mean_max_cosine(WT, SAE_RUNS[0][2]) < 0.95, 'loss rule keeps seed 1; seed 0 is worst and misses a feature')
+LAM3 = []
 for s_ in (0, 1):
     P_, _ = I3.train_sae(WT, 0.9, 5, 0.03, 3000, 1024, 0.003, s_)
     f_ = I3.sae_encode(HV, P_[0], P_[1], P_[3])
     rc = float(np.mean(np.sum((I3.sae_decode(f_, P_[2], P_[3]) - HV) ** 2, 1)))
-    lv.claim(rc < 0.0005 and 0.85 < I3.mean_max_cosine(WT, P_[2]) < 0.97, f'lambda 0.03 seed {s_}', covers=[rc, I3.mean_max_cosine(WT, P_[2]), float(np.mean(np.sum(f_ > 0, 1))), 0.0002, 0.90, 0.94, 0.92, 0.996, 0.0001])
+    mm_ = I3.mean_max_cosine(WT, P_[2])
+    exp_rc, exp_mm = {0: (0.00018, 0.9008), 1: (0.00020, 0.9381)}[s_]
+    lv.claim(close(rc, exp_rc, 6e-6) and close(mm_, exp_mm, 2e-3), f'lambda 0.03 seed {s_}: error {rc:.5f}, cosine {mm_:.4f}', covers=[rc, mm_, float(np.mean(np.sum(f_ > 0, 1)))])
+    LAM3.append(mm_)
+lv.claim(close(round(LAM3[0], 2), 0.90) and close(round(LAM3[1], 2), 0.94) and close(sum(LAM3) / 2, 0.92, 0.005) and LAM3[1] < MMCS, 'lambda 0.03 cosines round to 0.90 and 0.94 (about 0.92 on average), below the 0.996 of lambda 0.3', covers=[0.90, 0.94, 0.92, 0.0002])
 
 # ---------------- short runs graded in the browser (exact early losses, thresholds after training; a second seed each)
 Wr, br, Lr = I3.train_toy(n, m, 0.9, IMP, 1000, 256, 0.01, 4)
@@ -214,8 +238,9 @@ lv.claim(np.allclose(Lr5, Lr[:5], rtol=0, atol=0), 'the first 5 losses do not de
 Ps, Ls = I3.train_sae(WT, 0.9, 5, 0.3, 500, 256, 0.01, 1)
 mm_s = I3.mean_max_cosine(WT, Ps[2])
 lv.claim(mm_s > 0.95, f'autoencoder short run seed 1: {mm_s}', covers=[mm_s] + [round(x, 4) for x in Ls[::5]])
-lv.claim(I3.mean_max_cosine(WT, I3.train_sae(WT, 0.9, 5, 0.3, 500, 256, 0.01, 2)[0][2]) > 0.95 and I3.mean_max_cosine(WT, I3.train_sae(WT, 0.9, 5, 0.3, 500, 256, 0.01, 0)[0][2]) < 0.95,
-         'short runs: seed 2 passes, seed 0 sticks', covers=[0.89])
+mm_s0 = I3.mean_max_cosine(WT, I3.train_sae(WT, 0.9, 5, 0.3, 500, 256, 0.01, 0)[0][2])
+lv.claim(I3.mean_max_cosine(WT, I3.train_sae(WT, 0.9, 5, 0.3, 500, 256, 0.01, 2)[0][2]) > 0.95 and close(mm_s0, 0.8901, 2e-3),
+         'short runs: seed 2 passes, seed 0 sticks at 0.89', covers=[mm_s0])
 
 
 def sweep(sp, seeds, steps, batch):
@@ -232,6 +257,9 @@ def sweep(sp, seeds, steps, batch):
 
 
 sw = sweep([0.0, 0.7, 0.9], [0, 1], 1000, 256)
+sw50 = sweep([0.9], [1], 50, 256)[0]
+W50 = I3.train_toy(5, 2, 0.9, IMP, 50, 256, 0.01, 1)[0]
+lv.claim(sw50['count'] == 5 and I3.count_represented(W50, 0.9) == 2 and I3.count_represented(W50, 0.5) == 5, 'test 5 of the sweep: 50 steps at S = 0.9, seed 1: 5 features at 0.5, 2 at 0.9', covers=[50])
 lv.claim([d['count'] for d in sw] == [2, 4, 5], f'sweep counts {sw}', covers=[1000, 256, 20000, 99, 200000, 1024, 4000, 50000, 500])
 lv.claim(close(math.cos(math.radians(180)), -1) and close(math.cos(math.radians(90)), 0, 1e-12) and close(math.cos(math.radians(120)), -0.5), 'angles 90, 120, 144, 180', covers=[90, 120, 144, 180, 72, 64, 12, 300, 2 * c72 ** 2, 2 * c144 ** 2])
 
@@ -239,7 +267,7 @@ lv.claim(close(math.cos(math.radians(180)), -1) and close(math.cos(math.radians(
 lv.claim(close(0.25 * (1 + 0.9 + 0.81), 0.6775) and close(0.5 / 3 * 0 + 0.75, 0.75) and close(0.04 + 0.5 * 0.16, 0.12), 'loss by hand', covers=[0.6775, 0.25, 0.225, 0.2025, 0.75, 1.355, 0.12, 0.04, 0.08, 0.16, 0.2, 0.4, 0.5])
 lv.claim(close(0.1 * 0.1, 0.01) and close(0.2 * 0.2, 0.04) and close(0.9 ** 2, 0.81) and close(3 * 0.05 ** 2 * 0.95 + 0.05 ** 3, 0.007250, 1e-6), 'collision chances',
          covers=[0.01, 0.1, 0.2, 0.81, 0.04, 0.64, 3 * 0.05 ** 2 * 0.95 + 0.05 ** 3, 0.0025, 0.0075, 0.000125, 0.05, 0.95])
-lv.claim(close((0.99 + 0.98 + 1.00 + 0.95) / 4, 0.98) and close(0.5 - 0.1 - 0.2, 0.2) and close(5 / 6, 0.8333, 1e-4), 'quiz arithmetic', covers=[0.98, 3.92, 0.95, 0.2, 0.4, -0.2, 5 / 6, 2.0, 1.5])
+lv.claim(close((0.99 + 0.98 + 1.00 + 0.95) / 4, 0.98) and close(0.5 - 0.1 - 0.2, 0.2) and close(5 / 6, 0.8333, 1e-4) and close(0.4 + 0.2, 0.6), 'quiz arithmetic', covers=[0.98, 3.92, 0.95, 0.2, 0.4, 0.6, -0.2, 5 / 6, 2.0, 1.5])
 for t_, why in [('0.62', 'an illustrative factor loading in a transfer screen'), ('0.55', 'an illustrative factor loading'), ('0.48', 'an illustrative factor loading'),
                 ('0.7', 'a planted activation in an illustrative matrix'), ('0.9', 'a planted activation, also the sparsity'), ('0.3', 'a planted activation, also the penalty'),
                 ('0.6', 'an illustrative latent direction in a test'), ('0.8', 'an illustrative latent direction in a test'), ('0.03', 'a penalty setting, a given'), ('0.97', 'a sparsity setting, a given'),

@@ -653,7 +653,7 @@
    "type": "problem",
    "difficulty": 2,
    "title": "The in-context learning score",
-   "prose": "An **induction head** finds the earlier copy of the current token, attends to the token after it, and copies it. Olsson et al. (2022) measure its effect with the **in-context learning score**: the loss early in a context minus the loss late in it.",
+   "prose": "An **induction head** finds the earlier copy of the current token, attends to the token after it, and copies it. Olsson et al. (2022) measure its effect with the **in-context learning score**: the loss on a late token minus the loss on an early one. A model that learns in context scores below zero. We use the mean loss of each half.",
    "canvas": {
     "kind": "table",
     "params": {
@@ -676,15 +676,15 @@
    "question": "What is the in-context learning score here? Give 3 decimal places.",
    "widget": {
     "kind": "numeric",
-    "answer": 2.434,
+    "answer": -2.434,
     "tol": {
      "abs": 0.0005
     },
-    "accept": "2.434: first half minus second half",
+    "accept": "-2.434: second half minus first half",
     "wrong": [
      {
       "id": "sign",
-      "value": -2.434,
+      "value": 2.434,
       "tol": {
        "abs": 0.0005
       }
@@ -701,11 +701,11 @@
    "hints": [
     {
      "rung": "nudge",
-     "text": "Early loss minus late loss."
+     "text": "Late loss minus early loss."
     },
     {
      "rung": "point",
-     "text": "2.4448 − 0.0104.",
+     "text": "0.0104 − 2.4448.",
      "highlight": [
       "r0",
       "r1"
@@ -713,19 +713,19 @@
     },
     {
      "rung": "step",
-     "text": "About 2.434 nats."
+     "text": "About −2.434 nats."
     }
    ],
    "feedback": {
-    "correct": "2.434 nats: the second half is almost free.",
-    "generic": "Subtract the second-half loss from the first.",
+    "correct": "−2.434 nats: the second half is almost free.",
+    "generic": "Subtract the first-half loss from the second.",
     "byKey": {
-     "sign": "You subtracted the wrong way round; the score is positive when later is easier.",
+     "sign": "That is early minus late. The score is late minus early, so it is negative when later tokens are easier.",
      "ratio": "The score is a difference, not a ratio."
     }
    },
    "explain": {
-    "text": "$2.4448 - 0.0104 \\approx 2.434$. Nearly all of the first-half loss disappears once the model can copy."
+    "text": "$0.0104 - 2.4448 \\approx -2.434$. Nearly all of the first-half loss disappears once the model can copy, so the score is strongly negative."
    }
   },
   {
@@ -1311,14 +1311,14 @@
    "type": "generalise",
    "difficulty": 2,
    "title": "Induction heads in trained models",
-   "prose": "Our weights were built by hand to this circuit. Olsson et al. (2022) found induction heads in trained transformers. They form in a sudden phase change early in training, at the same time as a bump in the in-context learning score:\n$$\\text{ICL score} = \\text{loss}_{\\text{early}} - \\text{loss}_{\\text{late}}$$\nThey argue induction heads cause much of in-context learning (read only).",
+   "prose": "Our weights were built by hand to this circuit. Olsson et al. (2022) found induction heads in trained transformers. They form in a sudden phase change early in training, seen as a bump in the training loss, at the same point as a sharp fall in the in-context learning score:\n$$\\text{ICL score} = \\text{loss}_{\\text{late}} - \\text{loss}_{\\text{early}}$$\nThey argue induction heads cause much of in-context learning (read only).",
    "question": "What does the in-context learning score measure?",
    "widget": {
     "kind": "choice",
     "options": [
      {
       "id": "gain",
-      "text": "How much cheaper later tokens are than early ones in the same context",
+      "text": "How much the loss changes from early to late tokens in one context; negative means later tokens are cheaper",
       "correct": true
      },
      {
@@ -1341,7 +1341,7 @@
    "hints": [
     {
      "rung": "nudge",
-     "text": "Early minus late loss."
+     "text": "Late minus early loss."
     },
     {
      "rung": "point",
@@ -1349,15 +1349,15 @@
     },
     {
      "rung": "step",
-     "text": "A gain from context."
+     "text": "A negative score is a gain from context."
     }
    ],
    "feedback": {
-    "correct": "The gain from context: early loss minus late loss.",
+    "correct": "The change with context: late loss minus early loss, negative for a gain.",
     "generic": "Read the formula."
    },
    "explain": {
-    "text": "A model that uses its context predicts late tokens better than early ones. Ours gains 2.434 nats per token on repeated sequences."
+    "text": "A model that uses its context predicts late tokens better than early ones. Ours scores −2.434 nats on repeated sequences."
    }
   },
   {
@@ -1452,14 +1452,14 @@
  ],
  "summary": {
   "ideas": [
-   "On repeated sequences the loss drops from about 2.44 to 0.0104 at position 9: the in-context learning score is 2.434 nats.",
+   "On repeated sequences the loss drops from about 2.44 to 0.0104 at position 9: the in-context learning score is −2.434 nats.",
    "L1H0 is an induction head: at row $i$ it attends to the token after the earlier copy, $i - 7$ (score 0.8605), and copies it.",
    "Unseen sequences work as well, so the weights hold a copying rule, not memorised sequences; position 8 stays unpredictable."
   ],
   "formula": {
    "name": "In-context learning score",
-   "tex": "\\text{ICL} = \\bar\\ell_{\\text{first half}} - \\bar\\ell_{\\text{second half}}",
-   "note": "Olsson et al. (2022) compare early and late tokens in one context."
+   "tex": "\\text{ICL} = \\bar\\ell_{\\text{second half}} - \\bar\\ell_{\\text{first half}}",
+   "note": "Olsson et al. (2022) use the loss of a late token minus an early one; negative means the model learns in context."
   },
   "trap": "Thinking the model memorised the sequences: new seeds are predicted as well."
  },
@@ -1492,7 +1492,7 @@
     "generic": "Find the earlier 3 and read the next token.",
     "byKey": {
      "copy": "You copied the current token.",
-     "prev": "That is two back."
+     "prev": "8 is the previous token. Induction copies the token after the earlier 3."
     }
    },
    "explain": {
@@ -1506,15 +1506,15 @@
    "question": "What is the in-context learning score?",
    "widget": {
     "kind": "numeric",
-    "answer": 1.9,
+    "answer": -1.9,
     "tol": {
      "abs": 0.005
     },
-    "accept": "1.9: 2.31 − 0.41",
+    "accept": "-1.9: 0.41 − 2.31",
     "wrong": [
      {
       "id": "sign",
-      "value": -1.9,
+      "value": 1.9,
       "tol": {
        "abs": 0.005
       }
@@ -1529,15 +1529,15 @@
     ]
    },
    "feedback": {
-    "correct": "$2.31 - 0.41 = 1.9$.",
-    "generic": "Early minus late.",
+    "correct": "$0.41 - 2.31 = -1.9$.",
+    "generic": "Late minus early.",
     "byKey": {
-     "sign": "Early minus late, not late minus early.",
+     "sign": "That is early minus late. The score is late minus early.",
      "sum": "It is a difference, not a sum."
     }
    },
    "explain": {
-    "text": "$2.31 - 0.41 = 1.90$ nats."
+    "text": "$0.41 - 2.31 = -1.90$ nats."
    }
   },
   {
