@@ -303,3 +303,7 @@ Raised later (llm-apps level 3):
 Raised later (gpt level 5):
 - `drag-point` on a `plane` with `xScale: "log"`: the target's `tol` is in linear data units, so the roofline's ridge at 303 (`gpt/l17-waiting-for-memory` screens[1]) needs `tol: 40` while a target at 3 on the same axis would need 0.4; a relative tolerance (`tolRel`, or `tol` read in log space on a log axis) would match what the learner sees. Workaround: a hand-sized absolute tolerance.
 - `plane` with log axes: a point label placed automatically sat beside the wrong point, next to a `vlines` label near the ridge (`gpt/l17-waiting-for-memory` screens[3], the 128 matmul's label landed by the 1,024 point). Workaround: `labelPos: "se"` set by hand on two points; points near a reference line could avoid its label as they avoid curves.
+
+Raised later (interp level 1):
+- `bars` canvas: with 14 categories the labels of a 780 px column skip every other one (`L0H0`, `L0H2`, ...), so a learner asked to name the shortest bar could not read its label. Workaround in `interp/l1-the-stream-as-a-sum` screens[1] and `l3-direct-logit-attribution` screens[1], [4], [6]: object categories with three-character labels (`0H2`, `0b`, `0M`) explained in the prose; the edge screen shows only the 8 heads. Ask: rotated or wrapped category labels, or a horizontal bar mode, for 12 to 20 named bars.
+- (interp-1, data README) `app/content/data/ai/interp_ops_l1.py` (code written for this course) needs a line in `app/content/data/ai/README.md`, which content agents do not edit. Ask: the main session adds it.

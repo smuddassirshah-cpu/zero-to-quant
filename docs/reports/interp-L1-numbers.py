@@ -1,0 +1,400 @@
+"""Recompute every number stated in interp level 1 (The residual stream and the logit lens) and check each one.
+
+Run through the CI runner from app/: node tools/run-number-scripts.mjs --python <venv> --only interp-L1
+(NumPy only; strict coverage; exits 0 when every check passes).
+
+Model: the two-block tiny GPT of gpt level 3 (gpt-w2-embed.json, gpt-w2-block0.json, gpt-w2-block1.json; vocabulary 65,
+context 32, width 32, 4 heads of 8, MLP 128). Held-out text: the last 2,000 characters of tiny-shakespeare.txt (never trained
+on), cut into 62 windows of 32, 1,984 predictions.
+Route A: gpt_ops_l2.forward_cache with interp_ops_l1 (vectorised). Route B: a per-position, per-head loop forward written here
+in plain Python floats for the attention, with its own layer norm. Every figure is computed by both and compared.
+Every code widget is run in CPython with the page's judge: the solution passes, the starter fails, each mutant first fails
+its named test, and every shipped .py file is byte-identical to the data folder's.
+"""
+import math
+import os
+import shutil
+import sys
+import tempfile
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+APP = os.path.join(HERE, '..', '..', 'app')
+DATA = os.path.join(APP, 'content', 'data', 'ai')
+sys.path.insert(0, os.path.join(APP, 'tools'))
+from numbers_lib import Level, ZQ_LIB  # noqa: E402
+
+sys.path.insert(0, DATA)
+import gpt_ops_l2 as G  # noqa: E402
+import interp_ops_l1 as I  # noqa: E402
+
+lv = Level('interp', 1, coverage='strict')
+E, LIT = lv.expect, lv.literal
+
+
+def close(a, b, tol=1e-9):
+    return abs(a - b) <= tol * max(1.0, abs(a), abs(b))
+
+
+def two(label, a, b, tol=1e-9, covers=None):
+    lv.claim(close(a, b, tol), f'{label}: two routes agree ({a!r} vs {b!r})', covers=[a] if covers is None else covers)
+    return a
+
+
+# ---------------- the model and the held-out text
+W = I.load_tiny_gpt([os.path.join(DATA, f) for f in I.WEIGHT_FILES])
+TXT = open(os.path.join(DATA, 'tiny-shakespeare.txt')).read()
+X, Y = I.held_out(TXT)
+lv.claim(X.shape == (62, 32) and X.size == 1984, 'held out: 62 windows of 32, 1,984 predictions', covers=[1984, 2000])
+C = G.forward_cache(W, X)
+NAMES, VECS = I.stream_parts(W, X, C)
+V = G.VOCAB
+
+
+# ---------------- route B: a loop forward that keeps every part's write
+def ln_b(x, g, b):
+    mu = sum(x) / len(x)
+    var = sum((v - mu) ** 2 for v in x) / len(x)
+    s = math.sqrt(var + 1e-5)
+    return np.array([g[i] * (x[i] - mu) / s + b[i] for i in range(len(x))]), s
+
+
+def loop_window(ids):
+    """Per position: list of 14 part vectors, the stream after each stage, the final scale and the logits."""
+    T = len(ids)
+    tok = [W['wte'][ids[t]].copy() for t in range(T)]
+    pos = [W['wpe'][t].copy() for t in range(T)]
+    xs = [tok[t] + pos[t] for t in range(T)]
+    parts = [[tok[t], pos[t]] for t in range(T)]
+    stages = [[x.copy() for x in xs]]
+    mids = []
+    for i in range(2):
+        g = lambda k: W[f'h{i}.{k}']  # noqa: E731
+        a = [ln_b(x, g('ln1_g'), g('ln1_b'))[0] @ g('qkv_w') + g('qkv_b') for x in xs]
+        new = []
+        for t in range(T):
+            out = xs[t].copy()
+            for h in range(4):
+                q = a[t][8 * h:8 * h + 8]
+                sc = [float(q @ a[j][32 + 8 * h:40 + 8 * h]) / math.sqrt(8) for j in range(t + 1)]
+                m = max(sc)
+                ex = [math.exp(s - m) for s in sc]
+                tot = sum(ex)
+                zh = sum(ex[j] / tot * a[j][64 + 8 * h:72 + 8 * h] for j in range(t + 1))
+                hw = zh @ g('proj_w')[8 * h:8 * h + 8]
+                parts[t].append(hw)
+                out = out + hw
+            parts[t].append(g('proj_b').copy())
+            new.append(out + g('proj_b'))
+        mids.append([x.copy() for x in new])
+        xs = []
+        for t in range(T):
+            hid = np.maximum(ln_b(new[t], g('ln2_g'), g('ln2_b'))[0] @ g('fc_w') + g('fc_b'), 0)
+            mo = hid @ g('out_w') + g('out_b')
+            parts[t].append(mo)
+            xs.append(new[t] + mo)
+        stages.append([x.copy() for x in xs])
+    return parts, stages, mids
+
+
+def lens_b(x):
+    n, s = ln_b(x, W['lnf_g'], W['lnf_b'])
+    z = n @ W['head_w'] + W['head_b']
+    e = np.exp(z - z.max())
+    return z, e / e.sum(), s
+
+
+LOOP = [loop_window(list(X[k])) for k in range(62)]
+
+
+def sm(z):
+    e = np.exp(z - z.max(-1, keepdims=True))
+    return e / e.sum(-1, keepdims=True)
+
+
+def lensA(r):
+    return I.lens_logits(r, W['lnf_g'], W['lnf_b'], W['head_w'], W['head_b'])
+
+
+# parts sum to the final residual, both routes
+lv.claim(float(np.abs(sum(VECS) - C['h1.post']).max()) < 1e-9, 'route A: the 14 parts add to the final residual')
+lv.claim(max(float(np.abs(sum(LOOP[k][0][t]) - LOOP[k][1][2][t]).max()) for k in range(62) for t in range(32)) < 1e-9, 'route B: the 14 parts add to the final residual')
+lv.claim(max(float(np.abs(np.stack(LOOP[k][0][t]) - np.stack([v[k, t] for v in VECS])).max()) for k in range(0, 62, 7) for t in range(32)) < 1e-9, 'route A and B parts agree')
+lv.claim(len(NAMES) == 14 == 2 + 2 * 6 and 2 + 6 + 4 + 1 == 13 and 2 + 6 + 5 - 1 == 12, '14 terms; block 1 MLP reads 12', covers=[14, 12])
+
+# ---------------- stages: lens chances (5 readings), raw chances, norms
+stagesA5 = [C['x0'], C['h0.mid'], C['h0.post'], C['h1.mid'], C['h1.post']]
+ptA = [float(np.take_along_axis(sm(lensA(r)), Y[..., None], -1).mean()) for r in stagesA5]
+stB5 = lambda k, t: [LOOP[k][1][0][t], LOOP[k][2][0][t], LOOP[k][1][1][t], LOOP[k][2][1][t], LOOP[k][1][2][t]]
+ptB = [float(np.mean([lens_b(stB5(k, t)[s])[1][Y[k, t]] for k in range(62) for t in range(32)])) for s in range(5)]
+pt5 = [two(f'lens mean chance reading {s}', ptA[s], ptB[s]) for s in range(5)]
+lc = I.lens_curve(W, C, Y)
+lv.claim(close(lc[0], pt5[0]) and close(lc[1], pt5[2]) and close(lc[2], pt5[4]), 'lens_curve equals the stage figures')
+lv.claim(close(pt5[4], float(np.take_along_axis(sm(C['logits']), Y[..., None], -1).mean())), 'last reading is the model itself')
+rawA = [float(np.take_along_axis(sm(r @ W['head_w'] + W['head_b']), Y[..., None], -1).mean()) for r in (C['x0'], C['h0.post'], C['h1.post'])]
+rawB = []
+for s in (0, 2, 4):
+    acc = []
+    for k in range(62):
+        for t in range(32):
+            z = stB5(k, t)[s] @ W['head_w'] + W['head_b']
+            e = np.exp(z - z.max())
+            acc.append(e[Y[k, t]] / e.sum())
+    rawB.append(float(np.mean(acc)))
+raw3 = [two(f'raw head chance {s}', rawA[s], rawB[s]) for s in range(3)]
+normA = [float(np.linalg.norm(r, axis=-1).mean()) for r in (C['x0'], C['h0.post'], C['h1.post'])]
+normB = [float(np.mean([math.sqrt(sum(v * v for v in stB5(k, t)[s])) for k in range(62) for t in range(32)])) for s in (0, 2, 4)]
+norm3 = [two(f'stream norm {s}', normA[s], normB[s]) for s in range(3)]
+lv.claim(pt5[2] - pt5[1] > max(pt5[1] - pt5[0], pt5[3] - pt5[2], pt5[4] - pt5[3]), 'block 0 MLP adds most on the mean',
+         covers=[pt5[2] - pt5[1], pt5[4] - pt5[3], pt5[1] - pt5[0]])
+lv.claim(close(1 / 65, 0.0153846, 1e-5) and close(pt5[0] * 65, 6.677, 1e-3), 'uniform 1/65 and the embedding reading x 65', covers=[1 / 65, pt5[0] * 65, 1 / (pt5[0] * 65)])
+lv.claim(norm3[0] < norm3[1] < norm3[2], 'stream grows with depth')
+
+# agreement and first agreeing
+L3A = [lensA(r) for r in (C['x0'], C['h0.post'], C['h1.post'])]
+fin = L3A[-1].argmax(-1)
+agreeA = [float((l.argmax(-1) == fin).mean()) for l in L3A]
+topB = np.array([[[int(np.argmax(lens_b(stB5(k, t)[s])[0])) for t in range(32)] for k in range(62)] for s in (0, 2, 4)])
+agreeB = [float((topB[s] == topB[2]).mean()) for s in range(3)]
+agree3 = [two(f'agreement {s}', agreeA[s], agreeB[s]) for s in range(3)]
+firstA = np.argmax(np.stack([l.argmax(-1) == fin for l in L3A]), 0)
+firstB = np.argmax(topB == topB[2], 0)
+counts = np.bincount(firstA.ravel(), minlength=3).tolist()
+lv.claim(counts == np.bincount(firstB.ravel(), minlength=3).tolist() == [289, 837, 858], f'first agreeing counts {counts}', covers=counts + [counts[2] / 1984, counts[1] / 1984, (counts[0] + counts[1]) / 1984, counts[2] / 1984 * 100])
+ag10 = [float((topB[s][0, 2:12] == topB[2][0, 2:12]).mean()) for s in range(3)]
+lv.claim(ag10 == [0.1, 0.2, 1.0] and firstA[0, 2:12].tolist() == [2, 2, 2, 0, 2, 2, 1, 2, 2, 2] and int((firstA[0, 2:12] == 2).sum()) == 8, 'BUCKINGHAM ten letters', covers=ag10 + [8, 2])
+acc_ = float((fin == Y).mean())
+same_in = two('lens top after the embedding equals the input', float((L3A[0].argmax(-1) == X).mean()), float((topB[0] == X).mean()), covers=[float((topB[0] == X).mean()) * 100])
+wrong = fin != Y
+n_wrong = int(wrong.sum())
+n_w_s1 = int((wrong & (L3A[1].argmax(-1) == Y)).sum())
+lv.claim(n_wrong == int((topB[2] != Y).sum()) == 1040 and n_w_s1 == int(((topB[2] != Y) & (topB[1] == Y)).sum()) == 83, 'wrong positions 1,040; block 0 lens right at 83', covers=[1040, 83])
+
+# ---------------- direct attribution, route A (vectorised) and route B (loop, per position)
+SC = I.final_scale(C['h1.post'])
+lg = C['logits'].copy()
+np.put_along_axis(lg, Y[..., None], -np.inf, -1)
+RU = lg.argmax(-1)
+WD = np.moveaxis(W['head_w'][:, Y] - W['head_w'][:, RU], 0, -1)
+ATT = np.stack([(W['lnf_g'] * (p - p.mean(-1, keepdims=True)) / SC * WD).sum(-1) for p in VECS])
+LD = np.take_along_axis(C['logits'], Y[..., None], -1)[..., 0] - np.take_along_axis(C['logits'], RU[..., None], -1)[..., 0]
+BIAS = (W['lnf_b'] * WD).sum(-1) + W['head_b'][Y] - W['head_b'][RU]
+lv.claim(float(np.abs(ATT.sum(0) + BIAS - LD).max()) < 1e-9, 'route A: contributions plus bias give the logit difference')
+
+
+def att_b(k, t, a, b):
+    parts = LOOP[k][0][t]
+    _, _, s = lens_b(LOOP[k][1][2][t])
+    w = W['head_w'][:, a] - W['head_w'][:, b]
+    out = []
+    for p in parts:
+        mu = sum(p) / len(p)
+        out.append(sum(W['lnf_g'][i] * (p[i] - mu) / s * w[i] for i in range(32)))
+    return out, s
+
+
+ATTB = np.zeros_like(ATT)
+for k in range(62):
+    for t in range(32):
+        ATTB[:, k, t] = att_b(k, t, Y[k, t], RU[k, t])[0]
+lv.claim(float(np.abs(ATT - ATTB).max()) < 1e-9, 'route A and route B contributions agree at every position')
+means = [two(f'mean contribution {n}', float(ATT[i].mean()), float(ATTB[i].mean()), covers=[float(ATT[i].mean())]) for i, n in enumerate(NAMES)]
+sd13 = two('sd of block 1 MLP', float(ATT[13].std()), float(np.sqrt(((ATTB[13] - ATTB[13].mean()) ** 2).mean())))
+pos13 = two('share block 1 MLP above 0', float((ATT[13] > 0).mean()), float((ATTB[13] > 0).mean()), covers=[float((ATT[13] > 0).mean()), float((ATT[13] > 0).mean()) * 100])
+lv.claim(close(sum(means), float((LD - BIAS).mean())), 'means add to the mean frozen difference', covers=[sum(means)])
+NORMS = np.stack([np.linalg.norm(v, axis=-1) for v in VECS])
+lv.claim(all(close(float(NORMS[i].mean()), float(np.mean([np.linalg.norm(LOOP[k][0][t][i]) for k in range(62) for t in range(32)]))) for i in range(14)), 'mean write norms by both routes',
+         covers=[float(NORMS[i].mean()) for i in range(14)])
+for (k, t) in [(0, 6), (0, 10), (48, 24), (1, 25), (2, 25)]:
+    nb = [float(np.linalg.norm(p)) for p in LOOP[k][0][t]]
+    lv.claim(np.allclose(nb, NORMS[:, k, t], atol=1e-12), f'write norms at ({k},{t})', covers=nb)
+    lens_p = [float(lens_b(stB5(k, t)[s])[1][Y[k, t]]) for s in range(5)]
+    lv.claim(np.allclose(lens_p, [float(sm(lensA(r[k, t]))[Y[k, t]]) for r in stagesA5], atol=1e-12), f'lens chances at ({k},{t})', covers=lens_p)
+    ab, s = att_b(k, t, Y[k, t], RU[k, t])
+    lv.claim(np.allclose(ab, ATT[:, k, t], atol=1e-12) and close(s, float(SC[k, t, 0])), f'contributions at ({k},{t})', covers=ab + [s, float(LD[k, t]), float(BIAS[k, t]), float(LD[k, t] - BIAS[k, t])])
+    for s_ in range(5):
+        p = sm(lensA(stagesA5[s_][k, t]))
+        pb = lens_b(stB5(k, t)[s_])[1]
+        lv.claim(np.allclose(sorted(p.tolist())[-2:], sorted(pb.tolist())[-2:], atol=1e-12), f'lens top-2 at ({k},{t}) reading {s_}', covers=sorted(p.tolist())[-2:])
+ne = NORMS[:, 48, 24]
+lv.claim(round(float(ne[9] / ne[11])) == 7 and float(ne[5] / ne[11]) > 10 and float(NORMS[11].mean() / ne[11]) > 6.5, 'L1H1 about seven times, L0H3 over ten times L1H3; L1H3 a seventh of its mean', covers=[7, 10])
+lv.claim(X.shape[1] == 32 == W['wte'].shape[1] and X.shape[0] == 62, 'width 32, 62 windows', covers=[32, 62])
+lv.claim(ATT.shape == (14, 62, 32) and close(float(ATT[13].max()), float(ATTB[13].max())), 'attribution grid')
+lv.claim(close(float(NORMS[:, 48, 24][11] / NORMS[11].mean()), float(NORMS[:, 48, 24][11]) / float(NORMS[11].mean())) and NORMS[:, 48, 24][11] < NORMS[:, 48, 24][9] / 6, 'L1H3 near zero at the edge position')
+
+# raw logits of M and S after BUCKINGHA (the trap)
+Mi, Si = G.encode('M')[0], G.encode('S')[0]
+P10 = np.stack([v[0, 10] for v in VECS])
+rawM = (W['lnf_g'] * (P10 - P10.mean(-1, keepdims=True)) / SC[0, 10]) @ W['head_w'][:, Mi]
+rawS = (W['lnf_g'] * (P10 - P10.mean(-1, keepdims=True)) / SC[0, 10]) @ W['head_w'][:, Si]
+rawMb = att_b(0, 10, Mi, Mi)[0]
+lv.claim(close(float(rawM[2] - rawS[2]), float(ATT[2, 0, 10])), 'L0H0: raw M minus raw S equals its difference contribution', covers=[float(rawM[2]), float(rawS[2])])
+
+# coordinate c5 table of the l1 trap
+c5 = [float(C['x0'][0, 10, 5]), float(C['h0.post'][0, 10, 5]), float(C['h1.post'][0, 10, 5])]
+c5b = [float(LOOP[0][1][s][10][5]) for s in range(3)]
+lv.claim(np.allclose(c5, c5b, atol=1e-12), 'c5 after each stage', covers=c5 + [c5[1] - c5[0], c5[2] - c5[1]])
+
+
+# ---------------- zeroing a head (l3 edge, homework model answer): route A zeroes its z slice, route B its rows of proj_w
+def fwd_zero(Wt, idx, layer, head, route):
+    T = idx.shape[-1]
+    Wt = dict(Wt)
+    if route == 'B':
+        P = Wt[f'h{layer}.proj_w'].copy()
+        P[8 * head:8 * head + 8] = 0
+        Wt[f'h{layer}.proj_w'] = P
+        return G.forward_logits(Wt, idx)
+    x = Wt['wte'][idx] + Wt['wpe'][:T]
+    mask = np.triu(np.full((T, T), -np.inf), 1)
+    for i in range(2):
+        g = lambda k: Wt[f'h{i}.{k}']  # noqa: E731
+        a = G._ln(x, g('ln1_g'), g('ln1_b'))
+        qkv = a @ g('qkv_w') + g('qkv_b')
+        q, k_, v = [np.swapaxes(qkv[..., j * 32:(j + 1) * 32].reshape(*idx.shape, 4, 8), -2, -3) for j in range(3)]
+        z = np.swapaxes(G._softmax(q @ np.swapaxes(k_, -1, -2) / np.sqrt(8) + mask) @ v, -2, -3).reshape(*idx.shape, 32)
+        if i == layer:
+            z = z.copy()
+            z[..., 8 * head:8 * head + 8] = 0
+        x = x + z @ g('proj_w') + g('proj_b')
+        x = x + np.maximum(G._ln(x, g('ln2_g'), g('ln2_b')) @ g('fc_w') + g('fc_b'), 0) @ g('out_w') + g('out_b')
+    return G._ln(x, Wt['lnf_g'], Wt['lnf_b']) @ Wt['head_w'] + Wt['head_b']
+
+
+ld0 = float(LD[0, 10])
+for L in range(2):
+    for h in range(4):
+        za, zb = fwd_zero(W, X[:1], L, h, 'A')[0, 10], fwd_zero(W, X[:1], L, h, 'B')[0, 10]
+        two(f'fall when L{L}H{h} is zeroed', ld0 - float(za[Mi] - za[Si]), ld0 - float(zb[Mi] - zb[Si]))
+
+# ---------------- hand cases (matrix product and an explicit loop)
+WU3 = np.array([[2, 0, -1], [0, 1, 1], [1, -1, 0]], float)
+st = [np.array([1, 0, 0.]), np.array([1, 1, 0.]), np.array([0, 1, -1.])]
+for s_ in st:
+    lv.claim(np.allclose(s_ @ WU3, [sum(s_[i] * WU3[i, j] for i in range(3)) for j in range(3)]), f'hand logits {s_ @ WU3}')
+pB = [float(np.exp(s_ @ WU3)[1] / np.exp(s_ @ WU3).sum()) for s_ in st]
+two('p(B) after the MLP', pB[2], 1 / (1 + math.exp(-3) + math.exp(-1)))
+lv.claim(close(pB[0], 1 / (math.exp(2) + 1 + math.exp(-1))) and close(pB[1], math.e / (math.exp(2) + math.e + 1)), 'p(B) after embedding and head', covers=pB + [2 / 3])
+wB, wA = WU3[:, 1], WU3[:, 0]
+writes = [np.array([1, 0, 0.]), np.array([0, 1, 0.]), np.array([-1, 0, -1.])]
+lv.claim([float(x @ wB) for x in writes] == [0, 1, 1] and [float(x @ (wB - wA)) for x in writes] == [-2, 1, 4] and float(st[2] @ (wB - wA)) == 3, 'hand attributions 0, 1, 1 and -2, 1, 4', covers=[3, 2, 4])
+zz, WO = np.array([2., -1.]), np.array([[1., 0, 2], [3, 1, -1]])
+lv.claim((zz @ WO).tolist() == [-1, -1, 5] and (2 * WO[0]).tolist() == [2, 0, 4] and (-1 * WO[1]).tolist() == [-3, -1, 1], 'two heads by hand')
+
+
+def lnv(x):
+    x = np.array(x, float)
+    m = x.mean()
+    return (x - m) / np.sqrt(((x - m) ** 2).mean())
+
+
+la, lb, lab = lnv([1, 0, 0]), lnv([0, 2, 0]), lnv([1, 2, 0])
+lv.claim(np.allclose(lab, [0, math.sqrt(1.5), -math.sqrt(1.5)]) and np.allclose(la + lb, [1 / math.sqrt(2), 1 / math.sqrt(2), -math.sqrt(2)]), 'layer norm of the sum vs sum of norms',
+         covers=list(la) + list(lb) + list(lab) + list(la + lb) + [math.sqrt(2 / 9), math.sqrt(8 / 9), math.sqrt(2 / 3), 1 / 3, 2 / 3, 0.5])
+# quiz and review hand items
+lv.claim(close(1 / (2 * math.e + 1), 0.155, 2e-3) and close(math.exp(3) / (1 + math.e + math.exp(3)), 0.844, 1e-3), 'softmax items', covers=[1 / (2 * math.e + 1), math.exp(3) / (1 + math.e + math.exp(3)), 0.75, 1 / 3, math.exp(3)])
+lv.claim(close(1 + math.e + math.exp(3), 23.81, 1e-3), 'denominator', covers=[2.718, 20.09])
+lv.claim(close(5.2 - 3.9 - 0.3, 1.0) and close(2.1 - 2.6, -0.5) and close((2 - 1) / 0.8, 1.25) and close(2 / 0.8, 2.5), 'hand differences', covers=[1.0, 1.6, 1.3, -0.5, 0.5, 2.1, 1.25, 2.5, -1.25, 0.8, 5.2, 3.9, 0.3, 2.6])
+lv.claim((60 + 240) / 500 == 0.6 and 240 / 500 == 0.48 and 200 / 500 == 0.4 and 60 + 240 + 200 == 500, 'first agreeing quiz', covers=[0.6, 0.48, 0.4, 500, 60, 240, 200])
+lv.claim(len(G.VOCAB) == 65 and len(NAMES) + 1 == 15, 'vocabulary 65; 14 parts plus the bias term', covers=[65, 15])
+lv.claim(close(-1 * 3 + 1 * -1, -4), 'quiz dot -4', covers=[-4, -3])
+
+# literal givens
+for t_, why in [('0.42', 'an illustrative desk attribution in a transfer screen, given in the prompt'), ('0.25', 'an illustrative desk attribution in a transfer screen'),
+                ('0.07', 'an illustrative desk attribution in a transfer screen'), ('0.60', 'an illustrative desk score in a transfer screen'),
+                ('0.55', 'an illustrative lens curve in a transfer screen'), ('0.83', 'an illustrative lens curve in a transfer screen'),
+                ('72.15', 'a quoted price in an example blotter line'), ('3.1', 'a hypothetical head contribution in a quiz prompt'),
+                ('10^-9', 'test tolerances'), ('10^-6', 'test tolerances'), ('10^-5', 'the layer-norm epsilon'), ('1e-5', 'the layer-norm epsilon'), ('0.38', 'a test threshold under the measured 0.3944')]:
+    LIT(t_, why=why)
+R2 = I.held_out(TXT[:100000])
+cc2 = G.forward_cache(W, R2[0])
+lv.claim(I.lens_curve(W, cc2, R2[1])[2] > 0.38, 'training-slice threshold holds')
+
+
+# ---------------- code widgets
+def judge(a, ex, cmp, tol=None):
+    def flat(x):
+        return x.tolist() if hasattr(x, 'tolist') and not isinstance(x, (int, float, complex, str)) else x
+
+    def cl(x, yv):
+        x, yv = flat(x), flat(yv)
+        if isinstance(x, dict) and isinstance(yv, dict):
+            return set(x) == set(yv) and all(cl(x[k], yv[k]) for k in x)
+        if isinstance(x, (list, tuple)) or isinstance(yv, (list, tuple)):
+            return isinstance(x, (list, tuple)) and isinstance(yv, (list, tuple)) and len(x) == len(yv) and all(cl(p, q) for p, q in zip(x, yv))
+        try:
+            rt, at = (tol if tol else (1e-9, 1e-12))
+            return math.isclose(float(x), float(yv), rel_tol=rt, abs_tol=at) or float(x) == float(yv)
+        except Exception:
+            return x == yv
+
+    def same(x, yv):
+        x, yv = flat(x), flat(yv)
+        if isinstance(x, (list, tuple)) or isinstance(yv, (list, tuple)):
+            return isinstance(x, (list, tuple)) and isinstance(yv, (list, tuple)) and len(x) == len(yv) and all(same(p, q) for p, q in zip(x, yv))
+        return bool(x == yv)
+    return cl(a, ex) if cmp == 'isclose' else same(a, ex)
+
+
+def first_fail(w, src):
+    mods = [k[:-3] for k in (w.get('data') or {}) if k.endswith('.py')]
+    cwd, dd = os.getcwd(), tempfile.mkdtemp()
+    os.chdir(dd)
+    saved = {m: sys.modules.pop(m) for m in mods if m in sys.modules}
+    try:
+        for k, v in (w.get('data') or {}).items():
+            shutil.copy(os.path.join(APP, v), os.path.join(dd, k))
+        sys.path.insert(0, dd)
+        ns = {'__name__': '__zq__', '__learner_source__': src}
+        try:
+            with np.errstate(all='ignore'):
+                exec(ZQ_LIB, ns)
+                exec((w.get('prelude') or '') + '\n', ns)
+                exec(src, ns)
+        except Exception:
+            return -1
+        for i, c in enumerate(w['tests']):
+            try:
+                with np.errstate(all='ignore'):
+                    if c.get('setup'):
+                        exec(c['setup'], ns)
+                    got = eval(c['call'], ns)
+                    t = c.get('tol')
+                    ok = judge(got, eval(c['expect'], ns), c.get('compare', 'isclose'), (t.get('rel') or 0, t.get('abs') or 0) if t else None)
+            except Exception:
+                ok = False
+            if not ok:
+                return i + 1
+        return 0
+    finally:
+        os.chdir(cwd)
+        sys.path.remove(dd)
+        shutil.rmtree(dd, ignore_errors=True)
+        for m in mods:
+            sys.modules.pop(m, None)
+        sys.modules.update(saved)
+
+
+nw = nm = 0
+for fid, doc in lv.files.items():
+    for u in doc.get('screens', []) + doc.get('items', []):
+        w = u.get('widget') or {}
+        if w.get('kind') != 'code':
+            continue
+        nw += 1
+        lab = f'{fid} {u.get("title") or u.get("id")}'
+        for k_, v_ in (w.get('data') or {}).items():
+            if k_.endswith('.py'):
+                lv.claim(open(os.path.join(APP, v_), 'rb').read() == open(os.path.join(DATA, k_), 'rb').read(), f'{lab}: ships {k_} byte-identical')
+        lv.claim(first_fail(w, w['solution']) == 0, f'{lab}: model solution passes {len(w["tests"])} tests')
+        lv.claim(first_fail(w, w['starter']) != 0, f'{lab}: starter fails')
+        lv.claim(len(w.get('mutants', [])) >= 2, f'{lab}: at least two mutants')
+        for mu in w.get('mutants', []):
+            nm += 1
+            got = first_fail(w, mu['source'])
+            lv.claim(got == mu['test'], f'{lab}: mutant "{mu["symptom"][:48]}" first fails test {mu["test"]} (got {got})')
+print(f'code widgets {nw}, mutants {nm}')
+
+lv.check_wrongs()
+lv.report()
