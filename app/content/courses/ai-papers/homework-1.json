@@ -1,0 +1,533 @@
+{
+ "id": "homework-1",
+ "course": "ai-papers",
+ "level": 1,
+ "dueDays": 7,
+ "items": [
+  {
+   "id": "h-extract-claims",
+   "difficulty": 5,
+   "skills": [
+    "ap-read"
+   ],
+   "tags": [
+    "compute-parity"
+   ],
+   "pace": 1500,
+   "title": "The comparisons a table supports",
+   "prose": "A results table is a list of rows `(method, params, tokens, trials, score)`. A pair of rows supports a comparison when their $6ND$ compute is within a factor of 1.25 (larger over smaller, at most 1.25) and their tuning trials are equal. `training_flops` from l2 is in `ai_papers_ops_l1`.",
+   "question": "Write `extract_claims(rows)`: return `[method_a, method_b, score_a - score_b]` for every supported pair, `a` before `b` in table order.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "from ai_papers_ops_l1 import training_flops\n\n\ndef extract_claims(rows):\n    # rows: (method, params, tokens, tuning_trials, score)\n    # return [method_a, method_b, score_a - score_b] for each pair a\n    # before b whose compute is within a factor of 1.25 and whose\n    # tuning trials are equal, in table order\n    ...\n",
+    "solution": "from ai_papers_ops_l1 import training_flops\n\n\ndef extract_claims(rows):\n    out = []\n    for i in range(len(rows)):\n        for j in range(i + 1, len(rows)):\n            a, b = rows[i], rows[j]\n            ca = training_flops(a[1], a[2])\n            cb = training_flops(b[1], b[2])\n            if max(ca, cb) / min(ca, cb) <= 1.25 and a[3] == b[3]:\n                out.append([a[0], b[0], a[4] - b[4]])\n    return out\n",
+    "examples": [
+     {
+      "call": "extract_claims([('M', 1e8, 1e9, 5, 60.0), ('D', 1e8, 1e9, 5, 59.0)])",
+      "expect": "[['M', 'D', 1.0]]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     }
+    ],
+    "tests": [
+     {
+      "call": "extract_claims([('GateNorm', 1.25e8, 2.5e9, 20, 58.4), ('Dense', 1.25e8, 2.5e9, 20, 58.9)])",
+      "expect": "[['GateNorm', 'Dense', -0.5]]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     },
+     {
+      "call": "extract_claims([('M', 1e8, 1e9, 5, 60.0), ('D', 1e8, 1.25e9, 5, 59.0)])",
+      "expect": "[['M', 'D', 1.0]]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     },
+     {
+      "call": "extract_claims([('GateNorm', 1.25e8, 2.5e9, 20, 58.4), ('Dense', 1.25e8, 2.5e9, 1, 57.6), ('Dense tuned', 1.25e8, 2.5e9, 20, 58.9)])",
+      "expect": "[['GateNorm', 'Dense tuned', -0.5]]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     },
+     {
+      "call": "extract_claims([('M', 1e8, 1.3e9, 3, 61.0), ('D', 1e8, 1e9, 3, 60.0)])",
+      "expect": "[]"
+     },
+     {
+      "call": "extract_claims([('M', 1e8, 1e9, 4, 62.0), ('D', 1e8, 2e9, 4, 61.0)])",
+      "expect": "[]"
+     },
+     {
+      "setup": "P = [('A', 3.5e8, 7e9, 10, 64.2), ('B', 4e8, 6e9, 10, 63.5), ('C', 3.5e8, 7e9, 1, 62.0), ('D', 7.6e8, 1.5e10, 10, 66.1), ('E', 2e8, 1.1e10, 10, 63.9)]",
+      "call": "extract_claims(P)",
+      "expect": "[['A', 'B', 0.7], ['A', 'E', 0.3], ['B', 'E', -0.4]]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     },
+     {
+      "call": "extract_claims([('Solo', 1e9, 2e10, 8, 70.0)])",
+      "expect": "[]"
+     }
+    ],
+    "how": "Submit runs 7 hidden tests. They cover GateNorm against its retuned baseline, a pair at exactly 1.25 times the compute and a headline pair with unequal tuning. Then a pair at 1.3 times the tokens, a second row with twice the compute, a planted five-row table and a one-row table. Gaps within $10^{-9}$.",
+    "mutants": [
+     {
+      "source": "from ai_papers_ops_l1 import training_flops\n\n\ndef extract_claims(rows):\n    out = []\n    for i in range(len(rows)):\n        for j in range(i + 1, len(rows)):\n            a, b = rows[i], rows[j]\n            ca = training_flops(a[1], a[2])\n            cb = training_flops(b[1], b[2])\n            if max(ca, cb) / min(ca, cb) <= 1.25 and a[3] == b[3]:\n                out.append([a[0], b[0], b[4] - a[4]])\n    return out\n",
+      "test": 1,
+      "symptom": "Takes the second score from the first the wrong way round."
+     },
+     {
+      "source": "from ai_papers_ops_l1 import training_flops\n\n\ndef extract_claims(rows):\n    out = []\n    for i in range(len(rows)):\n        for j in range(i + 1, len(rows)):\n            a, b = rows[i], rows[j]\n            ca = training_flops(a[1], a[2])\n            cb = training_flops(b[1], b[2])\n            if max(ca, cb) / min(ca, cb) < 1.25 and a[3] == b[3]:\n                out.append([a[0], b[0], a[4] - b[4]])\n    return out\n",
+      "test": 2,
+      "symptom": "Uses a strict < 1.25, so a pair at exactly 1.25 is dropped."
+     },
+     {
+      "source": "from ai_papers_ops_l1 import training_flops\n\n\ndef extract_claims(rows):\n    out = []\n    for i in range(len(rows)):\n        for j in range(i + 1, len(rows)):\n            a, b = rows[i], rows[j]\n            ca = training_flops(a[1], a[2])\n            cb = training_flops(b[1], b[2])\n            if max(ca, cb) / min(ca, cb) <= 1.25:\n                out.append([a[0], b[0], a[4] - b[4]])\n    return out\n",
+      "test": 3,
+      "symptom": "Ignores the tuning trials."
+     },
+     {
+      "source": "from ai_papers_ops_l1 import training_flops\n\n\ndef extract_claims(rows):\n    out = []\n    for i in range(len(rows)):\n        for j in range(i + 1, len(rows)):\n            a, b = rows[i], rows[j]\n            ca = training_flops(a[1], a[2])\n            cb = training_flops(b[1], b[2])\n            if max(a[1], b[1]) / min(a[1], b[1]) <= 1.25 and a[3] == b[3]:\n                out.append([a[0], b[0], a[4] - b[4]])\n    return out\n",
+      "test": 4,
+      "symptom": "Compares parameters instead of compute."
+     },
+     {
+      "source": "from ai_papers_ops_l1 import training_flops\n\n\ndef extract_claims(rows):\n    out = []\n    for i in range(len(rows)):\n        for j in range(i + 1, len(rows)):\n            a, b = rows[i], rows[j]\n            ca = training_flops(a[1], a[2])\n            cb = training_flops(b[1], b[2])\n            if ca / cb <= 1.25 and a[3] == b[3]:\n                out.append([a[0], b[0], a[4] - b[4]])\n    return out\n",
+      "test": 5,
+      "symptom": "Checks the ratio one way only, so a row with twice the compute passes."
+     }
+    ],
+    "data": {
+     "ai_papers_ops_l1.py": "content/data/ai/ai_papers_ops_l1.py"
+    }
+   },
+   "feedback": {
+    "correct": "Correct. Your function keeps only the pairs the table can support.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 wants GateNorm's score minus Dense's: $58.4 - 58.9 = -0.5$, in table order.",
+     "test-2": "Test 2 is exactly 1.25 times the compute, and \"within a factor of 1.25\" includes it: use `<=`.",
+     "test-3": "Test 3's headline pair has 20 trials against 1: equal tuning is part of the rule.",
+     "test-4": "Test 4 has equal parameters but 1.3 times the tokens: compare $6ND$, not parameters.",
+     "test-5": "Test 5's second row has twice the compute: divide the larger compute by the smaller, whichever row it is."
+    }
+   },
+   "explain": {
+    "text": "Two rules, compute within 1.25 and equal trials, cut most tables to a few honest comparisons. In the planted table only three of ten pairs survive, and row C, tuned once, supports none."
+   }
+  },
+  {
+   "id": "h-interaction-frame",
+   "difficulty": 3,
+   "skills": [
+    "ap-read"
+   ],
+   "tags": [
+    "interaction"
+   ],
+   "pace": 600,
+   "title": "An interaction from a data frame",
+   "prose": "An ablation arrives as a pandas data frame: columns `A` and `B` (0 or 1, whether each part is on) and `score`, one row per cell, rows in any order.",
+   "question": "Write `interaction_from_table(df)`, returning $y_{AB} - y_A - y_B + y_0$.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "def interaction_from_table(df):\n    # df has columns 'A' and 'B' (0 or 1) and 'score', one row per cell,\n    # in any order; return the interaction\n    ...\n",
+    "solution": "def interaction_from_table(df):\n    s = {(int(a), int(b)): v for a, b, v in zip(df['A'], df['B'], df['score'])}\n    return s[(1, 1)] - s[(1, 0)] - s[(0, 1)] + s[(0, 0)]\n",
+    "examples": [
+     {
+      "setup": "import pandas as pd\n",
+      "call": "interaction_from_table(pd.DataFrame({'A': [0, 1, 0, 1], 'B': [0, 0, 1, 1], 'score': [50.0, 53.0, 51.5, 56.0]}))",
+      "expect": "1.5",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     }
+    ],
+    "tests": [
+     {
+      "setup": "import pandas as pd\n",
+      "call": "interaction_from_table(pd.DataFrame({'A': [0, 1, 0, 1], 'B': [0, 0, 1, 1], 'score': [70.0, 72.0, 71.0, 75.0]}))",
+      "expect": "2.0",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     },
+     {
+      "setup": "import pandas as pd\n",
+      "call": "interaction_from_table(pd.DataFrame({'A': [1, 0, 0, 1], 'B': [1, 0, 1, 0], 'score': [75.0, 70.0, 71.0, 72.0]}))",
+      "expect": "2.0",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     },
+     {
+      "setup": "import pandas as pd\n",
+      "call": "interaction_from_table(pd.DataFrame({'A': [0, 1, 0, 1], 'B': [0, 0, 1, 1], 'score': [60.0, 63.0, 62.0, 65.0]}))",
+      "expect": "0.0",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     },
+     {
+      "setup": "import pandas as pd\n",
+      "call": "interaction_from_table(pd.DataFrame({'score': [0.80, 0.60, 0.75, 0.70], 'seed': [1, 1, 1, 1], 'B': [1, 0, 0, 1], 'A': [1, 0, 1, 0]}))",
+      "expect": "-0.05",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     },
+     {
+      "setup": "import pandas as pd\n",
+      "call": "interaction_from_table(pd.DataFrame({'A': [0, 0, 1, 1], 'B': [1, 0, 1, 0], 'score': [83.0, 81.0, 83.5, 82.5]}))",
+      "expect": "-1.0",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     }
+    ],
+    "how": "Submit runs 5 hidden tests: the lesson's table in order and shuffled, an additive table, the momentum and value table with an extra column, and a negative interaction with its rows in yet another order. Values within $10^{-9}$.",
+    "mutants": [
+     {
+      "source": "def interaction_from_table(df):\n    s = {(int(a), int(b)): v for a, b, v in zip(df['A'], df['B'], df['score'])}\n    return s[(1, 1)] - s[(1, 0)] - s[(0, 1)] - s[(0, 0)]\n",
+      "test": 1,
+      "symptom": "Subtracts the baseline instead of adding it back."
+     },
+     {
+      "source": "def interaction_from_table(df):\n    s = {(int(a), int(b)): v for a, b, v in zip(df['A'], df['B'], df['score'])}\n    return s[(1, 1)] - s[(0, 0)]\n",
+      "test": 1,
+      "symptom": "Returns the joint gain over the baseline, not the interaction."
+     },
+     {
+      "source": "def interaction_from_table(df):\n    v = df['score']\n    return v.iloc[3] - v.iloc[1] - v.iloc[2] + v.iloc[0]\n",
+      "test": 2,
+      "symptom": "Reads cells by row position, so a shuffled frame gives the wrong cells."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. Cells are found by their A and B values, whatever the row order.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 is the lesson's table: $75.0 - 72.0 - 71.0 + 70.0 = 2.0$. Take both solo scores off the joint score and add the baseline back.",
+     "test-2": "Test 2 is the same table with its rows shuffled: find each cell by its `A` and `B` values, not by its row number."
+    }
+   },
+   "explain": {
+    "text": "Keying each score by its `(A, B)` pair makes the function blind to row order and extra columns."
+   }
+  },
+  {
+   "id": "h-fit-exponent",
+   "performance": "code",
+   "difficulty": 4,
+   "skills": [
+    "ap-read"
+   ],
+   "tags": [
+    "power-law"
+   ],
+   "pace": 1500,
+   "title": "An exponent with its range",
+   "prose": "From a blank start, write `fit_exponent(points, floor=0.0)`. `points` is a list of `(N, L)` readings off a log-log plot, in any order. Fit $\\log_{10}(L - \\text{floor}) = c - \\alpha \\log_{10} N$ by least squares.",
+   "question": "Return a dict: `alpha` (positive for a falling loss), `a` $= 10^{c}$, and `n_min`, `n_max`, the range of $N$ fitted. Raise `ValueError` if any reading is at or below the floor.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import math\n\n\ndef fit_exponent(points, floor=0.0):\n    ...\n",
+    "solution": "import math\n\n\ndef fit_exponent(points, floor=0.0):\n    if any(L <= floor for _, L in points):\n        raise ValueError('every loss must be above the floor')\n    u = [math.log10(n) for n, _ in points]\n    v = [math.log10(L - floor) for _, L in points]\n    mu = sum(u) / len(u)\n    mv = sum(v) / len(v)\n    slope = sum((a - mu) * (b - mv) for a, b in zip(u, v)) / sum((a - mu) ** 2 for a in u)\n    return {'alpha': -slope, 'a': 10 ** (mv - slope * mu),\n            'n_min': min(n for n, _ in points), 'n_max': max(n for n, _ in points)}\n",
+    "examples": [
+     {
+      "call": "fit_exponent([(1e8, 1.5849), (1e10, 1.0)])['alpha']",
+      "expect": "0.1",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-05
+      }
+     }
+    ],
+    "tests": [
+     {
+      "setup": "P1 = [(n, 10 * n ** -0.1) for n in (1e7, 1e8, 1e9, 1e10)]",
+      "call": "fit_exponent(P1)['alpha']",
+      "expect": "0.1",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     },
+     {
+      "setup": "P1 = [(n, 10 * n ** -0.1) for n in (1e7, 1e8, 1e9, 1e10)]",
+      "call": "fit_exponent(P1)['a']",
+      "expect": "10.0",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     },
+     {
+      "setup": "P2 = [(n, 1.69 + 406.4 * n ** -0.34) for n in (1e7, 1e8, 1e9, 1e10, 1e11)]",
+      "call": "fit_exponent(P2, 1.69)['alpha']",
+      "expect": "0.34",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     },
+     {
+      "setup": "P3 = [(1e9, 0.5), (1e7, 1.2), (1e10, 0.31), (1e8, 0.8)]",
+      "call": "[fit_exponent(P3)[k] for k in ('n_min', 'n_max')]",
+      "expect": "[1e7, 1e10]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     },
+     {
+      "setup": "P2 = [(n, 1.69 + 406.4 * n ** -0.34) for n in (1e7, 1e8, 1e9, 1e10, 1e11)]",
+      "call": "fit_exponent(P2, 1.69)['a']",
+      "expect": "406.4",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     },
+     {
+      "setup": "P4 = [(1e7, 3.38), (1e8, 2.46), (1e9, 2.04), (1e10, 1.85), (1e11, 1.76)]",
+      "call": "fit_exponent(P4, 1.69)",
+      "expect": "{'alpha': 0.34479480717153893, 'a': 441.25126545877725, 'n_min': 10000000.0, 'n_max': 100000000000.0}",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     },
+     {
+      "call": "fit_exponent([(1e8, 2.0), (1e10, 1.6)], 1.8)",
+      "expect": "ValueError",
+      "compare": "raises"
+     }
+    ],
+    "how": "Submit runs 7 hidden tests: the exponent and coefficient of the clean law $10N^{-0.1}$ and of the floored curve, and the range of unsorted readings. Then five readings rounded to three figures, as read off a plot, and a reading below the floor. Values within $10^{-9}$.",
+    "mutants": [
+     {
+      "source": "import math\n\n\ndef fit_exponent(points, floor=0.0):\n    if any(L <= floor for _, L in points):\n        raise ValueError('every loss must be above the floor')\n    u = [math.log10(n) for n, _ in points]\n    v = [math.log10(L - floor) for _, L in points]\n    mu = sum(u) / len(u)\n    mv = sum(v) / len(v)\n    slope = sum((a - mu) * (b - mv) for a, b in zip(u, v)) / sum((a - mu) ** 2 for a in u)\n    return {'alpha': slope, 'a': 10 ** (mv - slope * mu),\n            'n_min': min(n for n, _ in points), 'n_max': max(n for n, _ in points)}\n",
+      "test": 1,
+      "symptom": "Returns the slope itself, so a falling loss gives a negative alpha."
+     },
+     {
+      "source": "import math\n\n\ndef fit_exponent(points, floor=0.0):\n    if any(L <= floor for _, L in points):\n        raise ValueError('every loss must be above the floor')\n    u = [math.log10(n) for n, _ in points]\n    v = [math.log10(L - floor) for _, L in points]\n    mu = sum(u) / len(u)\n    mv = sum(v) / len(v)\n    slope = sum((a - mu) * (b - mv) for a, b in zip(u, v)) / sum((a - mu) ** 2 for a in u)\n    return {'alpha': -slope, 'a': math.exp(mv - slope * mu),\n            'n_min': min(n for n, _ in points), 'n_max': max(n for n, _ in points)}\n",
+      "test": 2,
+      "symptom": "Turns the intercept back with e, though the logs were base 10."
+     },
+     {
+      "source": "import math\n\n\ndef fit_exponent(points, floor=0.0):\n    if any(L <= floor for _, L in points):\n        raise ValueError('every loss must be above the floor')\n    u = [math.log10(n) for n, _ in points]\n    v = [math.log10(L) for _, L in points]\n    mu = sum(u) / len(u)\n    mv = sum(v) / len(v)\n    slope = sum((a - mu) * (b - mv) for a, b in zip(u, v)) / sum((a - mu) ** 2 for a in u)\n    return {'alpha': -slope, 'a': 10 ** (mv - slope * mu),\n            'n_min': min(n for n, _ in points), 'n_max': max(n for n, _ in points)}\n",
+      "test": 3,
+      "symptom": "Never subtracts the floor."
+     },
+     {
+      "source": "import math\n\n\ndef fit_exponent(points, floor=0.0):\n    if any(L <= floor for _, L in points):\n        raise ValueError('every loss must be above the floor')\n    u = [math.log10(n) for n, _ in points]\n    v = [math.log10(L - floor) for _, L in points]\n    mu = sum(u) / len(u)\n    mv = sum(v) / len(v)\n    slope = sum((a - mu) * (b - mv) for a, b in zip(u, v)) / sum((a - mu) ** 2 for a in u)\n    return {'alpha': -slope, 'a': 10 ** (mv - slope * mu),\n            'n_min': points[0][0], 'n_max': points[-1][0]}\n",
+      "test": 4,
+      "symptom": "Takes the range from the first and last points, which need not be sorted."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. An exponent, its coefficient and the range it holds on.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 is $10N^{-0.1}$: the slope of the logs is $-0.1$, and `alpha` is its negative, 0.1.",
+     "test-2": "Test 2 wants $a = 10$: the logs are base 10, so turn the intercept back with $10^{c}$.",
+     "test-3": "Test 3 wants 0.34 for the floored curve: take the floor off every reading before the logs.",
+     "test-4": "Test 4's readings are not sorted: the range is the smallest and largest $N$, wherever they sit."
+    }
+   },
+   "explain": {
+    "text": "Logs, a least-squares line, the intercept turned back with base 10, and the range kept beside the exponent. Readings rounded to three figures move the exponent a little, which is why a plot's exponent is quoted to two places."
+   }
+  },
+  {
+   "id": "h-reading-order",
+   "difficulty": 3,
+   "skills": [
+    "ap-read"
+   ],
+   "tags": [
+    "claim"
+   ],
+   "pace": 240,
+   "title": "Reading an ML paper",
+   "prose": "Put the steps of a first read of an ML paper in order. One line does not belong: leave it out.",
+   "question": "Order the steps.",
+   "widget": {
+    "kind": "order",
+    "lines": [
+     {
+      "id": "s1",
+      "text": "Read the abstract and write the claim: metric, size, comparison, condition"
+     },
+     {
+      "id": "s2",
+      "text": "Check the baseline: the same data, compute and tuning budget"
+     },
+     {
+      "id": "s3",
+      "text": "Find the claim's number in the main results table"
+     },
+     {
+      "id": "s4",
+      "text": "Read the ablations: which part carries the gain, and is the both-cell there"
+     },
+     {
+      "id": "s5",
+      "text": "Read the plots and their axes: units, log scales, the range of any fit"
+     },
+     {
+      "id": "s6",
+      "text": "Read the limitations section for what the authors did not test"
+     },
+     {
+      "id": "d1",
+      "text": "Read the related-work section first, to see where the paper sits",
+      "why": "Related work tells you the authors' view of the field, not what they showed. Read it after you know the claim and the evidence."
+     }
+    ],
+    "answer": [
+     "s1",
+     "s2",
+     "s3",
+     "s4",
+     "s5",
+     "s6"
+    ],
+    "distractors": [
+     "d1"
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. Claim, baseline, table, ablations, plots, limitations.",
+    "generic": "Not quite. Start from the claim, then test what it rests on.",
+    "byKey": {
+     "d1": "You started with related work. It tells you where the authors place the paper, not what it shows: read it once you know the claim.",
+     "left-out": "Every line but one belongs; put the left-out one back."
+    }
+   },
+   "explain": {
+    "text": "The claim comes first, then whether its comparison is fair, then the number, then where the gain comes from, then how the plots were drawn. The limitations section says what the evidence does not cover."
+   }
+  },
+  {
+   "id": "h-quicktune",
+   "difficulty": 4,
+   "skills": [
+    "ap-read"
+   ],
+   "tags": [
+    "claim",
+    "baseline"
+   ],
+   "pace": 1200,
+   "title": "What a 3-point claim needs",
+   "question": "Write your answer as a note to the research lead who asked whether to try the method.",
+   "widget": {
+    "kind": "longform",
+    "prompt": "An invented paper's abstract says: \"QuickTune, a new optimiser, improves accuracy by 3 points.\" Its table: QuickTune, 1.3 billion parameters, 30 billion tokens, 50 tuning trials, one run, 71.4%; AdamW baseline, 1.3 billion parameters, 20 billion tokens, default settings, one run, 68.4%. Its ablation says dropping the warm-up costs 2.5 points and dropping the clipping costs 2.0. A log-log plot from 125 million to 1.3 billion parameters is captioned \"gains grow with scale\". What does the claim need before you would believe it?",
+    "model": "**The claim as written.** \"QuickTune improves accuracy by 3 points\" has a metric and a size (71.4 − 68.4 = 3.0). It needs a comparison and a condition: 3 points over which baseline, at which size?\n\n**Compute parity.** Both models have 1.3 billion parameters, but QuickTune saw 30 billion tokens and the baseline 20 billion. By $6ND$ that is $2.34 \\times 10^{20}$ against $1.56 \\times 10^{20}$ FLOPs, 1.5 times the compute. Part of the 3.0 points may be the extra data.\n\n**Tuning parity.** QuickTune was tuned over 50 trials; the baseline ran on its defaults. Retune the baseline with a matched search, or report both budgets.\n\n**Seeds.** Each row is one run. Without a spread across seeds we cannot tell 3.0 points from luck; ask for several seeds per row and the standard deviation.\n\n**The ablation.** Dropping the warm-up costs 2.5 points and dropping the clipping 2.0: together 4.5, more than the 3.0 gain. Leave-one-out costs each carry the whole interaction, so they cannot be shares of the gain. If the run with both removed scored the baseline's 68.4, the interaction is 4.5 − 3.0 = 1.5: the parts work jointly. Ask for that cell.\n\n**The plot.** The \"gains grow with scale\" plot covers 125 million to 1.3 billion parameters only. Anything said about larger models is an extrapolation past the data.\n\n**What would convince me.** A baseline rerun on 30 billion tokens with 50 trials, three or more seeds a row with error bars, the full 2 by 2 ablation, and a statement of the size range. Then a claim such as \"2 points over a tuned AdamW at 1.3 billion parameters, equal compute\" could be believed.",
+    "rubric": [
+     {
+      "points": 2,
+      "text": "Checks compute parity with $6ND$: 30 against 20 billion tokens is 1.5 times the compute",
+      "required": true
+     },
+     {
+      "points": 2,
+      "text": "Notes the tuning mismatch, 50 trials against defaults, and asks for a retuned baseline",
+      "required": true
+     },
+     {
+      "points": 2,
+      "text": "Asks for several seeds per row and a spread, since each row is one run"
+     },
+     {
+      "points": 2,
+      "text": "Says the leave-one-out costs (4.5) exceed the gain (3.0), so the parts interact and the both-removed cell is needed"
+     },
+     {
+      "points": 2,
+      "text": "Says the plot covers 125 million to 1.3 billion only, so \"grows with scale\" past that is an extrapolation"
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Compare your note with the model answer and tick the rubric.",
+    "generic": "Compare your note with the model answer."
+   }
+  },
+  {
+   "id": "h-flops-axis",
+   "difficulty": 4,
+   "skills": [
+    "ap-read"
+   ],
+   "tags": [
+    "log-log"
+   ],
+   "pace": 300,
+   "title": "From FLOPs back to parameters",
+   "prose": "A scaling plot puts training compute on its x axis. Its runs used 20 tokens per parameter. You need the model size of the point at $1.2 \\times 10^{21}$ FLOPs.",
+   "question": "How many parameters does that run have, in billions? Give 2 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 3.16,
+    "tol": {
+     "abs": 0.005
+    },
+    "label": "Billions",
+    "wrong": [
+     {
+      "id": "no20",
+      "value": 14.14,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "tokens",
+      "value": 63.25,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ],
+    "scale": 1000000000.0,
+    "accept": "3.16 (billion), or 3.16e9"
+   },
+   "feedback": {
+    "correct": "Correct. $N = \\sqrt{1.2 \\times 10^{21} / 120} \\approx 3.16 \\times 10^9$.",
+    "generic": "Not quite. Write $C = 6N \\cdot 20N$ and solve for $N$.",
+    "byKey": {
+     "no20": "You solved $C = 6N^2$ and left out the 20 tokens per parameter: $C = 120N^2$.",
+     "tokens": "That is the run's tokens, $D = 20N$. The question asks for $N$."
+    }
+   },
+   "explain": {
+    "text": "$C = 6N \\cdot 20N = 120N^2$, so $N = \\sqrt{1.2 \\times 10^{21}/120} = \\sqrt{10^{19}} \\approx 3.16 \\times 10^9$. Its tokens are $20N \\approx 63.25$ billion."
+   }
+  }
+ ]
+}

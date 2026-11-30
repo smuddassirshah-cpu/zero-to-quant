@@ -1,0 +1,1200 @@
+{
+ "id": "l3-ablations",
+ "course": "ai-papers",
+ "title": "Reading an ablation table",
+ "minutes": 14,
+ "objectives": [
+  "Read an ablation table and say which component carries the gain and which effects interact."
+ ],
+ "skills": [
+  "ap-read"
+ ],
+ "screens": [
+  {
+   "type": "problem",
+   "difficulty": 1,
+   "title": "Which part matters",
+   "tags": [
+    "ablation",
+    "interaction"
+   ],
+   "prose": "An invented paper adds two parts to a model: A, a gated attention layer, and B, a cleaned data mix. It reports all four combinations.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "",
+      "Without B",
+      "With B"
+     ],
+     "rows": [
+      [
+       "Without A",
+       "70.0",
+       "71.0"
+      ],
+      [
+       "With A",
+       "72.0",
+       "75.0"
+      ]
+     ],
+     "align": [
+      "left",
+      "right",
+      "right"
+     ]
+    },
+    "state": {
+     "caption": "Held-out accuracy (%) of an invented model. A: a gated attention layer. B: a cleaned data mix."
+    }
+   },
+   "question": "What does the table say about A and B?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "joint",
+      "text": "Each helps alone, and together they gain more than their two solo gains added",
+      "correct": true
+     },
+     {
+      "id": "aonly",
+      "text": "Only A matters: it gains the most on its own",
+      "why": "You compared the solo gains only. B also helps alone, and the pair gains more than either."
+     },
+     {
+      "id": "avg",
+      "text": "A carries 3.0 points and B 2.0, which add up to the 5.0 total",
+      "why": "Those are A's and B's gains averaged over the other part. The solo gains, 2.0 and 1.0, add to 3.0, not 5.0."
+     },
+     {
+      "id": "noise",
+      "text": "B does nothing: its 1.0 point is noise",
+      "why": "The table gives no spread, so it cannot say what is noise. And with A present, adding B lifts 72.0 to 75.0."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Work out each part's gain alone, over 70.0."
+    },
+    {
+     "rung": "point",
+     "text": "A alone gains 2.0 and B alone gains 1.0.",
+     "highlight": [
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Together they gain 75.0 − 70.0 = 5.0, more than 2.0 + 1.0."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. 2.0 and 1.0 alone, 5.0 together.",
+    "generic": "Not quite. Compare each part alone with the two together."
+   },
+   "explain": {
+    "text": "Alone, A gains 2.0 and B gains 1.0; together they gain 5.0. The extra 2.0 appears only when both are present, so neither part's gain can be read from one cell."
+   }
+  },
+  {
+   "type": "explore",
+   "difficulty": 1,
+   "title": "Gains alone and together",
+   "tags": [
+    "ablation",
+    "interaction"
+   ],
+   "prose": "The bars show each gain over the 70.0 baseline. Move the score with both parts and watch the caption.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      {
+       "id": "a",
+       "label": "A alone"
+      },
+      {
+       "id": "b",
+       "label": "B alone"
+      },
+      {
+       "id": "sum",
+       "label": "Solo gains added"
+      },
+      {
+       "id": "joint",
+       "label": "A and B"
+      }
+     ],
+     "yLabel": "Gain over 70.0 (points)",
+     "showValues": true,
+     "decimals": 1,
+     "yMax": 8,
+     "yMin": 0
+    },
+    "state": {
+     "values": {
+      "a": 2,
+      "b": 1,
+      "sum": 3,
+      "joint": 5
+     },
+     "params": {
+      "both": 75
+     }
+    },
+    "controls": [
+     {
+      "bind": "both",
+      "min": 72,
+      "max": 78,
+      "step": 0.5,
+      "start": 75,
+      "label": "Score with both (%)"
+     }
+    ],
+    "derive": {
+     "values.joint": "both - 70",
+     "caption": "Joint gain {{fixed(both - 70, 1)}}, solo gains added 3.0: a gap of {{fixed(both - 73, 1)}}"
+    }
+   },
+   "question": "At what score with both parts would the joint gain equal the two solo gains added?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 73.0,
+    "tol": {
+     "abs": 0.05
+    },
+    "label": "Score (%)",
+    "wrong": [
+     {
+      "id": "gain",
+      "value": 3.0,
+      "tol": {
+       "abs": 0.05
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. At 73.0 the parts simply add.",
+    "generic": "Not quite. Slide until the last two bars are level.",
+    "byKey": {
+     "gain": "3.0 is the joint gain you need. The score with both is the baseline plus that gain."
+    }
+   },
+   "explain": {
+    "text": "At 73.0 the joint gain is 3.0, the solo gains added, and the gap is 0. The paper's 75.0 sits 2.0 above that: this gap is the **interaction**.",
+    "canvas": {
+     "params": {
+      "both": 73
+     },
+     "values": {
+      "joint": 3
+     }
+    }
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "The interaction",
+   "tags": [
+    "ablation",
+    "interaction"
+   ],
+   "prose": "The interaction is what both parts give together beyond their solo gains: $I = y_{AB} - y_A - y_B + y_0$.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "",
+      "Without B",
+      "With B"
+     ],
+     "rows": [
+      [
+       "Without A",
+       "70.0",
+       "71.0"
+      ],
+      [
+       "With A",
+       "72.0",
+       "75.0"
+      ]
+     ],
+     "align": [
+      "left",
+      "right",
+      "right"
+     ]
+    },
+    "state": {
+     "caption": "Held-out accuracy (%) of an invented model. A: a gated attention layer. B: a cleaned data mix."
+    }
+   },
+   "question": "Work out the interaction for this table, in points.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 2.0,
+    "tol": {
+     "abs": 0.05
+    },
+    "label": "Points",
+    "wrong": [
+     {
+      "id": "total",
+      "value": 5.0,
+      "tol": {
+       "abs": 0.05
+      }
+     },
+     {
+      "id": "solo",
+      "value": 3.0,
+      "tol": {
+       "abs": 0.05
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "$y_{AB} = 75.0$, $y_A = 72.0$, $y_B = 71.0$, $y_0 = 70.0$."
+    },
+    {
+     "rung": "point",
+     "text": "$75.0 - 72.0 - 71.0 + 70.0$.",
+     "highlight": [
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Or: joint gain 5.0 minus solo gains 2.0 and 1.0."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. $75.0 - 72.0 - 71.0 + 70.0 = 2.0$.",
+    "generic": "Not quite. Take both solo scores off the joint score and add the baseline back.",
+    "byKey": {
+     "total": "5.0 is the joint gain over the baseline. Take off the two solo gains to leave the interaction.",
+     "solo": "3.0 is the two solo gains added. The interaction is what the joint gain has beyond them."
+    }
+   },
+   "explain": {
+    "text": "$75.0 - 72.0 - 71.0 + 70.0 = 2.0$, the same as $5.0 - 2.0 - 1.0$. Two of the five points exist only when both parts are present."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Main effects",
+   "tags": [
+    "ablation",
+    "interaction"
+   ],
+   "prose": "A part's **main effect** averages its gain over the other part's two settings. A gains 2.0 without B and $75.0 - 71.0 = 4.0$ with it.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "",
+      "Without B",
+      "With B"
+     ],
+     "rows": [
+      [
+       "Without A",
+       "70.0",
+       "71.0"
+      ],
+      [
+       "With A",
+       "72.0",
+       "75.0"
+      ]
+     ],
+     "align": [
+      "left",
+      "right",
+      "right"
+     ]
+    },
+    "state": {
+     "caption": "Held-out accuracy (%) of an invented model. A: a gated attention layer. B: a cleaned data mix."
+    }
+   },
+   "question": "Fill in both main effects, in points.",
+   "widget": {
+    "kind": "table",
+    "columns": [
+     "Part",
+     "Main effect"
+    ],
+    "rows": [
+     [
+      "A, averaged over B",
+      {
+       "edit": true,
+       "answer": 3.0,
+       "tol": {
+        "abs": 0.05
+       },
+       "wrong": [
+        {
+         "id": "solo-a",
+         "value": 2.0,
+         "tol": {
+          "abs": 0.05
+         }
+        }
+       ]
+      }
+     ],
+     [
+      "B, averaged over A",
+      {
+       "edit": true,
+       "answer": 2.0,
+       "tol": {
+        "abs": 0.05
+       },
+       "wrong": [
+        {
+         "id": "solo-b",
+         "value": 1.0,
+         "tol": {
+          "abs": 0.05
+         }
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Average A's gain without B and with B."
+    },
+    {
+     "rung": "point",
+     "text": "A: $(2.0 + 4.0)/2$. B gains 1.0 without A and $75.0 - 72.0$ with it.",
+     "highlight": [
+      "r0",
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "A: 3.0. B: $(1.0 + 3.0)/2 = 2.0$."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. A 3.0 and B 2.0.",
+    "generic": "Not quite. Average each part's gain over the two settings of the other.",
+    "byKey": {
+     "solo-a": "That is A's gain without B only. Average it with A's gain when B is present, 4.0.",
+     "solo-b": "That is B's gain without A only. Average it with B's gain when A is present, 3.0."
+    }
+   },
+   "explain": {
+    "text": "A: $(2.0 + 4.0)/2 = 3.0$; B: $(1.0 + 3.0)/2 = 2.0$. They add to the 5.0 total here only because each average carries half the 2.0 interaction."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Leave one out",
+   "tags": [
+    "ablation",
+    "interaction"
+   ],
+   "prose": "Many papers ablate from the full model instead: remove one part and report what the score loses.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "",
+      "Without B",
+      "With B"
+     ],
+     "rows": [
+      [
+       "Without A",
+       "70.0",
+       "71.0"
+      ],
+      [
+       "With A",
+       "72.0",
+       "75.0"
+      ]
+     ],
+     "align": [
+      "left",
+      "right",
+      "right"
+     ]
+    },
+    "state": {
+     "caption": "Held-out accuracy (%) of an invented model. A: a gated attention layer. B: a cleaned data mix."
+    }
+   },
+   "question": "What does dropping each part from the full model cost, in points?",
+   "widget": {
+    "kind": "table",
+    "columns": [
+     "Ablation",
+     "Cost"
+    ],
+    "rows": [
+     [
+      "Drop A from the full model",
+      {
+       "edit": true,
+       "answer": 4.0,
+       "tol": {
+        "abs": 0.05
+       },
+       "wrong": [
+        {
+         "id": "gain-a",
+         "value": 2.0,
+         "tol": {
+          "abs": 0.05
+         }
+        },
+        {
+         "id": "swap-a",
+         "value": 3.0,
+         "tol": {
+          "abs": 0.05
+         }
+        }
+       ]
+      }
+     ],
+     [
+      "Drop B from the full model",
+      {
+       "edit": true,
+       "answer": 3.0,
+       "tol": {
+        "abs": 0.05
+       },
+       "wrong": [
+        {
+         "id": "gain-b",
+         "value": 1.0,
+         "tol": {
+          "abs": 0.05
+         }
+        },
+        {
+         "id": "swap-b",
+         "value": 4.0,
+         "tol": {
+          "abs": 0.05
+         }
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Dropping A from the full model leaves B alone."
+    },
+    {
+     "rung": "point",
+     "text": "Drop A: $75.0 - 71.0$. Drop B: $75.0 - 72.0$.",
+     "highlight": [
+      "r0",
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "4.0 for A, 3.0 for B."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. 4.0 for A and 3.0 for B.",
+    "generic": "Not quite. Compare the full model with the cell that lacks that part.",
+    "byKey": {
+     "gain-a": "2.0 is A's gain without B. Dropping A from the full model leaves 71.0, so it costs 4.0.",
+     "swap-a": "You dropped B instead: 75.0 − 72.0. Dropping A leaves B alone at 71.0.",
+     "gain-b": "1.0 is B's gain without A. Dropping B from the full model leaves 72.0, so it costs 3.0.",
+     "swap-b": "You dropped A instead: 75.0 − 71.0. Dropping B leaves A alone at 72.0."
+    }
+   },
+   "explain": {
+    "text": "Dropping A costs $75.0 - 71.0 = 4.0$ and dropping B costs $75.0 - 72.0 = 3.0$. Each cost includes the whole 2.0 interaction, since the interaction vanishes when either part goes."
+   }
+  },
+  {
+   "type": "trap",
+   "difficulty": 2,
+   "title": "Sharing out the gain",
+   "tags": [
+    "ablation",
+    "interaction"
+   ],
+   "prose": "A write-up says: \"Dropping A costs 4.0 points and dropping B costs 3.0, so together A and B explain a 7.0-point gain.\"",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "",
+      "Without B",
+      "With B"
+     ],
+     "rows": [
+      [
+       "Without A",
+       "70.0",
+       "71.0"
+      ],
+      [
+       "With A",
+       "72.0",
+       "75.0"
+      ]
+     ],
+     "align": [
+      "left",
+      "right",
+      "right"
+     ]
+    },
+    "state": {
+     "caption": "Held-out accuracy (%) of an invented model. A: a gated attention layer. B: a cleaned data mix."
+    }
+   },
+   "question": "How many points did the full model actually gain over the baseline?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 5.0,
+    "tol": {
+     "abs": 0.05
+    },
+    "label": "Points",
+    "wrong": [
+     {
+      "id": "loo-sum",
+      "value": 7.0,
+      "tol": {
+       "abs": 0.05
+      }
+     },
+     {
+      "id": "interaction",
+      "value": 2.0,
+      "tol": {
+       "abs": 0.05
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Read the gain straight from the table."
+    },
+    {
+     "rung": "point",
+     "text": "Full model 75.0, baseline 70.0.",
+     "highlight": [
+      "r0",
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "75.0 − 70.0 = 5.0."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. 5.0 points, not 7.0.",
+    "generic": "Not quite. Subtract the baseline from the full model.",
+    "byKey": {
+     "loo-sum": "You added the two leave-one-out costs. Each includes the 2.0-point interaction, so the sum counts it twice: 5.0 + 2.0 = 7.0.",
+     "interaction": "2.0 is the interaction. The full gain is 75.0 − 70.0."
+    }
+   },
+   "explain": {
+    "text": "The gain is $75.0 - 70.0 = 5.0$. The leave-one-out costs add to $4.0 + 3.0 = 7.0$, the gain plus the interaction, because each cost contains the whole interaction. Leave-one-out costs rank parts; they do not share out a gain."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "One run per cell",
+   "tags": [
+    "ablation",
+    "interaction"
+   ],
+   "prose": "The same paper ran each cell once. An appendix reruns the baseline alone with five seeds: their standard deviation is about 1.2 points.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Seed",
+      "Baseline accuracy (%)"
+     ],
+     "rows": [
+      [
+       "1",
+       "68.5"
+      ],
+      [
+       "2",
+       "70.0"
+      ],
+      [
+       "3",
+       "71.2"
+      ],
+      [
+       "4",
+       "69.1"
+      ],
+      [
+       "5",
+       "71.2"
+      ]
+     ],
+     "align": [
+      "right",
+      "right"
+     ]
+    },
+    "state": {
+     "caption": "Mean 70.0, standard deviation 1.22."
+    }
+   },
+   "question": "Can one run per cell show that B helps on its own?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "spread",
+      "text": "No: B's 1.0-point solo gain is smaller than the 1.2-point seed spread",
+      "correct": true
+     },
+     {
+      "id": "above",
+      "text": "Yes: B alone scores 71.0, which is above the 70.0 baseline",
+      "why": "One run each cannot separate a 1.0-point gain from seed noise of about 1.2."
+     },
+     {
+      "id": "interact",
+      "text": "Yes: the positive interaction of 2.0 shows that B works",
+      "why": "The interaction is a single-run number too, and 2.0 is not far above the spread."
+     },
+     {
+      "id": "negative",
+      "text": "No: B's solo gain is negative, so B hurts on its own",
+      "why": "B's solo gain is +1.0. The question is whether 1.0 stands out from the noise."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Compare B's solo gain with the seed spread."
+    },
+    {
+     "rung": "point",
+     "text": "B alone gains 1.0; one seed's score moves by about 1.2.",
+     "highlight": [
+      "r0",
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "A 1.0 gain inside a 1.2 spread needs more seeds."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. More seeds first; level 3 of this course counts how many.",
+    "generic": "Not quite. Set the gain beside the seed spread."
+   },
+   "explain": {
+    "text": "The five baseline seeds range from 68.5 to 71.2, a standard deviation of 1.22. B's solo gain of 1.0 is inside that, so one run per cell cannot tell it from luck. Level 3 of this course returns to seeds."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Ablation effects in code",
+   "tags": [
+    "ablation",
+    "interaction"
+   ],
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "",
+      "Without B",
+      "With B"
+     ],
+     "rows": [
+      [
+       "Without A",
+       "70.0",
+       "71.0"
+      ],
+      [
+       "With A",
+       "72.0",
+       "75.0"
+      ]
+     ],
+     "align": [
+      "left",
+      "right",
+      "right"
+     ]
+    },
+    "state": {
+     "caption": "Held-out accuracy (%) of an invented model. A: a gated attention layer. B: a cleaned data mix."
+    }
+   },
+   "prose": "Write `ablation_effects(base, a_only, b_only, both)` for a 2 by 2 table. Return a dict: `gain_a`, `gain_b` (each part alone), `interaction`, `main_a`, `main_b` (averaged over the other part) and `loo_a`, `loo_b` (the cost of dropping each from the full model).",
+   "question": "Write `ablation_effects`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "def ablation_effects(base, a_only, b_only, both):\n    # return a dict with keys gain_a, gain_b, interaction,\n    # main_a, main_b, loo_a, loo_b\n    ...\n",
+    "solution": "def ablation_effects(base, a_only, b_only, both):\n    return {\n        'gain_a': a_only - base,\n        'gain_b': b_only - base,\n        'interaction': both - a_only - b_only + base,\n        'main_a': ((a_only - base) + (both - b_only)) / 2,\n        'main_b': ((b_only - base) + (both - a_only)) / 2,\n        'loo_a': both - b_only,\n        'loo_b': both - a_only,\n    }\n",
+    "examples": [
+     {
+      "call": "ablation_effects(70.0, 72.0, 71.0, 75.0)['interaction']",
+      "expect": "2.0",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     }
+    ],
+    "tests": [
+     {
+      "call": "[ablation_effects(70.0, 72.0, 71.0, 75.0)[k] for k in ('gain_a', 'gain_b')]",
+      "expect": "[2.0, 1.0]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     },
+     {
+      "call": "ablation_effects(70.0, 72.0, 71.0, 75.0)['interaction']",
+      "expect": "2.0",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     },
+     {
+      "call": "[ablation_effects(70.0, 72.0, 71.0, 75.0)[k] for k in ('main_a', 'main_b')]",
+      "expect": "[3.0, 2.0]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     },
+     {
+      "call": "[ablation_effects(70.0, 72.0, 71.0, 75.0)[k] for k in ('loo_a', 'loo_b')]",
+      "expect": "[4.0, 3.0]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     },
+     {
+      "call": "ablation_effects(60.0, 63.0, 62.0, 65.0)['interaction']",
+      "expect": "0.0",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     },
+     {
+      "call": "ablation_effects(0.60, 0.75, 0.70, 0.80)",
+      "expect": "{'gain_a': 0.15, 'gain_b': 0.1, 'interaction': -0.05, 'main_a': 0.125, 'main_b': 0.075, 'loo_a': 0.1, 'loo_b': 0.05}",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     },
+     {
+      "setup": "r = ablation_effects(71.3, 73.9, 72.4, 76.1)",
+      "call": "round(r['loo_a'] + r['loo_b'] - (76.1 - 71.3) - r['interaction'], 9)",
+      "expect": "0.0",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     }
+    ],
+    "how": "Submit runs 7 hidden tests: the solo gains, interaction, main effects and leave-one-out costs of this table, an additive table and a negative interaction. The last checks that the two leave-one-out costs add to the gain plus the interaction. Values within $10^{-9}$.",
+    "mutants": [
+     {
+      "source": "def ablation_effects(base, a_only, b_only, both):\n    return {\n        'gain_a': both - b_only,\n        'gain_b': b_only - base,\n        'interaction': both - a_only - b_only + base,\n        'main_a': ((a_only - base) + (both - b_only)) / 2,\n        'main_b': ((b_only - base) + (both - a_only)) / 2,\n        'loo_a': both - b_only,\n        'loo_b': both - a_only,\n    }\n",
+      "test": 1,
+      "symptom": "Measures A's gain with B present instead of alone."
+     },
+     {
+      "source": "def ablation_effects(base, a_only, b_only, both):\n    return {\n        'gain_a': a_only - base,\n        'gain_b': b_only - base,\n        'interaction': both - a_only - b_only - base,\n        'main_a': ((a_only - base) + (both - b_only)) / 2,\n        'main_b': ((b_only - base) + (both - a_only)) / 2,\n        'loo_a': both - b_only,\n        'loo_b': both - a_only,\n    }\n",
+      "test": 2,
+      "symptom": "Subtracts the baseline in the interaction instead of adding it back."
+     },
+     {
+      "source": "def ablation_effects(base, a_only, b_only, both):\n    return {\n        'gain_a': a_only - base,\n        'gain_b': b_only - base,\n        'interaction': both - a_only - b_only + base,\n        'main_a': a_only - base,\n        'main_b': b_only - base,\n        'loo_a': both - b_only,\n        'loo_b': both - a_only,\n    }\n",
+      "test": 3,
+      "symptom": "Reports each solo gain as the main effect, without averaging."
+     },
+     {
+      "source": "def ablation_effects(base, a_only, b_only, both):\n    return {\n        'gain_a': a_only - base,\n        'gain_b': b_only - base,\n        'interaction': both - a_only - b_only + base,\n        'main_a': ((a_only - base) + (both - b_only)) / 2,\n        'main_b': ((b_only - base) + (both - a_only)) / 2,\n        'loo_a': both - a_only,\n        'loo_b': both - b_only,\n    }\n",
+      "test": 4,
+      "symptom": "Swaps the leave-one-out costs: drops B when asked to drop A."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Each entry is one subtraction or an average of two."
+    },
+    {
+     "rung": "point",
+     "text": "`loo_a` is the full model minus the cell without A, `both - b_only`.",
+     "highlight": [
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "`main_a` is `((a_only - base) + (both - b_only)) / 2`."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. One function now reads any 2 by 2 ablation table.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 wants each part's gain alone, over the baseline: `a_only - base` is 2.0, not the 4.0 A adds when B is there.",
+     "test-2": "Test 2 wants $75.0 - 72.0 - 71.0 + 70.0 = 2.0$: the baseline is added back, not subtracted.",
+     "test-3": "Test 3 wants A's gain averaged over B's two settings, $(2.0 + 4.0)/2 = 3.0$, not the solo 2.0.",
+     "test-4": "Test 4 wants dropping A to cost $75.0 - 71.0 = 4.0$: the cell without A is `b_only`."
+    }
+   },
+   "explain": {
+    "text": "Seven numbers from four cells. The last test is the trap as an identity: the leave-one-out costs add to the gain plus the interaction."
+   }
+  },
+  {
+   "type": "generalise",
+   "difficulty": 2,
+   "title": "The cell that decides",
+   "tags": [
+    "ablation",
+    "interaction"
+   ],
+   "prose": "You measured the interaction as the joint gain beyond the solo gains: $$I = y_{AB} - y_A - y_B + y_0$$ Lipton and Steinhardt (2018), *Troubling Trends in Machine Learning Scholarship*, name unclear sources of gains as one trend. A full 2 by 2 table is the cure: without the both-cell, additive and joint effects look the same.",
+   "question": "A paper reports 80.0 for the base, 82.0 with A and 81.0 with B, but no run with both. What is the interaction?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "unknown",
+      "text": "Unknown: no cell has both parts",
+      "correct": true
+     },
+     {
+      "id": "zero",
+      "text": "0: the parts add, so A and B together score 83.0",
+      "why": "That assumes the answer. Without a run with both, additive is a guess."
+     },
+     {
+      "id": "three",
+      "text": "3.0: the two solo gains added",
+      "why": "3.0 is the solo gains added, what an additive model predicts, not a measured interaction."
+     },
+     {
+      "id": "two",
+      "text": "2.0, as in the table earlier in this lesson",
+      "why": "That was another table. This one has no both-cell to compute from."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. The interaction needs the cell with both.",
+    "generic": "Not quite. Which cell does $I$ need that this table lacks?"
+   },
+   "explain": {
+    "text": "$I$ needs $y_{AB}$, and the paper never ran it. Ask for the missing cell before believing that the parts add."
+   }
+  },
+  {
+   "type": "transfer",
+   "difficulty": 3,
+   "title": "Features in a signal",
+   "tags": [
+    "ablation",
+    "interaction"
+   ],
+   "prose": "A quant team ablates two features of a return-forecasting model, momentum and value. Out-of-sample Sharpe ratios:",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "",
+      "Without value",
+      "With value"
+     ],
+     "rows": [
+      [
+       "Without momentum",
+       "0.60",
+       "0.70"
+      ],
+      [
+       "With momentum",
+       "0.75",
+       "0.80"
+      ]
+     ],
+     "align": [
+      "left",
+      "right",
+      "right"
+     ]
+    },
+    "state": {
+     "caption": "Invented backtest, the same period and costs in every cell."
+    }
+   },
+   "question": "What is the interaction of momentum and value?",
+   "widget": {
+    "kind": "numeric",
+    "answer": -0.05,
+    "tol": {
+     "abs": 0.005
+    },
+    "label": "Sharpe",
+    "wrong": [
+     {
+      "id": "sign",
+      "value": 0.05,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "solo",
+      "value": 0.25,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "total",
+      "value": 0.2,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "$I = y_{AB} - y_A - y_B + y_0$."
+    },
+    {
+     "rung": "point",
+     "text": "$0.80 - 0.75 - 0.70 + 0.60$.",
+     "highlight": [
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "The joint gain 0.20 is less than 0.15 + 0.10."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. $-0.05$: the features overlap.",
+    "generic": "Not quite. Joint score minus both solo scores, plus the baseline.",
+    "byKey": {
+     "sign": "You have the size, but the sign is negative: together they add less than apart.",
+     "solo": "0.25 is the two solo gains added. Take them from the joint gain.",
+     "total": "0.20 is the joint gain. The interaction is what it has beyond the solo gains."
+    }
+   },
+   "explain": {
+    "text": "$0.80 - 0.75 - 0.70 + 0.60 = -0.05$. Together the features gain 0.20, less than their solo gains of 0.25: they carry some of the same information."
+   }
+  }
+ ],
+ "summary": {
+  "ideas": [
+   "A 2 by 2 ablation gives solo gains, main effects and the interaction $I = y_{AB} - y_A - y_B + y_0$.",
+   "Leave-one-out costs each include the whole interaction, so they add to the gain plus $I$: 7.0 against a gain of 5.0.",
+   "Without the both-cell, additive and joint effects look the same; an effect inside the seed spread needs more seeds."
+  ],
+  "formula": {
+   "name": "Interaction",
+   "tex": "I = y_{AB} - y_A - y_B + y_0",
+   "note": "0 when the parts simply add."
+  },
+  "trap": "Adding leave-one-out costs to share out a gain: they count the interaction twice."
+ },
+ "quiz": [
+  {
+   "id": "q-int",
+   "difficulty": 2,
+   "tags": [
+    "ablation",
+    "interaction"
+   ],
+   "question": "An ablation reports 50.0 for the base, 53.0 with A, 51.5 with B and 56.0 with both. What is the interaction?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 1.5,
+    "tol": {
+     "abs": 0.05
+    },
+    "label": "Points",
+    "wrong": [
+     {
+      "id": "total",
+      "value": 6.0,
+      "tol": {
+       "abs": 0.05
+      }
+     },
+     {
+      "id": "solo",
+      "value": 4.5,
+      "tol": {
+       "abs": 0.05
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. $56.0 - 53.0 - 51.5 + 50.0 = 1.5$.",
+    "generic": "Not quite. Joint minus both solo scores, plus the base.",
+    "byKey": {
+     "total": "6.0 is the joint gain; take off the solo gains, 3.0 and 1.5.",
+     "solo": "4.5 is the solo gains added, not the interaction."
+    }
+   },
+   "explain": {
+    "text": "$56.0 - 53.0 - 51.5 + 50.0 = 1.5$: the joint gain of 6.0 less the solo gains of 3.0 and 1.5."
+   }
+  },
+  {
+   "id": "q-loo",
+   "difficulty": 2,
+   "tags": [
+    "ablation",
+    "interaction"
+   ],
+   "question": "Same table: 50.0 base, 53.0 with A, 51.5 with B, 56.0 with both. What does dropping B from the full model cost?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 3.0,
+    "tol": {
+     "abs": 0.05
+    },
+    "label": "Points",
+    "wrong": [
+     {
+      "id": "solo",
+      "value": 1.5,
+      "tol": {
+       "abs": 0.05
+      }
+     },
+     {
+      "id": "swap",
+      "value": 4.5,
+      "tol": {
+       "abs": 0.05
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. $56.0 - 53.0 = 3.0$.",
+    "generic": "Not quite. Compare the full model with the cell that has A alone.",
+    "byKey": {
+     "solo": "1.5 is B's gain without A. Dropping B from the full model leaves A alone at 53.0.",
+     "swap": "You dropped A: $56.0 - 51.5$. Dropping B leaves 53.0."
+    }
+   },
+   "explain": {
+    "text": "Dropping B leaves A alone at 53.0, so it costs $56.0 - 53.0 = 3.0$, twice B's solo gain."
+   }
+  },
+  {
+   "id": "q-seed",
+   "difficulty": 3,
+   "tags": [
+    "ablation",
+    "interaction"
+   ],
+   "question": "An ablation run with one seed shows that removing a part costs 0.4 points. Reruns of the full model with other seeds differ by about 0.9 points. What do you conclude?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "cannot",
+      "text": "Nothing yet: 0.4 is inside the seed spread, so more seeds are needed",
+      "correct": true
+     },
+     {
+      "id": "matters",
+      "text": "The part matters: removing it costs 0.4 points",
+      "why": "One run cannot separate 0.4 from seed noise of 0.9."
+     },
+     {
+      "id": "useless",
+      "text": "The part is useless and can be removed",
+      "why": "The run cannot show that either: a small real effect may be hidden by the noise."
+     },
+     {
+      "id": "double",
+      "text": "The cost is really 0.8, twice the run's figure",
+      "why": "No rule doubles a single run's number. More seeds would narrow it."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. Run more seeds first.",
+    "generic": "Not quite. Compare the effect with the spread between seeds."
+   },
+   "explain": {
+    "text": "0.4 points is less than half the 0.9-point spread between seeds, so one run cannot tell it from luck. Level 3 of this course says how many seeds a claim needs."
+   }
+  }
+ ]
+}

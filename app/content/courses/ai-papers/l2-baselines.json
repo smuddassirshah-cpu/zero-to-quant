@@ -1,0 +1,1060 @@
+{
+ "id": "l2-baselines",
+ "course": "ai-papers",
+ "title": "Is the baseline fair",
+ "minutes": 14,
+ "objectives": [
+  "Judge whether a baseline had the same data, compute and tuning as the method it is compared with."
+ ],
+ "skills": [
+  "ap-read"
+ ],
+ "screens": [
+  {
+   "type": "problem",
+   "difficulty": 1,
+   "title": "A 2-point win",
+   "tags": [
+    "baseline",
+    "compute-parity"
+   ],
+   "prose": "An invented paper's main table compares its method, GateNorm, with a dense baseline. A footnote sits under the table.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Model",
+      "Parameters",
+      "Tokens",
+      "Tuning trials",
+      "Accuracy (%)"
+     ],
+     "rows": [
+      [
+       "GateNorm",
+       "125M",
+       "2.5B",
+       "20",
+       "58.4"
+      ],
+      [
+       "Dense baseline*",
+       "125M",
+       "1.0B",
+       "1",
+       "56.4"
+      ]
+     ],
+     "align": [
+      "left",
+      "right",
+      "right",
+      "right",
+      "right"
+     ]
+    },
+    "state": {
+     "caption": "*Default settings, trained on 1 billion of the 2.5 billion tokens. GateNorm and its table are invented."
+    }
+   },
+   "question": "Does the 2.0-point gain show that GateNorm is the better method?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "budget",
+      "text": "Not yet: the baseline saw fewer tokens and no tuning, so the gap mixes method and budget",
+      "correct": true
+     },
+     {
+      "id": "large",
+      "text": "Yes: 2.0 points is a large gain for a model of this size",
+      "why": "The size of a gap does not say where it came from. Here the two rows had different budgets."
+     },
+     {
+      "id": "params",
+      "text": "Yes: both have 125 million parameters, so the two rows are matched",
+      "why": "Equal parameters is not equal compute. GateNorm also saw 2.5 times the tokens and 20 tuning trials against 1."
+     },
+     {
+      "id": "worse",
+      "text": "No: GateNorm must be the worse method, since it used more of everything",
+      "why": "A bigger budget makes the gap uninformative, not negative. The method might still be better."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Read the footnote under the table."
+    },
+    {
+     "rung": "point",
+     "text": "Compare the Tokens and Tuning trials columns.",
+     "highlight": [
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "The baseline had 1.0 billion tokens and 1 trial; GateNorm had 2.5 billion and 20."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. The rows differ in data and tuning as well as method.",
+    "generic": "Not quite. Check what each row was given before comparing scores.",
+    "byKey": {
+     "params": "You matched the rows on parameters. Tokens and tuning trials differ, so the compute and the search differ too."
+    }
+   },
+   "explain": {
+    "text": "GateNorm saw 2.5 billion tokens and 20 tuning trials; the baseline saw 1.0 billion and one. The 2.0 points mixes the method with a larger budget, so the table cannot say which one helped.",
+    "canvas": {
+     "highlight": [
+      "r1"
+     ]
+    }
+   }
+  },
+  {
+   "type": "explore",
+   "difficulty": 1,
+   "title": "Matching the compute",
+   "tags": [
+    "baseline",
+    "compute-parity"
+   ],
+   "prose": "Training compute grows with parameters times tokens. Slide the baseline's tokens and watch its bar against GateNorm's.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      "GateNorm",
+      "Baseline"
+     ],
+     "yLabel": "Training compute ($10^{17}$ FLOPs)",
+     "showValues": true,
+     "decimals": 2,
+     "yMax": 25,
+     "yMin": 0
+    },
+    "state": {
+     "values": {
+      "GateNorm": 18.75,
+      "Baseline": 7.5
+     },
+     "params": {
+      "tok": 1
+     }
+    },
+    "controls": [
+     {
+      "bind": "tok",
+      "min": 0.5,
+      "max": 3,
+      "step": 0.5,
+      "start": 1,
+      "label": "Baseline tokens (billions)"
+     }
+    ],
+    "derive": {
+     "values.Baseline": "7.5 * tok",
+     "caption": "Baseline {{fixed(7.5 * tok, 2)}} against GateNorm's 18.75"
+    }
+   },
+   "question": "How many billion tokens must the baseline see to match GateNorm's compute?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 2.5,
+    "tol": {
+     "abs": 0.01
+    },
+    "label": "Billions of tokens",
+    "wrong": [
+     {
+      "id": "now",
+      "value": 1.0,
+      "tol": {
+       "abs": 0.01
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. At 2.5 billion tokens the two bars meet.",
+    "generic": "Not quite. Slide until the two bars are level.",
+    "byKey": {
+     "now": "That is the baseline as the paper ran it. Slide until its bar reaches 18.75."
+    }
+   },
+   "explain": {
+    "text": "Both models have 125 million parameters, so equal compute needs equal tokens: 2.5 billion. At 1 billion the baseline had two fifths of GateNorm's compute.",
+    "canvas": {
+     "params": {
+      "tok": 2.5
+     },
+     "values": {
+      "Baseline": 18.75
+     }
+    }
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Six times N times D",
+   "tags": [
+    "baseline",
+    "compute-parity"
+   ],
+   "prose": "A forward pass costs about $2N$ FLOPs a token and the backward pass about $4N$, so training costs $C \\approx 6ND$, as `gpt` level 4 showed. $N$ is parameters, $D$ training tokens.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Model",
+      "Parameters",
+      "Tokens",
+      "Compute (FLOPs)"
+     ],
+     "rows": [
+      [
+       "GateNorm",
+       "125M",
+       "2.5B",
+       "?"
+      ],
+      [
+       "Dense baseline",
+       "125M",
+       "1.0B",
+       "?"
+      ]
+     ],
+     "align": [
+      "left",
+      "right",
+      "right",
+      "right"
+     ]
+    },
+    "state": {}
+   },
+   "question": "What is GateNorm's training compute, in units of $10^{18}$ FLOPs?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 1.875,
+    "tol": {
+     "abs": 0.001
+    },
+    "label": "Compute",
+    "wrong": [
+     {
+      "id": "two",
+      "value": 0.625,
+      "tol": {
+       "abs": 0.001
+      }
+     },
+     {
+      "id": "nd",
+      "value": 0.3125,
+      "tol": {
+       "abs": 0.001
+      }
+     }
+    ],
+    "scale": 1e+18,
+    "accept": "1.875 (in units of 10^18), or 1.875e18"
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Use $C = 6ND$ with $N = 1.25 \\times 10^8$."
+    },
+    {
+     "rung": "point",
+     "text": "$D = 2.5 \\times 10^9$ tokens.",
+     "highlight": [
+      "r0"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "$6 \\times 1.25 \\times 10^8 \\times 2.5 \\times 10^9 = 18.75 \\times 10^{17}$."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. $6 \\times 1.25 \\times 10^8 \\times 2.5 \\times 10^9 = 1.875 \\times 10^{18}$ FLOPs.",
+    "generic": "Not quite. Multiply 6 by the parameters and by the tokens.",
+    "byKey": {
+     "two": "You used $2ND$, the cost of the forward pass alone. Training adds the backward pass: $6ND$.",
+     "nd": "You multiplied parameters by tokens and left out the factor of 6."
+    }
+   },
+   "explain": {
+    "text": "$C = 6 \\times 1.25 \\times 10^8 \\times 2.5 \\times 10^9 = 1.875 \\times 10^{18}$ FLOPs. The baseline's is $6 \\times 1.25 \\times 10^8 \\times 10^9 = 7.5 \\times 10^{17}$.",
+    "canvas": {
+     "highlight": [
+      "r0",
+      "r1"
+     ]
+    }
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "The compute ratio",
+   "tags": [
+    "baseline",
+    "compute-parity"
+   ],
+   "prose": "Now compare the two budgets directly. The tuning trials differ as well: 20 against 1.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Model",
+      "Parameters",
+      "Tokens",
+      "Compute (FLOPs)",
+      "Tuning trials"
+     ],
+     "rows": [
+      [
+       "GateNorm",
+       "125M",
+       "2.5B",
+       "1.875e18",
+       "20"
+      ],
+      [
+       "Dense baseline",
+       "125M",
+       "1.0B",
+       "7.5e17",
+       "1"
+      ]
+     ],
+     "align": [
+      "left",
+      "right",
+      "right",
+      "right",
+      "right"
+     ]
+    },
+    "state": {}
+   },
+   "question": "How many times the baseline's compute did GateNorm use?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 2.5,
+    "tol": {
+     "abs": 0.01
+    },
+    "label": "Ratio",
+    "wrong": [
+     {
+      "id": "inverted",
+      "value": 0.4,
+      "tol": {
+       "abs": 0.01
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Divide GateNorm's compute by the baseline's."
+    },
+    {
+     "rung": "point",
+     "text": "$1.875 \\times 10^{18} / 7.5 \\times 10^{17}$.",
+     "highlight": [
+      "r0",
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "With equal parameters the ratio is the token ratio, 2.5 / 1.0."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. 2.5 times the compute and 20 times the tuning trials.",
+    "generic": "Not quite. Put GateNorm's compute on top.",
+    "byKey": {
+     "inverted": "You divided the baseline by GateNorm. The baseline had 0.4 of the compute, so GateNorm had 2.5 times as much."
+    }
+   },
+   "explain": {
+    "text": "$1.875 \\times 10^{18} / 7.5 \\times 10^{17} = 2.5$: the same as the token ratio, since the parameters match. With 20 trials against 1 as well, the table compares two budgets more than two methods."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "The fair partner",
+   "tags": [
+    "baseline",
+    "compute-parity"
+   ],
+   "prose": "A re-evaluation, also invented, reruns the dense baseline twice: once on all 2.5 billion tokens, once on them with 20 tuning trials.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Model",
+      "Parameters",
+      "Tokens",
+      "Tuning trials",
+      "Accuracy (%)"
+     ],
+     "rows": [
+      [
+       "GateNorm",
+       "125M",
+       "2.5B",
+       "20",
+       "58.4"
+      ],
+      [
+       "Dense baseline*",
+       "125M",
+       "1.0B",
+       "1",
+       "56.4"
+      ],
+      [
+       "Dense, all tokens",
+       "125M",
+       "2.5B",
+       "1",
+       "57.6"
+      ],
+      [
+       "Dense, retuned",
+       "125M",
+       "2.5B",
+       "20",
+       "58.9"
+      ]
+     ],
+     "align": [
+      "left",
+      "right",
+      "right",
+      "right",
+      "right"
+     ],
+     "tap": "rows"
+    },
+    "state": {}
+   },
+   "question": "Tap the baseline row that is a fair comparison for GateNorm.",
+   "widget": {
+    "kind": "tap-regions",
+    "answer": [
+     "r3"
+    ],
+    "countWord": "rows"
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "A fair baseline matches data, compute and tuning."
+    },
+    {
+     "rung": "point",
+     "text": "Two rows have 2.5 billion tokens; check their trials.",
+     "highlight": [
+      "r2",
+      "r3"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Only the retuned dense row has 2.5B tokens and 20 trials."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. Same data, same compute, same tuning budget.",
+    "generic": "Not quite. Match tokens and tuning trials to GateNorm's.",
+    "byKey": {
+     "r1": "That is the paper's own baseline: fewer tokens and no tuning.",
+     "r2": "The tokens match, but 1 trial against 20 is not the same tuning budget.",
+     "r0": "That is GateNorm itself."
+    }
+   },
+   "explain": {
+    "text": "Only the retuned dense row matches data, compute and tuning, and it scores 58.9, 0.5 points above GateNorm. Published re-evaluations have found tuned older models matching newer ones, for example Melis et al. (2018) on LSTM language models.",
+    "canvas": {
+     "highlight": [
+      "r0",
+      "r3"
+     ]
+    }
+   }
+  },
+  {
+   "type": "trap",
+   "difficulty": 2,
+   "title": "Copied numbers",
+   "tags": [
+    "baseline",
+    "compute-parity"
+   ],
+   "prose": "Paper F, invented, trains its method on a new corpus with its own code. Its baseline row is not rerun: the number is copied from the baseline's own 2021 paper.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Row",
+      "Data and code",
+      "Accuracy (%)"
+     ],
+     "rows": [
+      [
+       "Method F, this paper",
+       "new corpus, own code",
+       "63.0"
+      ],
+      [
+       "Baseline, copied from 2021",
+       "2021 corpus, 2021 code",
+       "61.2"
+      ]
+     ],
+     "align": [
+      "left",
+      "left",
+      "right"
+     ]
+    },
+    "state": {}
+   },
+   "question": "The authors say the copied number is fair, since it is the baseline's best. Is it?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "no",
+      "text": "No: the rows used different data and code, so the 1.8-point gap mixes both",
+      "correct": true
+     },
+     {
+      "id": "ownbest",
+      "text": "Yes: the baseline's own authors tuned it as well as it can be tuned",
+      "why": "You trusted the original tuning. It was done on other data with other code."
+     },
+     {
+      "id": "samename",
+      "text": "Yes, as long as the benchmark has the same name in both papers",
+      "why": "Same benchmark name, different training data and code: the scores answer different questions."
+     },
+     {
+      "id": "never",
+      "text": "No: copied numbers are wrong and should never appear",
+      "why": "The copied number may be right for its own setup. The problem is comparing it with a run on another setup."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "What differs between the two rows besides the method?"
+    },
+    {
+     "rung": "point",
+     "text": "Read the data and code column.",
+     "highlight": [
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "New corpus and new code against the 2021 ones: rerun the baseline in this paper's setup."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. Rerun the baseline in the same setup, or say the gap is not like for like.",
+    "generic": "Not quite. Check what each number was trained on.",
+    "byKey": {
+     "ownbest": "You trusted the original tuning. It was tuned on another corpus with other code, so rerun the baseline in this paper's setup."
+    }
+   },
+   "explain": {
+    "text": "63.0 − 61.2 = 1.8 points, but the rows differ in corpus and code as well as method. A copied baseline answers what the old setup scored, not what this setup would give.",
+    "canvas": {
+     "highlight": [
+      "r0",
+      "r1"
+     ]
+    }
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "A parity table in code",
+   "tags": [
+    "baseline",
+    "compute-parity"
+   ],
+   "prose": "Write `training_flops(params, tokens)`, the $6ND$ estimate, and `parity_table(rows)`. Each row is `(name, params, tokens)`; the first is the method. Return `[name, flops, ratio]` per row, the ratio to the method's compute, largest compute first, ties in the given order.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Model",
+      "Parameters",
+      "Tokens"
+     ],
+     "rows": [
+      [
+       "GateNorm",
+       "1.25e8",
+       "2.5e9"
+      ],
+      [
+       "Dense",
+       "1.25e8",
+       "1e9"
+      ]
+     ],
+     "align": [
+      "left",
+      "right",
+      "right"
+     ]
+    },
+    "state": {}
+   },
+   "question": "Write `training_flops` and `parity_table`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "def training_flops(params, tokens):\n    # the 6ND estimate of training compute\n    ...\n\n\ndef parity_table(rows):\n    # rows: list of (name, params, tokens); rows[0] is the method\n    # return [name, flops, flops / method's flops] for each row,\n    # largest compute first, ties kept in the given order\n    ...\n",
+    "solution": "def training_flops(params, tokens):\n    return 6 * params * tokens\n\n\ndef parity_table(rows):\n    base = training_flops(rows[0][1], rows[0][2])\n    out = []\n    for name, params, tokens in rows:\n        c = training_flops(params, tokens)\n        out.append([name, c, c / base])\n    return sorted(out, key=lambda r: -r[1])\n",
+    "examples": [
+     {
+      "call": "training_flops(125e6, 1e9)",
+      "expect": "7.5e17",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     }
+    ],
+    "tests": [
+     {
+      "call": "training_flops(125e6, 2.5e9)",
+      "expect": "1.875e18",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     },
+     {
+      "call": "training_flops(125e6, 1e9)",
+      "expect": "7.5e17",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     },
+     {
+      "setup": "T2 = [('GateNorm', 125e6, 2.5e9), ('Dense', 125e6, 1e9)]",
+      "call": "{r[0]: r[2] for r in parity_table(T2)}",
+      "expect": "{'GateNorm': 1.0, 'Dense': 0.4}",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     },
+     {
+      "setup": "T3 = [('M', 1.25e8, 1e9), ('Big', 3.5e8, 7e9), ('Small', 1.25e8, 5e8)]",
+      "call": "[r[0] for r in parity_table(T3)]",
+      "expect": "['Big', 'M', 'Small']"
+     },
+     {
+      "setup": "T3 = [('M', 1.25e8, 1e9), ('Big', 3.5e8, 7e9), ('Small', 1.25e8, 5e8)]",
+      "call": "{r[0]: r[2] for r in parity_table(T3)}",
+      "expect": "{'M': 1.0, 'Big': 19.6, 'Small': 0.5}",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     },
+     {
+      "setup": "T4 = [('Beta', 1e8, 1e9), ('Alpha', 2e8, 5e8), ('Gamma', 5e7, 1e9)]",
+      "call": "[r[0] for r in parity_table(T4)]",
+      "expect": "['Beta', 'Alpha', 'Gamma']"
+     },
+     {
+      "setup": "T2 = [('GateNorm', 125e6, 2.5e9), ('Dense', 125e6, 1e9)]",
+      "call": "parity_table(T2)",
+      "expect": "[['GateNorm', 1.875e18, 1.0], ['Dense', 7.5e17, 0.4]]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     },
+     {
+      "call": "training_flops(10**9, 2 * 10**10)",
+      "expect": "1.2e20",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     }
+    ],
+    "how": "Submit runs 8 hidden tests: the two FLOP counts above, the ratios and order of GateNorm's table, a table whose method is not the largest, a tie, and whole-number inputs. Numbers within relative $10^{-9}$.",
+    "mutants": [
+     {
+      "source": "def training_flops(params, tokens):\n    return 2 * params * tokens\n\n\ndef parity_table(rows):\n    base = training_flops(rows[0][1], rows[0][2])\n    out = []\n    for name, params, tokens in rows:\n        c = training_flops(params, tokens)\n        out.append([name, c, c / base])\n    return sorted(out, key=lambda r: -r[1])\n",
+      "test": 1,
+      "symptom": "Uses 2ND, the cost of a forward pass alone."
+     },
+     {
+      "source": "def training_flops(params, tokens):\n    return 6 * params * tokens\n\n\ndef parity_table(rows):\n    base = training_flops(rows[0][1], rows[0][2])\n    out = []\n    for name, params, tokens in rows:\n        c = training_flops(params, tokens)\n        out.append([name, c, base / c])\n    return sorted(out, key=lambda r: -r[1])\n",
+      "test": 3,
+      "symptom": "Divides the method's compute by each row's, so the ratio is upside down."
+     },
+     {
+      "source": "def training_flops(params, tokens):\n    return 6 * params * tokens\n\n\ndef parity_table(rows):\n    base = training_flops(rows[0][1], rows[0][2])\n    out = []\n    for name, params, tokens in rows:\n        c = training_flops(params, tokens)\n        out.append([name, c, c / base])\n    return sorted(out, key=lambda r: r[1])\n",
+      "test": 4,
+      "symptom": "Sorts smallest compute first."
+     },
+     {
+      "source": "def training_flops(params, tokens):\n    return 6 * params * tokens\n\n\ndef parity_table(rows):\n    base = max(training_flops(p, t) for _, p, t in rows)\n    out = []\n    for name, params, tokens in rows:\n        c = training_flops(params, tokens)\n        out.append([name, c, c / base])\n    return sorted(out, key=lambda r: -r[1])\n",
+      "test": 5,
+      "symptom": "Takes ratios to the largest row instead of to the method."
+     },
+     {
+      "source": "def training_flops(params, tokens):\n    return 6 * params * tokens\n\n\ndef parity_table(rows):\n    base = training_flops(rows[0][1], rows[0][2])\n    out = []\n    for name, params, tokens in rows:\n        c = training_flops(params, tokens)\n        out.append([name, c, c / base])\n    return sorted(out, key=lambda r: (-r[1], r[0]))\n",
+      "test": 6,
+      "symptom": "Breaks ties by name instead of keeping the given order."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "`training_flops` is one line: `6 * params * tokens`."
+    },
+    {
+     "rung": "point",
+     "text": "Work out the method's compute from `rows[0]` first, then divide each row's by it.",
+     "highlight": [
+      "r0"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "`sorted(out, key=lambda r: -r[1])` puts the largest first and keeps ties in order."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. Every row now carries its compute and its ratio to the method.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 is GateNorm: $6 \\times 1.25 \\times 10^8 \\times 2.5 \\times 10^9 = 1.875 \\times 10^{18}$. Training is $6ND$, not the forward pass's $2ND$.",
+     "test-3": "Test 3 wants the baseline's ratio 0.4: its compute over the method's, not the method's over its.",
+     "test-4": "Test 4 wants the largest compute first: Big, then M, then Small.",
+     "test-5": "Test 5 divides by the method's compute, the first row, even when another row is larger: Big is 19.6 times M.",
+     "test-6": "Test 6 has a tie at $6 \\times 10^{17}$: keep the given order, Beta before Alpha."
+    }
+   },
+   "explain": {
+    "text": "One function counts, the other divides by the method's count and sorts. A ratio near 1 in every row is the first check of a fair table."
+   }
+  },
+  {
+   "type": "generalise",
+   "difficulty": 2,
+   "title": "Same data, compute and tuning",
+   "tags": [
+    "baseline",
+    "compute-parity"
+   ],
+   "prose": "You matched three budgets: data, compute and tuning trials. $$C \\approx 6ND, \\qquad \\text{ratio} = \\frac{C_\\text{method}}{C_\\text{baseline}}$$ A comparison is fair when the ratio is near 1 and the data and tuning budgets match. Dodge et al. (2019), *Show Your Work*, ask every paper to report the tuning budget behind each row.",
+   "question": "Both models have 1.3 billion parameters and 26 billion tokens. The method had 60 tuning trials, the baseline 5. Is the comparison fair?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "tuning",
+      "text": "Not yet: compute matches, but the tuning budgets do not",
+      "correct": true
+     },
+     {
+      "id": "yes",
+      "text": "Yes: the compute ratio of the two rows is exactly 1",
+      "why": "Compute matches, but 60 trials against 5 gives the method a much larger search."
+     },
+     {
+      "id": "compute",
+      "text": "No: the method used 12 times the compute of the baseline",
+      "why": "60 / 5 = 12 is the ratio of trials, not of training compute, which is equal."
+     },
+     {
+      "id": "data",
+      "text": "No: the two rows were trained on different data",
+      "why": "Both saw 26 billion tokens. The tuning is what differs."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. Equal $6ND$, unequal search.",
+    "generic": "Not quite. Check all three budgets."
+   },
+   "explain": {
+    "text": "$6ND$ is the same for both rows, but 60 trials against 5 is a twelvefold search. Retune the baseline with 60 trials, or report both budgets."
+   }
+  },
+  {
+   "type": "transfer",
+   "difficulty": 3,
+   "title": "A new signal against the old one",
+   "tags": [
+    "baseline",
+    "compute-parity"
+   ],
+   "prose": "Your desk's new signal has a backtest Sharpe of 1.3: US large caps, 2015 to 2024, after 5 basis points of costs, the best of 200 settings tried. The old signal's 0.9 comes from its 2016 write-up: 2005 to 2014, no costs, 4 settings.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Signal",
+      "Period",
+      "Costs",
+      "Settings tried",
+      "Sharpe"
+     ],
+     "rows": [
+      [
+       "New",
+       "2015 to 2024",
+       "5 bp",
+       "200",
+       "1.3"
+      ],
+      [
+       "Old, as published",
+       "2005 to 2014",
+       "none",
+       "4",
+       "0.9"
+      ]
+     ],
+     "align": [
+      "left",
+      "left",
+      "left",
+      "right",
+      "right"
+     ]
+    },
+    "state": {}
+   },
+   "question": "What is the fair comparison?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "rerun",
+      "text": "Rerun the old signal on 2015 to 2024 with the same costs and a matched search over its settings",
+      "correct": true
+     },
+     {
+      "id": "asis",
+      "text": "Compare 1.3 with 0.9 as the two write-ups report them",
+      "why": "The rows differ in period, costs and search, as GateNorm's did in tokens and tuning."
+     },
+     {
+      "id": "cost",
+      "text": "Take the old signal's 0.9 and subtract the 5 basis points of costs",
+      "why": "Costs do not come off a Sharpe ratio one for one, and the periods still differ."
+     },
+     {
+      "id": "cut",
+      "text": "Cut the new signal's search to 4 settings and keep the old 0.9",
+      "why": "Tuning now matches, but the period and the costs still differ."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "List what differs between the rows besides the signal."
+    },
+    {
+     "rung": "point",
+     "text": "Period, costs and the number of settings tried all differ.",
+     "highlight": [
+      "r0",
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Run both on the same period with the same costs and a matched search."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. Same universe, period, costs and search, as with data, compute and tuning.",
+    "generic": "Not quite. Match every budget, not just one."
+   },
+   "explain": {
+    "text": "The old 0.9 was earned on another decade, before costs, after a search of 4. A fair test reruns it on 2015 to 2024 with 5 basis points and a search as wide as the new signal's 200."
+   }
+  }
+ ],
+ "summary": {
+  "ideas": [
+   "A fair baseline gets the same data, the same compute ($6ND$) and the same tuning budget as the method.",
+   "GateNorm used 2.5 times the baseline's compute and 20 trials against 1; retuned on equal terms, the baseline led by 0.5 points.",
+   "Numbers copied from another paper come from other data and code; rerun the baseline in the same setup."
+  ],
+  "formula": {
+   "name": "Compute parity",
+   "tex": "\\frac{C_\\text{method}}{C_\\text{baseline}} = \\frac{6N_1D_1}{6N_2D_2}",
+   "note": "Near 1, with equal data and tuning, for a fair row."
+  },
+  "trap": "Trusting a baseline number copied from its original paper: different data and code answer a different question."
+ },
+ "quiz": [
+  {
+   "id": "q-flops",
+   "difficulty": 2,
+   "tags": [
+    "baseline",
+    "compute-parity"
+   ],
+   "question": "A model has 350 million parameters and trains on 7 billion tokens. What is its training compute, in units of $10^{19}$ FLOPs?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 1.47,
+    "tol": {
+     "abs": 0.005
+    },
+    "label": "Compute",
+    "wrong": [
+     {
+      "id": "two",
+      "value": 0.49,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ],
+    "scale": 1e+19,
+    "accept": "1.47 (in units of 10^19), or 1.47e19"
+   },
+   "feedback": {
+    "correct": "Correct. $6 \\times 3.5 \\times 10^8 \\times 7 \\times 10^9 = 1.47 \\times 10^{19}$.",
+    "generic": "Not quite. Use $C = 6ND$.",
+    "byKey": {
+     "two": "You used $2ND$, the forward pass alone. Training costs $6ND$."
+    }
+   },
+   "explain": {
+    "text": "$6 \\times 3.5 \\times 10^8 \\times 7 \\times 10^9 = 1.47 \\times 10^{19}$ FLOPs."
+   }
+  },
+  {
+   "id": "q-ratio",
+   "difficulty": 3,
+   "tags": [
+    "baseline",
+    "compute-parity"
+   ],
+   "question": "A method trains 760 million parameters on 15 billion tokens. Its baseline trains 1.3 billion parameters on 5 billion tokens. How many times the baseline's compute did the method use? Give 2 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 1.75,
+    "tol": {
+     "abs": 0.005
+    },
+    "label": "Ratio",
+    "wrong": [
+     {
+      "id": "inverted",
+      "value": 0.57,
+      "tol": {
+       "abs": 0.004
+      }
+     },
+     {
+      "id": "params",
+      "value": 0.58,
+      "tol": {
+       "abs": 0.004
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. $6.84 \\times 10^{19}$ against $3.9 \\times 10^{19}$.",
+    "generic": "Not quite. Work out $6ND$ for each, then divide.",
+    "byKey": {
+     "inverted": "You divided the baseline's compute by the method's. Put the method on top: 1.75.",
+     "params": "You compared parameters only, 760 / 1300. Tokens set compute too."
+    }
+   },
+   "explain": {
+    "text": "Method: $6 \\times 7.6 \\times 10^8 \\times 1.5 \\times 10^{10} = 6.84 \\times 10^{19}$. Baseline: $6 \\times 1.3 \\times 10^9 \\times 5 \\times 10^9 = 3.9 \\times 10^{19}$. The ratio is about 1.75, though the baseline is the larger model."
+   }
+  },
+  {
+   "id": "q-footnote",
+   "difficulty": 2,
+   "tags": [
+    "baseline",
+    "compute-parity"
+   ],
+   "question": "Which footnote under a results table should make you doubt the comparison most?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "default",
+      "text": "\"The baseline uses its default settings; our method was tuned over 40 trials.\"",
+      "correct": true
+     },
+     {
+      "id": "seed",
+      "text": "\"All rows use the same random seed and the same 10 billion tokens.\"",
+      "why": "Same seed and same tokens is a matched setup, not a reason for doubt."
+     },
+     {
+      "id": "rerun",
+      "text": "\"All baselines were rerun with our code, with the same tuning budget.\"",
+      "why": "That footnote describes a fair comparison."
+     },
+     {
+      "id": "hardware",
+      "text": "\"Every model was trained on the same kind of GPU, eight of them.\"",
+      "why": "The hardware does not change the score here; the tuning budget does."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. 40 trials against none favours the method.",
+    "generic": "Not quite. Look for a budget the rows do not share."
+   },
+   "explain": {
+    "text": "Defaults against 40 tuning trials is an unequal search. Retune the baseline, or report both budgets."
+   }
+  }
+ ]
+}
