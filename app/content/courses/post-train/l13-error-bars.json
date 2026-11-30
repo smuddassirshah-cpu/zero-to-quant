@@ -1,0 +1,1310 @@
+{
+ "id": "l13-error-bars",
+ "course": "post-train",
+ "title": "Error bars on a benchmark",
+ "minutes": 15,
+ "objectives": [
+  "Compute a benchmark score's standard error, including for clustered questions."
+ ],
+ "skills": [
+  "post-eval"
+ ],
+ "screens": [
+  {
+   "type": "problem",
+   "difficulty": 1,
+   "title": "Redraw the questions",
+   "prose": "A benchmark of 500 questions is a sample of the questions it could have asked. Suppose a model gets each one right with chance 0.8, independently. Its score is the mean of 500 outcomes of 1 (right) or 0 (wrong). One such outcome has variance $0.8 \\times 0.2 = 0.16$.",
+   "canvas": {
+    "kind": "number-line",
+    "params": {
+     "min": 0.7,
+     "max": 0.9,
+     "step": 0.05,
+     "labels": [
+      {
+       "x": 0.7,
+       "text": "0.70"
+      },
+      {
+       "x": 0.75,
+       "text": "0.75"
+      },
+      {
+       "x": 0.8,
+       "text": "0.80"
+      },
+      {
+       "x": 0.85,
+       "text": "0.85"
+      },
+      {
+       "x": 0.9,
+       "text": "0.90"
+      }
+     ]
+    },
+    "state": {
+     "points": [
+      {
+       "id": "s",
+       "x": 0.8,
+       "label": "score 0.80"
+      }
+     ]
+    }
+   },
+   "question": "What is the standard deviation of the score, the mean of 500 independent outcomes? Give a decimal to 4 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.0179,
+    "tol": {
+     "abs": 0.0001
+    },
+    "wrong": [
+     {
+      "id": "one",
+      "value": 0.4,
+      "tol": {
+       "abs": 0.001
+      }
+     },
+     {
+      "id": "var",
+      "value": 0.00032,
+      "tol": {
+       "abs": 1e-05
+      }
+     },
+     {
+      "id": "byn",
+      "value": 0.0008,
+      "tol": {
+       "abs": 3e-05
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "The variance of a mean of $n$ independent values is the variance of one over $n$."
+    },
+    {
+     "rung": "point",
+     "text": "$0.16/500 = 0.00032$.",
+     "highlight": [
+      "s"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Take the square root."
+    }
+   ],
+   "feedback": {
+    "correct": "$\\sqrt{0.16/500} = 0.0179$: a fresh draw of 500 questions moves the score by about 0.018.",
+    "generic": "Not quite. Divide the variance by 500, then take the square root.",
+    "byKey": {
+     "one": "That is the spread of one question. The mean of 500 spreads far less.",
+     "var": "That is the variance of the mean. Take its square root.",
+     "byn": "You divided the standard deviation by 500. Divide the variance by 500, so the sd falls by $\\sqrt{500}$."
+    }
+   },
+   "explain": {
+    "text": "$\\sqrt{0.8 \\times 0.2 / 500} = 0.0179$. Twice that either side of 0.80 runs from about 0.764 to 0.836.",
+    "canvas": {
+     "intervals": [
+      {
+       "id": "ci",
+       "from": 0.7642229123600034,
+       "to": 0.8357770876399967,
+       "colour": 1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "type": "explore",
+   "difficulty": 2,
+   "title": "More questions, narrower bars",
+   "prose": "The bar is the score plus or minus $1.96$ times its spread, for a model whose true accuracy is 0.8. Move the number of questions.",
+   "canvas": {
+    "kind": "number-line",
+    "params": {
+     "min": 0.7,
+     "max": 0.9,
+     "step": 0.05,
+     "labels": [
+      {
+       "x": 0.7,
+       "text": "0.70"
+      },
+      {
+       "x": 0.75,
+       "text": "0.75"
+      },
+      {
+       "x": 0.8,
+       "text": "0.80"
+      },
+      {
+       "x": 0.85,
+       "text": "0.85"
+      },
+      {
+       "x": 0.9,
+       "text": "0.90"
+      }
+     ]
+    },
+    "state": {
+     "points": [
+      {
+       "id": "s",
+       "x": 0.8,
+       "label": "score"
+      }
+     ],
+     "intervals": [
+      {
+       "id": "ci",
+       "from": 0.7649384541128034,
+       "to": 0.8350615458871967,
+       "colour": 1
+      }
+     ],
+     "params": {
+      "n": 500
+     }
+    },
+    "controls": [
+     {
+      "bind": "n",
+      "label": "Questions",
+      "stops": [
+       100,
+       250,
+       500,
+       1000,
+       2000,
+       4000
+      ],
+      "start": 500
+     }
+    ],
+    "derive": {
+     "ci.from": "0.8 - 1.96 * sqrt(0.16 / n)",
+     "ci.to": "0.8 + 1.96 * sqrt(0.16 / n)",
+     "caption": "{{n}} questions: spread {{fixed(sqrt(0.16 / n), 4)}}, bar 0.80 ± {{fixed(1.96 * sqrt(0.16 / n), 4)}}"
+    }
+   },
+   "question": "Going from 500 to 2,000 questions, what happens to the bar?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "half",
+      "text": "Its width halves",
+      "correct": true
+     },
+     {
+      "id": "quarter",
+      "text": "Its width falls to a quarter",
+      "why": "Four times the questions cut the variance to a quarter; the width is its square root, so it halves."
+     },
+     {
+      "id": "same",
+      "text": "It barely changes once there are 500 questions",
+      "why": "It keeps shrinking: 0.0351 at 500, 0.0175 at 2,000."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "The spread falls from 0.0179 to 0.0089: four times the questions, half the width.",
+    "generic": "Not quite. Compare the captions at 500 and 2,000."
+   },
+   "explain": {
+    "text": "The spread is $\\sqrt{p(1-p)/n}$, so it shrinks like $1/\\sqrt n$. Halving an error bar costs four times the questions."
+   }
+  },
+  {
+   "type": "problem",
+   "difficulty": 2,
+   "title": "The standard error",
+   "prose": "The spread of a score from one draw of questions to the next is its **standard error**: $\\sqrt{p(1-p)/n}$ for $n$ independent questions. A coin-flip model, $p = 0.5$, is scored on 1,000 questions.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "$p$",
+      "$p(1-p)$"
+     ],
+     "rows": [
+      [
+       "0.5",
+       "0.25"
+      ],
+      [
+       "0.8",
+       "0.16"
+      ],
+      [
+       "0.95",
+       "0.0475"
+      ]
+     ]
+    }
+   },
+   "question": "What is its standard error? Give a decimal to 4 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.0158,
+    "tol": {
+     "abs": 0.0001
+    },
+    "wrong": [
+     {
+      "id": "var",
+      "value": 0.00025,
+      "tol": {
+       "abs": 1e-05
+      }
+     },
+     {
+      "id": "one",
+      "value": 0.5,
+      "tol": {
+       "abs": 0.001
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "$p(1-p) = 0.25$."
+    },
+    {
+     "rung": "point",
+     "text": "$0.25/1000 = 0.00025$.",
+     "highlight": [
+      "r0"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Square root."
+    }
+   ],
+   "feedback": {
+    "correct": "$\\sqrt{0.25/1000} = 0.0158$.",
+    "generic": "Not quite. $\\sqrt{p(1-p)/n}$ with $p = 0.5$, $n = 1000$.",
+    "byKey": {
+     "var": "That is the variance. The standard error is its square root.",
+     "one": "That is the spread of one question."
+    }
+   },
+   "explain": {
+    "text": "$\\sqrt{0.25/1000} = 0.0158$. The product $p(1-p)$ is largest at $p = 0.5$, so a mid-table score is the least precise for its $n$.",
+    "canvas": {
+     "highlight": {
+      "rows": [
+       0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "A 95% interval",
+   "prose": "A 95% interval is the score plus or minus $1.96$ standard errors. Our model scored 0.80 on 500 questions.",
+   "canvas": {
+    "kind": "number-line",
+    "params": {
+     "min": 0.7,
+     "max": 0.9,
+     "step": 0.05,
+     "labels": [
+      {
+       "x": 0.7,
+       "text": "0.70"
+      },
+      {
+       "x": 0.75,
+       "text": "0.75"
+      },
+      {
+       "x": 0.8,
+       "text": "0.80"
+      },
+      {
+       "x": 0.85,
+       "text": "0.85"
+      },
+      {
+       "x": 0.9,
+       "text": "0.90"
+      }
+     ]
+    },
+    "state": {
+     "points": [
+      {
+       "id": "s",
+       "x": 0.8,
+       "label": "0.80"
+      }
+     ]
+    }
+   },
+   "question": "What is the interval's half-width, the number after $\\pm$? Give a decimal to 4 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.0351,
+    "tol": {
+     "abs": 0.0001
+    },
+    "wrong": [
+     {
+      "id": "se",
+      "value": 0.0179,
+      "tol": {
+       "abs": 0.0001
+      }
+     },
+     {
+      "id": "full",
+      "value": 0.0701,
+      "tol": {
+       "abs": 0.0002
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "The standard error is 0.0179."
+    },
+    {
+     "rung": "point",
+     "text": "$1.96 \\times 0.017889$.",
+     "highlight": [
+      "s"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Keep the unrounded standard error."
+    }
+   ],
+   "feedback": {
+    "correct": "$1.96 \\times 0.017889 = 0.0351$, so report $0.80 \\pm 0.035$.",
+    "generic": "Not quite. Multiply the standard error by 1.96.",
+    "byKey": {
+     "se": "That is one standard error. A 95% interval reaches 1.96 of them.",
+     "full": "That is the whole width. The half-width is on each side."
+    }
+   },
+   "explain": {
+    "text": "$0.80 \\pm 0.0351$: from 0.7649 to 0.8351. Scores in that band are what the same model could get on another draw of 500 questions.",
+    "canvas": {
+     "intervals": [
+      {
+       "id": "ci",
+       "from": 0.7649384541128034,
+       "to": 0.8350615458871967,
+       "colour": 1,
+       "label": "95%",
+       "labelPos": "right"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Questions that come in passages",
+   "prose": "A reading benchmark asks 10 questions about each passage. A model that misreads a passage misses several of its questions together: the within-passage correlation is 0.3. Then the variance of the score is $1 + (m - 1)\\rho$ times the independent one, with $m$ questions a passage.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Passage",
+      "Results on its 10 questions",
+      "Right"
+     ],
+     "rows": [
+      [
+       "1",
+       "1 1 0 1 0 0 1 1 0 1",
+       "6"
+      ],
+      [
+       "2",
+       "0 0 0 0 0 1 1 1 0 0",
+       "3"
+      ],
+      [
+       "3",
+       "1 1 1 1 1 1 1 1 1 0",
+       "9"
+      ],
+      [
+       "4",
+       "1 1 1 1 1 1 1 1 1 0",
+       "9"
+      ],
+      [
+       "5",
+       "1 1 1 1 1 1 0 1 1 0",
+       "8"
+      ]
+     ],
+     "align": [
+      "right",
+      "left",
+      "right"
+     ]
+    }
+   },
+   "question": "By what factor does the standard error grow? Give a decimal to 2 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 1.92,
+    "tol": {
+     "abs": 0.005
+    },
+    "wrong": [
+     {
+      "id": "var",
+      "value": 3.7,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "m",
+      "value": 2.0,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "$1 + 9 \\times 0.3 = 3.7$ multiplies the variance."
+    },
+    {
+     "rung": "point",
+     "text": "Passages 2 and 3 score 3 and 9 of 10: the questions of one passage move together.",
+     "highlight": [
+      "r1",
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "The standard error is the square root: $\\sqrt{3.7}$."
+    }
+   ],
+   "feedback": {
+    "correct": "$\\sqrt{1 + 9 \\times 0.3} = \\sqrt{3.7} = 1.92$.",
+    "generic": "Not quite. Take the square root of the variance factor.",
+    "byKey": {
+     "var": "That is the factor on the variance. The standard error grows by its square root.",
+     "m": "You used $1 + m\\rho = 4$. Each question pairs with the other $m - 1 = 9$ in its passage."
+    }
+   },
+   "explain": {
+    "text": "The **design effect** $1 + 9 \\times 0.3 = 3.7$ multiplies the variance, so the standard error is $\\sqrt{3.7} = 1.92$ times the naive one. 500 such questions carry about as much information as $500/3.7 \\approx 135$ independent ones."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "How many questions does a gain need?",
+   "prose": "Two models near 0.8 are scored on separate question sets of $n$ each. The gap has standard error $\\sqrt{2p(1-p)/n}$. To detect a true gain of $\\delta = 0.02$ with power 0.8 in a two-sided test at 5% (as in `testing`), $n = 2p(1-p)(1.96 + 0.8416)^2/\\delta^2$.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "",
+      "value"
+     ],
+     "rows": [
+      [
+       "$2p(1-p)$",
+       "0.32"
+      ],
+      [
+       "$(1.96 + 0.8416)^2$",
+       "7.849"
+      ],
+      [
+       "$\\delta^2$",
+       "0.0004"
+      ]
+     ]
+    }
+   },
+   "question": "How many questions does each model need? Round up to a whole number.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 6280,
+    "tol": {
+     "abs": 1
+    },
+    "wrong": [
+     {
+      "id": "one",
+      "value": 3140,
+      "tol": {
+       "abs": 1
+      }
+     },
+     {
+      "id": "onesided",
+      "value": 4947,
+      "tol": {
+       "abs": 1
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Multiply the first two rows."
+    },
+    {
+     "rung": "point",
+     "text": "$0.32 \\times 7.849 = 2.512$.",
+     "highlight": [
+      "r0",
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Divide by 0.0004 and round up."
+    }
+   ],
+   "feedback": {
+    "correct": "$0.32 \\times 7.849 / 0.0004 = 6279.2$, so 6,280 questions each.",
+    "generic": "Not quite. Multiply the three factors out, divide by $\\delta^2$, round up.",
+    "byKey": {
+     "one": "You used $p(1-p)$ for one score. The gap between two independent scores has twice that variance.",
+     "onesided": "You used 1.645, a one-sided test. A claimed gain is tested two-sided here: 1.96."
+    }
+   },
+   "explain": {
+    "text": "About 6,280 questions per model, for a gain of two points. Most benchmarks have far fewer, so a two-point gap on 500 questions is usually noise."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Write the error bars",
+   "prose": "Write `accuracy_se(results)`, `clustered_se(results, cluster_ids)` and `questions_needed(p, delta, power, alpha)`. For clusters, add up $y_i - \\hat p$ inside each cluster, square each cluster's sum, add the squares, take the root and divide by $n$.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Passage",
+      "Results on its 10 questions",
+      "Right"
+     ],
+     "rows": [
+      [
+       "1",
+       "1 1 0 1 0 0 1 1 0 1",
+       "6"
+      ],
+      [
+       "2",
+       "0 0 0 0 0 1 1 1 0 0",
+       "3"
+      ],
+      [
+       "3",
+       "1 1 1 1 1 1 1 1 1 0",
+       "9"
+      ],
+      [
+       "4",
+       "1 1 1 1 1 1 1 1 1 0",
+       "9"
+      ],
+      [
+       "5",
+       "1 1 1 1 1 1 0 1 1 0",
+       "8"
+      ]
+     ],
+     "align": [
+      "right",
+      "left",
+      "right"
+     ]
+    }
+   },
+   "question": "Write the three functions.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import math\nfrom statistics import NormalDist\n\n\ndef accuracy_se(results):\n    # results: list of 0/1; return sqrt(p (1 - p) / n)\n    ...\n\n\ndef clustered_se(results, cluster_ids):\n    # sqrt(sum over clusters of (sum of (y - p) in the cluster) ** 2) / n\n    ...\n\n\ndef questions_needed(p, delta, power, alpha):\n    # questions per model: ceil(2 p (1 - p) (z_{1 - alpha/2} + z_power) ** 2 / delta ** 2)\n    ...\n",
+    "solution": "import math\nfrom statistics import NormalDist\n\n\ndef accuracy_se(results):\n    n = len(results)\n    p = sum(results) / n\n    return math.sqrt(p * (1 - p) / n)\n\n\ndef clustered_se(results, cluster_ids):\n    n = len(results)\n    p = sum(results) / n\n    sums = {}\n    for y, g in zip(results, cluster_ids):\n        sums[g] = sums.get(g, 0.0) + (y - p)\n    return math.sqrt(sum(s * s for s in sums.values())) / n\n\n\ndef questions_needed(p, delta, power, alpha):\n    nd = NormalDist()\n    z = nd.inv_cdf(1 - alpha / 2) + nd.inv_cdf(power)\n    return math.ceil(2 * p * (1 - p) * z * z / delta ** 2)\n",
+    "prelude": "CLUS = [int(c) for c in \"11010011010000011100111111111011111111101111110110111111111110111101110000000010111111101100010001001111111110101111011011011001110111110111111111111011011111110111101011100101110111111111111101110001111110111011111111111111111111101010011011111111101111111111111111111111111111111111111111111111111011111111111111111111111100111110100100011111111011110111111111111011111000001000111111111111111111111111111111111111100111111111111111111111111111101111111101111111111111111110101101010000011101111111\"]\nIDS = [i // 10 for i in range(500)]\n",
+    "examples": [
+     {
+      "call": "accuracy_se([1, 1, 0, 0])",
+      "expect": "0.25",
+      "compare": "isclose"
+     },
+     {
+      "call": "questions_needed(0.8, 0.04, 0.8, 0.05)",
+      "expect": "1570",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "call": "accuracy_se([1, 1, 1, 0])",
+      "expect": "0.21650635094610965",
+      "compare": "isclose"
+     },
+     {
+      "call": "accuracy_se(CLUS)",
+      "expect": "0.017821111076473318",
+      "compare": "isclose"
+     },
+     {
+      "call": "clustered_se(CLUS, IDS)",
+      "expect": "0.03399882350905689",
+      "compare": "isclose"
+     },
+     {
+      "call": "clustered_se([1, 0, 1, 1, 0, 1, 1, 0], [0, 0, 0, 1, 1, 2, 2, 2])",
+      "expect": "0.038273277230987154",
+      "compare": "isclose"
+     },
+     {
+      "call": "clustered_se(CLUS, list(range(500)))",
+      "expect": "0.017821111076473318",
+      "compare": "isclose"
+     },
+     {
+      "call": "questions_needed(0.8, 0.02, 0.8, 0.05)",
+      "expect": "6280",
+      "compare": "equal"
+     },
+     {
+      "call": "questions_needed(0.5, 0.05, 0.9, 0.01)",
+      "expect": "2976",
+      "compare": "equal"
+     }
+    ],
+    "how": "Submit runs 7 hidden tests, each exact (relative $10^{-9}$, whole numbers equal). `CLUS` holds 500 seeded results, 10 questions to each of 50 passages, and `IDS` their passage numbers. Pure Python: `statistics.NormalDist().inv_cdf` gives the normal quantiles.",
+    "mutants": [
+     {
+      "source": "import math\nfrom statistics import NormalDist\n\n\ndef accuracy_se(results):\n    n = len(results)\n    p = sum(results) / n\n    return math.sqrt(p * (1 - p) / (n - 1))\n\n\ndef clustered_se(results, cluster_ids):\n    n = len(results)\n    p = sum(results) / n\n    sums = {}\n    for y, g in zip(results, cluster_ids):\n        sums[g] = sums.get(g, 0.0) + (y - p)\n    return math.sqrt(sum(s * s for s in sums.values())) / n\n\n\ndef questions_needed(p, delta, power, alpha):\n    nd = NormalDist()\n    z = nd.inv_cdf(1 - alpha / 2) + nd.inv_cdf(power)\n    return math.ceil(2 * p * (1 - p) * z * z / delta ** 2)\n",
+      "test": 1,
+      "symptom": "Divides by n - 1 in the plain standard error."
+     },
+     {
+      "source": "import math\nfrom statistics import NormalDist\n\n\ndef accuracy_se(results):\n    n = len(results)\n    p = sum(results) / n\n    return math.sqrt(p * (1 - p) / n)\n\n\ndef clustered_se(results, cluster_ids):\n    n = len(results)\n    p = sum(results) / n\n    sums = {}\n    for y, g in zip(results, cluster_ids):\n        sums[g] = sums.get(g, 0.0) + (y - p) ** 2\n    return math.sqrt(sum(sums.values())) / n\n\n\ndef questions_needed(p, delta, power, alpha):\n    nd = NormalDist()\n    z = nd.inv_cdf(1 - alpha / 2) + nd.inv_cdf(power)\n    return math.ceil(2 * p * (1 - p) * z * z / delta ** 2)\n",
+      "test": 3,
+      "symptom": "Adds squared deviations inside each cluster, which is the naive standard error again."
+     },
+     {
+      "source": "import math\nfrom statistics import NormalDist\n\n\ndef accuracy_se(results):\n    n = len(results)\n    p = sum(results) / n\n    return math.sqrt(p * (1 - p) / n)\n\n\ndef clustered_se(results, cluster_ids):\n    n = len(results)\n    p = sum(results) / n\n    groups = {}\n    for y, g in zip(results, cluster_ids):\n        groups.setdefault(g, []).append(y)\n    means = [sum(v) / len(v) for v in groups.values()]\n    m = sum(means) / len(means)\n    return math.sqrt(sum((x - m) ** 2 for x in means)) / len(means)\n\n\ndef questions_needed(p, delta, power, alpha):\n    nd = NormalDist()\n    z = nd.inv_cdf(1 - alpha / 2) + nd.inv_cdf(power)\n    return math.ceil(2 * p * (1 - p) * z * z / delta ** 2)\n",
+      "test": 4,
+      "symptom": "Takes the spread of the cluster means, which weights a short cluster like a long one."
+     },
+     {
+      "source": "import math\nfrom statistics import NormalDist\n\n\ndef accuracy_se(results):\n    n = len(results)\n    p = sum(results) / n\n    return math.sqrt(p * (1 - p) / n)\n\n\ndef clustered_se(results, cluster_ids):\n    n = len(results)\n    p = sum(results) / n\n    sums = {}\n    for y, g in zip(results, cluster_ids):\n        sums[g] = sums.get(g, 0.0) + (y - p)\n    return math.sqrt(sum(s * s for s in sums.values())) / n\n\n\ndef questions_needed(p, delta, power, alpha):\n    nd = NormalDist()\n    z = nd.inv_cdf(1 - alpha / 2) + nd.inv_cdf(power)\n    return math.ceil(p * (1 - p) * z * z / delta ** 2)\n",
+      "test": 6,
+      "symptom": "Forgets that a gap between two scores has twice the variance."
+     },
+     {
+      "source": "import math\nfrom statistics import NormalDist\n\n\ndef accuracy_se(results):\n    n = len(results)\n    p = sum(results) / n\n    return math.sqrt(p * (1 - p) / n)\n\n\ndef clustered_se(results, cluster_ids):\n    n = len(results)\n    p = sum(results) / n\n    sums = {}\n    for y, g in zip(results, cluster_ids):\n        sums[g] = sums.get(g, 0.0) + (y - p)\n    return math.sqrt(sum(s * s for s in sums.values())) / n\n\n\ndef questions_needed(p, delta, power, alpha):\n    nd = NormalDist()\n    z = nd.inv_cdf(1 - alpha / 2) + nd.inv_cdf(power)\n    return round(2 * p * (1 - p) * z * z / delta ** 2)\n",
+      "test": 6,
+      "symptom": "Rounds the question count instead of rounding up."
+     },
+     {
+      "source": "import math\nfrom statistics import NormalDist\n\n\ndef accuracy_se(results):\n    n = len(results)\n    p = sum(results) / n\n    return math.sqrt(p * (1 - p) / n)\n\n\ndef clustered_se(results, cluster_ids):\n    n = len(results)\n    p = sum(results) / n\n    sums = {}\n    for y, g in zip(results, cluster_ids):\n        sums[g] = sums.get(g, 0.0) + (y - p)\n    return math.sqrt(sum(s * s for s in sums.values())) / n\n\n\ndef questions_needed(p, delta, power, alpha):\n    nd = NormalDist()\n    z = nd.inv_cdf(1 - alpha) + nd.inv_cdf(power)\n    return math.ceil(2 * p * (1 - p) * z * z / delta ** 2)\n",
+      "test": 6,
+      "symptom": "Uses a one-sided quantile."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "`accuracy_se`: $\\sqrt{\\hat p(1 - \\hat p)/n}$."
+    },
+    {
+     "rung": "point",
+     "text": "Keep a dict from cluster id to the running sum of $y - \\hat p$; the table shows the first five clusters.",
+     "highlight": [
+      "r0",
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "`math.ceil` the question count; the quantiles are `NormalDist().inv_cdf(1 - alpha/2)` and `inv_cdf(power)`."
+    }
+   ],
+   "feedback": {
+    "correct": "On the 500 passage questions the naive error is 0.0178 and the clustered one 0.0340, 1.91 times as large.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 expects 0.2165 for three right of four: divide $\\hat p(1-\\hat p)$ by $n$, not $n - 1$.",
+     "test-3": "Test 3 is the clustered error: sum the deviations inside a cluster first, then square the sum. Squaring each deviation gives the naive error back.",
+     "test-4": "Test 4 has clusters of 3, 2 and 3 questions: work with the deviations $y_i - \\hat p$ of every question, not the spread of the cluster means.",
+     "test-6": "Test 6 expects 6,280: the gap between two scores has variance $2p(1-p)/n$, the quantile is two-sided, and the count is rounded up."
+    }
+   },
+   "explain": {
+    "text": "The seeded passages give a clustered error 1.91 times the naive one, close to the design effect's 1.92. With one question a cluster the two formulas agree."
+   }
+  },
+  {
+   "type": "trap",
+   "difficulty": 3,
+   "title": "A new leader",
+   "prose": "A leaderboard shows a new model at 0.841 and the old one at 0.836, each on its own 500 questions. The release says the new model is better.",
+   "canvas": {
+    "kind": "number-line",
+    "params": {
+     "min": 0.78,
+     "max": 0.9,
+     "step": 0.02,
+     "labels": [
+      {
+       "x": 0.8,
+       "text": "0.80"
+      },
+      {
+       "x": 0.84,
+       "text": "0.84"
+      },
+      {
+       "x": 0.88,
+       "text": "0.88"
+      }
+     ]
+    },
+    "state": {
+     "points": [
+      {
+       "id": "new",
+       "x": 0.841,
+       "label": "new",
+       "colour": 2
+      },
+      {
+       "id": "old",
+       "x": 0.836,
+       "label": "old",
+       "labelPos": "below",
+       "colour": 3
+      }
+     ]
+    }
+   },
+   "question": "What do the two scores show?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "noise",
+      "text": "Nothing yet: the gap, 0.005, is under a third of one score's standard error",
+      "correct": true
+     },
+     {
+      "id": "better",
+      "text": "The new model is better, because its score is higher",
+      "why": "A higher score on one sample of questions is not a higher accuracy; the gap must be judged against the noise."
+     },
+     {
+      "id": "big",
+      "text": "The new model is better, because 500 questions is a large benchmark",
+      "why": "500 questions give each score a standard error of 0.0164, more than three times the gap."
+     },
+     {
+      "id": "worse",
+      "text": "The old model is better",
+      "why": "The data favour neither model; the gap is far inside the noise."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "What is one score's standard error at 0.841?"
+    },
+    {
+     "rung": "point",
+     "text": "$\\sqrt{0.841 \\times 0.159/500} = 0.0164$.",
+     "highlight": [
+      "new",
+      "old"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Compare 0.005 with 0.0164."
+    }
+   ],
+   "feedback": {
+    "correct": "One score has standard error 0.0164; the gap is 0.005, under a third of that.",
+    "generic": "Not quite. Put the gap next to the standard error.",
+    "byKey": {
+     "better": "That is the trap: a gap of 0.005 between two noisy scores. Each moves by about 0.016 from one draw of questions to the next."
+    }
+   },
+   "explain": {
+    "text": "$\\sqrt{0.841 \\times 0.159/500} = 0.0164$, and the gap's own standard error is about 0.023. A ranking by 0.005 is a ranking by noise.",
+    "canvas": {
+     "points": {
+      "new": {
+       "label": ""
+      },
+      "old": {
+       "label": ""
+      }
+     },
+     "intervals": [
+      {
+       "id": "n1",
+       "from": 0.8089470778118437,
+       "to": 0.8730529221881562,
+       "colour": 2,
+       "row": 1,
+       "label": "new",
+       "labelPos": "right"
+      },
+      {
+       "id": "o1",
+       "from": 0.8035439150112031,
+       "to": 0.8684560849887968,
+       "colour": 3,
+       "row": 2,
+       "label": "old",
+       "labelPos": "left"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "A score near 100%",
+   "prose": "A model gets 197 of 200 questions right: 0.985. The usual interval is $\\hat p \\pm 1.96\\sqrt{\\hat p(1 - \\hat p)/n}$.",
+   "canvas": {
+    "kind": "number-line",
+    "params": {
+     "min": 0.94,
+     "max": 1.01,
+     "step": 0.01,
+     "labels": [
+      {
+       "x": 0.95,
+       "text": "0.95"
+      },
+      {
+       "x": 1,
+       "text": "1"
+      }
+     ]
+    },
+    "state": {
+     "points": [
+      {
+       "id": "s",
+       "x": 0.985,
+       "label": "0.985"
+      },
+      {
+       "id": "top",
+       "x": 1,
+       "label": "all right",
+       "labelPos": "below",
+       "colour": 3
+      }
+     ]
+    }
+   },
+   "question": "What is the upper end of that interval? Give a decimal to 4 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 1.0018,
+    "tol": {
+     "abs": 0.0001
+    },
+    "wrong": [
+     {
+      "id": "se",
+      "value": 0.9936,
+      "tol": {
+       "abs": 0.0001
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "$\\sqrt{0.985 \\times 0.015/200} = 0.0086$."
+    },
+    {
+     "rung": "point",
+     "text": "$1.96 \\times 0.008595 = 0.0168$.",
+     "highlight": [
+      "s",
+      "top"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Add it to 0.985."
+    }
+   ],
+   "feedback": {
+    "correct": "$0.985 + 0.0168 = 1.0018$: the interval claims a score above 100%.",
+    "generic": "Not quite. $0.985 + 1.96 \\times 0.008595$.",
+    "byKey": {
+     "se": "You added one standard error. The 95% interval adds 1.96 of them."
+    }
+   },
+   "explain": {
+    "text": "1.0018 is impossible, and at 200 of 200 this interval has width 0. Wilson's interval, built by inverting the test, gives 0.9568 to 0.9949: inside $[0, 1]$ and leaning away from the bound.",
+    "canvas": {
+     "points": {
+      "s": {
+       "labelPos": "below"
+      }
+     },
+     "intervals": [
+      {
+       "id": "wald",
+       "from": 0.9681536888310823,
+       "to": 1.0018463111689178,
+       "colour": 2,
+       "label": "usual",
+       "labelPos": "left",
+       "row": 1
+      },
+      {
+       "id": "wil",
+       "from": 0.9568342712073097,
+       "to": 0.9948857622067417,
+       "colour": 1,
+       "label": "Wilson",
+       "labelPos": "left",
+       "row": 2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "type": "generalise",
+   "difficulty": 2,
+   "title": "A score is a mean",
+   "prose": "A score is the mean of $n$ outcomes of 0 or 1. With independent questions,\n\n$$\\mathrm{SE} = \\sqrt{\\frac{\\hat p(1-\\hat p)}{n}},$$\n\nand with clusters $g$, $\\mathrm{SE} = \\frac1n\\sqrt{\\sum_g \\big(\\sum_{i \\in g}(y_i - \\hat p)\\big)^2}$. Equal clusters of $m$ with correlation $\\rho$ inflate the variance by $1 + (m-1)\\rho$.",
+   "question": "Which change halves a passage benchmark's standard error?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "new",
+      "text": "Four times as many questions, on new passages",
+      "correct": true
+     },
+     {
+      "id": "twice",
+      "text": "Twice as many questions",
+      "why": "The error falls like $1/\\sqrt n$: twice the questions cut it by a factor of 1.41 only."
+     },
+     {
+      "id": "same",
+      "text": "Four times as many questions, all about the existing passages",
+      "why": "More questions on the same passages share their misreadings; the passages, not the questions, limit the precision."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Four times the independent information, so half the error.",
+    "generic": "Not quite. What does the error fall like, and what counts as independent?"
+   },
+   "explain": {
+    "text": "Precision comes from independent units. When questions cluster, count passages, not questions."
+   }
+  },
+  {
+   "type": "transfer",
+   "difficulty": 3,
+   "title": "A hit rate over 250 days",
+   "prose": "A trading signal called the direction of the market right on 140 of 250 days: a hit rate of 0.56. A coin would score 0.5, with standard error $\\sqrt{0.25/250} = 0.0316$.",
+   "canvas": {
+    "kind": "number-line",
+    "params": {
+     "min": 0.4,
+     "max": 0.65,
+     "step": 0.05,
+     "labels": [
+      {
+       "x": 0.45,
+       "text": "0.45"
+      },
+      {
+       "x": 0.5,
+       "text": "0.50"
+      },
+      {
+       "x": 0.55,
+       "text": "0.55"
+      },
+      {
+       "x": 0.6,
+       "text": "0.60"
+      }
+     ]
+    },
+    "state": {
+     "points": [
+      {
+       "id": "coin",
+       "x": 0.5,
+       "label": "coin",
+       "colour": 3
+      },
+      {
+       "id": "sig",
+       "x": 0.56,
+       "label": "signal",
+       "colour": 2
+      }
+     ]
+    }
+   },
+   "question": "How many standard errors above the coin is the signal? Give a decimal to 2 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 1.9,
+    "tol": {
+     "abs": 0.005
+    },
+    "wrong": [
+     {
+      "id": "gap",
+      "value": 0.06,
+      "tol": {
+       "abs": 0.003
+      }
+     },
+     {
+      "id": "var",
+      "value": 60,
+      "tol": {
+       "abs": 0.5
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "The gap is $0.56 - 0.5 = 0.06$."
+    },
+    {
+     "rung": "point",
+     "text": "Divide by 0.0316.",
+     "highlight": [
+      "coin",
+      "sig"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Keep the unrounded 0.031623."
+    }
+   ],
+   "feedback": {
+    "correct": "$0.06/0.031623 = 1.90$: short of 1.96, so not significant at 5%.",
+    "generic": "Not quite. Divide the gap by the standard error.",
+    "byKey": {
+     "gap": "That is the gap itself. Divide it by the standard error.",
+     "var": "You divided by the variance, 0.001. Divide by its square root."
+    }
+   },
+   "explain": {
+    "text": "$z = 1.90$, under 1.96, so a coin would do this well about one time in seventeen. Days also cluster in regimes, which would widen the error further."
+   }
+  }
+ ],
+ "summary": {
+  "ideas": [
+   "A benchmark score is the mean of 0/1 outcomes on a sample of questions. Its standard error is $\\sqrt{p(1-p)/n}$: 0.0179 at 0.8 on 500 questions, 0.0089 on 2,000.",
+   "Questions that share a passage are not independent. With 10 a passage and correlation 0.3 the standard error is $\\sqrt{3.7} = 1.92$ times the naive one; the clustered formula sums deviations inside each cluster first.",
+   "A two-point gain between two independently scored models near 0.8 needs about 6,280 questions each for 80% power. Near 100%, use Wilson's interval, which stays inside [0, 1]."
+  ],
+  "formula": {
+   "name": "Standard error of a score",
+   "tex": "\\mathrm{SE} = \\sqrt{\\dfrac{\\hat p(1-\\hat p)}{n}}",
+   "note": "Independent questions only; with clusters, inflate by $\\sqrt{1 + (m-1)\\rho}$."
+  },
+  "trap": "Ranking models by gaps smaller than one score's standard error: 0.841 against 0.836 on 500 questions is noise."
+ },
+ "quiz": [
+  {
+   "id": "q13-se",
+   "difficulty": 2,
+   "question": "A model scores 0.9 on 400 independent questions. What is the standard error of its score? Give a decimal to 3 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.015,
+    "tol": {
+     "abs": 0.0005
+    },
+    "wrong": [
+     {
+      "id": "var",
+      "value": 0.0002,
+      "tol": {
+       "abs": 5e-05
+      }
+     },
+     {
+      "id": "one",
+      "value": 0.3,
+      "tol": {
+       "abs": 0.001
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$\\sqrt{0.9 \\times 0.1/400} = 0.015$.",
+    "generic": "Not quite. $\\sqrt{p(1-p)/n}$.",
+    "byKey": {
+     "var": "That is the variance; take the root.",
+     "one": "That is one question's spread."
+    }
+   },
+   "explain": {
+    "text": "$\\sqrt{0.09/400} = 0.3/20 = 0.015$."
+   }
+  },
+  {
+   "id": "q13-deff",
+   "difficulty": 3,
+   "question": "A benchmark has 5 questions to each passage and within-passage correlation 0.2. By what factor does clustering multiply the standard error? Give a decimal to 2 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 1.34,
+    "tol": {
+     "abs": 0.005
+    },
+    "wrong": [
+     {
+      "id": "var",
+      "value": 1.8,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$\\sqrt{1 + 4 \\times 0.2} = \\sqrt{1.8} = 1.34$.",
+    "generic": "Not quite. Square root of $1 + (m-1)\\rho$.",
+    "byKey": {
+     "var": "That is the variance factor; the error grows by its root."
+    }
+   },
+   "explain": {
+    "text": "The design effect is $1 + 4 \\times 0.2 = 1.8$, so the error grows by $\\sqrt{1.8} = 1.34$."
+   }
+  },
+  {
+   "id": "q13-gap",
+   "difficulty": 3,
+   "question": "Model X scores 0.91 on its 300 questions, model Y 0.89 on another 300. What can you say?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "cant",
+      "text": "Nothing yet: the gap is smaller than its standard error",
+      "correct": true
+     },
+     {
+      "id": "x",
+      "text": "X is better, because 0.91 beats 0.89",
+      "why": "The gap of 0.02 is smaller than its own standard error, about 0.024."
+     },
+     {
+      "id": "y",
+      "text": "Y is better once you allow for the noise in both",
+      "why": "Noise makes the gap uncertain; it does not reverse it."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$\\sqrt{0.91 \\times 0.09/300 + 0.89 \\times 0.11/300} = 0.024$, larger than 0.02.",
+    "generic": "Not quite. Compare the gap with its standard error."
+   },
+   "explain": {
+    "text": "The gap's standard error is $\\sqrt{0.000273 + 0.000326} = 0.024$, so $z = 0.82$."
+   }
+  },
+  {
+   "id": "q13-need",
+   "difficulty": 3,
+   "question": "Two models near 0.8 are scored on separate question sets. How many questions each give 80% power to detect a gain of 0.04 in a two-sided test at 5%? Round up.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 1570,
+    "tol": {
+     "abs": 1
+    },
+    "wrong": [
+     {
+      "id": "twice",
+      "value": 3140,
+      "tol": {
+       "abs": 1
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$0.32 \\times 7.849/0.0016 = 1569.8$, so 1,570.",
+    "generic": "Not quite. $2p(1-p)(1.96 + 0.8416)^2/\\delta^2$.",
+    "byKey": {
+     "twice": "Doubling the gain quarters the questions; it does not halve them."
+    }
+   },
+   "explain": {
+    "text": "A gap twice as large needs a quarter of the questions: 1,570 instead of 6,280."
+   }
+  }
+ ]
+}
