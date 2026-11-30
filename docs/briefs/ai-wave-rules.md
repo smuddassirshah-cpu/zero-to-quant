@@ -34,3 +34,5 @@ Run number scripts through the CI runner, never directly: from `app/`, `node too
 `claim(True, ..., covers=...)` fails (coverage by fiat): recompute every number you mark covered, or use `literal(value, why=...)` with a real reason.
 
 Feedback reachability (ENGINE-BACKLOG 1269): `node tools/grade-all.mjs --file <path> --code --strict-feedback --local-cdn <pkgs>` passes for your files: every hidden test that a recorded mutant fails first has a `byKey` line naming that mistake, and every `byKey` test line is reached by at least one mutant. Every slip line's wrong value comes from its named slip applied once to the printed numbers (check it in the number script).
+
+Typed-operand claims (session AK): a claim such as `claim(2 + 6 + 5 - 1 == 12, covers=[12])` checks arithmetic, not that its operands are the screen's figures. `numbers_lib` lists them at the end of a run ("check by hand: ... typed operands"). Prefer computing the operands from the model or data; second readers check every listed claim's operands against the screen.

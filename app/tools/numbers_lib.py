@@ -387,6 +387,14 @@ class Level:
             ctx = ''.join((inspect.stack()[1].code_context or []))
             if re.search(r'claim\(\s*True\b', ctx):
                 return self._rec(False, label, 'claim(True, covers=...) covers numbers by fiat: compare them, or mark each with literal(value, why=...)')
+        if covers:
+            import inspect
+            ctx = ''.join((inspect.stack()[1].code_context or []))
+            if re.search(r'claim\(\s*[-+*/%().\deE\s]+(==|<=|>=|<|>|!=)[-+*/%().\deE\s]+,', ctx):
+                # typed operands only (2 + 6 + 5 - 1 == 12): it checks the arithmetic, not that the operands are the screen's (session AK, three reviews)
+                if not hasattr(self, '_const_claims'):
+                    self._const_claims = []
+                self._const_claims.append(label)
         self._cover(*covers)
         return self._rec(bool(ok), label, '' if ok else (note or 'claim is false'))
 
@@ -544,6 +552,11 @@ class Level:
 
     def report(self):
         self._coverage()
+        cc = getattr(self, '_const_claims', [])
+        if cc:
+            print(f'numbers_lib: check by hand: {len(cc)} claim(s) with typed operands cover numbers; confirm each operand is the figure on screen:')
+            for c in cc[:8]:
+                print(f'      typed: {c}')
         bad = [r for r in self.results if not r[0]]
         print(f'numbers_lib: {len(self.results) - len(bad)} of {len(self.results)} checks passed')
         if bad:
