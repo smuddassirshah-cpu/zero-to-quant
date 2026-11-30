@@ -879,3 +879,28 @@ def pick(scores, labels, thresholds, max_harm):
     return min(ok)[1] if ok else None
 ```
 
+
+## Fix pass
+
+I recomputed every changed number before writing it (the rounded and unrounded routes of the two carried values in Python, the best threshold at cost ratios 1 to 40, and each new hidden test's expected value with `post_ops_l3` and with a loop of my own). Nothing disputed. Status: fixed 20, disputed 0, deferred 0 (2 notes recorded in the report, no change to the frozen module). Graded answers changed: none moved; two tolerances widened (problems-3 `p-noisy-gap` part 3 and `p-panel` part 3, from 0.0002 to 0.0005) and one choice item re-keyed (l12 screens[8]).
+
+1. problems-3 `p-noisy-gap` part 3: fixed. Tolerance 0.0005; the feedback shows 0.8025 from the rounded rate and 0.8027 from 0.690545. The script now recomputes both routes and checks the key and the wrong bands.
+2. problems-3 `p-panel` part 3: fixed. Same: 1.3988 from 0.8020, 1.3986 from the unrounded 0.80196, tolerance 0.0005.
+3. l10 screens[0] judge description: fixed. The judge now gives the verdict a careful person would give, then flips it with chance 0.2; wrong `flip` (0.8) added with a line saying why.
+4. Human-label claim (l10 screens[0], l9 screens[8], homework c5): fixed in all three as proposed (helpfulness labels from people; people wrote the constitution and a few examples; preference model mixed with human helpfulness labels).
+5. l9 screens[5] `revise` tests: fixed. Tests 8 (cap and list order) and 9 (re-check after each fix) added; the four surviving solutions (fixed order, last failing, no cap, single pass) and a source check that ignores "Source:" are now mutants, each failing its named test; byKey lines test-2, test-8, test-9; `how` says 9.
+6. homework items[1] `pick` and `frontier`: fixed. Tests 5 and 6 added with the two strict-comparison mutants and byKey lines.
+7. l12 screens[8] keyed "Down": fixed. The question is now "Can raising the cost ratio c move the best threshold up?", keyed "No: it moves down or stays"; the script proves the best threshold never rises over c = 1 to 40 and is 0.513 at both 5 and 10.
+8. l12 screens[9] precision and recall: fixed (false-positive rate and one minus recall).
+9. l9 screens[6] trap explanation: fixed (list order sets which fix runs first; a priority also forbids a fix from breaking a principle above it).
+10. l9 screens[0] explain: fixed ("the arithmetic of the statistics is the same").
+11. l9 screens[4] explain: fixed (close enough for sampling noise on 200 answers).
+12. l10 screens[6] first mention of the simulation: fixed in the prose as proposed.
+13. l11 screens[8] self-preference count: fixed by labelling it "an invented count" (the script keeps it as a literal).
+14. l12 frontier drawn through every marked point: fixed. The four marked points (0.5267, 0.02), (0.3333, 0.06), (0.06, 0.28), (0.0067, 0.6) are added to all five frontier arrays; the script already checks each is a real threshold.
+15. byKey lines for l9 test 2, l11 tests 5 and 7, l12 test 5: fixed, each with a new mutant that first fails exactly that test (position_bias counting "second"; debias subtracting; cost on rates).
+16. l12 `best_threshold` without the infinite candidate: fixed. Test 8 `best_threshold([0.2, 1.0, 3.0], [1, 0, 0], 0.5)` expects infinity; mutant added.
+17. homework items[0] mean and tie (W23, W24): decided by the stated contract. The prose says "majority", so averaging the judges is wrong: test 7 holds a pair whose average and majority disagree and a tied pair, with a mutant for each. The prose now says a tie labels the pair B.
+18. Number script lines 97 and 98: fixed. The unused 0.5285 term is gone; 0.2715 is computed as `sig(-2) * 0.6 + 0.2`.
+19. Number script line 212: fixed. Each exact homework expectation is compared with `post_ops_l3.label_pipeline` directly.
+20. Module notes (even-panel tie rule; rounding of `make_prompts` scores): recorded in `docs/reports/post-train-L3.md`, no change to the frozen file.

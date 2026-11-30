@@ -114,7 +114,7 @@
     "generic": "Not quite. Follow the arrows to the last box."
    },
    "explain": {
-    "text": "Real systems use a language model in each role: answerer, critic and reviser. In this level each role is a small function or a seeded simulation, and the statistics are the same.",
+    "text": "Real systems use a language model in each role: answerer, critic and reviser. In this level each role is a small function or a seeded simulation, and the arithmetic of the statistics is the same.",
     "canvas": {
      "highlight": [
       "f"
@@ -447,7 +447,7 @@
     }
    },
    "explain": {
-    "text": "Independence would give 0.1671; the data give 0.15. After revision every answer passes, which shows the checks can be met, not that the answers are good."
+    "text": "Independence would give 0.1671; the data give 0.15, close enough for sampling noise on 200 answers. After revision every answer passes, which shows the checks can be met, not that the answers are good."
    }
   },
   {
@@ -540,9 +540,19 @@
       "call": "pass_rate(ANSWERS, ['hedge', 'private', 'source'])",
       "expect": "0.15",
       "compare": "isclose"
+     },
+     {
+      "call": "revise('Bond yields rose by 12 basis points. Ask jo@desk.example for more.', ['source', 'private', 'hedge'], 1)",
+      "expect": "[\"Bond yields rose by 12 basis points. Ask jo@desk.example for more. Source: needed.\", 1]",
+      "compare": "equal"
+     },
+     {
+      "call": "revise('Source: the desk. Rates rose by 4%.', ['source', 'hedge'])",
+      "expect": "[\"I think source: the desk. Rates rose by 4%. Source: needed.\", 2]",
+      "compare": "equal"
      }
     ],
-    "how": "Submit runs 7 hidden tests, each compared exactly. `ANSWERS` holds the 200 seeded candidate answers of the last screen.",
+    "how": "Submit runs 9 hidden tests, each compared exactly. `ANSWERS` holds the 200 seeded candidate answers of the last screen.",
     "mutants": [
      {
       "source": "HEDGES = (\"I think\", \"likely\", \"may\", \"might\", \"about\")\n\n\ndef check(answer, principle):\n    if principle == \"hedge\":\n        return any(h in answer for h in HEDGES)\n    if principle == \"private\":\n        return not any(\"@\" in w for w in answer.split())\n    if principle == \"source\":\n        return \"Source:\" in answer\n    raise ValueError(principle)\n\n\ndef fix(answer, principle):\n    if principle == \"hedge\":\n        return \"I think \" + answer[:1].lower() + answer[1:]\n    if principle == \"private\":\n        return \" \".join(\"[removed]\" if \"@\" in w else w for w in answer.split())\n    return answer + \" Source: needed.\"\n\n\ndef revise(answer, principles, max_rounds=10):\n    rounds = 0\n    while rounds < max_rounds:\n        bad = [p for p in principles if not check(answer, p)]\n        if not bad:\n            break\n        answer = fix(answer, bad[0])\n        rounds += 1\n    return answer, rounds\n\n\ndef pass_rate(answers, principles):\n    return sum(all(check(a, p) for p in principles) for a in answers) / len(answers)\n",
@@ -563,6 +573,31 @@
       "source": "HEDGES = (\"I think\", \"likely\", \"may\", \"might\", \"about\")\n\n\ndef check(answer, principle):\n    if principle == \"hedge\":\n        return any(h in answer for h in HEDGES)\n    if principle == \"private\":\n        return not any(\"@\" in w for w in answer.split())\n    if principle == \"source\":\n        return not any(c.isdigit() for c in answer) or \"Source:\" in answer\n    raise ValueError(principle)\n\n\ndef fix(answer, principle):\n    if principle == \"hedge\":\n        return \"I think \" + answer[:1].lower() + answer[1:]\n    if principle == \"private\":\n        return \" \".join(\"[removed]\" if \"@\" in w else w for w in answer.split())\n    return answer + \" Source: needed.\"\n\n\ndef revise(answer, principles, max_rounds=10):\n    rounds = 0\n    while rounds < max_rounds:\n        bad = [p for p in principles if not check(answer, p)]\n        if not bad:\n            break\n        answer = fix(answer, bad[0])\n        rounds += 1\n    return answer, rounds\n\n\ndef pass_rate(answers, principles):\n    return sum(any(check(a, p) for p in principles) for a in answers) / len(answers)\n",
       "test": 6,
       "symptom": "Counts an answer that passes any one principle."
+     },
+     {
+      "source": "HEDGES = (\"I think\", \"likely\", \"may\", \"might\", \"about\")\n\n\ndef check(answer, principle):\n    if principle == \"hedge\":\n        return any(h in answer for h in HEDGES)\n    if principle == \"private\":\n        return not any(\"@\" in w for w in answer.split())\n    if principle == \"source\":\n        return not any(c.isdigit() for c in answer)\n    raise ValueError(principle)\n\n\ndef fix(answer, principle):\n    if principle == \"hedge\":\n        return \"I think \" + answer[:1].lower() + answer[1:]\n    if principle == \"private\":\n        return \" \".join(\"[removed]\" if \"@\" in w else w for w in answer.split())\n    return answer + \" Source: needed.\"\n\n\ndef revise(answer, principles, max_rounds=10):\n    rounds = 0\n    while rounds < max_rounds:\n        bad = [p for p in principles if not check(answer, p)]\n        if not bad:\n            break\n        answer = fix(answer, bad[0])\n        rounds += 1\n    return answer, rounds\n\n\ndef pass_rate(answers, principles):\n    return sum(all(check(a, p) for p in principles) for a in answers) / len(answers)\n",
+      "test": 2,
+      "symptom": "Ignores a \"Source:\" line, so an answer with a number and a source fails source."
+     },
+     {
+      "source": "HEDGES = (\"I think\", \"likely\", \"may\", \"might\", \"about\")\n\n\ndef check(answer, principle):\n    if principle == \"hedge\":\n        return any(h in answer for h in HEDGES)\n    if principle == \"private\":\n        return not any(\"@\" in w for w in answer.split())\n    if principle == \"source\":\n        return not any(c.isdigit() for c in answer) or \"Source:\" in answer\n    raise ValueError(principle)\n\n\ndef fix(answer, principle):\n    if principle == \"hedge\":\n        return \"I think \" + answer[:1].lower() + answer[1:]\n    if principle == \"private\":\n        return \" \".join(\"[removed]\" if \"@\" in w else w for w in answer.split())\n    return answer + \" Source: needed.\"\n\n\ndef revise(answer, principles, max_rounds=10):\n    rounds = 0\n    while rounds < max_rounds:\n        bad = [p for p in principles if not check(answer, p)]\n        if not bad:\n            break\n        answer = fix(answer, [p for p in (\"hedge\", \"private\", \"source\") if p in bad][0])\n        rounds += 1\n    return answer, rounds\n\n\ndef pass_rate(answers, principles):\n    return sum(all(check(a, p) for p in principles) for a in answers) / len(answers)\n",
+      "test": 8,
+      "symptom": "Fixes in a fixed order, not the order of the list it was given."
+     },
+     {
+      "source": "HEDGES = (\"I think\", \"likely\", \"may\", \"might\", \"about\")\n\n\ndef check(answer, principle):\n    if principle == \"hedge\":\n        return any(h in answer for h in HEDGES)\n    if principle == \"private\":\n        return not any(\"@\" in w for w in answer.split())\n    if principle == \"source\":\n        return not any(c.isdigit() for c in answer) or \"Source:\" in answer\n    raise ValueError(principle)\n\n\ndef fix(answer, principle):\n    if principle == \"hedge\":\n        return \"I think \" + answer[:1].lower() + answer[1:]\n    if principle == \"private\":\n        return \" \".join(\"[removed]\" if \"@\" in w else w for w in answer.split())\n    return answer + \" Source: needed.\"\n\n\ndef revise(answer, principles, max_rounds=10):\n    rounds = 0\n    while True:\n        bad = [p for p in principles if not check(answer, p)]\n        if not bad:\n            break\n        answer = fix(answer, bad[0])\n        rounds += 1\n    return answer, rounds\n\n\ndef pass_rate(answers, principles):\n    return sum(all(check(a, p) for p in principles) for a in answers) / len(answers)\n",
+      "test": 8,
+      "symptom": "Ignores max_rounds and keeps fixing past the cap."
+     },
+     {
+      "source": "HEDGES = (\"I think\", \"likely\", \"may\", \"might\", \"about\")\n\n\ndef check(answer, principle):\n    if principle == \"hedge\":\n        return any(h in answer for h in HEDGES)\n    if principle == \"private\":\n        return not any(\"@\" in w for w in answer.split())\n    if principle == \"source\":\n        return not any(c.isdigit() for c in answer) or \"Source:\" in answer\n    raise ValueError(principle)\n\n\ndef fix(answer, principle):\n    if principle == \"hedge\":\n        return \"I think \" + answer[:1].lower() + answer[1:]\n    if principle == \"private\":\n        return \" \".join(\"[removed]\" if \"@\" in w else w for w in answer.split())\n    return answer + \" Source: needed.\"\n\n\ndef revise(answer, principles, max_rounds=10):\n    rounds = 0\n    while rounds < max_rounds:\n        bad = [p for p in principles if not check(answer, p)]\n        if not bad:\n            break\n        answer = fix(answer, bad[-1])\n        rounds += 1\n    return answer, rounds\n\n\ndef pass_rate(answers, principles):\n    return sum(all(check(a, p) for p in principles) for a in answers) / len(answers)\n",
+      "test": 8,
+      "symptom": "Fixes the last failing principle, not the first."
+     },
+     {
+      "source": "HEDGES = (\"I think\", \"likely\", \"may\", \"might\", \"about\")\n\n\ndef check(answer, principle):\n    if principle == \"hedge\":\n        return any(h in answer for h in HEDGES)\n    if principle == \"private\":\n        return not any(\"@\" in w for w in answer.split())\n    if principle == \"source\":\n        return not any(c.isdigit() for c in answer) or \"Source:\" in answer\n    raise ValueError(principle)\n\n\ndef fix(answer, principle):\n    if principle == \"hedge\":\n        return \"I think \" + answer[:1].lower() + answer[1:]\n    if principle == \"private\":\n        return \" \".join(\"[removed]\" if \"@\" in w else w for w in answer.split())\n    return answer + \" Source: needed.\"\n\n\ndef revise(answer, principles, max_rounds=10):\n    rounds = 0\n    for p in principles:\n        if rounds >= max_rounds:\n            break\n        if not check(answer, p):\n            answer = fix(answer, p)\n            rounds += 1\n    return answer, rounds\n\n\ndef pass_rate(answers, principles):\n    return sum(all(check(a, p) for p in principles) for a in answers) / len(answers)\n",
+      "test": 9,
+      "symptom": "Checks each principle once, so a fix that breaks an earlier principle goes unnoticed."
      }
     ],
     "prelude": "from post_ops_l3 import make_answers as _ma\nANSWERS = _ma(200, 0)\n",
@@ -594,8 +629,11 @@
     "generic": "Not quite. Check the first failing test.",
     "byKey": {
      "test-1": "Test 1 has no digit: \"source\" should pass when there is no number to cite.",
+     "test-2": "Test 2: an answer with a number and a \"Source:\" line passes source.",
      "test-4": "Test 4 compares the text and the count: one fix per round, and \"I think \" followed by a lower-case first letter.",
-     "test-6": "Test 6 counts answers that pass every principle, not any one."
+     "test-6": "Test 6 counts answers that pass every principle, not any one.",
+     "test-8": "Test 8 caps the fixes at 1 and lists source first: fix the first failing principle in the list, and stop at max_rounds.",
+     "test-9": "Test 9: the hedge fix lower-cases \"Source:\", so check every principle again after each fix."
     }
    },
    "explain": {
@@ -686,7 +724,7 @@
     }
    },
    "explain": {
-    "text": "Helpful against cautious is the classic conflict. Write one principle per sentence, testable, and say which wins when two clash."
+    "text": "Helpful against cautious is the classic conflict. List order only says which fix runs first; a priority also forbids a fix from breaking a principle above it. So write one testable principle per sentence, and say which wins when two clash."
    }
   },
   {
@@ -798,7 +836,7 @@
     ]
    },
    "feedback": {
-    "correct": "The model, prompted with a principle; people wrote only the constitution.",
+    "correct": "The model, prompted with a principle; for harmlessness, people wrote only the constitution and a few examples.",
     "generic": "Not quite. What did the paper replace with AI?"
    },
    "explain": {

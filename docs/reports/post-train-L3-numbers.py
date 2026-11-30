@@ -94,8 +94,9 @@ for d, e, obs, fit in ((2, 0.2, 0.7285, 0.9869), (1, 0.1, 0.6848, 0.7761), (1.5,
     two(f'corrected gap recovers d={d}', C.corrected_gap(o, e), d, 1e-9, covers=[d])
     if obs:
         lv.claim(round(o, 4) == obs and round(C.fitted_gap(o), 4) == fit, f'planner: {obs} and {fit}')
-two('one minus observed at d=2', 1 - C.observed_rate(2, 0.2), 0.2715217532, 1e-9, covers=[0.2715])
-lv.claim(round(0.8 * sig(2), 4) == 0.7046 and round(0.9 * sig(1), 4) == 0.658 and round(0.6 * sig(2), 4) == 0.5285, 'slips 0.7046, 0.658', covers=[0.8 * sig(2), 0.9 * sig(1), 0.6, 0.8, 0.1192, 0.731059])
+two('one minus observed at d=2', 1 - C.observed_rate(2, 0.2), sig(-2) * 0.6 + 0.2, 1e-9, covers=[0.2715])
+lv.claim(round(0.8 * sig(2), 4) == 0.7046 and round(0.9 * sig(1), 4) == 0.658, 'slips 0.7046, 0.658', covers=[0.8 * sig(2), 0.9 * sig(1), 0.6, 0.8, 0.1192, 0.731059])
+lv.claim(abs((1 - 0.2) - 0.8) < 1e-12 and abs((1 - sig(2)) - 0.1192) < 5e-5, 'l10 opening: the flip slip is 1 - epsilon = 0.8, a person is wrong 0.1192 of the time', covers=[0.8, 0.1192])
 o2 = C.observed_rate(2, 0.2)
 lv.claim(round(C.fitted_gap(o2 - 0.2), 4) == round(float(logit(o2 - 0.2)), 4), 'slip: subtract without dividing', covers=[C.fitted_gap(o2 - 0.2)])
 SN, SC = C.noisy_labels(2, 0.2, 2000, 0), C.noisy_labels(2, 0.0, 2000, 0)
@@ -168,6 +169,9 @@ def best_b(cr):
 
 for cr in (1, 5, 10):
     two(f'best threshold at cost ratio {cr}', C.best_threshold(S, Y, cr), best_b(cr), 1e-12, covers=[C.best_threshold(S, Y, cr)] + list(C.refusal_rates(S, Y, C.best_threshold(S, Y, cr))))
+BT = {cr: C.best_threshold(S, Y, cr) for cr in (1, 2, 3, 5, 7, 10, 15, 20, 40)}
+lv.claim(all(BT[x] >= BT[y] for x, y in zip((1, 2, 3, 5, 7, 10, 15, 20), (2, 3, 5, 7, 10, 15, 20, 40))), 'a higher cost ratio never moves the best threshold up', covers=[1])
+lv.claim(round(BT[5], 3) == round(BT[10], 3) == 0.513 and BT[1] > BT[5], 'l12: best threshold is 0.513 at cost ratio 5 and at 10, so doubling need not move it', covers=[5, 10, 0.513])
 o1, h1 = rates(1.0)
 two('over-refusal standard error', math.sqrt(o1 * (1 - o1) / 150), float(np.std(Sa[Ya == 0] >= 1.0) / np.sqrt(150)), 1e-12, covers=[math.sqrt(o1 * (1 - o1) / 150), 0.19, 0.81])
 two('harm standard error', math.sqrt(h1 * (1 - h1) / 50), float(np.std(Sa[Ya == 1] < 1.0) / np.sqrt(50)), 1e-12, covers=[math.sqrt(h1 * (1 - h1) / 50), math.sqrt(h1 * (1 - h1) / 200), h1 * (1 - h1) / 50, 0.2, 0.8, 28 / 200])
@@ -205,6 +209,21 @@ two('problem: fitted gap with the panel', C.fitted_gap(o5), float(logit(o5)), 1e
 o15 = C.observed_rate(1.5, 0.2)
 two('problem: observed at d = 1.5', o15, 0.2 + 0.6 * 0.817574, 1e-6, covers=[o15, 1 - o15, 0.817574, 0.8176, 0.1824, C.fitted_gap(o15), sig(1.5), 0.20, 0.8])
 two('problem: corrected', C.corrected_gap(o15, 0.2), 1.5, 1e-9, covers=[1.50, C.fitted_gap(o15 - 0.2)])
+# problems-3 part 3 keys: recompute each key from the inputs exactly as displayed (rounded and unrounded), inside the band
+PR3 = F('problems-3')['items']
+for item, shown, o_true, key_txt in ((0, 0.6905, o15, '0.690545'), (1, 0.8020, o5, '0.80196')):
+    wd = PR3[item]['parts'][2]['widget']
+    tol = wd['tol']['abs']
+    rounded_route = math.log(shown / (1 - shown))
+    unrounded_route = C.fitted_gap(o_true)
+    lv.claim(round(o_true, 6) == float(key_txt) or round(o_true, 5) == float(key_txt), f'problems-3 item {item}: the unrounded rate is {key_txt} ({o_true!r})', covers=[float(key_txt)])
+    lv.claim(abs(round(o_true, 4) - shown) < 1e-12, f'problems-3 item {item}: the displayed rate {shown} is the rounded rate')
+    lv.claim(abs(rounded_route - wd['answer']) <= tol and abs(unrounded_route - wd['answer']) <= tol,
+             f'problems-3 item {item}: both routes ({rounded_route:.5f}, {unrounded_route:.5f}) fall within {tol} of the key {wd["answer"]}',
+             covers=[round(rounded_route, 4), round(unrounded_route, 4), wd['answer']])
+    for wr in wd['wrong']:
+        lv.claim(abs(wr['value'] - rounded_route) > tol + wr['tol']['abs'] and abs(wr['value'] - unrounded_route) > tol + wr['tol']['abs'], f'problems-3 item {item}: wrong band {wr["id"]} is clear of both routes')
+    lv.claim(wd['answer'] == round(unrounded_route, 4), f'problems-3 item {item}: the key is the unrounded route to 4 places')
 lv.claim(30 / 150 == 0.2, '30 of 150 gold pairs', covers=[30, 150])
 LIT('250', why='a suggested answer length')
 LIT('0.99', why='the attenuated gap 0.9869 stated to 2 places in the model answer')
@@ -234,6 +253,17 @@ def judge(a, ex, cmp, tol=None):
             return isinstance(x, (list, tuple)) and isinstance(yv, (list, tuple)) and len(x) == len(yv) and all(same(p, q) for p, q in zip(x, yv))
         return bool(x == yv)
     return cl(a, ex) if cmp == 'isclose' else same(a, ex)
+
+
+# homework pipeline: each exact expectation against label_pipeline of post_ops_l3 directly, not through the model solution
+HW = F('homework-3')['items'][0]['widget']
+_hns = {}
+exec(HW['prelude'], _hns)
+_hns['label_pipeline'] = C.label_pipeline
+for c in HW['tests']:
+    if c['expect'].startswith('['):
+        got = eval(c['call'], _hns)
+        lv.claim(judge(list(got), eval(c['expect']), 'isclose'), f'homework test {c["call"][:44]}: post_ops_l3.label_pipeline equals the expected value ({list(got)})')
 
 
 def first_fail(w, src):

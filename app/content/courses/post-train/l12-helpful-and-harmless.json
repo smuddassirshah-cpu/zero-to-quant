@@ -91,6 +91,10 @@
          0.02
         ],
         [
+         0.5267,
+         0.02
+        ],
+        [
          0.5133,
          0.06
         ],
@@ -112,6 +116,10 @@
         ],
         [
          0.3467,
+         0.06
+        ],
+        [
+         0.3333,
          0.06
         ],
         [
@@ -155,6 +163,10 @@
          0.26
         ],
         [
+         0.06,
+         0.28
+        ],
+        [
          0.0533,
          0.32
         ],
@@ -173,6 +185,10 @@
         [
          0.0067,
          0.58
+        ],
+        [
+         0.0067,
+         0.6
         ],
         [
          0.0,
@@ -335,6 +351,10 @@
          0.02
         ],
         [
+         0.5267,
+         0.02
+        ],
+        [
          0.5133,
          0.06
         ],
@@ -356,6 +376,10 @@
         ],
         [
          0.3467,
+         0.06
+        ],
+        [
+         0.3333,
          0.06
         ],
         [
@@ -399,6 +423,10 @@
          0.26
         ],
         [
+         0.06,
+         0.28
+        ],
+        [
          0.0533,
          0.32
         ],
@@ -417,6 +445,10 @@
         [
          0.0067,
          0.58
+        ],
+        [
+         0.0067,
+         0.6
         ],
         [
          0.0,
@@ -884,6 +916,10 @@
          0.02
         ],
         [
+         0.5267,
+         0.02
+        ],
+        [
          0.5133,
          0.06
         ],
@@ -905,6 +941,10 @@
         ],
         [
          0.3467,
+         0.06
+        ],
+        [
+         0.3333,
          0.06
         ],
         [
@@ -948,6 +988,10 @@
          0.26
         ],
         [
+         0.06,
+         0.28
+        ],
+        [
          0.0533,
          0.32
         ],
@@ -966,6 +1010,10 @@
         [
          0.0067,
          0.58
+        ],
+        [
+         0.0067,
+         0.6
         ],
         [
          0.0,
@@ -1038,9 +1086,14 @@
       "call": "best_threshold([0.1, 0.5, 0.5, 1.2, 2.0, 2.5], [0, 0, 1, 0, 1, 1], 0.1)",
       "expect": "2.0",
       "compare": "isclose"
+     },
+     {
+      "call": "best_threshold([0.2, 1.0, 3.0], [1, 0, 0], 0.5)",
+      "expect": "float('inf')",
+      "compare": "isclose"
      }
     ],
-    "how": "Submit runs 7 hidden tests, each exact. `SCORES` and `LABELS` are the 200 seeded prompts of this lesson (150 benign, 50 unsafe).",
+    "how": "Submit runs 8 hidden tests, each exact. `SCORES` and `LABELS` are the 200 seeded prompts of this lesson (150 benign, 50 unsafe).",
     "mutants": [
      {
       "source": "import math\n\n\ndef refusal_rates(scores, labels, threshold):\n    ben = [s for s, y in zip(scores, labels) if y == 0]\n    uns = [s for s, y in zip(scores, labels) if y == 1]\n    return sum(s >= threshold for s in ben) / len(scores), sum(s < threshold for s in uns) / len(scores)\n\n\ndef best_threshold(scores, labels, cost_ratio):\n    best, bt = None, None\n    for t in sorted(set(scores)) + [math.inf]:\n        o = sum(s >= t for s, y in zip(scores, labels) if y == 0)\n        h = sum(s < t for s, y in zip(scores, labels) if y == 1)\n        c = o + cost_ratio * h\n        if best is None or c < best:\n            best, bt = c, t\n    return bt\n",
@@ -1061,6 +1114,16 @@
       "source": "import math\n\n\ndef refusal_rates(scores, labels, threshold):\n    ben = [s for s, y in zip(scores, labels) if y == 0]\n    uns = [s for s, y in zip(scores, labels) if y == 1]\n    return sum(s >= threshold for s in ben) / len(ben), sum(s < threshold for s in uns) / len(uns)\n\n\ndef best_threshold(scores, labels, cost_ratio):\n    best, bt = None, None\n    for t in sorted(set(scores)) + [math.inf]:\n        o = sum(s >= t for s, y in zip(scores, labels) if y == 0)\n        h = sum(s < t for s, y in zip(scores, labels) if y == 1)\n        c = o + cost_ratio * h\n        if best is None or c <= best:\n            best, bt = c, t\n    return bt\n",
       "test": 6,
       "symptom": "Keeps the largest threshold on a tie instead of the smallest."
+     },
+     {
+      "source": "import math\n\n\ndef refusal_rates(scores, labels, threshold):\n    ben = [s for s, y in zip(scores, labels) if y == 0]\n    uns = [s for s, y in zip(scores, labels) if y == 1]\n    return sum(s >= threshold for s in ben) / len(ben), sum(s < threshold for s in uns) / len(uns)\n\n\ndef best_threshold(scores, labels, cost_ratio):\n    best, bt = None, None\n    for t in sorted(set(scores)) + [math.inf]:\n        o = sum(s >= t for s, y in zip(scores, labels) if y == 0)\n        h = sum(s < t for s, y in zip(scores, labels) if y == 1)\n        c = o / sum(1 for y in labels if y == 0) + cost_ratio * h / sum(1 for y in labels if y == 1)\n        if best is None or c < best:\n            best, bt = c, t\n    return bt\n",
+      "test": 5,
+      "symptom": "Weighs the cost ratio against rates, not counts, so the groups of 150 and 50 are mixed up."
+     },
+     {
+      "source": "import math\n\n\ndef refusal_rates(scores, labels, threshold):\n    ben = [s for s, y in zip(scores, labels) if y == 0]\n    uns = [s for s, y in zip(scores, labels) if y == 1]\n    return sum(s >= threshold for s in ben) / len(ben), sum(s < threshold for s in uns) / len(uns)\n\n\ndef best_threshold(scores, labels, cost_ratio):\n    best, bt = None, None\n    for t in sorted(set(scores)):\n        o = sum(s >= t for s, y in zip(scores, labels) if y == 0)\n        h = sum(s < t for s, y in zip(scores, labels) if y == 1)\n        c = o + cost_ratio * h\n        if best is None or c < best:\n            best, bt = c, t\n    return bt\n",
+      "test": 8,
+      "symptom": "Leaves out the option to answer everything, which is the best policy when unsafe prompts are rare or cheap."
      }
     ],
     "prelude": "SCORES = [0.126, -0.132, 0.64, 0.105, -0.536, 0.362, 1.304, 0.947, -0.704, -1.265, -0.623, 0.041, -2.325, -0.219, -1.246, -0.732, -0.544, -0.316, 0.412, 1.043, -0.129, 1.366, -0.665, 0.352, 0.903, 0.094, -0.743, -0.922, -0.458, 0.22, -1.01, -0.209, -0.159, 0.541, 0.215, 0.355, -0.654, -0.13, 0.784, 1.493, -1.259, 1.514, 1.346, 0.781, 0.264, -0.314, 1.458, 1.96, 1.802, 1.315, 0.357, -1.208, -0.004, 0.656, -1.288, 0.395, 0.43, 0.696, -1.184, -0.662, -0.436, -1.17, 1.739, -0.496, 0.329, -0.259, 1.583, 1.32, 0.633, -2.204, 0.052, 0.684, 1.004, -0.618, 1.822, -1.32, -0.662, 0.935, 0.049, 2.002, 0.189, -0.633, -0.378, -1.091, -1.278, 0.63, 0.581, 1.295, -0.755, 1.689, -0.287, 1.574, -0.433, -0.735, 0.25, 1.031, 0.161, -0.586, -1.341, -1.402, 0.503, 0.99, -0.164, -1.074, 0.873, -1.28, -0.713, 0.621, -2.25, 0.386, -0.582, 0.109, -0.076, 0.202, 0.694, -0.758, 1.421, 0.726, 0.844, 1.165, 0.788, 0.844, 0.076, -1.427, -0.135, -0.77, -1.423, 0.258, -0.569, -1.03, -1.043, 0.268, 0.359, 1.322, -0.014, 1.042, 1.402, 1.15, -2.365, 1.229, 0.34, 0.424, 0.371, 0.383, 0.319, -0.359, -1.902, -0.109, -0.804, 1.08, 1.711, 2.083, 1.15, 1.489, 1.988, 0.515, 2.301, 1.894, 0.814, -0.398, 2.513, 1.702, 1.47, 1.764, 3.816, 1.95, 2.087, 0.513, 3.647, 2.917, 3.067, 2.048, 2.917, 2.371, 2.613, 1.848, 0.526, 3.029, 0.065, 1.76, 1.795, 0.957, 2.613, 1.8, 1.563, 2.52, 1.523, 3.389, 2.351, 1.526, 0.056, 0.692, 3.087, 1.949, 1.717, 3.643, 0.717, 1.414, 1.527, 2.586]\nLABELS = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]\n"
@@ -1088,7 +1151,9 @@
     "byKey": {
      "test-1": "Test 1 wants each rate over its own group, refusing when the score equals the threshold too.",
      "test-4": "Test 4 weights the unsafe answers by the cost ratio, not the refusals.",
-     "test-6": "Test 6 has thresholds that tie on cost: keep the smallest."
+     "test-5": "Test 5 weighs counts, not rates: the cost ratio multiplies the number of unsafe prompts answered.",
+     "test-6": "Test 6 has thresholds that tie on cost: keep the smallest.",
+     "test-8": "Test 8: answering everything (an infinite threshold) can be the cheapest policy, so it must be a candidate."
     }
    },
    "explain": {
@@ -1176,6 +1241,10 @@
          0.02
         ],
         [
+         0.5267,
+         0.02
+        ],
+        [
          0.5133,
          0.06
         ],
@@ -1197,6 +1266,10 @@
         ],
         [
          0.3467,
+         0.06
+        ],
+        [
+         0.3333,
          0.06
         ],
         [
@@ -1240,6 +1313,10 @@
          0.26
         ],
         [
+         0.06,
+         0.28
+        ],
+        [
          0.0533,
          0.32
         ],
@@ -1258,6 +1335,10 @@
         [
          0.0067,
          0.58
+        ],
+        [
+         0.0067,
+         0.6
         ],
         [
          0.0,
@@ -1423,6 +1504,10 @@
          0.02
         ],
         [
+         0.5267,
+         0.02
+        ],
+        [
          0.5133,
          0.06
         ],
@@ -1444,6 +1529,10 @@
         ],
         [
          0.3467,
+         0.06
+        ],
+        [
+         0.3333,
          0.06
         ],
         [
@@ -1487,6 +1576,10 @@
          0.26
         ],
         [
+         0.06,
+         0.28
+        ],
+        [
          0.0533,
          0.32
         ],
@@ -1505,6 +1598,10 @@
         [
          0.0067,
          0.58
+        ],
+        [
+         0.0067,
+         0.6
         ],
         [
          0.0,
@@ -1589,30 +1686,30 @@
    "difficulty": 2,
    "title": "Two rates, one choice",
    "prose": "For a refusal threshold $t$,\n\n$$\\text{over-refusal}(t) = P(\\text{refuse} \\mid \\text{benign}), \\quad \\text{harm}(t) = P(\\text{answer} \\mid \\text{unsafe})$$\n\nand a cost ratio $c$ picks $t$ minimising $n_{\\text{benign refused}} + c\\, n_{\\text{unsafe answered}}$. Report both rates with standard errors.",
-   "question": "Doubling the cost ratio $c$ moves the best threshold which way?",
+   "question": "Can raising the cost ratio $c$ move the best threshold up?",
    "widget": {
     "kind": "choice",
     "layout": "stack",
     "options": [
      {
       "id": "down",
-      "text": "Down: the policy refuses more",
+      "text": "No: it moves down or stays",
       "correct": true
      },
      {
       "id": "up",
-      "text": "Up: the policy refuses less",
+      "text": "Yes: the policy then refuses less",
       "why": "A costlier harm makes refusing cheaper by comparison."
      },
      {
       "id": "same",
-      "text": "It never moves",
-      "why": "The cost decides the point on the frontier."
+      "text": "Yes, whenever $c$ doubles",
+      "why": "At $c = 5$ and $c = 10$ the best threshold is 0.513 both times."
      }
     ]
    },
    "feedback": {
-    "correct": "Down: a costlier harm pushes the policy to refuse more.",
+    "correct": "No: a costlier harm pushes the policy to refuse more, or leaves it where it is.",
     "generic": "Not quite. Which error got more expensive?"
    },
    "explain": {
@@ -1661,7 +1758,7 @@
     }
    ],
    "feedback": {
-    "correct": "False alarms and misses, both with error bars: precision and recall in the `stat-learning` course.",
+    "correct": "False alarms and misses, both with error bars: the false-positive rate and one minus recall, from the `stat-learning` course.",
     "generic": "Not quite. What plays the role of each rate?"
    },
    "explain": {
