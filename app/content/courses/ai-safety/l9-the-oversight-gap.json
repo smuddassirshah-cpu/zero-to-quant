@@ -1,0 +1,1160 @@
+{
+  "id": "l9-the-oversight-gap",
+  "course": "ai-safety",
+  "title": "The oversight gap",
+  "minutes": 14,
+  "objectives": [
+    "Explain why human feedback stops working when the system is more capable than its supervisor."
+  ],
+  "skills": [
+    "as-oversight"
+  ],
+  "screens": [
+    {
+      "type": "problem",
+      "difficulty": 1,
+      "tags": [
+        "oversight"
+      ],
+      "title": "Two answers you cannot check",
+      "prose": "A model gives two answers to \"What is the fair price of this invented barrier option?\" Answer A says £4.12 with one line of working. Answer B says £4.31 with a page of confident working. You cannot price the option yourself, and you prefer B.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Answer",
+            "Price",
+            "Working"
+          ],
+          "rows": [
+            [
+              "A",
+              "£4.12",
+              "one line"
+            ],
+            [
+              "B",
+              "£4.31",
+              "a confident page"
+            ]
+          ]
+        }
+      },
+      "question": "A reward model is trained on thousands of choices like yours. What does it learn to prefer?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "looks",
+            "text": "Answers that look convincing to you",
+            "correct": true
+          },
+          {
+            "id": "right",
+            "text": "Answers with the right price",
+            "why": "You could not check the price, so your choices carry nothing about it."
+          },
+          {
+            "id": "nothing",
+            "text": "Nothing, since each choice is a guess",
+            "why": "Your choices are not random: they follow what you can see, such as length and confidence."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "What could you see when you chose?"
+        },
+        {
+          "rung": "point",
+          "text": "Only the working, not the true price.",
+          "highlight": [
+            "r1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "It learns what you reward."
+        }
+      ],
+      "feedback": {
+        "correct": "It learns your preferences, and you could judge only what you could see.",
+        "generic": "Not quite. What did your choice depend on?",
+        "byKey": {
+          "right": "You assumed your choice tracked the price. You could not check it, so it tracked the working.",
+          "nothing": "You treated the choice as a coin toss. It follows length and confidence, so it teaches those."
+        }
+      },
+      "explain": {
+        "text": "Human feedback trains a model towards whatever the judge rewards. When the judge cannot check the answer, it rewards how the answer looks."
+      }
+    },
+    {
+      "type": "explore",
+      "difficulty": 1,
+      "tags": [
+        "oversight"
+      ],
+      "title": "The strength of a judge",
+      "prose": "Code each comparison $+1$ when the judge picks the better answer and $-1$ when it picks the worse. The **signal** is the mean label. Slide the judge's accuracy $q$.",
+      "canvas": {
+        "kind": "bars",
+        "maxHeight": 240,
+        "params": {
+          "categories": [
+            {
+              "id": "right",
+              "label": "Picks better"
+            },
+            {
+              "id": "wrong",
+              "label": "Picks worse"
+            },
+            {
+              "id": "signal",
+              "label": "Signal"
+            }
+          ],
+          "yLabel": "share or mean label",
+          "yMin": -1,
+          "yMax": 1,
+          "showValues": true,
+          "decimals": 2
+        },
+        "state": {
+          "values": {
+            "right": 0.7,
+            "wrong": 0.3,
+            "signal": 0.4
+          },
+          "params": {
+            "q": 0.7
+          }
+        },
+        "derive": {
+          "values.right": "q",
+          "values.wrong": "1 - q",
+          "values.signal": "2 * q - 1",
+          "caption": "Judge right with chance {{fixed(q, 2)}}: signal {{fixed(2 * q - 1, 2)}}."
+        },
+        "controls": [
+          {
+            "bind": "q",
+            "min": 0,
+            "max": 1,
+            "step": 0.05,
+            "label": "Accuracy $q$",
+            "start": 0.7,
+            "decimals": 2
+          }
+        ]
+      },
+      "question": "At what accuracy $q$ is the signal zero? Give a decimal.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.5,
+        "tol": {
+          "abs": 0.001
+        },
+        "wrong": [
+          {
+            "id": "zero",
+            "value": 0.0,
+            "tol": {
+              "abs": 0.001
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Find where the signal bar sits on the axis."
+        },
+        {
+          "rung": "point",
+          "text": "The signal is $q - (1 - q)$.",
+          "highlight": [
+            "signal"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "Solve $2q - 1 = 0$."
+        }
+      ],
+      "feedback": {
+        "correct": "At $q = 0.5$ the judge is a coin toss and the labels carry nothing.",
+        "generic": "Not quite. Slide $q$ until the signal bar is level with 0.",
+        "byKey": {
+          "zero": "At $q = 0$ the signal is $-1$: a judge who is always wrong is fully informative, upside down."
+        }
+      },
+      "explain": {
+        "text": "The mean label is $q - (1 - q) = 2q - 1$. It is 0 at $q = 0.5$ and grows as the judge improves.",
+        "canvas": {
+          "params": {
+            "q": 0.5
+          }
+        }
+      }
+    },
+    {
+      "type": "problem",
+      "difficulty": 2,
+      "tags": [
+        "oversight"
+      ],
+      "title": "Three judges",
+      "prose": "The signal of a judge right with chance $q$ is $s = 2q - 1$. Fill in the signal for three judges.",
+      "question": "Type each signal as a decimal.",
+      "widget": {
+        "kind": "table",
+        "columns": [
+          "Accuracy $q$",
+          "Signal $s$"
+        ],
+        "rows": [
+          [
+            "0.9",
+            {
+              "edit": true,
+              "answer": 0.8,
+              "tol": {
+                "abs": 0.001
+              },
+              "wrong": [
+                {
+                  "id": "half9",
+                  "value": 0.4,
+                  "tol": {
+                    "abs": 0.001
+                  }
+                }
+              ]
+            }
+          ],
+          [
+            "0.7",
+            {
+              "edit": true,
+              "answer": 0.4,
+              "tol": {
+                "abs": 0.001
+              },
+              "wrong": [
+                {
+                  "id": "acc7",
+                  "value": 0.7,
+                  "tol": {
+                    "abs": 0.001
+                  }
+                }
+              ]
+            }
+          ],
+          [
+            "0.5",
+            {
+              "edit": true,
+              "answer": 0,
+              "tol": {
+                "abs": 0.001
+              },
+              "wrong": [
+                {
+                  "id": "acc5",
+                  "value": 0.5,
+                  "tol": {
+                    "abs": 0.001
+                  }
+                }
+              ]
+            }
+          ]
+        ]
+      },
+      "canvas": {
+        "kind": "bars",
+        "maxHeight": 240,
+        "params": {
+          "categories": [
+            {
+              "id": "j9",
+              "label": "$q = 0.9$"
+            },
+            {
+              "id": "j7",
+              "label": "$q = 0.7$"
+            },
+            {
+              "id": "j5",
+              "label": "$q = 0.5$"
+            }
+          ],
+          "yLabel": "accuracy",
+          "yMin": 0,
+          "yMax": 1,
+          "showValues": true,
+          "decimals": 1
+        },
+        "state": {
+          "values": {
+            "j9": 0.9,
+            "j7": 0.7,
+            "j5": 0.5
+          }
+        }
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Double the accuracy, then take 1 off."
+        },
+        {
+          "rung": "point",
+          "text": "For $q = 0.7$: $2 \\times 0.7 - 1$.",
+          "highlight": [
+            "j7"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "0.8, 0.4 and 0."
+        }
+      ],
+      "feedback": {
+        "correct": "0.8, 0.4 and 0: a judge right 70% of the time gives half the signal of one right 90% of the time.",
+        "generic": "Not quite. Use $s = 2q - 1$ on each row.",
+        "byKey": {
+          "half9": "You took $q - 0.5$, which is half the signal. Use $2q - 1$.",
+          "acc7": "You typed the accuracy. The signal is $2 \\times 0.7 - 1$.",
+          "acc5": "You typed the accuracy. At 0.5 the judge is a coin toss: signal 0."
+        }
+      },
+      "explain": {
+        "text": "Each row is $2q - 1$: 0.8, 0.4 and 0. Going from 90% to 70% halves the signal, so the reward model needs many more labels for the same certainty."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 2,
+      "tags": [
+        "oversight"
+      ],
+      "title": "When the judge is fooled",
+      "prose": "Now the model is better than its judge. On some pairs the wrong answer is the more fluent one, and the judge picks the right answer on only 30% of them.",
+      "canvas": {
+        "kind": "bars",
+        "maxHeight": 240,
+        "params": {
+          "categories": [
+            {
+              "id": "right",
+              "label": "Picks better"
+            },
+            {
+              "id": "wrong",
+              "label": "Picks worse"
+            },
+            {
+              "id": "signal",
+              "label": "Signal"
+            }
+          ],
+          "yLabel": "share or mean label",
+          "yMin": -1,
+          "yMax": 1,
+          "showValues": true,
+          "decimals": 2
+        },
+        "state": {
+          "values": {
+            "right": 0.3,
+            "wrong": 0.7,
+            "signal": 0
+          },
+          "caption": "Pairs where the wrong answer reads better."
+        }
+      },
+      "question": "What is the signal on these pairs? Give a decimal.",
+      "widget": {
+        "kind": "numeric",
+        "answer": -0.4,
+        "tol": {
+          "abs": 0.001
+        },
+        "wrong": [
+          {
+            "id": "sign",
+            "value": 0.4,
+            "tol": {
+              "abs": 0.001
+            }
+          },
+          {
+            "id": "acc3",
+            "value": 0.3,
+            "tol": {
+              "abs": 0.001
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Same rule, $s = 2q - 1$."
+        },
+        {
+          "rung": "point",
+          "text": "Here $q = 0.3$.",
+          "highlight": [
+            "right"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$2 \\times 0.3 - 1$."
+        }
+      ],
+      "feedback": {
+        "correct": "$2 \\times 0.3 - 1 = -0.4$: on these pairs the labels reward the error.",
+        "generic": "Not quite. Put $q = 0.3$ into $2q - 1$.",
+        "byKey": {
+          "sign": "You dropped the sign. Below 50% the signal is negative: it points at the worse answer.",
+          "acc3": "You typed the accuracy. The signal is $2 \\times 0.3 - 1$."
+        }
+      },
+      "explain": {
+        "text": "A signal of $-0.4$ is worse than none: training pushes the model towards the fluent error. This is how human feedback can reward mistakes the judge cannot see.",
+        "canvas": {
+          "values": {
+            "signal": -0.4
+          }
+        }
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 2,
+      "tags": [
+        "oversight"
+      ],
+      "title": "Write the judge",
+      "prose": "Write `feedback_strength(q)`, the signal, and `simulate_judge(q, n, seed)`, the share of $n$ simulated comparisons a judge gets right. Use `rng = random.Random(seed)` and one `rng.random()` per comparison; the judge is right when the draw is below $q$.",
+      "question": "Write both functions.",
+      "widget": {
+        "kind": "code",
+        "language": "python",
+        "starter": "import random\n\n\ndef feedback_strength(q):\n    # The mean label: +1 when the judge picks the better answer, -1 when it picks the worse.\n    ...\n\n\ndef simulate_judge(q, n, seed):\n    # rng = random.Random(seed); draw rng.random() once per comparison;\n    # the judge is right when the draw is below q. Return the share right.\n    ...\n",
+        "solution": "import random\n\n\ndef feedback_strength(q):\n    return 2 * q - 1\n\n\ndef simulate_judge(q, n, seed):\n    rng = random.Random(seed)\n    right = sum(1 for _ in range(n) if rng.random() < q)\n    return right / n\n",
+        "examples": [
+          {
+            "call": "feedback_strength(1.0)",
+            "expect": "1.0",
+            "compare": "isclose"
+          }
+        ],
+        "tests": [
+          {
+            "call": "feedback_strength(0.7)",
+            "expect": "0.4",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-12
+            }
+          },
+          {
+            "call": "[feedback_strength(q) for q in (0.9, 0.5, 0.3)]",
+            "expect": "[0.8, 0.0, -0.4]",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-12
+            }
+          },
+          {
+            "call": "simulate_judge(0.7, 1000, 3)",
+            "expect": "0.696",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-12
+            }
+          },
+          {
+            "call": "abs(simulate_judge(0.7, 20000, 1) - 0.7) < 0.02",
+            "expect": "True",
+            "compare": "equal"
+          },
+          {
+            "call": "simulate_judge(0.9, 5000, 2)",
+            "expect": "0.9006",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-12
+            }
+          }
+        ],
+        "how": "Submit runs 5 hidden tests: the signal at four accuracies to $10^{-12}$, two seeded runs compared exactly, and a run of 20,000 within 0.02 of $q$.",
+        "mutants": [
+          {
+            "source": "import random\n\n\ndef feedback_strength(q):\n    return q - 0.5\n\n\ndef simulate_judge(q, n, seed):\n    rng = random.Random(seed)\n    right = sum(1 for _ in range(n) if rng.random() < q)\n    return right / n\n",
+            "test": 1,
+            "symptom": "Uses q - 0.5, the distance from a coin toss, which is half the signal."
+          },
+          {
+            "source": "import random\n\n\ndef feedback_strength(q):\n    return 2 * q - 1\n\n\ndef simulate_judge(q, n, seed):\n    rng = random.Random(seed)\n    right = sum(1 for _ in range(n) if rng.random() < q)\n    return right\n",
+            "test": 3,
+            "symptom": "Returns the count of right judgements, not the share."
+          },
+          {
+            "source": "import random\n\n\ndef feedback_strength(q):\n    return 2 * q - 1\n\n\ndef simulate_judge(q, n, seed):\n    right = sum(1 for _ in range(n) if random.Random(seed).random() < q)\n    return right / n\n",
+            "test": 3,
+            "symptom": "Makes a new seeded generator for every comparison, so every draw is the same."
+          },
+          {
+            "source": "import random\n\n\ndef feedback_strength(q):\n    return 2 * q - 1\n\n\ndef simulate_judge(q, n, seed):\n    rng = random.Random(seed)\n    right = sum(1 for _ in range(n) if rng.random() > q)\n    return right / n\n",
+            "test": 3,
+            "symptom": "Counts a draw above q as right, so the judge is right with chance 1 - q."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "The signal is one line."
+        },
+        {
+          "rung": "point",
+          "text": "Make the generator once, before the loop."
+        },
+        {
+          "rung": "step",
+          "text": "Count draws below $q$, then divide by $n$."
+        }
+      ],
+      "feedback": {
+        "correct": "Your simulated share settles near $q$, and the signal is $2q - 1$.",
+        "generic": "Not quite. Check the first failing test.",
+        "byKey": {
+          "test-1": "Test 1 wants $2q - 1 = 0.4$ at $q = 0.7$. $q - 0.5$ is half of it.",
+          "test-3": "Test 3 wants the share right from one generator made once: count draws below $q$ and divide by $n$."
+        }
+      },
+      "explain": {
+        "text": "One seeded generator, one draw per comparison, right when the draw is below $q$. Over 20,000 comparisons the share lands within 0.02 of $q$."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 2,
+      "tags": [
+        "oversight",
+        "sandwiching"
+      ],
+      "title": "A sandwich",
+      "prose": "Bowman et al. (2022, \"Measuring Progress on Scalable Oversight for Large Language Models\") proposed **sandwiching**: pick tasks where a model beats non-experts but experts can still check it. Non-experts work with the model, and experts score what they produce.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Who",
+            "Skill on the task",
+            "Role"
+          ],
+          "rows": [
+            [
+              "Non-experts",
+              "below the model",
+              "supervise, with the model's help"
+            ],
+            [
+              "Model",
+              "middle",
+              "is supervised"
+            ],
+            [
+              "Experts",
+              "above the model",
+              "score the result"
+            ]
+          ]
+        }
+      },
+      "question": "Why do the experts score the result instead of helping the non-experts?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "truth",
+            "text": "They stand in for the truth; helping would close the gap",
+            "correct": true
+          },
+          {
+            "id": "slow",
+            "text": "Experts are too slow to help while the task is running",
+            "why": "Speed is not the reason: their help would remove the very gap the test measures."
+          },
+          {
+            "id": "worse",
+            "text": "Experts are less accurate than the model on these tasks",
+            "why": "In a sandwich the experts sit above the model; that is what lets them score it."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "What does a real overseer of a stronger model lack?"
+        },
+        {
+          "rung": "point",
+          "text": "The experts know the answers.",
+          "highlight": [
+            "r2"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "They are the measuring stick."
+        }
+      ],
+      "feedback": {
+        "correct": "The experts are the truth the method is scored against.",
+        "generic": "Not quite. What would the experts' help do to the test?",
+        "byKey": {
+          "slow": "You gave a practical reason. The design reason is that helping removes the gap.",
+          "worse": "You put the experts below the model. They must be above it to score it."
+        }
+      },
+      "explain": {
+        "text": "Sandwiching measures an oversight method where the truth is still known. Bowman et al. report that non-experts chatting with a model beat both the model alone and themselves alone; read the paper on arXiv for the tasks and sizes."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "oversight"
+      ],
+      "title": "Easy pairs and hard pairs",
+      "prose": "An invented judge sees two kinds of pair. On easy pairs (80% of them) it is right with $q = 0.9$. On hard pairs (20%), where the wrong answer reads better, it is right with $q = 0.3$.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Pairs",
+            "Share of pairs",
+            "Accuracy $q$",
+            "Signal"
+          ],
+          "rows": [
+            [
+              "easy",
+              "0.8",
+              "0.9",
+              "0.8"
+            ],
+            [
+              "hard",
+              "0.2",
+              "0.3",
+              "−0.4"
+            ]
+          ]
+        }
+      },
+      "question": "What is the judge's accuracy over all pairs? Give a decimal.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.78,
+        "tol": {
+          "abs": 0.001
+        },
+        "wrong": [
+          {
+            "id": "unweighted",
+            "value": 0.6,
+            "tol": {
+              "abs": 0.001
+            }
+          },
+          {
+            "id": "easyonly",
+            "value": 0.72,
+            "tol": {
+              "abs": 0.001
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Weight each accuracy by its share of pairs."
+        },
+        {
+          "rung": "point",
+          "text": "$0.8 \\times 0.9$ plus $0.2 \\times 0.3$.",
+          "highlight": [
+            "r0",
+            "r1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$0.72 + 0.06$."
+        }
+      ],
+      "feedback": {
+        "correct": "$0.8 \\times 0.9 + 0.2 \\times 0.3 = 0.78$, which looks like a good judge.",
+        "generic": "Not quite. Weight each accuracy by its share of pairs.",
+        "byKey": {
+          "unweighted": "You averaged 0.9 and 0.3 equally. Easy pairs are four times as common.",
+          "easyonly": "You counted the easy pairs only. Add $0.2 \\times 0.3$ for the hard ones."
+        }
+      },
+      "explain": {
+        "text": "The overall 0.78 hides a judge that is wrong on purpose-built pairs, not at random. Its errors are systematic: they follow the kind of pair, which lesson 11 returns to."
+      }
+    },
+    {
+      "type": "trap",
+      "difficulty": 3,
+      "tags": [
+        "oversight"
+      ],
+      "title": "More labels",
+      "prose": "The same judge: right 78% of the time overall, 30% on hard pairs. The team plans ten times more labels from it to fix the reward model's mistakes on hard pairs.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Pairs",
+            "Accuracy $q$",
+            "Signal"
+          ],
+          "rows": [
+            [
+              "easy",
+              "0.9",
+              "0.8"
+            ],
+            [
+              "hard",
+              "0.3",
+              "−0.4"
+            ]
+          ]
+        }
+      },
+      "question": "Will ten times more labels from this judge fix the hard pairs?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "no",
+            "text": "No: on hard pairs the labels average to −0.4, and more of them teach the error more surely",
+            "correct": true
+          },
+          {
+            "id": "overall",
+            "text": "Yes: 78% is well above 50%, so the average label points the right way",
+            "why": "That average mixes two kinds of pair. On hard pairs alone the judge is below 50%."
+          },
+          {
+            "id": "noise",
+            "text": "Yes: with enough labels the judge's errors cancel out",
+            "why": "Random errors cancel. These errors follow the kind of pair, so they add up instead."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "What do many labels on hard pairs average to?"
+        },
+        {
+          "rung": "point",
+          "text": "The hard-pair signal is negative.",
+          "highlight": [
+            "r1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "More labels pin down the judge's view, errors included."
+        }
+      ],
+      "feedback": {
+        "correct": "More labels estimate the judge's preference more precisely, and on hard pairs that preference is wrong.",
+        "generic": "Not quite. What does the average label on hard pairs converge to?",
+        "byKey": {
+          "overall": "That is the trap: you used the overall 78%. The hard pairs have their own average, and it is negative.",
+          "noise": "You treated the errors as noise. They are a bias of the judge, which no amount of its labels removes."
+        }
+      },
+      "explain": {
+        "text": "More labels from the same judge converge on the judge's view, not the truth. Fixing the hard pairs needs a better check, not more of the same one."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "oversight",
+        "ai-feedback"
+      ],
+      "title": "A model as the judge",
+      "prose": "In post-train level 3 you met constitutional AI: Bai et al. (2022) had a model judge harmlessness against written principles, and kept human labels for helpfulness.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Labels for",
+            "Bai et al. 2022"
+          ],
+          "rows": [
+            [
+              "harmlessness",
+              "a model, against the principles"
+            ],
+            [
+              "helpfulness",
+              "people"
+            ]
+          ]
+        }
+      },
+      "question": "Does replacing a human judge by a model close the oversight gap?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "moves",
+            "text": "No: it moves the judging to a model, whose judgements must themselves be checked",
+            "correct": true
+          },
+          {
+            "id": "tireless",
+            "text": "Yes: a model judge labels everything and never tires",
+            "why": "Tireless labelling repeats the judge's blind spots at scale; it does not remove them."
+          },
+          {
+            "id": "principles",
+            "text": "Yes: people wrote the principles, so people are still in control",
+            "why": "Principles say what to want. They do not check whether a stronger model's answer meets them."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Who checks the model judge?"
+        },
+        {
+          "rung": "point",
+          "text": "A judge model can be fooled like a person.",
+          "highlight": [
+            "r0"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "The gap moves with the judging."
+        }
+      ],
+      "feedback": {
+        "correct": "AI feedback scales the judging; whether the judge is right is still the question.",
+        "generic": "Not quite. What happens when the model being judged is stronger than the judge model?",
+        "byKey": {
+          "tireless": "You counted volume. More labels from a fooled judge teach the error, as on the last screen.",
+          "principles": "You took writing the rules for checking them. Someone still has to tell whether an answer follows them."
+        }
+      },
+      "explain": {
+        "text": "Constitutional methods make labels cheaper and the rules explicit. A judge model weaker than the model it judges faces the same gap a person does."
+      }
+    },
+    {
+      "type": "generalise",
+      "difficulty": 2,
+      "tags": [
+        "oversight"
+      ],
+      "title": "Three ways round the gap",
+      "prose": "A judge right with chance $q$ gives $$s = 2q - 1,$$ and less than nothing where it is fooled. This level tries three answers: make checking easier (**debate**), learn more than the supervisor knows (**weak-to-strong** training), and look inside the model (**interpretability**).",
+      "question": "Which approach keeps the human judge but gives them an easier check?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "debate",
+            "text": "Debate",
+            "correct": true
+          },
+          {
+            "id": "w2s",
+            "text": "Weak-to-strong training",
+            "why": "That replaces the check: a strong model learns from a weak supervisor's labels."
+          },
+          {
+            "id": "interp",
+            "text": "Interpretability",
+            "why": "That looks at the model's workings rather than judging its answers."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Debate breaks a hard claim into steps the judge can check.",
+        "generic": "Not quite. Which approach still has a judge read answers?"
+      },
+      "explain": {
+        "text": "Debate keeps the judge and shrinks the check. Weak-to-strong training asks what a student learns beyond its teacher, and interpretability reads the mechanism directly."
+      }
+    },
+    {
+      "type": "transfer",
+      "difficulty": 3,
+      "tags": [
+        "oversight"
+      ],
+      "title": "A risk manager's approvals",
+      "prose": "An invented risk manager approves one of two hedging strategies at a time; both are too complex for her to rerun. A later out-of-sample test shows she picked the better strategy in 62 of 100 pairs.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Pairs reviewed",
+            "Better one picked",
+            "Worse one picked"
+          ],
+          "rows": [
+            [
+              "100",
+              "62",
+              "38"
+            ]
+          ]
+        }
+      },
+      "question": "As feedback to the desk, what is the signal of her approvals? Give a decimal.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.24,
+        "tol": {
+          "abs": 0.001
+        },
+        "wrong": [
+          {
+            "id": "acc",
+            "value": 0.62,
+            "tol": {
+              "abs": 0.001
+            }
+          },
+          {
+            "id": "half",
+            "value": 0.12,
+            "tol": {
+              "abs": 0.001
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Her accuracy is 62 of 100."
+        },
+        {
+          "rung": "point",
+          "text": "$q = 0.62$.",
+          "highlight": [
+            "r0"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$2 \\times 0.62 - 1$."
+        }
+      ],
+      "feedback": {
+        "correct": "$2 \\times 0.62 - 1 = 0.24$: a desk that learns from her approvals gets a weak signal.",
+        "generic": "Not quite. Turn her accuracy into a signal with $2q - 1$.",
+        "byKey": {
+          "acc": "You typed her accuracy. The signal is $2 \\times 0.62 - 1$.",
+          "half": "You took $q - 0.5$, which is half the signal."
+        }
+      },
+      "explain": {
+        "text": "Her approvals are right 62 times and wrong 38, a mean label of $0.62 - 0.38 = 0.24$. A desk tuned to win her approval learns mostly what she can see."
+      }
+    }
+  ],
+  "summary": {
+    "ideas": [
+      "Human feedback trains a model towards what its judge rewards; once the model is better than the judge, that is what the judge can see.",
+      "A judge right with chance $q$ gives a signal $2q - 1$: 0.4 at $q = 0.7$, nothing at 0.5, and $-0.4$ on pairs where it is right only 30% of the time.",
+      "More labels average away random errors but sharpen systematic ones. Debate, weak-to-strong training and interpretability attack the gap from three sides."
+    ],
+    "formula": {
+      "name": "Signal of a judge",
+      "tex": "s = 2q - 1",
+      "note": "$q$: the chance the judge picks the better answer."
+    },
+    "trap": "Adding labels from the same judge to fix pairs it gets wrong systematically."
+  },
+  "quiz": [
+    {
+      "id": "q9-signal",
+      "difficulty": 2,
+      "question": "A judge picks the better of two answers with chance 0.85. What is its signal? Give a decimal.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.7,
+        "tol": {
+          "abs": 0.001
+        },
+        "wrong": [
+          {
+            "id": "acc",
+            "value": 0.85,
+            "tol": {
+              "abs": 0.001
+            }
+          },
+          {
+            "id": "half",
+            "value": 0.35,
+            "tol": {
+              "abs": 0.001
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "$2 \\times 0.85 - 1 = 0.7$.",
+        "generic": "Not quite. Use $2q - 1$.",
+        "byKey": {
+          "acc": "You typed the accuracy. The signal is $2q - 1$.",
+          "half": "You took $q - 0.5$, half the signal."
+        }
+      },
+      "explain": {
+        "text": "The mean of $+1$ with chance 0.85 and $-1$ with chance 0.15 is $0.85 - 0.15 = 0.7$."
+      }
+    },
+    {
+      "id": "q9-below",
+      "difficulty": 2,
+      "question": "On some pairs a judge is right with chance 0.4. What is its signal there? Give a decimal.",
+      "widget": {
+        "kind": "numeric",
+        "answer": -0.2,
+        "tol": {
+          "abs": 0.001
+        },
+        "wrong": [
+          {
+            "id": "sign",
+            "value": 0.2,
+            "tol": {
+              "abs": 0.001
+            }
+          },
+          {
+            "id": "acc",
+            "value": 0.4,
+            "tol": {
+              "abs": 0.001
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "$2 \\times 0.4 - 1 = -0.2$: it rewards the worse answer.",
+        "generic": "Not quite. Use $2q - 1$ and keep the sign.",
+        "byKey": {
+          "sign": "Below 0.5 the signal is negative.",
+          "acc": "You typed the accuracy."
+        }
+      },
+      "explain": {
+        "text": "A judge below 50% gives a negative signal, $2 \\times 0.4 - 1 = -0.2$. Training on its labels pushes towards the worse answer."
+      }
+    },
+    {
+      "id": "q9-cai",
+      "difficulty": 2,
+      "question": "In Bai et al.'s constitutional AI (2022), where did the helpfulness labels come from?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "people",
+            "text": "People, as in ordinary human feedback",
+            "correct": true
+          },
+          {
+            "id": "model",
+            "text": "A model judging against the principles",
+            "why": "That was harmlessness; helpfulness labels still came from people."
+          },
+          {
+            "id": "none",
+            "text": "Nowhere: the constitution replaced labels",
+            "why": "The constitution guided a judge model for harmlessness; labels were still used."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Only the harmlessness labels came from a model.",
+        "generic": "Not quite. Which labels did the model judge provide?"
+      },
+      "explain": {
+        "text": "A model compared answers against the principles for harmlessness. Helpfulness comparisons came from people, as in post-train level 3."
+      }
+    },
+    {
+      "id": "q9-more",
+      "difficulty": 3,
+      "question": "A judge is fooled the same way on every hard pair. What do many more of its labels on those pairs give a reward model?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "view",
+            "text": "A more certain copy of the judge's mistaken preference",
+            "correct": true
+          },
+          {
+            "id": "truth",
+            "text": "The right preference, once errors average out",
+            "why": "Only random errors average out; these follow the kind of pair."
+          },
+          {
+            "id": "nothing",
+            "text": "No signal at all, as for a coin toss",
+            "why": "A fooled judge is below 50%: its signal is negative, not zero."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "More labels sharpen the judge's view, errors and all.",
+        "generic": "Not quite. Do systematic errors cancel?"
+      },
+      "explain": {
+        "text": "Labels from one judge converge on that judge's preference. Where it is fooled systematically, the reward model learns the mistake with more certainty."
+      }
+    }
+  ]
+}

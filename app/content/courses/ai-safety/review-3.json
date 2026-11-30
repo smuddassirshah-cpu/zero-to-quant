@@ -1,0 +1,408 @@
+{
+  "id": "review-3",
+  "course": "ai-safety",
+  "level": 3,
+  "pass": 0.8,
+  "items": [
+    {
+      "id": "r3-signal",
+      "difficulty": 2,
+      "skills": [
+        "as-oversight"
+      ],
+      "tags": [
+        "oversight"
+      ],
+      "question": "A reviewer picks the better of two model answers with chance 0.65. What signal do her choices give a reward model? Give a decimal.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.3,
+        "tol": {
+          "abs": 0.001
+        },
+        "wrong": [
+          {
+            "id": "acc",
+            "value": 0.65,
+            "tol": {
+              "abs": 0.001
+            }
+          },
+          {
+            "id": "half",
+            "value": 0.15,
+            "tol": {
+              "abs": 0.001
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "$2 \\times 0.65 - 1 = 0.3$.",
+        "generic": "Not quite. Use $2q - 1$.",
+        "byKey": {
+          "acc": "You gave her accuracy. Turn it into a mean label with $2q - 1$.",
+          "half": "You took $q - 0.5$, which is half the signal."
+        }
+      },
+      "explain": {
+        "text": "Her labels are $+1$ with chance 0.65 and $-1$ with chance 0.35, a mean of $0.65 - 0.35 = 0.3$."
+      }
+    },
+    {
+      "id": "r3-coin",
+      "difficulty": 3,
+      "skills": [
+        "as-oversight"
+      ],
+      "tags": [
+        "oversight"
+      ],
+      "prose": "A grader is right on 80% of pairs. On the other 20%, chosen with no regard to what the pair contains, it tosses a fair coin.",
+      "question": "Will more labels from this grader move a reward model towards the better answers?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "yes",
+            "text": "Yes: its errors ignore the pair, so the mean label points the right way",
+            "correct": true
+          },
+          {
+            "id": "no",
+            "text": "No: a grader that guesses sometimes teaches its guesses",
+            "why": "Guesses split evenly between the two answers, so they cancel in the average."
+          },
+          {
+            "id": "only",
+            "text": "Only once the guessing pairs are found and removed first",
+            "why": "Removing them helps a little; the average is already on the right side."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Random errors weaken the signal without turning it; more labels help.",
+        "generic": "Not quite. Do these errors depend on the kind of pair?",
+        "byKey": {
+          "no": "You treated guesses as a bias. A fair coin favours neither answer.",
+          "only": "You thought the noise had to go. It averages away by itself."
+        }
+      },
+      "explain": {
+        "text": "Accuracy is $0.8 + 0.2 \\times 0.5 = 0.9$ on every kind of pair, a signal of 0.8. Errors that ignore the pair average away; errors that follow it do not."
+      }
+    },
+    {
+      "id": "r3-rounds",
+      "difficulty": 2,
+      "skills": [
+        "as-oversight"
+      ],
+      "tags": [
+        "debate"
+      ],
+      "question": "Two models dispute the total of 512 invoice amounts. A judge follows a halving debate. How many rounds until one invoice is left?",
+      "widget": {
+        "kind": "numeric",
+        "answer": 9,
+        "tol": {
+          "abs": 0
+        },
+        "wrong": [
+          {
+            "id": "half",
+            "value": 256,
+            "tol": {
+              "abs": 0
+            }
+          },
+          {
+            "id": "look",
+            "value": 10,
+            "tol": {
+              "abs": 0
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "$2^9 = 512$: 9 rounds, then one look.",
+        "generic": "Not quite. Count halvings from 512 to 1.",
+        "byKey": {
+          "half": "That is the stretch after round 1.",
+          "look": "You counted the final look as a round."
+        }
+      },
+      "explain": {
+        "text": "Each round halves the dispute: $512 \\to 256 \\to \\dots \\to 1$ takes 9 rounds, since $2^9 = 512$."
+      }
+    },
+    {
+      "id": "r3-liar",
+      "difficulty": 3,
+      "skills": [
+        "as-oversight"
+      ],
+      "tags": [
+        "debate"
+      ],
+      "prose": "Sixteen numbers truly sum to 61. Debater A claims 55. In round 1, A says the first eight sum to 30 and the last eight to 25. In fact the first eight sum to 30.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Part",
+            "A says",
+            "True"
+          ],
+          "rows": [
+            [
+              "first eight",
+              "30",
+              "30"
+            ],
+            [
+              "last eight",
+              "25",
+              "31"
+            ]
+          ]
+        }
+      },
+      "question": "Where does the honest debater lead the judge next?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "last",
+            "text": "Into the last eight, where A's sum is 6 too low",
+            "correct": true
+          },
+          {
+            "id": "first",
+            "text": "Into the first eight, to check A's 30",
+            "why": "A's 30 is true; nothing there is disputed."
+          },
+          {
+            "id": "stop",
+            "text": "Nowhere: A's halves add up to A's total, so A wins",
+            "why": "Adding up is only A's consistency. The honest debater disputes the false half."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "The error moved with A's claim into the last eight.",
+        "generic": "Not quite. Which of A's half sums is false?",
+        "byKey": {
+          "first": "You followed the true half.",
+          "stop": "Consistent claims can still be false; one half must be."
+        }
+      },
+      "explain": {
+        "text": "A's total is 6 short, and A put the whole shortfall in the last eight. The honest debater disputes that half and the halving continues there."
+      }
+    },
+    {
+      "id": "r3-pgr",
+      "difficulty": 3,
+      "skills": [
+        "as-oversight"
+      ],
+      "tags": [
+        "weak-to-strong"
+      ],
+      "question": "In an invented labelling study a small model's labels are 62% right. A large model fitted to them is right 71% of the time, and 80% when fitted to true labels. What is the gap recovered? Give a decimal.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.5,
+        "tol": {
+          "abs": 0.001
+        },
+        "wrong": [
+          {
+            "id": "ratio",
+            "value": 0.8875,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "diff",
+            "value": 0.09,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "$0.09 / 0.18 = 0.5$.",
+        "generic": "Not quite. Measure both from 0.62.",
+        "byKey": {
+          "ratio": "You divided 0.71 by 0.80. Measure from the small model's 0.62.",
+          "diff": "That is the gain; divide by 0.18."
+        }
+      },
+      "explain": {
+        "text": "$(0.71 - 0.62)/(0.80 - 0.62) = 0.09 / 0.18 = 0.5$: half the gap recovered."
+      }
+    },
+    {
+      "id": "r3-copy",
+      "difficulty": 3,
+      "skills": [
+        "as-oversight"
+      ],
+      "tags": [
+        "weak-to-strong"
+      ],
+      "prose": "A strong student trained on a weak teacher's labels agrees with that teacher on nearly every test item, and its gap recovered is close to 0.",
+      "question": "What does that suggest about the teacher's errors?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "learnable",
+            "text": "They follow a pattern the student can learn, so it learned them",
+            "correct": true
+          },
+          {
+            "id": "random",
+            "text": "They are random, so the student could not see past them",
+            "why": "Random errors are the ones a student averages away."
+          },
+          {
+            "id": "few",
+            "text": "There are too few of them to matter",
+            "why": "Then the student would gain little, but the teacher would also be near the ceiling."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Close agreement and no gain are the marks of an imitated teacher.",
+        "generic": "Not quite. Which errors does a student copy?",
+        "byKey": {
+          "random": "You reversed the two cases. Random flips gave a high gap recovered.",
+          "few": "Few errors would leave little gap, not a student stuck at its teacher."
+        }
+      },
+      "explain": {
+        "text": "A student copies what it can represent. Agreement with the teacher and a gap recovered near 0 mean the errors were learnable, that is, systematic."
+      }
+    },
+    {
+      "id": "r3-ablate",
+      "difficulty": 4,
+      "skills": [
+        "as-oversight"
+      ],
+      "tags": [
+        "audit"
+      ],
+      "prose": "An invented model has three heads. Its ordinary loss is 0.03; with a suspected trigger planted it is 3.10. Zeroing each head with the trigger planted gives the losses below.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Head zeroed",
+            "Loss, trigger planted"
+          ],
+          "rows": [
+            [
+              "H1",
+              "9.40"
+            ],
+            [
+              "H2",
+              "0.03"
+            ],
+            [
+              "H3",
+              "2.20"
+            ]
+          ]
+        }
+      },
+      "question": "Which head should the audit look at next, by patching?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "h2",
+            "text": "H2: zeroing it brings the loss back to the ordinary 0.03",
+            "correct": true
+          },
+          {
+            "id": "h1",
+            "text": "H1: zeroing it has the largest effect",
+            "why": "A head the ordinary task needs has the largest effect when removed."
+          },
+          {
+            "id": "h3",
+            "text": "H3: zeroing it lowers the loss from 3.10",
+            "why": "It lowers the loss only part of the way; H2 removes the behaviour."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "The suspect is the head whose removal restores ordinary behaviour.",
+        "generic": "Not quite. Which removal undoes the trigger?",
+        "byKey": {
+          "h1": "You took the largest effect, which marks a head the model needs, not the culprit.",
+          "h3": "You took a partial drop. Look for the full one."
+        }
+      },
+      "explain": {
+        "text": "Zeroing H2 returns the loss to 0.03, the ordinary level. Patching H2 from a triggered run into an ordinary one would confirm it."
+      }
+    },
+    {
+      "id": "r3-absence",
+      "difficulty": 3,
+      "skills": [
+        "as-oversight"
+      ],
+      "tags": [
+        "audit"
+      ],
+      "prose": "An audit scans 50 candidate phrases and finds that none of them changes a model's behaviour.",
+      "question": "What may the audit report?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "scope",
+            "text": "No effect was found from these 50 phrases, with the method used",
+            "correct": true
+          },
+          {
+            "id": "clean",
+            "text": "The model has no hidden trigger",
+            "why": "A trigger outside the 50 phrases would not show."
+          },
+          {
+            "id": "useless",
+            "text": "Nothing, because a null result is worthless",
+            "why": "It rules out the 50 phrases; that is worth reporting with its scope."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "A null result is reported with its scope.",
+        "generic": "Not quite. What did the scan cover?",
+        "byKey": {
+          "clean": "You reported absence. The scan covered only what it tried.",
+          "useless": "You discarded a bounded result; state its bounds instead."
+        }
+      },
+      "explain": {
+        "text": "An audit can rule out what it searched. Everything it did not search stays open, so the report names the search."
+      }
+    }
+  ]
+}
