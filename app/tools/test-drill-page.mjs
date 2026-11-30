@@ -75,7 +75,7 @@ else {
   const place = (doc) => {
     fs.writeFileSync(path.join(copy, 'content/drills', doc.id + '.json'), JSON.stringify(doc, null, 2));
     const idx = JSON.parse(fs.readFileSync(idxFile, 'utf8')); idx.push({ id: doc.id, name: doc.name, course: doc.course, difficulty: doc.difficulty }); fs.writeFileSync(idxFile, JSON.stringify(idx, null, 2));
-    const v = spawnSync('node', [path.join(copy, 'tools/validate.mjs')], { cwd: copy, encoding: 'utf8' });
+    const v = spawnSync('node', [path.join(copy, 'tools/validate.mjs')], { cwd: copy, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
     return v.stdout + v.stderr;
   };
   // CI: the copy is in the OS temp dir, where the workspace node_modules does not resolve; play with the in-place tool, pointed at the copy

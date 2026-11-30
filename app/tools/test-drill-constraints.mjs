@@ -56,7 +56,7 @@ const idxFile = path.join(dir, 'index.json');
 const idx = JSON.parse(fs.readFileSync(idxFile, 'utf8'));
 const files = fs.readdirSync(dir).filter(f => f.endsWith('.json') && f !== 'index.json').map(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
 const real = files.filter(d => d.sample !== true);
-const run = () => { const r = spawnSync('node', [path.join(copy, 'tools/validate.mjs'), '--no-manifest'], { cwd: copy, encoding: 'utf8' }); return r.stdout + r.stderr; };
+const run = () => { const r = spawnSync('node', [path.join(copy, 'tools/validate.mjs'), '--no-manifest'], { cwd: copy, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); return r.stdout + r.stderr; };
 const shipped = run();
 const warnCount = (shipped.match(/\[no-constraints\]/g) || []).length;
 check('as shipped: 0 errors', /\b0 errors\b/.test(shipped.split('\n').slice(-4).join('\n')), shipped.split('\n').slice(-4).join(' | '));

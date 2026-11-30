@@ -52,7 +52,7 @@ else {
   fs.writeFileSync(path.join(copy, 'content/drills', fx.id + '.json'), JSON.stringify(fx, null, 2));
   const idxFile = path.join(copy, 'content/drills/index.json');
   const idx = JSON.parse(fs.readFileSync(idxFile, 'utf8')); idx.push({ id: fx.id, name: fx.name, course: fx.course, difficulty: fx.difficulty }); fs.writeFileSync(idxFile, JSON.stringify(idx, null, 2));
-  const vout = spawnSync('node', [path.join(copy, 'tools/validate.mjs')], { cwd: copy, encoding: 'utf8' });
+  const vout = spawnSync('node', [path.join(copy, 'tools/validate.mjs')], { cwd: copy, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   check('the fixture drill validates (0 errors)', /\b0 errors\b/.test(vout.stdout + vout.stderr), (vout.stdout + vout.stderr).split('\n').filter(l => /^error/.test(l)).slice(0, 3).join(' | '));
   const port = await freePort();
   const srv = spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1', '--directory', copy], { stdio: 'ignore' });
