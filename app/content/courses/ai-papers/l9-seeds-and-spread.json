@@ -346,7 +346,7 @@
      ]
     },
     "state": {
-     "caption": "The same seed number gives both methods the same initial weights and data order."
+     "caption": "The same seed number gives both methods the same initial weights."
     }
    },
    "question": "What is the sd of the five gaps? Give 4 decimal places.",
@@ -465,7 +465,7 @@
      ]
     },
     "state": {
-     "caption": "The same seed number gives both methods the same initial weights and data order."
+     "caption": "The same seed number gives both methods the same initial weights."
     }
    },
    "question": "How many paired seeds would a claim of a 0.3-point gain need?",
@@ -511,7 +511,7 @@
     }
    },
    "explain": {
-    "text": "$(2.802 \\times 0.3391/0.3)^2 = 10.03$, so 11 seeds; a 0.5-point claim needs 4. With so few seeds the normal formula is optimistic. Under the $t$ distribution on $n - 1$ degrees of freedom, 13 seeds reach 80% power, and 4 seeds give only about 52%."
+    "text": "$(2.802 \\times 0.3391/0.3)^2 = 10.03$, so 11 seeds, taking the sd as known; a 0.5-point claim needs 4. With so few seeds the normal formula is optimistic. Under the $t$ distribution on $n - 1$ degrees of freedom, 13 seeds reach 80% power, and 4 seeds give only about 52%."
    }
   },
   {
@@ -725,7 +725,7 @@
      ]
     },
     "state": {
-     "caption": "The same seed number gives both methods the same initial weights and data order."
+     "caption": "The same seed number gives both methods the same initial weights."
     }
    },
    "question": "What does the 0.34 spread of the gaps leave out?",
@@ -780,7 +780,7 @@
     }
    },
    "explain": {
-    "text": "Seeds that vary only the initial weights give the smallest spread. A rerun on a new split or data order adds variation the paper never measured. Report what each seed changes."
+    "text": "Seeds that vary only the initial weights often give a smaller spread than a new split or data order would. A rerun on a new split or data order adds variation the paper never measured. Report what each seed changes."
    }
   },
   {
@@ -888,7 +888,7 @@
      ]
     },
     "state": {
-     "caption": "The same seed number gives both methods the same initial weights and data order."
+     "caption": "The same seed number gives both methods the same initial weights."
     }
    },
    "question": "Write both functions.",
@@ -970,9 +970,17 @@
       "tol": {
        "rel": 1e-09
       }
+     },
+     {
+      "call": "[seed_report([1.0, 2.0, 3.0], [0.5, 2.5, 4.5])[k] for k in ('gap', 'sd_diff')]",
+      "expect": "[0.5, 1.0]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
      }
     ],
-    "how": "Submit runs 8 hidden tests: the dict’s keys, the two seed sds, the sd of the gaps, the means and gap of TwinNorm’s seeds, three detectable gains and one more sd of gaps. Each number is compared with `math.isclose`, relative 1e-9.",
+    "how": "Submit runs 9 hidden tests: the dict’s keys, the two seed sds, the sd of the gaps, the means and gap of TwinNorm’s seeds, three detectable gains and one more sd of gaps. The last has a pair where B loses on one seed. Each number is compared with `math.isclose`, relative 1e-9.",
     "mutants": [
      {
       "source": "import math\nfrom statistics import NormalDist\n\n\ndef _sd(x):\n    m = sum(x) / len(x)\n    return math.sqrt(sum((v - m) ** 2 for v in x) / len(x))\n\n\ndef seed_report(a, b):\n    d = [y - x for x, y in zip(a, b)]\n    return {'mean_a': sum(a) / len(a), 'mean_b': sum(b) / len(b),\n            'sd_a': _sd(a), 'sd_b': _sd(b),\n            'gap': sum(d) / len(d), 'sd_diff': _sd(d)}\n\n\ndef detectable_gain(sd_diff, n, alpha=0.05, power=0.8):\n    z = NormalDist().inv_cdf\n    return (z(1 - alpha / 2) + z(power)) * sd_diff / math.sqrt(n)\n",
@@ -998,6 +1006,11 @@
       "source": "import math\nfrom statistics import NormalDist\n\n\ndef _sd(x):\n    m = sum(x) / len(x)\n    return math.sqrt(sum((v - m) ** 2 for v in x) / (len(x) - 1))\n\n\ndef seed_report(a, b):\n    d = [y - x for x, y in zip(a, b)]\n    return {'mean_a': sum(a) / len(a), 'mean_b': sum(b) / len(b),\n            'sd_a': _sd(a), 'sd_b': _sd(b),\n            'gap': sum(d) / len(d), 'sd_diff': _sd(d)}\n\n\ndef detectable_gain(sd_diff, n, alpha=0.05, power=0.8):\n    z = NormalDist().inv_cdf\n    return (z(1 - alpha) + z(power)) * sd_diff / math.sqrt(n)\n",
       "test": 5,
       "symptom": "Uses a one-sided z."
+     },
+     {
+      "source": "import math\nfrom statistics import NormalDist\n\n\ndef _sd(x):\n    m = sum(x) / len(x)\n    return math.sqrt(sum((v - m) ** 2 for v in x) / (len(x) - 1))\n\n\ndef seed_report(a, b):\n    d = [abs(y - x) for x, y in zip(a, b)]\n    return {'mean_a': sum(a) / len(a), 'mean_b': sum(b) / len(b),\n            'sd_a': _sd(a), 'sd_b': _sd(b),\n            'gap': sum(d) / len(d), 'sd_diff': _sd(d)}\n\n\ndef detectable_gain(sd_diff, n, alpha=0.05, power=0.8):\n    z = NormalDist().inv_cdf\n    return (z(1 - alpha / 2) + z(power)) * sd_diff / math.sqrt(n)\n",
+      "test": 9,
+      "symptom": "Takes the size of each gap, so a seed where B loses counts as a win."
      }
     ]
    },
@@ -1025,7 +1038,8 @@
      "test-2": "Test 2 wants the seed sds 0.9354 and 1.1895: divide the squared distances by $n - 1$, not $n$.",
      "test-3": "Test 3 wants the sd of the per-seed gaps, 0.3391. Combining the two seed sds ignores the pairing.",
      "test-4": "Test 4 wants a gap of +0.7: B minus A, seed by seed.",
-     "test-5": "Test 5 wants 0.5485 for three seeds: $(z_{0.975} + z_{0.8})\\, s_d/\\sqrt n$, two-sided, divided by $\\sqrt n$."
+     "test-5": "Test 5 wants 0.5485 for three seeds: $(z_{0.975} + z_{0.8})\\, s_d/\\sqrt n$, two-sided, divided by $\\sqrt n$.",
+     "test-9": "Test 9 has a seed where B loses. Keep the sign of each gap: B minus A."
     }
    },
    "explain": {

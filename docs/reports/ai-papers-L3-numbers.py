@@ -115,6 +115,12 @@ lv.claim(ap.seeds_needed(sd_d, 0.5) == 4 and math.ceil((2.802 * 0.3391 / 0.5) **
 lv.claim(round(sd_d / R['sd_a'], 2) < 0.5 and round(0.94 + 1.19, 2) == 2.13, 'quiz: 0.34 under half of either sd; 0.94 + 1.19 = 2.13', covers=[2.13])
 lv.claim(round(md3, 2) == 0.55 and md3 > 0.3, 'a 0.3-point claim from three seeds sits below 0.55')
 lv.claim(near(ap.seed_report([1.0, 2.0, 4.0], [2.0, 2.5, 6.0])['sd_diff'], float(np.std([1, 0.5, 2], ddof=1))), 'code test 8: sd of gaps [1, 0.5, 2]')
+r9 = ap.seed_report([1.0, 2.0, 3.0], [0.5, 2.5, 4.5])
+g9 = np.array([0.5, 2.5, 4.5]) - np.array([1.0, 2.0, 3.0])                       # route B: numpy gaps with a negative one
+g9_abs = np.abs(g9)
+lv.claim(near(r9['gap'], g9.mean()) and near(r9['gap'], 0.5) and near(r9['sd_diff'], g9.std(ddof=1)) and near(r9['sd_diff'], 1.0)
+         and not near(g9_abs.mean(), 0.5) and not near(g9_abs.std(ddof=1), 1.0),
+         'code test 9: gaps -0.5, 0.5, 1.5 give gap 0.5 and sd 1.0; sizes of the gaps would give a different pair')
 
 # ------------------------------------------------------------------ l10: error bars
 g, lo, hi = ap.paired_interval(ap.SEEDS_A, ap.SEEDS_B)
@@ -269,12 +275,24 @@ lv.claim(near(res['gap'], 156 / 5000) and near(res['gap'], 0.0312) and near(res[
          'homework data: gap 0.0312; seed, item and bootstrap intervals by module and by scipy.sem and a second loop', covers=[0.0312])
 lv.claim(round(res['boot_ci'][0], 3) == -0.004 and round(res['boot_ci'][1], 3) == 0.063 and res['boot_ci'][0] < 0 < res['seed_ci'][0] and 0 < res['item_ci'][0]
          and (res['boot_ci'][1] - res['boot_ci'][0]) > 1.25 * max(res['seed_ci'][1] - res['seed_ci'][0], res['item_ci'][1] - res['item_ci'][0]),
-         'homework: combined interval about -0.004 to 0.063, more than 1.25 times either one-source width; only it reaches below zero', covers=[-0.004, 0.063])
+         'homework: combined (conservative) interval about -0.004 to 0.063, more than 1.25 times either one-source width; only it reaches below zero, so the gap is borderline', covers=[-0.004, 0.063])
 wide = []
 for bs in range(10):
     r_ = ap.method_gap_intervals(Am, Bm, 1000, bs)
     wide.append((r_['boot_ci'][1] - r_['boot_ci'][0]) / max(r_['seed_ci'][1] - r_['seed_ci'][0], r_['item_ci'][1] - r_['item_ci'][0]))
 lv.claim(min(wide) > 1.2, f'the combined interval is wider for every bootstrap seed 0 to 9 at 1,000 resamples (smallest ratio {min(wide):.2f}): test 6 does not hang on one stream')
+rngq = np.random.default_rng(5)
+nb = 2000
+sd_both = np.std([D[np.ix_(rngq.integers(0, 5, 5), rngq.integers(0, 500, 500))].mean() for _ in range(nb)], ddof=1)
+sd_seed = np.std([D[rngq.integers(0, 5, 5), :].mean() for _ in range(nb)], ddof=1)
+sd_item = np.std([D[:, rngq.integers(0, 500, 500)].mean() for _ in range(nb)], ddof=1)
+bs_loop = []
+for _ in range(nb):                                                                # route B: take instead of ix_
+    si_, ii_ = rngq.integers(0, 5, 5), rngq.integers(0, 500, 500)
+    bs_loop.append(D.take(si_, axis=0).take(ii_, axis=1).mean())
+sd_loop = np.std(bs_loop, ddof=1)
+lv.claim(sd_both > 1.1 * math.sqrt(sd_seed ** 2 + sd_item ** 2) and sd_loop > 1.1 * math.sqrt(sd_seed ** 2 + sd_item ** 2) and sd_both > max(sd_seed, sd_item),
+         'E1: the two-way bootstrap sd exceeds the quadrature of the seed-only and question-only sds (it counts each cell noise twice), by two routes')
 lv.claim(Am.shape == (5, 500) and round(Am.mean(), 4) == 0.6792 and round(Bm.mean(), 4) == 0.7104, 'data: 5 seeds by 500 questions; A 0.6792, B 0.7104', covers=[500, 2500])
 
 # ------------------------------------------------------------------ problems-3 (two routes each)
@@ -294,6 +312,8 @@ lv.claim(round(66 - 484 / 600, 3) == 65.193 and round(math.sqrt(65.193), 4) == 8
 lv.claim(round(g2 / s2, 2) == 2.72 and round(0.03667 / 0.01346, 2) == 2.72 and round(0.01346 / 0.0367, 2) == 0.37, 'P2: z 2.72 (slip 0.37)', covers=[2.72, 0.03667, 0.37])
 lv.claim(round(stats.norm.cdf(2.72), 4) == 0.9967 and round(2 * (1 - 0.9967), 4) == 0.0066 and round(1 - 0.9967, 4) == 0.0033 and abs(2 * stats.norm.sf(g2 / s2) - 0.0066) < 0.0003,
          'P2: Phi(2.72) = 0.9967 (scipy), p 0.0066 (one tail 0.0033)', covers=[0.9967, 0.0066, 0.0033])
+lv.claim(round(2 * (1 - stats.norm.cdf(2.72)), 4) == 0.0065 and round(2 * stats.norm.sf(2.72), 4) == 0.0065 and abs(0.0065 - 0.0066) < 0.00025 and abs(0.0064 - 0.0066) < 0.00025 and abs(0.0033 - 0.0066) > 0.00025,
+         'P2: the exact two-sided p from 2.72 is 0.0065 (two routes), inside the widened band; the one-tail slip 0.0033 is not', covers=[0.0065])
 lv.claim(0.05 / 10 == 0.005 and 0.0066 > 0.005 and round(1 - 0.95 ** 10, 2) == 0.40, 'P2: Bonferroni 0.005 misses 0.0066; family rate 0.40', covers=[0.40])
 e4 = ap.expected_best_of(4)
 lv.claim(round(1 - 0.95 ** 12, 2) == 0.46 and round(0.95 ** 12, 4) == 0.5404 and near(12 * 0.05, 0.6) and round(0.95 ** 12, 2) == 0.54, 'P3: 0.46 (slips 0.6 and 0.54)', covers=[0.46, 0.5404, 0.6, 0.54])
