@@ -680,6 +680,102 @@ for fid, doc in lv.files.items():
 print(f'code widgets {nw}, mutants {nm}')
 lv.claim(open(os.path.join(DATA, 'interp_ops_l2.py')).read().count('__version__ = "1.0"') == 1, 'interp_ops_l2 v1.0 shipped unchanged')
 
+# ---------------- problem set (problems-4.json): hand cases, route A interp_ops_l4.share_recovered and floats, route B exact fractions
+from fractions import Fraction as Fp  # noqa: E402
+
+
+def pw(i, j):
+    return f'items[{i}].parts[{j}].widget'
+
+
+def q(x):
+    return Fp(str(x))
+
+
+# problem 1: three heads under two baselines, then one patch
+rows4 = lv.files['problems-4']['items'][0]['canvas']['params']['rows']
+FULL4 = Fp('0.420')
+ZER = {r[0]: Fp(r[1]) for r in rows4}
+MEA = {r[0]: Fp(r[2]) for r in rows4}
+lv.claim(len(rows4) == 3, 'problem 1 three heads in the table', covers=[float(v) for v in list(ZER.values()) + list(MEA.values())] + [0.420])
+PZ = {h: ZER[h] - FULL4 for h in ZER}
+PM = {h: MEA[h] - FULL4 for h in MEA}
+two('problem 1 H1 protected (zero)', float(PZ['H1']), 1.250 - 0.420)
+E('problems', pw(0, 0) + '.answer', float(PZ['H1']))
+E('problems', pw(0, 0) + '.wrong[0].value', float(ZER['H1'])); E('problems', pw(0, 0) + '.wrong[1].value', float(PM['H1']))
+two('problem 1 H3 protected (mean)', float(PM['H3']), 0.458 - 0.420)
+E('problems', pw(0, 1) + '.answer', float(PM['H3']))
+E('problems', pw(0, 1) + '.wrong[0].value', float(PZ['H3'])); E('problems', pw(0, 1) + '.wrong[1].value', float(MEA['H3']))
+SH3 = (PZ['H3'] - PM['H3']) / PZ['H3']
+two('problem 1 share of H3 damage from the average write', float(SH3), (0.560 - 0.038) / 0.560)
+E('problems', pw(0, 2) + '.answer', round(float(SH3), 3))
+E('problems', pw(0, 2) + '.wrong[0].value', round(float(PM['H3'] / PZ['H3']), 3)); E('problems', pw(0, 2) + '.wrong[1].value', round(float((PZ['H3'] - PM['H3']) / ZER['H3']), 3))
+lv.claim(PZ['H3'] - PM['H3'] == Fp('0.522') and PZ['H3'] == Fp('0.56'), 'problem 1 H3 gap 0.522 of 0.560', covers=[0.522, 0.560])
+two('problem 1 H2 protected (zero), signed', float(PZ['H2']), 0.415 - 0.420)
+E('problems', pw(0, 3) + '.answer', float(PZ['H2']))
+E('problems', pw(0, 3) + '.wrong[0].value', float(-PZ['H2'])); E('problems', pw(0, 3) + '.wrong[1].value', float(PM['H2']))
+lv.claim(PZ['H2'] < 0 and max(PZ, key=PZ.get) == 'H1', 'problem 1 H2 protects a negative amount; H1 protects the most')
+SP1 = two('problem 1 share recovered by H1', I4.share_recovered(3.2, -1.8, 2.05), float((q(2.05) - q(-1.8)) / (q(3.2) - q(-1.8))))
+E('problems', pw(0, 4) + '.answer', round(SP1, 2))
+E('problems', pw(0, 4) + '.wrong[0].value', round(2.05 / 3.2, 2)); E('problems', pw(0, 4) + '.wrong[1].value', round(float((q(3.2) - q(2.05)) / 5), 2))
+lv.claim(q(2.05) + q(1.8) == Fp('3.85') and q(3.2) + q(1.8) == 5, 'problem 1 patch working 3.85 / 5', covers=[3.85, 5])
+
+# problem 2: a residual sweep on 24-character messages
+NPOS, CHG, NBLK = 24, 17, 3
+stages = NBLK + 1
+live = [p for p in range(NPOS) if p >= CHG]
+RUNS = two('problem 2 runs over positions 17 to 23 at every stage', stages * len(live), sum(1 for st in range(stages) for p in range(NPOS) if p >= CHG))
+E('problems', pw(1, 0) + '.answer', RUNS)
+E('problems', pw(1, 0) + '.wrong[0].value', stages * NPOS); E('problems', pw(1, 0) + '.wrong[1].value', stages * (NPOS - 1 - CHG)); E('problems', pw(1, 0) + '.wrong[2].value', NBLK * len(live))
+lv.claim(len(live) == 7 and stages == 4, 'problem 2 seven live positions, four stages', covers=[7, 4])
+LDC, LDX = 5.6, -2.4
+GAP = two('problem 2 the gap between the runs', LDC - LDX, float(q(5.6) - q(-2.4)))
+S2a = two('problem 2 share after block 1 at the last position', I4.share_recovered(LDC, LDX, 4.8), float((q(4.8) - q(-2.4)) / (q(5.6) - q(-2.4))))
+E('problems', pw(1, 1) + '.answer', round(S2a, 2))
+E('problems', pw(1, 1) + '.wrong[0].value', round(4.8 / LDC, 2)); E('problems', pw(1, 1) + '.wrong[1].value', round((LDC - 4.8) / GAP, 2))
+lv.claim(q(4.8) + q(2.4) == Fp('7.2') and GAP == 8, 'problem 2 working 7.2 / 8', covers=[7.2, 8])
+solo = [q(0.35), q(0.42), q(0.08)]
+OVER = q(0.95) - sum(solo)
+two('problem 2 the whole exceeds the parts', float(OVER), 0.95 - (0.35 + 0.42 + 0.08))
+E('problems', pw(1, 2) + '.answer', round(float(OVER), 2))
+E('problems', pw(1, 2) + '.wrong[0].value', float(sum(solo))); E('problems', pw(1, 2) + '.wrong[1].value', float(-OVER))
+LDH = q(-2.4) + q(0.42) * 8
+two('problem 2 patched difference from a share of 0.42', float(LDH), LDX + 0.42 * GAP)
+lv.claim(abs(I4.share_recovered(LDC, LDX, float(LDH)) - 0.42) < 1e-12 and q(0.42) * 8 == Fp('3.36'), 'problem 2 the share of 0.96 is 0.42 back again', covers=[3.36])
+E('problems', pw(1, 3) + '.answer', round(float(LDH), 2))
+E('problems', pw(1, 3) + '.wrong[0].value', round(0.42 * LDC, 2)); E('problems', pw(1, 3) + '.wrong[1].value', round(LDC - 0.42 * GAP, 2))
+
+# problem 3: the illustrative graph and the test of it
+INS = [q(0.48), q(0.30), q(0.12), q(0.18)]
+TOT = sum(INS)
+lv.claim(TOT == Fp('1.08'), 'problem 3 the inputs to say yen add to 1.08', covers=[1.08, 0.90])
+two('problem 3 error share', float(INS[3] / TOT), 0.18 / (0.48 + 0.30 + 0.12 + 0.18))
+E('problems', pw(2, 0) + '.answer', round(float(INS[3] / TOT), 4))
+E('problems', pw(2, 0) + '.wrong[0].value', 0.18); E('problems', pw(2, 0) + '.wrong[1].value', round(float(INS[3] / sum(INS[:3])), 4))
+lv.claim(INS[3] / TOT == Fp(1, 6), 'problem 3 a sixth is unexplained')
+two('problem 3 Japan share', float(INS[0] / TOT), 0.48 / 1.08)
+E('problems', pw(2, 1) + '.answer', round(float(INS[0] / TOT), 4))
+E('problems', pw(2, 1) + '.wrong[0].value', 0.48); E('problems', pw(2, 1) + '.wrong[1].value', round(float(INS[0] / sum(INS[:3])), 4))
+PATH = q(0.9) * q(0.75) * (INS[0] / TOT) * q(0.85)
+two('problem 3 path product', float(PATH), float(np.prod([0.9, 0.75, 0.48 / 1.08, 0.85])))
+E('problems', pw(2, 2) + '.answer', round(float(PATH), 4))
+lv.shown_route('problems', pw(2, 2), lambda a, b, c, d: a * b * c * d, (0.9, 0.75, 0.4444, 0.85), exact_inputs=(0.9, 0.75, 0.48 / 1.08, 0.85))
+E('problems', pw(2, 2) + '.wrong[0].value', round(0.9 * 0.75 * 0.48 * 0.85, 4)); E('problems', pw(2, 2) + '.wrong[1].value', round(0.9 * 0.75 * 0.4444, 4))
+REM0 = (q(6.0) - q(3.3)) / q(6.0)
+two('problem 3 share removed against 0', float(REM0), (6.0 - 3.3) / 6.0)
+E('problems', pw(2, 3) + '.answer', round(float(REM0), 2))
+E('problems', pw(2, 3) + '.wrong[0].value', round(3.3 / 6.0, 2)); E('problems', pw(2, 3) + '.wrong[1].value', float(q(6.0) - q(3.3)))
+lv.claim(abs(float(REM0) - float(INS[0] / TOT)) < 0.01, 'problem 3 the intervention (0.45) agrees with the graph (0.4444) to within 0.01', covers=[float(q(6.0) - q(3.3))])
+REMX = (q(6.0) - q(3.3)) / (q(6.0) - q(-2.4))
+two('problem 3 share removed against the corrupted run', float(REMX), 1 - I4.share_recovered(6.0, -2.4, 3.3))
+E('problems', pw(2, 4) + '.answer', round(float(REMX), 2))
+E('problems', pw(2, 4) + '.wrong[0].value', round(float(REM0), 2)); E('problems', pw(2, 4) + '.wrong[1].value', round(2.7 / (6.0 - 2.4), 2))
+lv.claim(q(6.0) - q(-2.4) == Fp('8.4') and q(6.0) + q(-2.4) == Fp('3.6'), 'problem 3 gaps 8.4 and, for the slip, 3.6', covers=[8.4, 3.6])
+lv.claim(max(live) == NPOS - 1 == 23 and min(live) == CHG, 'problem 2 live positions run from 17 to the last, 23', covers=[max(live), min(live)])
+for g_ in ('3.2', '2.05', '4.8', '0.35', '0.08', '0.12', '6.0', '3.3'):
+    LIT(g_, why='a given in the stem or question of a problem-4 part, used as an input to the checks above')
+lv.check_slips('problems')
+
 lv.check_wrongs()
 print("ALL AGREE" if all(r[0] for r in lv.results) else "DISAGREE")
 lv.report()
