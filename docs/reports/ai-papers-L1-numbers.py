@@ -34,6 +34,10 @@ def ffl(p, t):                                        # route B: exact 6ND
     return 6 * Fr(p) * Fr(t)
 
 
+def nums(ref, path):                                  # the numbers a screen's own text states, read from the data
+    return [float(x.replace(',', '')) for x in re.findall(r'\d[\d,]*(?:\.\d+)?', lv.text(ref, path))]
+
+
 def lit(vals, why):
     for v in vals:
         lv.literal(v, why=why)
@@ -50,12 +54,16 @@ lv.expect(L1, 'screens[3].widget.rows[3][1].answer', 350)
 mean3 = (Fr('2.1') + Fr('1.2') + Fr('0.4')) / 3
 lv.claim(round(float(mean3), 2) == 1.23 and near(sum([2.1, 1.2, 0.4]) / 3, 1.2333333, 1e-6), 'l1 Table 3 mean gain 1.23', covers=[1.23])
 lv.stated(L1, 'screens[4].widget.options', '1.23 points', round(float(mean3), 2) == 1.23)
-lv.claim(40 - 12 == 28, 'l1 trap: 40 run, 12 reported, 28 unreported', covers=[40, 12, 28])
+tb = {row[0]: float(row[1]) for row in F[L1]['screens'][5]['canvas']['params']['rows']}
+run_n, won_n = tb['Benchmarks run, from the appendix'], tb['Benchmarks where it scored best']
+lv.claim(run_n - won_n == 28 and tb['Benchmarks named in the abstract'] == won_n, 'l1 trap: appendix count minus reported count (read from the table) is 28 unreported', covers=[run_n, won_n, 28])
 lv.expect(L1, 'quiz[0].widget.answer', float(Fr('63.0') - Fr('61.4')))
 rel = (63.0 - 61.4) / 61.4 * 100
 lv.expect(L1, 'quiz[0].widget.wrong[0].value', round(rel, 1))
 lv.claim(near(rel, 2.6059, 1e-3) and round(float((Fr('63.0') - Fr('61.4')) / Fr('61.4') * 100), 1) == 2.6, 'l1 quiz relative slip 1.6/61.4 = 2.6%', covers=[2.6, 1.6])
-lv.claim(30 - 5 == 25, 'l1 quiz 30 run, 5 reported, 25 left out', covers=[30, 25])
+qn = next(i for i, x in enumerate(F[L1]['quiz']) if 'state of the art on 5 benchmarks' in x['question'])
+q5, q30 = nums(L1, f'quiz[{qn}].question')[:2]
+lv.claim(q30 - q5 == 25 and (q5, q30) == (5, 30), 'l1 quiz: counts read from the question, 30 run and 5 reported leave 25', covers=[q30, q5, 25])
 
 # ------------------------------------------------------------------ l2: baselines
 c_m, c_b = ffl('125e6', '2.5e9'), ffl('125e6', '1e9')
@@ -74,7 +82,9 @@ lv.literal('two fifths', why='the token ratio 1.0/2.5 = 0.4, checked as the inve
 lit(['58.4', '56.4', '57.6', '2.5', '1.0', '20', '200', '1.3', '0.9', '26', '60'], INV)
 lv.claim(near(58.4 - 56.4, 2.0) and near(58.9 - 58.4, 0.5), 'l2 headline gap 2.0, retuned baseline ahead by 0.5', covers=[2.0, 0.5, 58.9])
 lv.claim(near(63.0 - 61.2, 1.8) and Fr('63.0') - Fr('61.2') == Fr('1.8'), 'l2 copied-baseline gap 1.8', covers=[1.8, 61.2])
-lv.claim(60 / 5 == 12 and ffl('1.3e9', '26e9') == ffl('1.3e9', '26e9'), 'l2 generalise: equal 6ND, trials 60/5 = 12', covers=[12])
+gq = nums(L2, 'screens[7].question')
+gN, gD, gm, gb = gq[0] * 1e9, gq[1] * 1e9, gq[2], gq[3]
+lv.claim(gm / gb == 12 and ops.training_flops(gN, gD) == float(ffl(repr(gN), repr(gD))) == 2.028e20, 'l2 generalise: both rows share N and D (one 6ND, 2.028e20), trials 60/5 = 12', covers=[12, 2.028e20])
 q1 = ffl('3.5e8', '7e9')
 lv.expect(L2, 'quiz[0].widget.answer', float(q1) / 1e19)
 lv.claim(q1 == Fr(147, 10) * 10 ** 18 and near(ops.training_flops(3.5e8, 7e9), 1.47e19, 1e7), 'l2 quiz 6 x 3.5e8 x 7e9 = 1.47e19', covers=[1.47e19, 3.5e8])
@@ -112,18 +122,27 @@ lv.claim(near(sd, sd2) and round(sd, 2) == 1.22 and round(sd, 1) == 1.2 and near
 sh = [Fr('0.60'), Fr('0.75'), Fr('0.70'), Fr('0.80')]
 Is = sh[3] - sh[1] - sh[2] + sh[0]
 es = ops.ablation_effects(0.60, 0.75, 0.70, 0.80)
+rng = np.random.default_rng(7)
+sim = rng.normal(0.0, sd, (400000, 4))                # route B: simulate four single runs of spread sd
+sd_diff, sd_four = float(np.std(sim[:, 0] - sim[:, 1], ddof=1)), float(np.std(sim[:, 3] - sim[:, 1] - sim[:, 2] + sim[:, 0], ddof=1))
+lv.claim(near(sd_diff, math.sqrt(2) * sd, 0.01) and near(sd_four, 2 * sd, 0.02) and round(math.sqrt(2) * sd, 1) == 1.7 and round(2 * sd, 1) == 2.4 and round(math.sqrt(2), 1) == 1.4
+         and 1.0 < math.sqrt(2) * sd and 2.0 < 2 * sd,
+         'l3 seed screen: a solo gain (two runs) has spread 1.41 x 1.22 = 1.72 and the interaction (four runs) 2 x 1.22 = 2.44, by formula and simulation; 1.0 and 2.0 lie inside them', covers=[1.7, 2.4, 1.4, 1.0, 2.0])
 lv.claim(Is == Fr(-1, 20) and near(es['interaction'], -0.05), 'l3 transfer interaction -0.05', covers=[-0.05, 0.6, 0.75, 0.7, 0.8])
 lv.expect(L3, 'screens[9].widget.answer', float(Is))
 lv.claim((sh[1] - sh[0]) + (sh[2] - sh[0]) == Fr(1, 4) and sh[3] - sh[0] == Fr(1, 5), 'l3 transfer solo gains 0.15 + 0.10 = 0.25, joint 0.20', covers=[0.25, 0.2, 0.15, 0.1])
 lv.expect(L3, 'screens[9].widget.wrong[1].value', 0.25)
 lv.expect(L3, 'screens[9].widget.wrong[2].value', 0.2)
-lv.claim(80.0 + 2.0 + 1.0 - 80.0 == 3.0, 'l3 generalise: additive guess 83.0, solo gains 3.0', covers=[83.0, 80.0, 82.0, 81.0, 3.0])
+gb0, ga0, gb1 = nums(L3, 'screens[8].question')[:3]
+lv.claim(ga0 + gb1 - gb0 == 83.0 and (ga0 - gb0) + (gb1 - gb0) == 3.0 and (gb0, ga0, gb1) == (80.0, 82.0, 81.0), 'l3 generalise: base, A and B read from the question; the additive guess is 83.0 and the solo gains add to 3.0', covers=[83.0, 80.0, 82.0, 81.0, 3.0])
 q = [Fr('50.0'), Fr('53.0'), Fr('51.5'), Fr('56.0')]
 lv.expect(L3, 'quiz[0].widget.answer', float(q[3] - q[1] - q[2] + q[0]))
 lv.claim(q[3] - q[0] == 6 and (q[1] - q[0]) + (q[2] - q[0]) == Fr(9, 2), 'l3 quiz joint 6.0 and solo 4.5', covers=[6.0, 4.5, 1.5, 3.0, 50.0, 53.0, 51.5, 56.0])
 lv.expect(L3, 'quiz[1].widget.answer', float(q[3] - q[1]))
 lv.expect(L3, 'quiz[1].widget.wrong[1].value', float(q[3] - q[2]))
-lv.claim(0.4 < 0.9 / 2, 'l3 quiz: 0.4 is less than half the 0.9 seed spread', covers=[0.4, 0.9])
+qi = next(i for i, x in enumerate(F[L3]['quiz']) if x['id'] == 'q-seed')
+q04, q09 = nums(L3, f'quiz[{qi}].question')[:2]
+lv.claim(q04 < q09 / 2 and (q04, q09) == (0.4, 0.9), 'l3 quiz: the cost and the spread read from the question; 0.4 is less than half of 0.9', covers=[q04, q09])
 
 # ------------------------------------------------------------------ l4: log axes
 f = lambda n: 10 * n ** -0.1
@@ -139,7 +158,17 @@ lv.expect(L4, 'screens[0].widget.wrong[1].value', round(2 * s_clean, 4))
 G = [round(g(10.0 ** k), 6) for k in range(7, 12)]
 txt = lv.text(L4, 'screens[1].canvas.state.points')
 lv.claim(all(abs(p['y'] - gv) < 1e-12 for p, gv in zip(F[L4]['screens'][1]['canvas']['state']['points'], G)), 'l4 explore points are 1.69 + 406.4 N^-0.34 to 6 places', covers=G)
-lv.claim(all(near(gv - 1.69, 406.4 * (10.0 ** k) ** -0.34, 1e-6) for gv, k in zip(G, range(7, 12))), 'l4 explore: at E = 1.69 the points lie on 406.4 N^-0.34', covers=[1.0, 1.75])
+lv.claim(all(near(gv - 1.69, 406.4 * (10.0 ** k) ** -0.34, 1e-6) for gv, k in zip(G, range(7, 12))), 'l4 explore: at E = 1.69 the points lie on 406.4 N^-0.34', covers=[1.69])
+
+
+def drops(E):                                         # successive log10 drops of L - E per decade of N
+    z = [math.log10(gv - E) for gv in G]
+    return [z[i + 1] - z[i] for i in range(4)]
+
+
+d100, d169, d175 = drops(1.00), drops(1.69), drops(1.75)
+lv.claim(all(abs(d100[i + 1]) < abs(d100[i]) for i in range(3)) and all(abs(x + 0.34) < 1e-4 for x in d169) and all(abs(d175[i + 1]) > abs(d175[i]) for i in range(3)) and abs(d175[3]) > 0.8,
+         'l4 explore: at E = 1.00 the drops per decade shrink (still curved, flattening right), at 1.69 they are all -0.34, at 1.75 they grow and the last point drops below the line', covers=[1.00, 1.75])
 r8, r10 = g(1e8), g(1e10)
 lv.claim(round(r8, 4) == 2.4644 and round(r10, 4) == 1.8518, 'l4 curve readings 2.4644 and 1.8518', covers=[2.4644, 1.8518])
 naive = math.log10(r10 / r8) / 2
@@ -156,12 +185,18 @@ ratio = 0.34 / -naive
 lv.claim(ratio > 5 and -naive / 0.34 < 0.2, 'l4 trap: naive exponent under a fifth of 0.34 (over five times smaller)', covers=[ratio])
 lv.literal('a fifth', why='the trap says the naive exponent is under a fifth of 0.34: 0.0621/0.34 = 0.183, checked by the claim above')
 lv.claim(round(1 - 10 ** naive, 2) == 0.13 and round(10 ** -0.062, 2) == 0.87, 'l4 trap: the blog\'s 13% lower loss per tenfold', covers=[0.13, 0.062])
-lv.claim(near(slope_pf([1e17, 1e23], [10 * c ** -0.05 for c in (1e17, 1e23)]), -0.05), 'l4 edge: the drawn compute line has slope -0.05', covers=[-0.05, 120, 20])
+lv.claim(near(slope_pf([1e17, 1e23], [10 * c ** -0.05 for c in (1e17, 1e23)]), -0.05), 'l4 edge: the drawn compute line has slope -0.05', covers=[-0.05])
+lit(['120', '20'], 'constants of the invented plot line, 120 N^2 and 20 tokens per parameter, given on the screen')
 N = np.array([1e8, 1e9, 1e10]); C = 120 * N ** 2
 lv.claim(near(slope_pf(N, 3 * C ** -0.05), -0.1) and near(2 * -0.05, -0.1), 'l4 edge: slope against N is twice that against C = 120N^2', covers=[-0.1, -0.025])
 lv.claim(near(slope_pf(N, 3 * (6 * N * 1e10) ** -0.08), -0.08), 'l4 quiz: at fixed tokens the slope against N equals that against C', covers=[-0.08, 1e10])
 lv.claim(near(slope_pf(N, 3 * (120 * N ** 2) ** -0.06), -0.12), 'review: at 20 tokens per parameter -0.06 against C is -0.12 against N', covers=[-0.06, -0.12, -0.36, -0.03])
-lv.claim(1e12 / 2e9 == 500 and math.log10(1e12 / 1e9) == 3, 'l4 generalise: 1e12 is 500 times and three decades past 1e9', covers=[500, 2e9])
+ex = [int(x) for x in re.findall(r'10\^\{?(\d+)', lv.text(L4, 'screens[7].question'))]       # exponents read from the question: 7, 9 and 12
+big, far = 10.0 ** ex[1], 10.0 ** ex[2]
+lv.claim(ex == [7, 9, 12] and far / big == 1000 and math.log10(far / big) == 3 and far / (2 * big) == 500,
+         'l4 generalise: the largest run and the target are read from the question; the target is 1,000 times the largest run and three decades past it (500 would be times twice the run)', covers=[1000])
+lv.stated(L4, 'screens[7].widget.options', '1,000 times the largest run', far / big == 1000)
+lv.stated(L4, 'screens[7].widget.options', 'is 1,000 times the largest run', far / big == 1000)
 v = [20.0, 14.0, 9.8]
 lv.claim(near(v[1] / v[0], 0.7) and near(v[2] / v[1], 0.7) and near(slope_pf([1e9, 1e10, 1e11], v), math.log10(0.7)), 'l4 transfer: factor 0.7 a decade (ratios, polyfit)', covers=[0.7, 20.0, 14.0, 9.8])
 pred = v[2] * 0.7
@@ -206,7 +241,8 @@ lv.expect(RV, 'items[7].widget.answer', round(rf, 4))
 # ------------------------------------------------------------------ homework
 qt, qb2 = ffl('1.3e9', '3e10'), ffl('1.3e9', '2e10')
 lv.claim(qt == 234 * 10 ** 18 and qb2 == 156 * 10 ** 18 and qt / qb2 == Fr(3, 2), 'homework longform: 2.34e20 against 1.56e20, 1.5 times', covers=[2.34e20, 1.56e20, 1.5, 1.3])
-lv.claim(near(71.4 - 68.4, 3.0) and 2.5 + 2.0 == 4.5 and 4.5 - 3.0 == 1.5, 'homework longform: gain 3.0, LOO sum 4.5, implied interaction 1.5', covers=[71.4, 68.4, 3.0, 4.5, 2.5, 2.0, 1.5, 30, 20, 125])
+lv.claim(near(71.4 - 68.4, 3.0) and 2.5 + 2.0 == 4.5 and 4.5 - 3.0 == 1.5, 'homework longform: gain 3.0, LOO sum 4.5, implied interaction 1.5', covers=[71.4, 68.4, 3.0, 4.5, 2.5, 2.0, 1.5])
+lit(['30', '20', '125'], INV + ' (tokens and parameters of the longform prompt)')
 Nh = math.sqrt(1.2e21 / 120)
 lv.claim(near(Nh, 10 ** 9.5, 1) and near(math.isqrt(12 * 10 ** 20 // 120), Nh, 1), 'homework FLOPs axis: N = sqrt(1.2e21/120) = 3.16e9', covers=[3.16e9, 1.2e21, 1e19])
 lv.expect(HW, 'items[5].widget.answer', round(Nh / 1e9, 2))
