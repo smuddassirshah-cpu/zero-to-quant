@@ -438,6 +438,170 @@ lv.claim([short[s][0] for s in (0, 1, 4)] == ['S', '2', '1'] and round(sl[0], 4)
 lit(['2.1 billion', '25', '72', '0.02', '0.005', '1%', '6', '3', '1.4', '0.2', '0.6', '0.25', '0.30', '0.40', '476', '424', '381', '20'], 'an input stated on screen (speed, counts, tolerances, axis values), not a computed result')
 lit(['10^16', '10^{16}', '10^18', '10^{18}', '10^9', '10^{9}', '10^7', '10^{7}', '10^8', '10^{8}', '256', '50', 70e9, 1.4e12, 280e9, 300e9, 2e9, 2e10, 1e8, 1e7], 'an input stated on screen: a unit of the answer, a batch size, a resample count, or a point (N, D) at which the law is evaluated')
 lit(['10^{-3}', '1e-3', '10^{-4}', '2 \\times 10^{-9}', '10^{-9}', '10^{-6}', '10^{-12}'], 'a tolerance, a Huber delta or an order of magnitude stated as an input')
+
+# ------------------------------------------------------------------ problems-2 (two routes each: the module and plain math, Fractions or a search)
+from fractions import Fraction as Fr
+PR = 'problems'
+
+
+def pnode(path):
+    doc = F['problems-2']
+    for k in re.findall(r'[^.\[\]]+', path):
+        doc = doc[int(k)] if k.isdigit() else doc[k]
+    return doc
+
+
+def pkey(path, value, label):
+    w = pnode(path)
+    t = w['tol']['abs']
+    lv.claim(abs(w['answer'] - value) <= t + 1e-12, f'problems-2 {path}: key {w["answer"]} holds {label} = {value:.6g} (tol {t})', covers=[value])
+
+
+def pslip(path, wid, value, label):
+    w = pnode(path)
+    e = [x for x in w['wrong'] if x['id'] == wid][0]
+    t = e['tol']['abs']
+    lv.claim(abs(e['value'] - value) <= t + 1e-12 and abs(value - w['answer']) > w['tol']['abs'],
+             f'problems-2 {path}: slip {wid} = {e["value"]} from {label} = {value:.6g}, outside the key band', covers=[value])
+
+
+lit(['1.80', '300', '500', '0.30', '0.28', '2.78', '520', '420', '0.37', '0.31', '0.55', '0.512', '0.030', '0.545', '0.555', '0.8', '0.6', '0.7', '10'],
+    'an input of an invented paper, run or target in problems-2, given in the stem')
+
+# Q1 phase grid: the seed table read from the canvas, classes two ways, the recorded seed, the budget
+rows = pnode('items.0.canvas.params.rows')
+seeds = [(int(r_[0]), float(r_[1]), float(r_[2]), float(r_[3])) for r_ in rows]
+cls_mod = [ap.classify_cell([w1, w2]) for _, w1, w2, _ in seeds]
+
+
+def cls_sign(w1, w2):                                                   # route B: sizes, then the sign of the product
+    on1, on2 = abs(w1) > 0.5, abs(w2) > 0.5
+    if on1 and on2:
+        return 'S' if w1 * w2 < 0 else '?'
+    return '1' if on1 else ('2' if on2 else '0')
+
+
+cls_b = [cls_sign(w1, w2) for _, w1, w2, _ in seeds]
+nS = cls_mod.count('S')
+lv.claim(cls_mod == cls_b == ['1', 'S', '1', 'S', '?', '1'] and nS == 2, f'Q1 classes {cls_mod} (module and sign-product rule): 2 S seeds',
+         covers=[s_[k] for s_ in seeds for k in (1, 2, 3)] + [2, 6, 0.5])
+pkey('items.0.parts.0.widget', nS, 'S seeds')
+pslip('items.0.parts.0.widget', 'loose', sum(1 for _, w1, w2, _ in seeds if abs(w1) > 0.45 and abs(w2) > 0.45 and w1 * w2 < 0), 'size test loosened to 0.45 (seed 0 joins)')
+pslip('items.0.parts.0.widget', 'loose', sum(1 for _, w1, w2, _ in seeds if abs(w1) > 0.5 and abs(w2) > 0.5), 'sign test dropped (seed 4 joins)')
+pslip('items.0.parts.0.widget', 'both', sum(1 for _, w1, w2, _ in seeds if abs(w1) > 0.45 and abs(w2) > 0.45), 'size loosened and sign dropped (seeds 0 and 4 join)')
+best = min(seeds, key=lambda s_: s_[3])
+best_b = sorted(seeds, key=lambda s_: (s_[3], s_[0]))[0]
+agree = cls_mod.count(cls_mod[best[0]])
+lv.claim(best == best_b and best[0] == 3 and cls_mod[3] == 'S' and agree == 2 and cls_mod.count('1') == 3 and seeds[4][3] > best[3],
+         'Q1 lowest loss seed 3 (0.0288, min and sort), class S, 2 of 6 agree; class 1 has three seeds; seed 4 at 0.0306 is higher', covers=[0.0288, 0.0306, 3])
+cells = 3 * 6
+t_pass = ap.grid_time(cells, 6, 0.8)
+t_all = sum(0.8 for _ in range(cells * 6 + 4 * 10))
+lv.claim(near(t_pass + ap.grid_time(4, 10, 0.8), 118.4, 1e-9) and near(t_all, 118.4, 1e-9) and agree <= 6 / 2 and cells == 18 and cells * 6 == 108 and 4 * 10 == 40 and cells * 6 + 40 == 148,
+         'Q1 grid time (108 + 40) x 0.8 = 118.4 s (module and a run-by-run sum); this cell qualifies (2 <= 3)', covers=[118.4, 18, 108, 40, 148, 4])
+pkey('items.0.parts.2.widget', t_pass + ap.grid_time(4, 10, 0.8), 'grid seconds')
+pslip('items.0.parts.2.widget', 'no-rerun', t_pass, 'first pass only')
+pslip('items.0.parts.2.widget', 'one-cell', t_pass + ap.grid_time(1, 10, 0.8), 'extra seeds for this cell only')
+pslip('items.0.parts.2.widget', 'every-cell', t_pass + ap.grid_time(cells, 10, 0.8), 'extra seeds for every cell')
+lv.claim(6 + 10 == 16 and 5 <= 16 / 2 and cells - 1 == 17, 'Q1: 16 seeds after the extra round; 17 of 18 cells match', covers=[16, 5, 17])
+
+# Q2 the check run: law, log residual, Huber
+P2 = {'E': 1.80, 'A': 300.0, 'B': 500.0, 'alpha': 0.30, 'beta': 0.28}
+Lp = ap.chinchilla_loss(2e9, 4e10, P2)
+tA = 300 * math.exp(-0.30 * math.log(2e9))
+tB = 500 * math.exp(-0.28 * math.log(4e10))
+lv.claim(near(Lp, 1.80 + tA + tB, 1e-12) and round(tA, 4) == 0.4862 and round(tB, 4) == 0.5375 and round(1.80 + 0.4862 + 0.5375, 4) == 2.8237,
+         f'Q2 law at (2e9, 4e10): {Lp:.6f} (module; exp-log route); terms 0.4862 and 0.5375', covers=[Lp, 0.4862, 0.5375, 2e9, 4e10, 2.8237])
+pkey('items.1.parts.0.widget', Lp, 'predicted loss')
+pslip('items.1.parts.0.widget', 'no-floor', Lp - 1.80, 'no floor')
+pslip('items.1.parts.0.widget', 'swapped', ap.chinchilla_loss(2e9, 4e10, {**P2, 'alpha': 0.28, 'beta': 0.30}), 'exponents swapped')
+r2 = math.log(Lp) - math.log(2.78)
+lv.claim(near(r2, float(np.log1p((Lp - 2.78) / 2.78)), 1e-12) and round(r2, 4) == 0.0156 and round(Lp / 2.78 - 1, 3) == 0.016,
+         f'Q2 log residual {r2:.6f} (difference of logs; log1p of the relative gap {Lp / 2.78 - 1:.5f}, about 1.6%)', covers=[r2, 1.6, 0.016])
+pkey('items.1.parts.1.widget', r2, 'log residual')
+lv.shown_route(PR, 'items[1].parts[1]', lambda a_, b_: math.log(a_ / b_), (2.8237, 2.78), exact_inputs=(Lp, 2.78))
+pslip('items.1.parts.1.widget', 'base-ten', math.log10(Lp / 2.78), 'base-10 logs')
+pslip('items.1.parts.1.widget', 'raw-gap', Lp - 2.78, 'gap in loss')
+pslip('items.1.parts.1.widget', 'sign', -r2, 'measured less predicted')
+hb = float(ap.huber(r2, 1e-3)) * 1e6
+hb_b = 1e-3 * (abs(r2) - 0.5e-3) * 1e6 if abs(r2) > 1e-3 else 0.5 * r2 * r2 * 1e6
+lv.claim(near(hb, hb_b, 1e-9) and round(1e-3 * (0.0156 - 0.0005) * 1e6, 1) == 15.1 and abs(r2) > 1e-3,
+         f'Q2 Huber {hb:.4f}e-6 (module; outer piece by hand); printed working 15.1', covers=[15.1, 0.0005, 1e-3, 1e-6])
+pkey('items.1.parts.2.widget', hb, 'Huber loss in 1e-6')
+lv.shown_route(PR, 'items[1].parts[2]', lambda r_: 1e-3 * (r_ - 0.5e-3) * 1e6, (0.0156,), exact_inputs=(r2,))
+pslip('items.1.parts.2.widget', 'half-square', 0.5 * r2 * r2 * 1e6, 'half the square')
+pslip('items.1.parts.2.widget', 'no-half-delta', 1e-3 * abs(r2) * 1e6, 'delta times |r|')
+lv.claim(round(0.5 * 0.0156 ** 2 * 1e6, 1) == 121.7 and abs(Lp - 2.78) / 2.78 > 0.01 and abs(Lp - 2.78) / 2.78 < 0.02, 'Q2: printed 121.7; the gap is outside 1% (and inside 2%)', covers=[121.7, 0.01, 1, 2, 121.7e-6, 15.1e-6])
+
+# Q3 allocation from the invented constants
+P3 = {'E': 1.0, 'A': 520.0, 'B': 420.0, 'alpha': 0.37, 'beta': 0.31}
+a3 = Fr('0.31') / (Fr('0.37') + Fr('0.31'))
+lv.claim(a3 == Fr(31, 68) and near(float(a3), 0.31 / 0.68, 1e-15), 'Q3 a = 31/68 (Fraction and float)', covers=[float(a3), 0.68, 0.4559, 0.455882])
+pkey('items.2.parts.0.widget', float(a3), 'a')
+pslip('items.2.parts.0.widget', 'token-exponent', 0.37 / 0.68, 'alpha/(alpha + beta)')
+pslip('items.2.parts.0.widget', 'ratio', 0.31 / 0.37, 'beta/alpha')
+ratio3 = Fr('0.37') * 520 / (Fr('0.31') * 420)
+G3 = float(ratio3) ** (1 / 0.68)
+lv.claim(ratio3 == Fr('192.4') / Fr('130.2') and near(G3, math.exp(math.log(192.4 / 130.2) / 0.68), 1e-12) and round(float(ratio3), 4) == 1.4777 and round(G3, 4) == 1.7758,
+         f'Q3 G = (192.4/130.2)^(1/0.68) = {G3:.6f} (Fraction then power; exp-log)', covers=[G3, 192.4, 130.2, 1.4777, 1.7758])
+pkey('items.2.parts.1.widget', G3, 'G')
+lv.shown_route(PR, 'items[2].parts[1]', lambda q: q ** (1 / 0.68), (1.4777,), exact_inputs=(float(ratio3),))
+pslip('items.2.parts.1.widget', 'no-power', float(ratio3), 'the ratio without the power')
+pslip('items.2.parts.1.widget', 'inverted', float(1 / ratio3) ** (1 / 0.68), 'the ratio upside down')
+C3 = 1.8e23
+Nm, Dm, tm = ap.allocation(C3, P3)
+Nn, Dn, tn = ap.allocation_numeric(C3, P3)
+Nc = G3 * (C3 / 6) ** float(a3)
+lv.claim(near(Nm, Nc, 1e-3 * Nc / 1e6) and abs(Nn / Nm - 1) < 1e-6 and round(Nm / 1e9, 2) == 31.36,
+         f'Q3 N_opt {Nm / 1e9:.5f} billion (module closed form, bounded search, formula)', covers=[Nm / 1e9, 31.36, C3, 3e22, 3.136e10, 6])
+pkey('items.2.parts.2.widget', Nm / 1e9, 'N_opt in billions')
+lv.shown_route(PR, 'items[2].parts[2]', lambda g, c, a_: g * (c / 6) ** a_ / 1e9, (1.7758, 1.8e23, 0.31 / 0.68), exact_inputs=(G3, C3, float(a3)))
+pslip('items.2.parts.2.widget', 'no-six', G3 * C3 ** float(a3) / 1e9, 'C itself to the power a')
+pslip('items.2.parts.2.widget', 'no-g', (C3 / 6) ** float(a3) / 1e9, 'G left out')
+lv.claim(round((C3 / 6) ** float(a3) / 1e10, 3) == 1.766 and round(Nm / 1e10, 3) == 3.136, 'Q3 printed working: (3e22)^a = 1.766e10, N_opt = 3.136e10', covers=[1.766e10, 1.766])
+lv.claim(near(tm, tn, 1e-4) and near(tm, (C3 / 6) / Nm ** 2, 1e-12) and round(tm, 1) == 30.5 and round(Dm / 1e11, 2) == 9.57 and round(3e22 / 3.136e10 / 3.136e10, 1) == 30.5,
+         f'Q3 tokens a parameter {tm:.4f} (module; search; (C/6)/N^2); D_opt 9.57e11; from the printed 3.136e10 also 30.5', covers=[tm, 30.5, 9.57e11, 9.57])
+pkey('items.2.parts.3.widget', tm, 'tokens a parameter')
+lv.shown_route(PR, 'items[2].parts[3]', lambda n_: 3e22 / n_ ** 2, (3.136e10,), exact_inputs=(Nm,))
+pslip('items.2.parts.3.widget', 'no-six', C3 / Nm ** 2, 'D = C/N')
+Nbad = G3 * C3 ** float(a3)
+pslip('items.2.parts.3.widget', 'carried-no-six', (C3 / 6) / Nbad ** 2, 'the no-six N_opt of part 3 carried')
+f100 = 100 ** (1 - 2 * float(a3))
+t100 = ap.allocation(100 * C3, P3)[2]
+lv.claim(near(t100, tm * f100, 1e-9 * t100) and near(t100, ap.allocation_numeric(100 * C3, P3)[2], 1e-3) and round(f100, 4) == 1.5013 and round(1 - 2 * float(a3), 5) == 0.08824
+         and round(100 ** 0.08824, 4) == 1.5013 and round(30.5 * 1.5013, 1) == 45.8,
+         f'Q3 at 100x: {t100:.4f} tokens a parameter (module at 1.8e25; search; scaling by 100^(1-2a) = {f100:.5f})', covers=[t100, 45.8, 1.5013, 0.08824, 100])
+pkey('items.2.parts.4.widget', t100, 'tokens a parameter at 100x')
+lv.shown_route(PR, 'items[2].parts[4]', lambda t_, f_: t_ * f_, (30.51, 1.5013), exact_inputs=(tm, f100))
+lv.shown_route(PR, 'items[2].parts[4]', lambda t_, f_: t_ * f_, (30.5, 1.5013), label='from the 1-place ratio')
+pslip('items.2.parts.4.widget', 'fixed', tm, 'the ratio held fixed')
+pslip('items.2.parts.4.widget', 'inverted', tm / f100, 'divided by 100^(1 - 2a)')
+lv.claim(float(a3) < 0.5, 'Q3: a is a little under one half')
+
+# Q4 printed exponent: band, rounding range, ratio
+hw = 2 * 0.030 / math.sqrt(8)
+hw_b = float(np.sqrt(4 * 0.030 ** 2 / 8))
+lv.claim(near(hw, hw_b, 1e-15) and round(hw, 4) == 0.0212 and round(0.060 / 2.8284, 4) == 0.0212 and round(math.sqrt(8), 4) == 2.8284 and round(0.030 / math.sqrt(8), 4) == 0.0106,
+         f'Q4 half-width {hw:.6f} (formula; root of the variance); printed 0.060/2.8284; one se 0.0106', covers=[hw, 0.060, 2.8284, 0.0106, 8, 2])
+pkey('items.3.parts.0.widget', hw, 'half-width')
+pslip('items.3.parts.0.widget', 'divide-n', 2 * 0.030 / 8, 'divided by n')
+pslip('items.3.parts.0.widget', 'one-se', 0.030 / math.sqrt(8), 'one standard error')
+lo, hi = Fr('0.545'), Fr('0.555')
+gmin = lo - Fr('0.512')
+grid_v = [Fr(5450 + i, 10000) for i in range(100)]                      # route B: every 4-place value that prints as 0.55
+lv.claim(gmin == Fr('0.033') and min(v - Fr('0.512') for v in grid_v if round(float(v), 2) == 0.55) == Fr('0.033') and all(round(float(v), 2) == 0.55 for v in grid_v[1:]),
+         'Q4 smallest gap 0.545 - 0.512 = 0.033 (Fraction; a scan of the values that print as 0.55)', covers=[0.033, 0.005])
+pkey('items.3.parts.1.widget', float(gmin), 'smallest gap')
+pslip('items.3.parts.1.widget', 'printed', 0.55 - 0.512, 'gap to 0.55')
+pslip('items.3.parts.1.widget', 'largest', 0.555 - 0.512, 'gap to 0.555')
+q4 = float(gmin) / hw
+lv.claim(round(q4, 2) == 1.56 and round(0.033 / 0.0212, 2) == 1.56 and q4 > 1, f'Q4 the smallest gap is {q4:.4f} half-widths (exact; printed 0.033/0.0212)', covers=[q4, 1.56])
+pkey('items.3.parts.2.widget', q4, 'gap over half-width')
+lv.shown_route(PR, 'items[3].parts[2]', lambda g, h: g / h, (0.033, 0.0212), exact_inputs=(float(gmin), hw))
+pslip('items.3.parts.2.widget', 'printed', 0.038 / hw, 'gap to 0.55 over the half-width')
+pslip('items.3.parts.2.widget', 'one-se', float(gmin) / (0.030 / math.sqrt(8)), 'gap over one standard error')
+lv.claim(4 * 0.030 / math.sqrt(8) > 0.55 - 0.512, 'Q4 option: k = 4 would make the band (0.0424) cover even the gap to 0.55', covers=[4])
+
 lv.check_wrongs()
 print(f'time {time.time() - T0:.1f} s')
 lv.report()

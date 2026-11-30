@@ -87,3 +87,16 @@ Imports `train_toy` and `toy_eval_loss` from `interp_ops_l3` (ship both files).
 ## Backlog
 
 Six bullets under "Raised later (ai-papers level 2)" in `docs/BACKLOG-INBOX.md`.
+
+## Problem set (`problems-2.json`, added later)
+
+Branch `ai-ps-ai-papers`. Four chained problems, 17 parts (13 numeric, 4 choice), skill `ap-replicate`. Every paper, law, grid and run is invented and labelled so; no figure from Elhage et al. or Hoffmann et al. is used, and nothing in the set comes from a search or a stochastic run (every key is a closed form, so no figure can move between machines).
+
+| Item | Parts | Lessons drawn on | Difficulty |
+|---|---|---|---|
+| `p2-phase-rerun`: classify six seeds by the rule (2 S), the lowest-loss record (S, 2 of 6), the grid time under a rerun rule fixed in advance (118.4 s), the verdict applied as written (one miss) | 4 | l5, l6 | 4 |
+| `p2-check-run`: an invented law's prediction 2.8237, log residual 0.0156, its Huber loss $15.1 \times 10^{-6}$, the 1% target applied as written (a miss) | 4 | l5, l7 | 3 |
+| `p2-allocation-claim`: $a = 31/68$, $G = 1.7758$, $N_{\text{opt}} = 31.36$ billion, 30.5 tokens a parameter, 45.8 at 100 times the budget (the abstract's fixed ratio fails) | 5 | l7, l8 | 5 |
+| `p2-printed-exponent`: band half-width 0.0212, the smallest gap the printed 0.55 allows (0.033), 1.56 half-widths, the next cause to check | 4 | l5, l8 | 4 |
+
+Checks: validator 0 errors (advisory `O2-long-sentence` only); voice scan 0 and 0; `ai-papers-L2-numbers.py` extended (classes by the module and a sign-product rule read from the item's table; the law, residual and Huber by the module and by hand; the allocation by the module's closed form and its bounded search; every `wrong` value from its named slip; `shown_route` on every key worked from printed figures), exit 0 through the CI runner and with `ZQ_NUMBERS_STRICT=1` under the CI pins (333 checks, 0 uncovered); `fresh-check.mjs --file` 0 hits (one advisory: the shared formula $D_{\text{opt}} = C/(6N_{\text{opt}})$, the course's definition); `same-course-reuse.mjs` no error for the course; `grade-all.mjs --strict-feedback` 0 failures (17 widgets); playthrough green desktop and `--mobile`, screenshots read at 440 px (the seed table fits).
