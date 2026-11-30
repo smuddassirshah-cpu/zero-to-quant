@@ -713,3 +713,29 @@ def huber(r, delta):
     a = np.abs(r)
     return np.where(a <= delta, 0.5 * r * r, delta * (a - 0.5 * delta))
 ```
+
+## Fix pass
+
+Fixed 18, declined 2 (15, 17), 1 needing no change (20), 0 deferred. Graded answers changed: l7 screens[6] (band widened to 0.001 and the two slip bands to 0.001 and 0.002, key still 0.4466), l8 screens[4] (B key 0.07 with band 0.004; the `a` key unchanged; both slip keys dropped), l8 screens[2] and [3] (bands 0.02, keys unchanged). Stated figures changed: Huber fit now printed as A 476, B 381 to 382, alpha 0.3488, beta 0.282 (a 0.4466 unchanged); bootstrap interval "about 0.39 to about 0.5". Number script: CI runner exit 0; direct run with default threads and `ZQ_NUMBERS_STRICT=1` exit 0.
+
+1. Fixed. Tables in l5 screens[6], l7 screens[6] and [8], l8 screens[4] print A 476, B "381 to 382" (the three builds give 381.39, 381.55 and 381.61, so no whole number holds), alpha 0.3488, beta 0.282; l7 screens[6] prose states the places "any machine reproduces", hints use 0.6308, the key stays 0.4466 with band 0.001 so the printed-figure route (0.4471) lands inside. Homework item 5 says "take these constants as given". The script checks bands under both thread settings and `shown_route` for l7 screens[6]. Report sentence replaced.
+2. Fixed. l8 screens[7] prose, canvas interval (0.39 to 0.5, labelled "about"), summary, homework items[1] explain, items[4] prompt, model and rubric say "about 0.39 to about 0.5, about 0.1 wide, holding 0.4466 and 0.4565". The script recomputes all 200 refits and checks `0.38 < q1 < 0.40`, `0.48 < q2 < 0.51`, containment and width on both the recomputed and the cached values.
+3. Fixed. l6 screens[8] now keys "The rule is missed there: report the cell and its 3 of 6 seeds"; "a matching shape" is a wrong option with a byKey line saying it loosens the rule after the result; "failed whole figure" stays wrong. screens[9] explain says the rule is missed twice and names the cells; prose, summary idea and l5 screens[4] explain state "the class in every cell, a cell that misses is reported as a miss".
+4. Fixed. l8 screens[3] prose gives 2.3815 and 4.0310 (tolerance 0.02), screens[2] hint and feedback use a = 0.451613 (tolerance 0.02). Script: `shown_route` for both, on the printed and the four-figure inputs, and for l8 screens[4] cells.
+5. Fixed. l7 screens[6] prose, l8 screens[3] explain and screens[4] explain, homework items[5] explain now say the level of the split also depends on A, B and the exponents. Script claims the two split figures (25.4 billion and 149 tokens; 58.5 billion and 28).
+6. Fixed. l5 screens[0] row 2 "25 synthetic losses made from the published law"; screens[3] prose says the paper's constants made the losses; summary idea says so; l8 screens[7] option `no` names 0.4565 as the value that made our data.
+7. Fixed (a), (b), (c). Retrained runs are compared on classes, losses to 2e-6 and weights to 2e-3; the edge check has its own variables; all 200 refits are recomputed; the "as given" constants of homework item 5 are checked as within the machine spread.
+8. Fixed. Homework item 0 test 5 (`replicate_phase_row(0.9, [1.0], [1], 1000, 256)[0]['cls'] == '2'`), byKey `test-5`, W21 recorded as a mutant failing test 5.
+9. Fixed by testing it. l7 screens[5] and homework items[2] test 8 fit from the single start (0, 0, -1, 0.5, 0.5) and compare the objective with 1.0649e-4 at 1e-5 (relative): TIGHT gives 1.06487e-4 on every build, SciPy's defaults 3.85e-3 (36 times higher). W2 and W7 are recorded as mutants with byKey `test-8`.
+10. Fixed. Homework item 2 test 5 is now `[E, A / 476]` against `[1.702, 1.0]` at 0.003 (the paper's 1.69 misses by 4 times the band, its A by far); l7 test 5 uses 1.702 at 0.003 as well.
+11. Fixed. "below a millionth of the loss".
+12. Fixed. Prose names `np.quantile(a, 0.025)` and `np.quantile(a, 0.975)`; byKey `test-4` added; W10 recorded as a mutant failing test 4. W15 and W16 stay accepted-alternative failures on exactness, now with the call named in the prose.
+13. Fixed by dropping both slip keys of l8 screens[4] (`a-abs`, and `b-truth`, whose 7.1% falls inside the new band of the B key).
+14. Fixed. Cell C is $r = 0.3$, $S = 0.9$ (S, 6 of 6, checked in the script).
+15. Declined. The class is named "S: both, superposed" once in l5 screens[4] and l6 screens[0], and the grid cells ("S 5/6") are compared with the script's runs; renaming the class would change graded labels for a style gain.
+16. Fixed. Row labels copied to matrix `O`.
+17. Declined. The module is frozen and `starts=[]` or a budget beyond 1e31 FLOPs is outside every call a screen makes; `ai_papers_ops_l2.py` changes only for a real error.
+18. Fixed. (a) "six cells"; (b) the half-width claim computes the spread; (c) kept with a comment that they are the shown route.
+19. Fixed by hedging. l8 screens[0] says the constants are "as we quote them"; the claim about which digits the paper prints is not made. The PDF check stays in KNOWN_ISSUES.
+20. No change, as the review says.
+21. Fixed by finding 1: the table figures are stated at the precision a learner's own run reproduces.
