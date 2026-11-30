@@ -29,6 +29,8 @@ const cases = [
   ['drill-file-changed', () => editDrill(j => { j.name = 'Another name'; }), 'says name'],
   ['row-without-a-file', () => editIdx(j => { j.push({ id: 'ghost-drill', name: 'Ghost', course: base.course, difficulty: 2 }); }), 'ghost-drill'],
   ['file-without-a-row', () => editIdx(j => { j.shift(); }), 'not listed in drills/index.json'],
+  ['ml-slug-is-in-the-vocabulary', () => editDrill(j => { j.pattern = 'ml-from-scratch'; }), null],   // ENGINE-BACKLOG 1275
+  ['unknown-slug-is-refused', () => editDrill(j => { j.pattern = 'ml-from-nowhere'; }), 'is not in the vocabulary'],
   ['sample-file-without-a-row-is-fine', () => { const j = JSON.parse(baseOriginal); j.sample = true; j.id = 'sample-zz'; fs.writeFileSync(path.join(dir, 'sample-zz.json'), JSON.stringify(j, null, 2)); }, null],
 ];
 let pass = 0, fail = 0;

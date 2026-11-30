@@ -153,12 +153,13 @@ export const makeRunner = ({ pkgs, root, jobs = 2 }) => {
    spec.mutants is read here only; the page ignores it. */
 export const MUTANT_FACTOR = 5;
 const firstFail = (r) => (r.error ? `error (${String(r.error).split('\n').slice(-1)[0].slice(0, 80)})` : `test ${r.rows.findIndex((x) => !x.ok) + 1}`);
-export const checkCodeWidget = async (runner, spec, byKey = null) => {
+export const checkCodeWidget = async (runner, spec, byKey = null, timings = null) => {
   const fails = [], add = (k, d) => fails.push([k, d]), reached = new Set();
   if (!Array.isArray(spec.tests) || !spec.tests.length) return fails;
   let sol = null;
   if (typeof spec.solution === 'string' && spec.solution.trim()) {
     sol = await runner.grade(spec, spec.solution, 'tests');
+    if (timings) timings.push({ times: sol.times, limits: sol.limits, ms: sol.ms });   // ENGINE-BACKLOG 1273: grade-all --timing
     if (!sol.ok) add('solution-fails', `the solution fails ${firstFail(sol)}`);
     if (Array.isArray(spec.examples) && spec.examples.length) {
       const ex = await runner.grade(spec, spec.solution, 'examples');

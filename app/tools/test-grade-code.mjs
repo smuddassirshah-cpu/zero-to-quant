@@ -25,6 +25,12 @@ const base = { solution: 'def f(x):\n    return 2 * x', starter: 'def f(x):\n   
 let o = run('clean', { ...base, mutants: [{ source: 'def f(x):\n    return x + x + 1', test: 1 }, { source: 'def f(x):\n    return 2 * x if x else 1', test: 3 }] });
 say(/grade-all: 0 failures/.test(o) && /1 Python code widgets run/.test(o), 'a clean widget with two mutants passes', o.split('\n').slice(-4).join(' | '));
 
+/* ENGINE-BACKLOG 1273: --timing prints each case with its limit and marks a slow one */
+o = run('timing', { ...base, tests: [{ call: 'f(1)', expect: '2' }, { call: 'f(3)', expect: '6' }, { call: 'f(0)', expect: '0' }], budget: 300 }, null, ['--timing']);
+say(/#screens\[0\]\.widget: case 1: \d+ ms of \d+ ms/.test(o) && /case 3: \d+ ms of/.test(o) && /grade-all: timing: 3 case\(s\) timed, 0 over a third/.test(o), '--timing prints each case against its limit', o);
+o = run('timing-slow', { ...base, solution: 'import time\ndef f(x):\n    time.sleep(1.8)\n    return 2 * x', starter: 'def f(x):\n    pass', examples: undefined }, null, ['--timing']);
+say(/case 1: \d+ ms of \d+ ms  SLOW/.test(o) && /timing: 3 case\(s\) timed, [123] over a third/.test(o), '--timing marks a case over a third of its limit', o);
+
 o = run('badsolution', { ...base, solution: 'def f(x):\n    return 3 * x' });
 say(/solution-fails: the solution fails test 1/.test(o) && /examples-fail/.test(o), 'a wrong solution fails its tests and its examples', o);
 
