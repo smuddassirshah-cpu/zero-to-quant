@@ -437,6 +437,7 @@ lv.slip(PR, pp(1, 0), 'all-six', ('printed', sum(vols) / 6), ('unrounded', float
 lv.slip(PR, pp(1, 2), 'abs', ('printed', float(sum(abs(x - c[l]) for x, l in zip(vols, labels)))), ('unrounded', float(np.abs(pts - cb[lb]).sum())))
 lv.slip(PR, pp(1, 2), 'per-point', ('printed', float(inertia) / 6), ('unrounded', float(((pts - cb[lb]) ** 2).mean())))
 lv.slip(PR, pp(1, 1), 'no-final', ('printed', 3), ('unrounded', nb - 1))
+lv.claim(nb == 4 and len(hist) == 3 and nb - 1 == 3, 'p2 the stem counts the first assignment to the starting centres as pass 1: four passes in all, three after the first update (the no-final slip)', covers=[4, 3])
 ex = np.array([-(60 - 37 / 3) ** 2, -(60 - 19) ** 2])
 with np.errstate(all='ignore'):
     naive = np.exp(ex) / np.exp(ex).sum()

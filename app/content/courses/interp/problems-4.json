@@ -158,80 +158,108 @@
           }
         },
         {
-          "question": "What loss does H2 protect under zero ablation? Give 3 decimal places.",
+          "question": "The protected losses under zero ablation are 0.830 for H1, 0.560 for H3 and $-0.005$ for H2. What share of their sum does H1 hold? Give 3 decimal places.",
           "widget": {
             "kind": "numeric",
-            "answer": -0.005,
+            "answer": 0.599,
             "tol": {
               "abs": 0.0005
             },
             "wrong": [
               {
                 "id": "abs",
-                "value": 0.005,
-                "tol": {
-                  "abs": 0.0005
-                }
-              },
-              {
-                "id": "mean",
-                "value": 0.001,
+                "value": 0.595,
                 "tol": {
                   "abs": 0.0005
                 },
-                "slip": "0.421 - 0.420"
+                "slip": "0.830/(0.830+0.560+0.005)"
+              },
+              {
+                "id": "two-heads",
+                "value": 0.597,
+                "tol": {
+                  "abs": 0.0005
+                },
+                "slip": "0.830/(0.830+0.560)"
+              },
+              {
+                "id": "raw",
+                "value": 0.473,
+                "tol": {
+                  "abs": 0.0005
+                },
+                "slip": "1.250/(1.250+0.980+0.415)"
               }
             ]
           },
           "feedback": {
-            "correct": "$0.415 - 0.420 = -0.005$: zeroing H2 lowers the loss.",
-            "generic": "Not quite. Keep the sign of the difference.",
+            "correct": "The sum is $0.830 + 0.560 - 0.005 = 1.385$, so H1 holds $0.830 / 1.385 \\approx 0.599$.",
+            "generic": "Not quite. Add the three protected losses, keeping the sign of H2's, then divide H1's by the sum.",
             "byKey": {
-              "abs": "Check the sign. Zeroing H2 lowers the loss, so it protects a negative amount.",
-              "mean": "That is H2 at its mean. The question asks about zeroing."
+              "abs": "You made H2's loss positive. It is negative, so it lowers the sum to 1.385.",
+              "two-heads": "You left H2 out of the sum. It is small and negative, but it belongs in the total.",
+              "raw": "Those are the raw ablated losses. Use the protected losses, each less 0.420."
             }
           },
           "explain": {
-            "text": "$0.415 - 0.420 = -0.005$ nats. A ranking that lists only sizes would hide that H2 works slightly against the task here."
+            "text": "The three protected losses add to $0.830 + 0.560 - 0.005 = 1.385$, and H2's negative loss lowers the total slightly. H1 holds $0.830 / 1.385 \\approx 0.599$ of it."
           }
         },
         {
-          "question": "Back to H1. A clean prompt gives a logit difference of 3.2 and its corrupted twin $-1.8$. With H1's clean output pasted into the corrupted run it is 2.05. What share is recovered? Give 2 decimal places.",
+          "question": "Now a patch. On one prompt pair the clean logit difference is 3.2 and the corrupted one $-1.8$. Pasting H1's clean output into the corrupted run gives 2.05, so H1 recovers a share of the gap. By how much does that share exceed the 0.599 that part 4 gave H1? Give 3 decimal places.",
           "widget": {
             "kind": "numeric",
-            "answer": 0.77,
+            "answer": 0.171,
             "tol": {
-              "abs": 0.005
+              "abs": 0.002
             },
             "wrong": [
               {
                 "id": "noc",
-                "value": 0.64,
+                "value": 0.042,
                 "tol": {
-                  "abs": 0.005
+                  "abs": 0.002
                 },
-                "slip": "2.05/3.2"
+                "slip": "2.05/3.2 - 0.599"
               },
               {
                 "id": "left",
-                "value": 0.23,
+                "value": -0.369,
+                "tol": {
+                  "abs": 0.002
+                },
+                "slip": "(3.2 - 2.05)/5 - 0.599"
+              },
+              {
+                "id": "share",
+                "value": 0.77,
                 "tol": {
                   "abs": 0.005
                 },
-                "slip": "(3.2 - 2.05)/5"
+                "slip": "(2.05 + 1.8)/(3.2 + 1.8)"
+              },
+              {
+                "id": "sign",
+                "value": -0.171,
+                "tol": {
+                  "abs": 0.002
+                },
+                "slip": "0.599 - 0.77"
               }
             ]
           },
           "feedback": {
-            "correct": "$(2.05 + 1.8)/(3.2 + 1.8) = 3.85/5 = 0.77$.",
-            "generic": "Not quite. Measure both the patch and the clean run from the corrupted run.",
+            "correct": "The share recovered is $(2.05 + 1.8)/(3.2 + 1.8) = 0.77$, and $0.77 - 0.599 = 0.171$.",
+            "generic": "Not quite. Find the share of the gap recovered, counted from the corrupted run, then subtract 0.599.",
             "byKey": {
-              "noc": "You measured the patch against the clean run alone. Count both from the corrupted $-1.8$.",
-              "left": "That is the share still missing. The share recovered runs from the corrupted run towards the clean one."
+              "noc": "You measured the patch against the clean run alone. Count both from the corrupted $-1.8$, then subtract 0.599.",
+              "left": "That is the share still missing. The share recovered runs from the corrupted run towards the clean one.",
+              "share": "That is the patch share itself. The question asks how far it exceeds 0.599.",
+              "sign": "Check the order: the patch share is the larger of the two."
             }
           },
           "explain": {
-            "text": "The share recovered is $(LD_{patch} - LD_{corrupt})/(LD_{clean} - LD_{corrupt}) = 3.85 / 5 = 0.77$. H1 is both needed (ablation) and carries most of the difference on this pair (patching)."
+            "text": "The share recovered is $(LD_{patch} - LD_{corrupt})/(LD_{clean} - LD_{corrupt}) = 3.85 / 5 = 0.77$, so it exceeds the ablation share by $0.77 - 0.599 = 0.171$. The tests ask different questions, yet both put H1 well ahead: it is needed (ablation) and carries most of the difference on this pair (patching)."
           }
         }
       ]
@@ -245,7 +273,7 @@
       "prose": "A three-block model reads trade messages of 24 characters, positions 0 to 23. A clean and a corrupted message differ only at position 17. The logit difference at the last position is 5.6 clean and $-2.4$ corrupted. We patch the clean residual stream into the corrupted run at one stage and one position; the stages are before block 0 and after each block.",
       "parts": [
         {
-          "question": "Positions before 17 hold the same stream in both runs, so patching them recovers exactly 0. How many patched runs does the sweep need for positions 17 to 23 at every stage?",
+          "question": "Positions before 17 hold the same stream in both runs at every stage, so patching them recovers exactly 0. How many patched runs does a sweep make over every stage at positions 17 to 23?",
           "widget": {
             "kind": "numeric",
             "answer": 28,
@@ -289,7 +317,7 @@
             }
           },
           "explain": {
-            "text": "Before position 17 the stream depends only on earlier tokens, which match in both runs. That leaves 7 positions at each of the 4 stages: $4 \\times 7 = 28$ runs."
+            "text": "Before position 17 the stream depends only on earlier tokens, which match in both runs. That leaves 7 positions at each of the 4 stages: $4 \\times 7 = 28$ runs, though the six at the first stage for positions 18 to 23 also recover exactly 0."
           }
         },
         {
@@ -332,7 +360,7 @@
           }
         },
         {
-          "question": "Block 1's three heads, patched one at a time, recover 0.35, 0.42 and 0.08; all three together recover 0.95. By how much does the whole exceed the sum of the three alone? Give 2 decimal places.",
+          "question": "Block 1's three heads, each patched at every position, recover 0.35, 0.42 and 0.08 one at a time. All three together recover 0.95. By how much does the whole exceed the sum of the three alone? Give 2 decimal places.",
           "widget": {
             "kind": "numeric",
             "answer": 0.1,
@@ -570,7 +598,7 @@
             }
           },
           "explain": {
-            "text": "The difference falls by $6.0 - 3.3 = 2.7$, and measured against 0 that is $2.7 / 6.0 = 0.45$. That lands close to the graph's 0.4444 for 'Japan' on 'say yen', which supports the path."
+            "text": "The difference falls by $6.0 - 3.3 = 2.7$, and measured against 0 that is $2.7 / 6.0 = 0.45$. That lands close to the graph's 0.4444 for 'Japan' on 'say yen', but a share depends on its baseline: part 5 changes it."
           }
         },
         {
