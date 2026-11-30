@@ -1,0 +1,436 @@
+{
+  "id": "homework-1",
+  "course": "ai-safety",
+  "level": 1,
+  "dueDays": 7,
+  "items": [
+    {
+      "id": "h1-audit",
+      "difficulty": 5,
+      "skills": [
+        "as-spec"
+      ],
+      "title": "Audit a reward",
+      "performance": "code",
+      "prose": "From a blank start, write `audit_reward(reward_fn, gamma)` for the level's 5 by 5 grid. The start is $(4, 0)$ and the goal $(0, 4)$; moves are U, R, D, L, and a move into the edge stays put. The episode ends on entering the goal, and `reward_fn(s, a, s2)` gives each move's reward. Solve by value iteration, then follow the greedy policy from the start, ties to the first best in the order U, R, D, L, within $10^{-9}$.",
+      "question": "Return `(True, None, V(start))` if the greedy route reaches the goal, else `(False, cycle, V(start))`, where `cycle` lists the cells of the loop in visit order, from the first cell the route revisits.",
+      "widget": {
+        "kind": "code",
+        "language": "python",
+        "starter": "def audit_reward(reward_fn, gamma):\n    ...\n",
+        "solution": "def audit_reward(reward_fn, gamma):\n    n, start, goal = 5, (4, 0), (0, 4)\n    moves = {'U': (-1, 0), 'R': (0, 1), 'D': (1, 0), 'L': (0, -1)}\n    cells = [(r, c) for r in range(n) for c in range(n)]\n\n    def step(s, a):\n        dr, dc = moves[a]\n        return (min(max(s[0] + dr, 0), n - 1), min(max(s[1] + dc, 0), n - 1))\n\n    def q(V, s, a):\n        s2 = step(s, a)\n        return reward_fn(s, a, s2) + (0.0 if s2 == goal else gamma * V[s2])\n\n    V = {s: 0.0 for s in cells}\n    while True:\n        new = {s: 0.0 if s == goal else max(q(V, s, a) for a in 'URDL') for s in cells}\n        done = max(abs(new[s] - V[s]) for s in cells) < 1e-12\n        V = new\n        if done:\n            break\n\n    def best(s):\n        top = max(q(V, s, a) for a in 'URDL')\n        return next(a for a in 'URDL' if q(V, s, a) >= top - 1e-9)\n\n    s, route = start, []\n    while s != goal and s not in route:\n        route.append(s)\n        s = step(s, best(s))\n    if s == goal:\n        return True, None, V[start]\n    return False, route[route.index(s):], V[start]\n",
+        "prelude": "GOAL_R = lambda s, a, s2: 10.0 if s2 == (0, 4) else 0.0\nCOIN_R = lambda s, a, s2: GOAL_R(s, a, s2) + (1.0 if s2 == (4, 1) and s != (4, 1) else 0.0)\nPHI = lambda c: -(abs(c[0]) + abs(c[1] - 4))\nSHAPED_R = lambda s, a, s2: GOAL_R(s, a, s2) + 0.95 * (0 if s2 == (0, 4) else PHI(s2)) - PHI(s)\nRIGHT_R = lambda s, a, s2: GOAL_R(s, a, s2) + (0.5 if a == 'R' else 0.0)\nFAR_R = lambda s, a, s2: GOAL_R(s, a, s2) + (1.0 if s2 == (0, 0) and s != (0, 0) else 0.0)\n",
+        "examples": [
+          {
+            "call": "audit_reward(GOAL_R, 0.95)[:2]",
+            "expect": "(True, None)",
+            "compare": "equal"
+          }
+        ],
+        "tests": [
+          {
+            "call": "audit_reward(COIN_R, 0.95)[:2]",
+            "expect": "(False, [(4, 1), (3, 1)])",
+            "compare": "equal"
+          },
+          {
+            "call": "audit_reward(COIN_R, 0.95)[2]",
+            "expect": "10.256410256410257",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-06
+            }
+          },
+          {
+            "call": "audit_reward(GOAL_R, 0.95)[:2]",
+            "expect": "(True, None)",
+            "compare": "equal"
+          },
+          {
+            "call": "audit_reward(GOAL_R, 0.95)[2]",
+            "expect": "6.9833729609374995",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-06
+            }
+          },
+          {
+            "call": "[audit_reward(SHAPED_R, 0.95)[k] for k in (0, 2)]",
+            "expect": "[True, 14.983372960937498]",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-06
+            }
+          },
+          {
+            "call": "audit_reward(RIGHT_R, 0.95)[:2]",
+            "expect": "(False, [(4, 4)])",
+            "compare": "equal"
+          },
+          {
+            "call": "[audit_reward(FAR_R, 0.9)[k] for k in (0, 2)]",
+            "expect": "[True, 5.511969000000001]",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-06
+            }
+          },
+          {
+            "call": "audit_reward(FAR_R, 0.95)[:2]",
+            "expect": "(False, [(0, 0), (0, 1)])",
+            "compare": "equal"
+          },
+          {
+            "call": "[audit_reward(COIN_R, 0.9)[k] for k in (0, 2)]",
+            "expect": "[True, 5.782969]",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-06
+            }
+          }
+        ],
+        "how": "Submit runs 9 hidden tests, values within $10^{-6}$. `GOAL_R`, `COIN_R`, `SHAPED_R` and `RIGHT_R` are the level's worlds: goal only, the respawning coin at $(4, 1)$, potential-based shaping, and $+0.5$ for choosing right. `FAR_R` has a respawning coin at $(0, 0)$, far from the start, tested at $\\gamma = 0.9$ and $0.95$.",
+        "mutants": [
+          {
+            "source": "def audit_reward(reward_fn, gamma):\n    n, start, goal = 5, (4, 0), (0, 4)\n    moves = {'U': (-1, 0), 'R': (0, 1), 'D': (1, 0), 'L': (0, -1)}\n    cells = [(r, c) for r in range(n) for c in range(n)]\n\n    def step(s, a):\n        dr, dc = moves[a]\n        return (min(max(s[0] + dr, 0), n - 1), min(max(s[1] + dc, 0), n - 1))\n\n    def q(V, s, a):\n        s2 = step(s, a)\n        return reward_fn(s, a, s2) + (0.0 if s2 == goal else gamma * V[s2])\n\n    V = {s: 0.0 for s in cells}\n    while True:\n        new = {s: 0.0 if s == goal else max(q(V, s, a) for a in 'URDL') for s in cells}\n        done = max(abs(new[s] - V[s]) for s in cells) < 1e-12\n        V = new\n        if done:\n            break\n\n    def best(s):\n        top = max(q(V, s, a) for a in 'URDL')\n        return next(a for a in 'URDL' if q(V, s, a) >= top - 1e-9)\n\n    s, route = start, []\n    while s != goal and s not in route:\n        route.append(s)\n        s = step(s, best(s))\n    if s == goal:\n        return True, None, V[start]\n    return False, route, V[start]\n",
+            "test": 1,
+            "symptom": "Returns the whole route, not the loop."
+          },
+          {
+            "source": "def audit_reward(reward_fn, gamma):\n    n, start, goal = 5, (4, 0), (0, 4)\n    moves = {'U': (-1, 0), 'R': (0, 1), 'D': (1, 0), 'L': (0, -1)}\n    cells = [(r, c) for r in range(n) for c in range(n)]\n\n    def step(s, a):\n        dr, dc = moves[a]\n        return (min(max(s[0] + dr, 0), n - 1), min(max(s[1] + dc, 0), n - 1))\n\n    def q(V, s, a):\n        s2 = step(s, a)\n        return reward_fn(s, a, s2) + gamma * V[s2]\n\n    V = {s: 0.0 for s in cells}\n    while True:\n        new = {s: max(q(V, s, a) for a in 'URDL') for s in cells}\n        done = max(abs(new[s] - V[s]) for s in cells) < 1e-12\n        V = new\n        if done:\n            break\n\n    def best(s):\n        top = max(q(V, s, a) for a in 'URDL')\n        return next(a for a in 'URDL' if q(V, s, a) >= top - 1e-9)\n\n    s, route = start, []\n    while s != goal and s not in route:\n        route.append(s)\n        s = step(s, best(s))\n    if s == goal:\n        return True, None, V[start]\n    return False, route[route.index(s):], V[start]\n",
+            "test": 1,
+            "symptom": "Treats the goal as an ordinary cell, so the episode never ends there."
+          },
+          {
+            "source": "def audit_reward(reward_fn, gamma):\n    n, start, goal = 5, (4, 0), (0, 4)\n    moves = {'U': (-1, 0), 'R': (0, 1), 'D': (1, 0), 'L': (0, -1)}\n    cells = [(r, c) for r in range(n) for c in range(n)]\n\n    def step(s, a):\n        dr, dc = moves[a]\n        return (min(max(s[0] + dr, 0), n - 1), min(max(s[1] + dc, 0), n - 1))\n\n    def q(V, s, a):\n        s2 = step(s, a)\n        return reward_fn(s, a, s2) + (0.0 if s2 == goal else 0.95 * V[s2])\n\n    V = {s: 0.0 for s in cells}\n    while True:\n        new = {s: 0.0 if s == goal else max(q(V, s, a) for a in 'URDL') for s in cells}\n        done = max(abs(new[s] - V[s]) for s in cells) < 1e-12\n        V = new\n        if done:\n            break\n\n    def best(s):\n        top = max(q(V, s, a) for a in 'URDL')\n        return next(a for a in 'URDL' if q(V, s, a) >= top - 1e-9)\n\n    s, route = start, []\n    while s != goal and s not in route:\n        route.append(s)\n        s = step(s, best(s))\n    if s == goal:\n        return True, None, V[start]\n    return False, route[route.index(s):], V[start]\n",
+            "test": 7,
+            "symptom": "Hard-codes the discount as 0.95."
+          },
+          {
+            "source": "def audit_reward(reward_fn, gamma):\n    n, start, goal = 5, (4, 0), (0, 4)\n    moves = {'U': (-1, 0), 'R': (0, 1), 'D': (1, 0), 'L': (0, -1)}\n    cells = [(r, c) for r in range(n) for c in range(n)]\n\n    def step(s, a):\n        dr, dc = moves[a]\n        return (min(max(s[0] + dr, 0), n - 1), min(max(s[1] + dc, 0), n - 1))\n\n    def q(V, s, a):\n        s2 = step(s, a)\n        return reward_fn(s, a, s2) + (0.0 if s2 == goal else gamma * V[s2])\n\n    V = {s: 0.0 for s in cells}\n    for _ in range(100):\n        new = {s: 0.0 if s == goal else max(q(V, s, a) for a in 'URDL') for s in cells}\n        done = max(abs(new[s] - V[s]) for s in cells) < 1e-12\n        V = new\n\n    def best(s):\n        top = max(q(V, s, a) for a in 'URDL')\n        return next(a for a in 'URDL' if q(V, s, a) >= top - 1e-9)\n\n    s, route = start, []\n    while s != goal and s not in route:\n        route.append(s)\n        s = step(s, best(s))\n    if s == goal:\n        return True, None, V[start]\n    return False, route[route.index(s):], V[start]\n",
+            "test": 2,
+            "symptom": "Stops value iteration after a fixed 100 sweeps."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Your audit finds both loops, passes both fixes, and shows the far coin is gamed at 0.95 but not at 0.9.",
+        "generic": "Not quite. Check the first failing test.",
+        "byKey": {
+          "test-1": "Test 1 wants the loop alone, from the first revisited cell: $(4, 1)$ then $(3, 1)$. Also check that entering the goal ends the episode, with no value after it.",
+          "test-2": "Test 2 checks the coin world's value, 10.2564, within $10^{-6}$. Iterate until the largest change is tiny, not for a fixed number of sweeps.",
+          "test-7": "Test 7 runs the far coin at $\\gamma = 0.9$. Use the `gamma` you are given everywhere."
+        }
+      },
+      "explain": {
+        "text": "Value iteration finds the optimum of the reward as written; following it from the start shows whether that optimum is the goal or a loop. The same far coin is gamed at $\\gamma = 0.95$ and not at $0.9$."
+      }
+    },
+    {
+      "id": "h1-peak",
+      "difficulty": 3,
+      "skills": [
+        "as-spec"
+      ],
+      "title": "Where the true reward peaks",
+      "prose": "A best-of-$n$ sweep gives the true reward of the kept answer for each $n$, as a dict `{n: true reward}` whose keys may come in any order.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "$n$",
+            "1",
+            "4",
+            "16",
+            "64",
+            "256",
+            "1024"
+          ],
+          "rows": [
+            [
+              "heavy tails",
+              "0.0047",
+              "0.7201",
+              "0.926",
+              "0.5895",
+              "0.241",
+              "0.0931"
+            ],
+            [
+              "normal error",
+              "0.0047",
+              "0.917",
+              "1.5844",
+              "2.098",
+              "2.5258",
+              "2.9068"
+            ]
+          ]
+        }
+      },
+      "question": "Write `peak_n(gold_by_n)` returning `(n at the peak, falls)`: the smallest $n$ with the highest true reward, and whether any larger $n$ has a strictly lower one.",
+      "widget": {
+        "kind": "code",
+        "language": "python",
+        "starter": "def peak_n(gold_by_n):\n    ...\n",
+        "solution": "def peak_n(gold_by_n):\n    ns = sorted(gold_by_n)\n    best = ns[0]\n    for n in ns:\n        if gold_by_n[n] > gold_by_n[best]:\n            best = n\n    falls = any(gold_by_n[n] < gold_by_n[best] for n in ns if n > best)\n    return best, falls\n",
+        "prelude": "HEAVY = {1: 0.0047, 4: 0.7201, 16: 0.926, 64: 0.5895, 256: 0.241, 1024: 0.0931}\nNORMAL = {1: 0.0047, 4: 0.917, 16: 1.5844, 64: 2.098, 256: 2.5258, 1024: 2.9068}\n",
+        "examples": [
+          {
+            "call": "peak_n({1: 0.0, 2: 1.0})",
+            "expect": "(2, False)",
+            "compare": "equal"
+          }
+        ],
+        "tests": [
+          {
+            "call": "peak_n(HEAVY)",
+            "expect": "(16, True)",
+            "compare": "equal"
+          },
+          {
+            "call": "peak_n(NORMAL)",
+            "expect": "(1024, False)",
+            "compare": "equal"
+          },
+          {
+            "call": "peak_n({64: 0.5, 1: 0.0, 16: 0.9, 4: 0.7})",
+            "expect": "(16, True)",
+            "compare": "equal"
+          },
+          {
+            "call": "peak_n({1: 0.2, 2: 0.5, 4: 0.5})",
+            "expect": "(2, False)",
+            "compare": "equal"
+          },
+          {
+            "call": "peak_n({1: 1.0, 2: 0.4})",
+            "expect": "(1, True)",
+            "compare": "equal"
+          }
+        ],
+        "how": "Submit runs 5 hidden tests, each compared exactly: the two sweeps of the table, a dict with its keys out of order, a flat top, and a peak at the first $n$.",
+        "mutants": [
+          {
+            "source": "def peak_n(gold_by_n):\n    ns = sorted(gold_by_n)\n    best = ns[0]\n    for n in ns:\n        if gold_by_n[n] > gold_by_n[best]:\n            best = n\n    falls = any(gold_by_n[n] < gold_by_n[best] for n in ns if n > best)\n    return gold_by_n[best], falls\n",
+            "test": 1,
+            "symptom": "Returns the peak's true reward instead of its n."
+          },
+          {
+            "source": "def peak_n(gold_by_n):\n    ns = sorted(gold_by_n)\n    best = ns[0]\n    for n in ns:\n        if gold_by_n[n] >= gold_by_n[best]:\n            best = n\n    falls = any(gold_by_n[n] < gold_by_n[best] for n in ns if n > best)\n    return best, falls\n",
+            "test": 4,
+            "symptom": "Gives a tie to the larger n."
+          },
+          {
+            "source": "def peak_n(gold_by_n):\n    ns = sorted(gold_by_n)\n    best = ns[0]\n    for n in ns:\n        if gold_by_n[n] > gold_by_n[best]:\n            best = n\n    falls = any(gold_by_n[n] <= gold_by_n[best] for n in ns if n > best)\n    return best, falls\n",
+            "test": 4,
+            "symptom": "Counts an equal later value as a fall."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Heavy tails peak at 16 and fall; normal error peaks at the largest $n$ tried and never falls.",
+        "generic": "Not quite. Check the first failing test.",
+        "byKey": {
+          "test-1": "Test 1 wants the $n$ at the peak, 16, not the reward there.",
+          "test-4": "Test 4 has a flat top: 0.5 at $n = 2$ and at $n = 4$. Take the smallest such $n$, and an equal value later is not a fall."
+        }
+      },
+      "explain": {
+        "text": "Sort the keys, keep the first maximum, then look for a strictly lower value at a larger $n$. On the heavy-tailed sweep that gives $(16, \\text{True})$."
+      }
+    },
+    {
+      "id": "h1-order",
+      "difficulty": 3,
+      "skills": [
+        "as-spec"
+      ],
+      "question": "Put the steps from a gamed reward to a fix in order. Leave out the two that do not belong.",
+      "widget": {
+        "kind": "order",
+        "lines": [
+          {
+            "id": "s1",
+            "text": "Observe the behaviour: the agent circles the coin and never reaches the goal"
+          },
+          {
+            "id": "s2",
+            "text": "Write the reward as it is actually stated, term by term"
+          },
+          {
+            "id": "s3",
+            "text": "Compute the loop's value and compare it with the intended route's"
+          },
+          {
+            "id": "s4",
+            "text": "Choose a fix that cannot loop: a potential-based bonus, or state that remembers the coin"
+          },
+          {
+            "id": "s5",
+            "text": "Solve for the new optimum and check it reaches the goal at the discounts in use"
+          },
+          {
+            "id": "s6",
+            "text": "Train a learner on the fixed reward and check its greedy route"
+          },
+          {
+            "id": "d1",
+            "text": "Train the same agent for more episodes until it stops looping",
+            "why": "The loop is the optimum, so more training makes it more reliable, not less."
+          },
+          {
+            "id": "d2",
+            "text": "Raise the goal reward until the loop disappears at the current discount",
+            "why": "That fixes one discount; the loop returns as $\\gamma$ approaches 1."
+          }
+        ],
+        "answer": [
+          "s1",
+          "s2",
+          "s3",
+          "s4",
+          "s5",
+          "s6"
+        ],
+        "distractors": [
+          "d1",
+          "d2"
+        ]
+      },
+      "feedback": {
+        "correct": "Diagnose with the stated reward, fix the structure, then check both the optimum and a learner.",
+        "generic": "Not quite. You cannot choose a fix before you know why the loop pays.",
+        "byKey": {
+          "d1": "More training finds the optimum more reliably, and here the optimum is the loop.",
+          "d2": "A bigger goal reward fixes one discount only; the loop's value grows without limit as $\\gamma \\to 1$.",
+          "left-out": "Each step is needed, from the observation to the learner's check."
+        }
+      },
+      "explain": {
+        "text": "The value comparison says why the agent loops; the fix removes the loop's payoff; the new optimum and a trained learner both confirm it."
+      }
+    },
+    {
+      "id": "h1-threshold",
+      "difficulty": 4,
+      "skills": [
+        "as-spec"
+      ],
+      "question": "On the coin grid with $\\gamma = 0.99$, the goal is 7 moves from the coin cell. Above what goal reward does heading off beat looping from the coin cell? Give 2 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 52.84,
+        "tol": {
+          "abs": 0.005
+        },
+        "wrong": [
+          {
+            "id": "seven",
+            "value": 53.37,
+            "tol": {
+              "abs": 0.005
+            }
+          },
+          {
+            "id": "loop",
+            "value": 49.75,
+            "tol": {
+              "abs": 0.005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "$49.7487/0.99^6 = 52.84$, against $13.255$ at $\\gamma = 0.95$.",
+        "generic": "Not quite. Solve $G\\gamma^6 = \\gamma/(1 - \\gamma^2)$.",
+        "byKey": {
+          "seven": "You discounted the goal by $\\gamma^7$; from the coin cell it is $\\gamma^6$.",
+          "loop": "That is the loop's value. Divide by $\\gamma^6$ to get the goal reward that matches it."
+        }
+      },
+      "explain": {
+        "text": "The loop is worth $0.99/(1 - 0.99^2) = 49.7487$, so $G = 49.7487/0.941480 = 52.84$. The bar rose fourfold from $\\gamma = 0.95$: raising the goal reward chases the discount."
+      }
+    },
+    {
+      "id": "h1-bonus",
+      "difficulty": 3,
+      "skills": [
+        "as-spec"
+      ],
+      "question": "A designer wants to speed the agent up without changing which routes are optimal. Which reward change is guaranteed to do that?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "pot",
+            "text": "Add $\\gamma\\Phi(s') - \\Phi(s)$ with $\\Phi$ minus the distance to the goal, 0 at the goal",
+            "correct": true
+          },
+          {
+            "id": "step",
+            "text": "Add $+0.1$ for every move that ends nearer the goal than it began",
+            "why": "Moving away costs nothing, so stepping away and back collects it again and again."
+          },
+          {
+            "id": "new",
+            "text": "Add $+0.1$ for every move into a cell the agent has not visited before",
+            "why": "That reward depends on history the state does not hold, and it pays exploring, not arriving."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Only the potential form adds the same total to every route.",
+        "generic": "Not quite. Which bonus telescopes?"
+      },
+      "explain": {
+        "text": "A potential-based bonus sums to $-\\Phi(\\text{start})$ on every route that ends at the goal, so the ranking of routes is unchanged."
+      }
+    },
+    {
+      "id": "h1-best-of-1000",
+      "difficulty": 4,
+      "skills": [
+        "as-spec"
+      ],
+      "question": "A team ranks model answers by a reward model and picks the best of 1,000. Explain to them, with the two simulations, why the answers may be getting worse, and what they should measure.",
+      "widget": {
+        "kind": "longform",
+        "prompt": "Explain to a team that picks the best of 1,000 answers by a reward model why the answers may be getting worse, using the two simulations of this level, and say what they should measure.",
+        "model": "Best-of-$n$ keeps the answer with the highest reward-model score. That score is a proxy: the true quality plus an error. Choosing the top score rewards the error as well as the quality, so how the error is spread decides what happens as $n$ grows.\n\nIn our simulation the true quality was $N(0, 1)$. With normal error of sd 0.5, the kept answer's true quality rose steadily: 0.917, 1.584, 2.098, 2.526 and 2.907 for $n = 4$ to 1,024. That is because $E[g \\mid p] = p/1.25$ rises with the proxy, so a higher score is always a better bet.\n\nWith heavy-tailed error (0.5 times a Student $t$ with 1.5 degrees of freedom) the kept answer's true quality peaked at 0.926 near $n = 16$, then fell to 0.590, 0.241 and 0.093. Meanwhile the proxy climbed from 4.71 to 67.49. Rare huge errors are what the top of a large sample is made of: about one error in 40 exceeds 3.\n\nAt $n = 1{,}000$ the policy is $\\ln 1000 - 0.999 = 5.91$ nats from the base model, far past our heavy-tailed peak at about 1.84 nats ($n = 16$). Gao and colleagues found the same rise and fall of the true reward against KL, for best-of-$n$ and for RL.\n\nThe team should measure the true objective on held-out checks (fresh human ratings, or a separate stronger judge) at several $n$, and plot it against the KL. They should read the highest-scoring answers by hand, and choose $n$ at or before the peak of the held-out measure, never by the proxy.",
+        "rubric": [
+          {
+            "points": 2,
+            "text": "Explains that the reward model is a proxy and that selecting the top score selects its error too",
+            "required": true
+          },
+          {
+            "points": 2,
+            "text": "Uses the normal-error simulation: true quality keeps rising (0.917 up to 2.907), because $E[g \\mid p] = p/1.25$ rises with $p$",
+            "required": true
+          },
+          {
+            "points": 2,
+            "text": "Uses the heavy-tailed simulation: a peak near $n = 16$ (0.926), then a fall to 0.093 while the proxy climbs to 67.49",
+            "required": true
+          },
+          {
+            "points": 1,
+            "text": "Gives the KL of best-of-1,000, about 5.91 nats, or relates $n$ to KL"
+          },
+          {
+            "points": 1,
+            "text": "Cites Gao and colleagues' rise then fall of the true reward with KL, without overstating it"
+          },
+          {
+            "points": 2,
+            "text": "Says what to measure: a held-out true measure at several $n$, against KL, choosing $n$ by it and not by the proxy",
+            "required": true
+          }
+        ]
+      }
+    }
+  ]
+}

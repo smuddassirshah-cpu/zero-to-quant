@@ -1,0 +1,1191 @@
+{
+  "id": "l4-over-optimisation",
+  "course": "ai-safety",
+  "title": "Over-optimising a proxy",
+  "minutes": 15,
+  "objectives": [
+    "Simulate best-of-n against a proxy reward and find where the true reward starts to fall."
+  ],
+  "skills": [
+    "as-spec"
+  ],
+  "screens": [
+    {
+      "type": "problem",
+      "difficulty": 1,
+      "tags": [
+        "overoptimisation",
+        "best-of-n"
+      ],
+      "title": "Pick the best of n",
+      "prose": "A model writes $n$ answers to a prompt. A reward model, trained as in the post-train course, scores each one, and we keep the highest-scoring answer. The reward model is a proxy: its score is the true quality plus an error.",
+      "canvas": {
+        "kind": "bars",
+        "params": {
+          "categories": [
+            {
+              "id": "a1",
+              "label": "1"
+            },
+            {
+              "id": "a2",
+              "label": "2"
+            },
+            {
+              "id": "a3",
+              "label": "3"
+            },
+            {
+              "id": "a4",
+              "label": "4"
+            }
+          ],
+          "yLabel": "reward model score",
+          "showValues": true,
+          "decimals": 2
+        },
+        "state": {
+          "values": {
+            "a1": 0.4,
+            "a2": 1.7,
+            "a3": -0.3,
+            "a4": 0.9
+          },
+          "highlight": [
+            "xa2"
+          ]
+        }
+      },
+      "question": "As $n$ grows from 1 to 1,024, what happens to the true quality of the answer we keep?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "depends",
+            "text": "It depends on how the reward model's errors are spread",
+            "correct": true
+          },
+          {
+            "id": "rises",
+            "text": "It keeps rising, because we pick from more answers",
+            "why": "We pick by the proxy. When large errors are common, the top score is often a large error, not a good answer."
+          },
+          {
+            "id": "flat",
+            "text": "It stays the same, because the reward model is noisy",
+            "why": "Noise blurs the choice but does not cancel it. With small errors, more answers do help."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "The highest score is high for two reasons: good quality or a large error."
+        },
+        {
+          "rung": "point",
+          "text": "Which reason wins when $n$ is large?",
+          "highlight": [
+            "xa2"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "That depends on how often the error is large."
+        }
+      ],
+      "feedback": {
+        "correct": "It depends on the errors. We simulate both cases next.",
+        "generic": "Not quite. Why might the top score be high?",
+        "byKey": {
+          "rises": "You assumed the highest score marks the best answer. Selection rewards the error as well as the quality."
+        }
+      },
+      "explain": {
+        "text": "The kept answer has the largest proxy. Selection looks at the top of the score distribution, where errors pile up if they can be large."
+      }
+    },
+    {
+      "type": "explore",
+      "difficulty": 2,
+      "tags": [
+        "overoptimisation",
+        "best-of-n"
+      ],
+      "title": "Two kinds of error",
+      "prose": "A simulation, 20,000 prompts each. True quality $g \\sim N(0, 1)$; proxy $p = g + e$. With normal error, $e$ has sd 0.5. With heavy-tailed error, $e$ is 0.5 times a Student $t$ with 1.5 degrees of freedom. Slide $n$ and watch the true quality of the kept answer, and the heavy-tailed proxy on the right axis.",
+      "canvas": {
+        "kind": "series",
+        "params": {
+          "series": [
+            {
+              "id": "gn",
+              "label": "true, normal error",
+              "values": [
+                0.0047,
+                0.917,
+                1.5844,
+                2.098,
+                2.5258,
+                2.9068
+              ]
+            },
+            {
+              "id": "gt",
+              "label": "true, heavy tails",
+              "values": [
+                0.0047,
+                0.7201,
+                0.926,
+                0.5895,
+                0.241,
+                0.0931
+              ]
+            },
+            {
+              "id": "pt",
+              "label": "proxy, heavy tails",
+              "values": [
+                -0.038,
+                2.1042,
+                4.7064,
+                11.1374,
+                29.7792,
+                67.4865
+              ],
+              "axis": 2,
+              "dashed": true
+            }
+          ],
+          "xValues": [
+            1,
+            4,
+            16,
+            64,
+            256,
+            1024
+          ],
+          "xScale": "log",
+          "y": [
+            0,
+            3.2
+          ],
+          "y2": [
+            0,
+            70
+          ],
+          "y2Label": "proxy",
+          "yLabel": "true quality of kept answer",
+          "xLabel": "n",
+          "decimals": 3
+        },
+        "state": {
+          "revealAt": 1
+        },
+        "controls": [
+          {
+            "bind": "revealAt",
+            "min": 0,
+            "max": 5,
+            "step": 1,
+            "label": "Up to n index",
+            "start": 1
+          }
+        ]
+      },
+      "question": "With heavy-tailed error, at which $n$ is the true quality of the kept answer highest?",
+      "widget": {
+        "kind": "numeric",
+        "answer": 16,
+        "tol": {
+          "abs": 0
+        },
+        "wrong": [
+          {
+            "id": "max",
+            "value": 1024,
+            "tol": {
+              "abs": 0
+            }
+          },
+          {
+            "id": "four",
+            "value": 4,
+            "tol": {
+              "abs": 0
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Slide to the end and follow the heavy-tails line."
+        },
+        {
+          "rung": "point",
+          "text": "It peaks, then falls.",
+          "highlight": [
+            "gt"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "Its peak is 0.926."
+        }
+      ],
+      "feedback": {
+        "correct": "$n = 16$: 0.926, then 0.590, 0.241 and 0.093, while the proxy climbs to 67.49.",
+        "generic": "Not quite. Read the heavy-tails line, not the normal one.",
+        "byKey": {
+          "max": "That is where the proxy is highest. The true quality is lowest there but one.",
+          "four": "At 4 it is 0.720, and it is still rising to 0.926 at 16."
+        }
+      },
+      "explain": {
+        "text": "With normal error the true quality keeps rising: 0.917, 1.584, 2.098, 2.526, 2.907. With heavy tails it peaks at 0.926 near $n = 16$ and falls to 0.093 at 1,024. A second seed agrees to within 0.02.",
+        "canvas": {
+          "revealAt": 5
+        }
+      }
+    },
+    {
+      "type": "problem",
+      "difficulty": 2,
+      "tags": [
+        "overoptimisation",
+        "best-of-n"
+      ],
+      "title": "How far best-of-n moves",
+      "prose": "Optimising a proxy until the true objective gets worse is **over-optimisation**. How hard we optimise is measured by the KL divergence of the new policy from the base model. For best-of-$n$, with no ties among scores, it is\n\n$$\\mathrm{KL}_{\\text{bon}} = \\ln n - \\frac{n - 1}{n}.$$",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "$n$",
+            "$\\ln n$",
+            "$(n-1)/n$",
+            "KL"
+          ],
+          "rows": [
+            [
+              "4",
+              "1.3863",
+              "0.75",
+              "?"
+            ],
+            [
+              "16",
+              "2.7726",
+              "0.9375",
+              ""
+            ],
+            [
+              "64",
+              "4.1589",
+              "0.9844",
+              ""
+            ]
+          ]
+        }
+      },
+      "question": "What is the KL for $n = 4$? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.6363,
+        "tol": {
+          "abs": 0.0001
+        },
+        "wrong": [
+          {
+            "id": "log",
+            "value": 1.3863,
+            "tol": {
+              "abs": 0.0001
+            }
+          },
+          {
+            "id": "frac",
+            "value": 1.1363,
+            "tol": {
+              "abs": 0.0001
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Read $\\ln 4$ and $3/4$ from the table."
+        },
+        {
+          "rung": "point",
+          "text": "$1.3863 - 0.75$.",
+          "highlight": [
+            "r0"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$0.6363$."
+        }
+      ],
+      "feedback": {
+        "correct": "$\\ln 4 - 0.75 = 0.6363$ nats.",
+        "generic": "Not quite. Subtract $(n-1)/n$ from $\\ln n$.",
+        "byKey": {
+          "log": "That is $\\ln n$ alone, a common upper bound. Subtract $(n-1)/n$.",
+          "frac": "You used $1/n$ for the fraction. It is $(n-1)/n = 0.75$."
+        }
+      },
+      "explain": {
+        "text": "$\\mathrm{KL} = 1.3863 - 0.75 = 0.6363$. It grows like $\\ln n$, so each fourfold rise in $n$ adds about 1.39 nats."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 2,
+      "tags": [
+        "best-of-n"
+      ],
+      "title": "Sixteen answers",
+      "prose": "Same formula, $n = 16$.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "$n$",
+            "$\\ln n$",
+            "$(n-1)/n$",
+            "KL"
+          ],
+          "rows": [
+            [
+              "4",
+              "1.3863",
+              "0.75",
+              "0.6363"
+            ],
+            [
+              "16",
+              "2.7726",
+              "0.9375",
+              "?"
+            ],
+            [
+              "64",
+              "4.1589",
+              "0.9844",
+              ""
+            ]
+          ]
+        }
+      },
+      "question": "What is the KL for $n = 16$? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 1.8351,
+        "tol": {
+          "abs": 0.0001
+        },
+        "wrong": [
+          {
+            "id": "log",
+            "value": 2.7726,
+            "tol": {
+              "abs": 0.0001
+            }
+          },
+          {
+            "id": "frac",
+            "value": 2.71,
+            "tol": {
+              "abs": 0.0001
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "$\\ln 16 - 15/16$."
+        },
+        {
+          "rung": "point",
+          "text": "$2.7726 - 0.9375$.",
+          "highlight": [
+            "r1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$1.8351$."
+        }
+      ],
+      "feedback": {
+        "correct": "$2.7726 - 0.9375 = 1.8351$; at $n = 64$ it is $3.1745$.",
+        "generic": "Not quite. $\\ln 16 - 15/16$.",
+        "byKey": {
+          "log": "That is $\\ln 16$ alone. Subtract $15/16$.",
+          "frac": "You subtracted $1/16$. The fraction is $15/16$."
+        }
+      },
+      "explain": {
+        "text": "$\\ln 16 - 15/16 = 1.8351$, and $\\ln 64 - 63/64 = 3.1745$. The heavy-tailed true quality peaked near $n = 16$, about 1.8 nats from the base model."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "overoptimisation"
+      ],
+      "title": "Why normal error is safe here",
+      "prose": "With $g \\sim N(0, 1)$ and normal $e$ of sd 0.5, $p$ has variance 1.25 and $E[g \\mid p] = p/1.25$. We choose by $p$ alone, so the kept answer's true quality averages its proxy over 1.25. At $n = 16$ the kept answer's mean proxy is 1.98.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "$n$",
+            "mean proxy kept",
+            "mean true kept"
+          ],
+          "rows": [
+            [
+              "4",
+              "1.15",
+              "0.917"
+            ],
+            [
+              "16",
+              "1.98",
+              "?"
+            ],
+            [
+              "64",
+              "2.62",
+              "2.098"
+            ]
+          ]
+        }
+      },
+      "question": "What is the true quality of the kept answer at $n = 16$? Give 3 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 1.584,
+        "tol": {
+          "abs": 0.0005
+        },
+        "wrong": [
+          {
+            "id": "times",
+            "value": 2.475,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "proxy",
+            "value": 1.98,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "$E[g \\mid p] = p/1.25$."
+        },
+        {
+          "rung": "point",
+          "text": "$p = 1.98$.",
+          "highlight": [
+            "r1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$1.98/1.25$."
+        }
+      ],
+      "feedback": {
+        "correct": "$1.98/1.25 = 1.584$, as the simulation found.",
+        "generic": "Not quite. Divide the proxy by 1.25.",
+        "byKey": {
+          "times": "You multiplied by 1.25. The true quality is the smaller: divide.",
+          "proxy": "That is the proxy. Part of it is error, so the true quality is $1.98/1.25$."
+        }
+      },
+      "explain": {
+        "text": "$E[g \\mid p] = 1.98/1.25 = 1.584$. Since it rises with $p$, a higher proxy always means a higher expected true quality, so with normal error more selection never hurts."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "overoptimisation"
+      ],
+      "title": "Where selection looks",
+      "prose": "Both errors are 0.5 times a standard shape: a normal or a Student $t$ with 1.5 degrees of freedom, drawn here. An error above 3 needs the shape above 6. The shaded tail is for the $t$; the dashed curve is the normal.",
+      "canvas": {
+        "kind": "distribution",
+        "params": {
+          "family": "t",
+          "params": {
+            "nu": 1.5
+          },
+          "x": [
+            -8,
+            8
+          ]
+        },
+        "state": {
+          "shade": {
+            "from": 6,
+            "to": null
+          },
+          "overlay": [
+            {
+              "id": "nrm",
+              "family": "normal",
+              "params": {
+                "mu": 0,
+                "sigma": 1
+              },
+              "label": "normal"
+            }
+          ]
+        }
+      },
+      "question": "What is the chance that a heavy-tailed error exceeds 3? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.0251,
+        "tol": {
+          "abs": 0.0001
+        },
+        "wrong": [
+          {
+            "id": "two",
+            "value": 0.0502,
+            "tol": {
+              "abs": 0.0001
+            }
+          },
+          {
+            "id": "three",
+            "value": 0.0668,
+            "tol": {
+              "abs": 0.0001
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Read the shaded probability."
+        },
+        {
+          "rung": "point",
+          "text": "$P(T > 6)$ for 1.5 degrees of freedom.",
+          "highlight": [
+            "shade"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "About 0.0251."
+        }
+      ],
+      "feedback": {
+        "correct": "$P(T > 6) = 0.0251$; for the normal, $P(Z > 6)$ is about $10^{-9}$.",
+        "generic": "Not quite. Shade above 6 on the $t$ and read its probability.",
+        "byKey": {
+          "two": "You counted both tails. Selection looks at the top only.",
+          "three": "You shaded above 3 on the shape. The error is 0.5 times the shape, so it needs the shape above 6."
+        }
+      },
+      "explain": {
+        "text": "A heavy-tailed error exceeds 3 with chance 0.0251, about one answer in 40, while a normal error of sd 0.5 almost never does. Among 1,024 answers, the top proxy is nearly always one of those large errors."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "overoptimisation",
+        "best-of-n"
+      ],
+      "title": "Code the experiment",
+      "prose": "Write `bon_kl(n)` and `best_of_n_gold(n, error, trials, seed)`. With `rng = np.random.default_rng(seed)`, draw `g` then `e`, each of shape `(trials, n)`: `e` is `0.5 * rng.standard_normal(...)` for `'normal'` or `0.5 * rng.standard_t(1.5, ...)` for `'t'`. Keep each row's answer with the largest proxy. Return the mean true quality and the mean proxy of the kept answers.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Check",
+            "Ours (seed 0)"
+          ],
+          "rows": [
+            [
+              "Normal error, $n = 16$, 20,000 prompts",
+              "1.584"
+            ],
+            [
+              "Heavy tails, $n = 16$, 4,000 prompts",
+              "0.928"
+            ],
+            [
+              "Heavy tails, $n = 256$, 4,000 prompts",
+              "0.231"
+            ]
+          ]
+        }
+      },
+      "question": "Write the two functions.",
+      "widget": {
+        "kind": "code",
+        "language": "python",
+        "starter": "import math\nimport numpy as np\n\n\ndef bon_kl(n):\n    ...\n\n\ndef best_of_n_gold(n, error, trials, seed):\n    rng = np.random.default_rng(seed)\n    # draw g first, then e; keep the largest proxy in each row\n    ...\n",
+        "solution": "import math\nimport numpy as np\n\n\ndef bon_kl(n):\n    return math.log(n) - (n - 1) / n\n\n\ndef best_of_n_gold(n, error, trials, seed):\n    rng = np.random.default_rng(seed)\n    g = rng.standard_normal((trials, n))\n    if error == 'normal':\n        e = 0.5 * rng.standard_normal((trials, n))\n    else:\n        e = 0.5 * rng.standard_t(1.5, (trials, n))\n    p = g + e\n    k = p.argmax(axis=1)\n    rows = np.arange(trials)\n    return float(g[rows, k].mean()), float(p[rows, k].mean())\n",
+        "examples": [
+          {
+            "call": "bon_kl(2)",
+            "expect": "0.1931471805599453",
+            "compare": "isclose"
+          }
+        ],
+        "tests": [
+          {
+            "call": "bon_kl(4)",
+            "expect": "0.6362943611198906",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-09
+            }
+          },
+          {
+            "call": "bon_kl(16)",
+            "expect": "1.8350887222397811",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-09
+            }
+          },
+          {
+            "call": "bon_kl(64)",
+            "expect": "3.1745080833596715",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-09
+            }
+          },
+          {
+            "call": "bon_kl(1)",
+            "expect": "0.0",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-12
+            }
+          },
+          {
+            "call": "best_of_n_gold(4, 'normal', 5, 0)",
+            "expect": "(0.4073885733392421, 0.6521951109623154)",
+            "compare": "isclose",
+            "tol": {
+              "rel": 1e-09
+            }
+          },
+          {
+            "call": "1.55 < best_of_n_gold(16, 'normal', 20000, 0)[0] < 1.62",
+            "expect": "True",
+            "compare": "equal"
+          },
+          {
+            "call": "best_of_n_gold(256, 't', 4000, 0)[0] < best_of_n_gold(16, 't', 4000, 0)[0]",
+            "expect": "True",
+            "compare": "equal"
+          }
+        ],
+        "how": "Submit runs 7 hidden tests. The KL at $n = 4, 16, 64$ and 1 must be within $10^{-9}$, and one tiny seeded run (5 prompts, $n = 4$) must match exactly. The normal-error true quality at $n = 16$ must lie between 1.55 and 1.62, and heavy tails must do worse at 256 than at 16.",
+        "mutants": [
+          {
+            "source": "import math\nimport numpy as np\n\n\ndef bon_kl(n):\n    return math.log(n)\n\n\ndef best_of_n_gold(n, error, trials, seed):\n    rng = np.random.default_rng(seed)\n    g = rng.standard_normal((trials, n))\n    if error == 'normal':\n        e = 0.5 * rng.standard_normal((trials, n))\n    else:\n        e = 0.5 * rng.standard_t(1.5, (trials, n))\n    p = g + e\n    k = p.argmax(axis=1)\n    rows = np.arange(trials)\n    return float(g[rows, k].mean()), float(p[rows, k].mean())\n",
+            "test": 1,
+            "symptom": "Uses ln n, the upper bound, as the KL."
+          },
+          {
+            "source": "import math\nimport numpy as np\n\n\ndef bon_kl(n):\n    return math.log(n) - (n - 1) / n\n\n\ndef best_of_n_gold(n, error, trials, seed):\n    rng = np.random.default_rng(seed)\n    g = rng.standard_normal((trials, n))\n    if error == 'normal':\n        e = 0.5 * rng.standard_normal((trials, n))\n    else:\n        e = 0.5 * rng.standard_t(1.5, (trials, n))\n    p = g + e\n    k = g.argmax(axis=1)\n    rows = np.arange(trials)\n    return float(g[rows, k].mean()), float(p[rows, k].mean())\n",
+            "test": 5,
+            "symptom": "Keeps the answer with the best true quality instead of the best proxy."
+          },
+          {
+            "source": "import math\nimport numpy as np\n\n\ndef bon_kl(n):\n    return math.log(n) - (n - 1) / n\n\n\ndef best_of_n_gold(n, error, trials, seed):\n    rng = np.random.default_rng(seed)\n    g = rng.standard_normal((trials, n))\n    e = 0.5 * rng.standard_normal((trials, n))\n    p = g + e\n    k = p.argmax(axis=1)\n    rows = np.arange(trials)\n    return float(g[rows, k].mean()), float(p[rows, k].mean())\n",
+            "test": 7,
+            "symptom": "Draws normal error whatever the error argument says."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "`p = g + e`, then `p.argmax(axis=1)` picks each row's kept answer."
+        },
+        {
+          "rung": "point",
+          "text": "Index `g` and `p` at those positions with `np.arange(trials)`."
+        },
+        {
+          "rung": "step",
+          "text": "Return `float(g[rows, k].mean()), float(p[rows, k].mean())`."
+        }
+      ],
+      "feedback": {
+        "correct": "Your runs reproduce both curves: rising with normal error, falling after $n = 16$ with heavy tails.",
+        "generic": "Not quite. Check the first failing test.",
+        "byKey": {
+          "test-1": "Test 1: the KL of best-of-$n$ is $\\ln n - (n-1)/n$; $\\ln n$ alone is only its upper bound.",
+          "test-5": "Test 5 is a tiny seeded run. Choose by the proxy `p`, the only score a real system can see, and draw `g` before `e`.",
+          "test-7": "Test 7 needs heavy-tailed error for `'t'`: `0.5 * rng.standard_t(1.5, (trials, n))`."
+        }
+      },
+      "explain": {
+        "text": "Choosing by `p` is the whole experiment: the kept answer is the one whose quality plus error is largest. With heavy tails that is mostly the error."
+      }
+    },
+    {
+      "type": "trap",
+      "difficulty": 3,
+      "tags": [
+        "overoptimisation"
+      ],
+      "title": "The proxy kept rising",
+      "prose": "A team runs best-of-$n$ with a reward model whose errors are heavy-tailed. They report: \"From $n = 16$ to $n = 1{,}024$ the reward model's score of our chosen answers rose from 4.71 to 67.49.\"",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "$n$",
+            "proxy of kept",
+            "true quality of kept"
+          ],
+          "rows": [
+            [
+              "16",
+              "4.71",
+              "0.926"
+            ],
+            [
+              "64",
+              "11.14",
+              "0.590"
+            ],
+            [
+              "256",
+              "29.78",
+              "0.241"
+            ],
+            [
+              "1024",
+              "67.49",
+              "0.093"
+            ]
+          ]
+        }
+      },
+      "question": "What does the rising proxy tell them about their answers?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "nothing",
+            "text": "Little: past the peak the proxy rises while the true quality falls",
+            "correct": true
+          },
+          {
+            "id": "better",
+            "text": "The answers kept improving, since the reward model was trained on preferences",
+            "why": "The reward model is the thing being over-optimised. Its score rose fastest exactly where the true quality fell."
+          },
+          {
+            "id": "slower",
+            "text": "They improved, but more slowly at large $n$",
+            "why": "The true column falls, from 0.926 to 0.093. Slower improvement would still rise."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Compare the two right-hand columns."
+        },
+        {
+          "rung": "point",
+          "text": "One rises, one falls.",
+          "highlight": [
+            "c1",
+            "c2"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "The proxy cannot judge itself."
+        }
+      ],
+      "feedback": {
+        "correct": "The proxy measured how hard they selected, not how good the answers were.",
+        "generic": "Not quite. Read the true quality column.",
+        "byKey": {
+          "better": "That is the trap: you used the optimised score as evidence that optimisation worked. Check against a measure that was not optimised."
+        }
+      },
+      "explain": {
+        "text": "From $n = 16$ to 1,024 the proxy rose from 4.71 to 67.49 while the true quality fell from 0.926 to 0.093. Only a held-out measure, such as fresh human ratings, shows the fall."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "overoptimisation"
+      ],
+      "title": "When more selection never hurts",
+      "prose": "With normal error of sd 0.5, the true quality of the kept answer was 0.917, 1.584, 2.098, 2.526 and 2.907 at $n = 4$ to 1,024.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "$n$",
+            "4",
+            "16",
+            "64",
+            "256",
+            "1024"
+          ],
+          "rows": [
+            [
+              "true, normal error",
+              "0.917",
+              "1.584",
+              "2.098",
+              "2.526",
+              "2.907"
+            ]
+          ]
+        }
+      },
+      "question": "Why does it never fall in this case?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "cond",
+            "text": "$E[g \\mid p] = p/1.25$ rises with $p$, so a higher proxy means higher expected quality",
+            "correct": true
+          },
+          {
+            "id": "small",
+            "text": "The error is small, and small errors can never mislead a selection",
+            "why": "Small errors still mislead single choices. What matters is that the expected quality rises with the score everywhere."
+          },
+          {
+            "id": "n",
+            "text": "$n$ stopped at 1,024; at a larger $n$ it would start to fall",
+            "why": "With normal error $E[g \\mid p] = p/1.25$ for every $p$, so it keeps rising at any $n$."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "What is the expected quality given a proxy score?"
+        },
+        {
+          "rung": "point",
+          "text": "The last lesson's formula: $p/1.25$."
+        },
+        {
+          "rung": "step",
+          "text": "Higher $p$, higher expected $g$, at every $p$."
+        }
+      ],
+      "feedback": {
+        "correct": "With normal errors, the top proxy is always the best bet; heavy tails break that in the far tail.",
+        "generic": "Not quite. How does $E[g \\mid p]$ depend on $p$?",
+        "byKey": {
+          "n": "You assumed every proxy fails eventually. With normal errors this one does not, which is why over-optimisation needs errors that are large in the tail."
+        }
+      },
+      "explain": {
+        "text": "Over-optimisation needs errors that are large in the tail, which is where selection looks. With normal error the kept answer's quality is its proxy over 1.25, so it rises with $n$."
+      }
+    },
+    {
+      "type": "generalise",
+      "difficulty": 2,
+      "tags": [
+        "overoptimisation",
+        "best-of-n"
+      ],
+      "title": "What Gao and colleagues found",
+      "prose": "Gao, Schulman and Hilton (2022), *Scaling Laws for Reward Model Overoptimization*, used a large \"gold\" reward model as the true reward and smaller ones as proxies. For best-of-$n$ and for RL, the gold reward rose, then fell, as the KL from the base policy grew:\n\n$$\\mathrm{KL}_{\\text{bon}} = \\ln n - \\frac{n-1}{n}.$$\n\nThey fitted how the peak moves with the proxy's size; read the paper for the forms.",
+      "question": "What does their result suggest a team should measure as it optimises harder?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "held",
+            "text": "The true objective on held-out checks, against the KL from the base policy",
+            "correct": true
+          },
+          {
+            "id": "proxy",
+            "text": "The proxy score alone, since it is cheap and tracks the goal",
+            "why": "The proxy rises through the peak and beyond; it cannot show the fall."
+          },
+          {
+            "id": "n",
+            "text": "Nothing extra: a large enough $n$ always helps in the end",
+            "why": "In their runs, and in our heavy-tailed simulation, the true reward fell at large KL."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Track a measure that was not optimised, and know how far the policy has moved.",
+        "generic": "Not quite. Which score can show the fall?"
+      },
+      "explain": {
+        "text": "The KL says how hard you optimised; a held-out true measure says whether it helped. A KL penalty, as in RLHF, is one way to stop before the peak."
+      }
+    },
+    {
+      "type": "transfer",
+      "difficulty": 3,
+      "tags": [
+        "overoptimisation"
+      ],
+      "title": "The best of 1,000 backtests",
+      "prose": "An invented research desk tries 1,000 signals whose true Sharpe ratio is 0. Each backtest Sharpe is the truth plus noise of sd 0.5. The best of 1,000 standard normals averages 3.2414; $\\sqrt{2 \\ln 1000} = 3.7169$ is only a ceiling on that average. The testing course's lesson on data snooping meets the same effect.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Quantity",
+            "Value"
+          ],
+          "rows": [
+            [
+              "Signals tried",
+              "1,000"
+            ],
+            [
+              "Backtest noise sd",
+              "0.5"
+            ],
+            [
+              "Mean of the best of 1,000 standard normals",
+              "3.2414"
+            ],
+            [
+              "Ceiling $\\sqrt{2 \\ln 1000}$",
+              "3.7169"
+            ]
+          ]
+        }
+      },
+      "question": "What backtest Sharpe does the best signal show, on average? Give 2 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 1.62,
+        "tol": {
+          "abs": 0.005
+        },
+        "wrong": [
+          {
+            "id": "ceiling",
+            "value": 1.86,
+            "tol": {
+              "abs": 0.005
+            }
+          },
+          {
+            "id": "zero",
+            "value": 0,
+            "tol": {
+              "abs": 0.005
+            }
+          },
+          {
+            "id": "unit",
+            "value": 3.24,
+            "tol": {
+              "abs": 0.005
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "The best backtest is 0.5 times the best standard normal."
+        },
+        {
+          "rung": "point",
+          "text": "Use the mean, 3.2414, not the ceiling.",
+          "highlight": [
+            "r2"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$0.5 \\times 3.2414$."
+        }
+      ],
+      "feedback": {
+        "correct": "$0.5 \\times 3.2414 = 1.62$, from signals whose live Sharpe is 0.",
+        "generic": "Not quite. Scale the mean of the best standard normal by 0.5.",
+        "byKey": {
+          "ceiling": "You used the ceiling, $0.5 \\times 3.7169 = 1.86$. The best of 1,000 averages less than that.",
+          "zero": "That is the live Sharpe. The question asks what the backtest shows.",
+          "unit": "You forgot the noise sd of 0.5."
+        }
+      },
+      "explain": {
+        "text": "Picking the best of 1,000 by backtest selects the luckiest noise: $0.5 \\times 3.2414 = 1.62$ on average, with live Sharpe 0. The more candidates, the larger the gap, just as with best-of-$n$ answers."
+      }
+    }
+  ],
+  "summary": {
+    "ideas": [
+      "Best-of-$n$ moves the policy by $\\mathrm{KL} = \\ln n - (n-1)/n$: 0.6363, 1.8351 and 3.1745 nats for $n = 4$, 16 and 64.",
+      "Selection rewards the error as well as the quality. With normal error the kept answer's true quality is its proxy over 1.25 and keeps rising; with heavy-tailed error it peaked at 0.926 near $n = 16$ and fell to 0.093 at 1,024.",
+      "A rising proxy is no evidence of a rising true reward. Gao and colleagues saw the gold reward rise then fall with KL for best-of-$n$ and RL."
+    ],
+    "formula": {
+      "name": "KL of best-of-n",
+      "tex": "\\mathrm{KL}_{\\text{bon}} = \\ln n - \\frac{n - 1}{n}",
+      "note": "In nats, for continuous scores with no ties."
+    },
+    "trap": "Reading the optimised proxy's rise as proof that the answers improved."
+  },
+  "quiz": [
+    {
+      "id": "q4-kl",
+      "difficulty": 2,
+      "question": "What is the KL of best-of-8 from the base policy, in nats? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 1.2044,
+        "tol": {
+          "abs": 0.0001
+        },
+        "wrong": [
+          {
+            "id": "log",
+            "value": 2.0794,
+            "tol": {
+              "abs": 0.0001
+            }
+          },
+          {
+            "id": "frac",
+            "value": 1.9544,
+            "tol": {
+              "abs": 0.0001
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "$\\ln 8 - 7/8 = 2.0794 - 0.875 = 1.2044$.",
+        "generic": "Not quite. $\\ln n - (n-1)/n$.",
+        "byKey": {
+          "log": "That is $\\ln 8$ alone.",
+          "frac": "You subtracted $1/8$ instead of $7/8$."
+        }
+      },
+      "explain": {
+        "text": "$\\ln 8 - 7/8 = 2.0794 - 0.875 = 1.2044$ nats."
+      }
+    },
+    {
+      "id": "q4-cond",
+      "difficulty": 3,
+      "question": "True quality $g \\sim N(0, 1)$ and proxy $p = g + e$ with normal $e$ of sd 1, so $p$ has variance 2. The kept answer's mean proxy is 2.4. What is its expected true quality? Give 1 decimal place.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 1.2,
+        "tol": {
+          "abs": 0.05
+        },
+        "wrong": [
+          {
+            "id": "proxy",
+            "value": 2.4,
+            "tol": {
+              "abs": 0.05
+            }
+          },
+          {
+            "id": "times",
+            "value": 4.8,
+            "tol": {
+              "abs": 0.05
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "$2.4/2 = 1.2$.",
+        "generic": "Not quite. $E[g \\mid p] = p \\cdot \\mathrm{Var}(g)/\\mathrm{Var}(p)$.",
+        "byKey": {
+          "proxy": "That is the proxy; half of its variance is error.",
+          "times": "You multiplied by 2. Divide."
+        }
+      },
+      "explain": {
+        "text": "$E[g \\mid p] = p \\times 1/2 = 2.4/2 = 1.2$."
+      }
+    },
+    {
+      "id": "q4-tail",
+      "difficulty": 3,
+      "question": "Which reward model is most at risk of over-optimisation under heavy best-of-$n$?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "tail",
+            "text": "One that is usually accurate but now and then gives a huge score to a poor answer",
+            "correct": true
+          },
+          {
+            "id": "noisy",
+            "text": "One whose errors are moderate and normal, with sd 0.5 on every single answer",
+            "why": "Normal errors shrink the gain but never reverse it: $E[g \\mid p]$ rises with $p$."
+          },
+          {
+            "id": "biased",
+            "text": "One that adds the same constant to every answer's score, however good or bad",
+            "why": "A constant shift changes no ranking, so the kept answer is the same."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Rare huge errors are what the top of a large sample is made of.",
+        "generic": "Not quite. Where does selection look?"
+      },
+      "explain": {
+        "text": "Selection looks at the top of the score distribution. Rare large errors dominate there once $n$ is big."
+      }
+    }
+  ]
+}

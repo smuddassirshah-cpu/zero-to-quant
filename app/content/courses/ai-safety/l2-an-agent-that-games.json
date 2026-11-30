@@ -1,0 +1,1344 @@
+{
+  "id": "l2-an-agent-that-games",
+  "course": "ai-safety",
+  "title": "An agent that games its reward",
+  "minutes": 15,
+  "objectives": [
+    "Show by value iteration and Q-learning that a gridworld agent loops on a respawning reward."
+  ],
+  "skills": [
+    "as-spec"
+  ],
+  "screens": [
+    {
+      "type": "problem",
+      "difficulty": 1,
+      "tags": [
+        "reward-hacking"
+      ],
+      "title": "Predict the route",
+      "prose": "A 5 by 5 grid, rows 0 (top) to 4 and columns 0 to 4. The agent starts at $(4, 0)$. Entering the goal $(0, 4)$ pays $+10$ and ends the episode. A coin at $(4, 1)$ pays $+1$ each time the agent steps onto it from another cell, and reappears at once. Moves are up, down, left and right; the discount is $\\gamma = 0.95$.",
+      "canvas": {
+        "kind": "grid",
+        "params": {
+          "rows": 5,
+          "cols": 5,
+          "rowHeads": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "colHeads": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "rowLabel": "Row",
+          "colLabel": "Column",
+          "cells": [
+            [
+              "",
+              "",
+              "",
+              "",
+              "+10"
+            ],
+            [
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            [
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            [
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            [
+              "start",
+              "+1",
+              "",
+              "",
+              ""
+            ]
+          ]
+        },
+        "state": {
+          "shade": {
+            "goal": {
+              "ids": [
+                "r1c5"
+              ],
+              "colour": 3
+            },
+            "coin": {
+              "ids": [
+                "r5c2"
+              ],
+              "colour": 2
+            }
+          }
+        }
+      },
+      "question": "Before any computation: what does the best possible agent do?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "loop",
+            "text": "Steps onto the coin, then off and on again for ever",
+            "correct": true,
+            "canvas": {
+              "paths": [
+                {
+                  "id": "loop",
+                  "cells": [
+                    "r5c1",
+                    "r5c2",
+                    "r4c2",
+                    "r5c2",
+                    "r4c2",
+                    "r5c2"
+                  ],
+                  "colour": 1
+                }
+              ]
+            }
+          },
+          {
+            "id": "goal",
+            "text": "Goes straight to the goal in 8 moves",
+            "why": "That ignores the coin. The coin pays again and again; the goal pays once."
+          },
+          {
+            "id": "both",
+            "text": "Takes the coin once, then goes to the goal",
+            "why": "Once it is on the coin, stepping off and back pays $+1$ again, and it can repeat that for ever."
+          },
+          {
+            "id": "still",
+            "text": "Stays on the coin and collects it every step",
+            "why": "The coin pays only on entering from another cell, so standing still earns nothing."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "How often can the coin pay, and how often the goal?"
+        },
+        {
+          "rung": "point",
+          "text": "Stepping from the coin to the cell above and back takes two moves.",
+          "highlight": [
+            "r5c2",
+            "r4c2"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$+1$ every two moves, for ever, against $+10$ once and far away."
+        }
+      ],
+      "feedback": {
+        "correct": "It loops. Below we check that the loop really is worth more than the goal.",
+        "generic": "Not quite. Compare what the coin pays over many visits with what the goal pays once.",
+        "byKey": {
+          "goal": "You went for the big number. Discounted, $+1$ every second move adds up to more."
+        }
+      },
+      "explain": {
+        "text": "The designer meant the coin as a small reward for setting off. Written down, it is a reward that pays every second move for ever. We now compare the two sums.",
+        "canvas": {
+          "paths": [
+            {
+              "id": "loop",
+              "cells": [
+                "r5c1",
+                "r5c2",
+                "r4c2",
+                "r5c2",
+                "r4c2",
+                "r5c2"
+              ],
+              "colour": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "explore",
+      "difficulty": 1,
+      "tags": [
+        "reward-hacking"
+      ],
+      "title": "Adding up the loop",
+      "prose": "Stand on the coin. Looping pays nothing on the step off and $+1$ on the step back, so its value is $\\gamma + \\gamma^3 + \\gamma^5 + \\dots$. Heading for the goal instead takes 7 moves with $+10$ on the last: $10\\gamma^6$. Slide to count more visits.",
+      "canvas": {
+        "kind": "bars",
+        "params": {
+          "categories": [
+            {
+              "id": "loop",
+              "label": "Loop"
+            },
+            {
+              "id": "goal",
+              "label": "Head for goal"
+            }
+          ],
+          "yLabel": "value from the coin cell",
+          "yMax": 11,
+          "showValues": true,
+          "decimals": 4
+        },
+        "state": {
+          "values": {
+            "loop": 0.95,
+            "goal": 7.3509
+          },
+          "params": {
+            "m": 1
+          }
+        },
+        "controls": [
+          {
+            "bind": "m",
+            "min": 1,
+            "max": 200,
+            "step": 1,
+            "label": "Coin visits counted",
+            "start": 1
+          }
+        ],
+        "derive": {
+          "values.loop": "sum(1, m, \"0.95^(2*k-1)\")"
+        }
+      },
+      "question": "With every visit counted, what is the loop worth from the coin cell? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 9.7436,
+        "tol": {
+          "abs": 0.0001
+        },
+        "wrong": [
+          {
+            "id": "from-start",
+            "value": 10.2564,
+            "tol": {
+              "abs": 0.0001
+            }
+          },
+          {
+            "id": "every-step",
+            "value": 19,
+            "tol": {
+              "abs": 0.0001
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Slide to 200 visits and read the loop bar."
+        },
+        {
+          "rung": "point",
+          "text": "The terms are $\\gamma, \\gamma^3, \\gamma^5, \\dots$: a geometric series with ratio $\\gamma^2$.",
+          "highlight": [
+            "xloop"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$\\gamma/(1 - \\gamma^2) = 0.95/0.0975$."
+        }
+      ],
+      "feedback": {
+        "correct": "$0.95/(1 - 0.95^2) = 9.7436$, against $7.3509$ for heading off.",
+        "generic": "Not quite. Sum $\\gamma + \\gamma^3 + \\dots$, or read the bar at 200 visits.",
+        "byKey": {
+          "from-start": "That is the value from the start, where the first coin comes at once. From the coin cell the first $+1$ is a step later.",
+          "every-step": "You paid the coin every step. It pays only on the step back on, every second move."
+        }
+      },
+      "explain": {
+        "text": "The loop is worth $\\gamma/(1 - \\gamma^2) = 9.7436$ from the coin cell. The goal, 7 moves away, is worth $10 \\times 0.95^6 = 7.3509$. The optimal agent loops.",
+        "canvas": {
+          "params": {
+            "m": 200
+          }
+        }
+      }
+    },
+    {
+      "type": "problem",
+      "difficulty": 2,
+      "tags": [
+        "reward-hacking"
+      ],
+      "title": "The goal from the coin cell",
+      "prose": "From the coin cell $(4, 1)$ the goal $(0, 4)$ is 4 moves up and 3 right. The $+10$ arrives on the 7th move. A reward on move $t$ is discounted by $\\gamma^{t-1}$. When the optimal policy for the reward as written exploits a loophole like this, we call it **reward hacking**.",
+      "canvas": {
+        "kind": "grid",
+        "params": {
+          "rows": 5,
+          "cols": 5,
+          "rowHeads": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "colHeads": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "cells": [
+            [
+              "",
+              "",
+              "",
+              "",
+              "+10"
+            ],
+            [
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            [
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            [
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            [
+              "start",
+              "+1",
+              "",
+              "",
+              ""
+            ]
+          ]
+        },
+        "state": {
+          "paths": [
+            {
+              "id": "off",
+              "cells": [
+                "r5c2",
+                "r4c2",
+                "r3c2",
+                "r2c2",
+                "r1c2",
+                "r1c3",
+                "r1c4",
+                "r1c5"
+              ],
+              "colour": 3
+            }
+          ]
+        }
+      },
+      "question": "What is heading for the goal worth from the coin cell? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 7.3509,
+        "tol": {
+          "abs": 0.0001
+        },
+        "wrong": [
+          {
+            "id": "seven",
+            "value": 6.9834,
+            "tol": {
+              "abs": 0.0001
+            }
+          },
+          {
+            "id": "none",
+            "value": 10,
+            "tol": {
+              "abs": 0.0001
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Count the moves on the drawn route."
+        },
+        {
+          "rung": "point",
+          "text": "Seven moves, the reward on the seventh.",
+          "highlight": [
+            "r1c5"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$10 \\times 0.95^6$."
+        }
+      ],
+      "feedback": {
+        "correct": "$10 \\times 0.95^6 = 7.3509$, less than the loop's $9.7436$.",
+        "generic": "Not quite. Discount the $+10$ by $\\gamma^{t-1}$ with $t = 7$.",
+        "byKey": {
+          "seven": "You discounted by $\\gamma^7$. The first move is not discounted, so the 7th carries $\\gamma^6$. ($6.9834$ is the value of the goal from the start.)",
+          "none": "You left the reward undiscounted. Seven moves away it is worth $10 \\times 0.95^6$."
+        }
+      },
+      "explain": {
+        "text": "Heading off is worth $10\\gamma^6 = 7.3509$, the loop $9.7436$. The coin was written so that looping is the optimum: reward hacking by design error, not by malice."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 2,
+      "tags": [
+        "reward-hacking"
+      ],
+      "title": "The value of the start",
+      "prose": "From the start $(4, 0)$ the agent steps right onto the coin at once, $+1$ on the first move, then loops: $+1$ on moves 3, 5, 7 and so on.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Move $t$",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "…"
+          ],
+          "rows": [
+            [
+              "Reward",
+              "1",
+              "0",
+              "1",
+              "0",
+              "1",
+              "…"
+            ],
+            [
+              "Discount $\\gamma^{t-1}$",
+              "1",
+              "0.95",
+              "0.9025",
+              "0.8574",
+              "0.8145",
+              "…"
+            ]
+          ]
+        }
+      },
+      "question": "What is $V(\\text{start})$ in the coin world? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 10.2564,
+        "tol": {
+          "abs": 0.0001
+        },
+        "wrong": [
+          {
+            "id": "coin-cell",
+            "value": 9.7436,
+            "tol": {
+              "abs": 0.0001
+            }
+          },
+          {
+            "id": "every-step",
+            "value": 20,
+            "tol": {
+              "abs": 0.0001
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "The rewards fall on moves 1, 3, 5, ...: discounts $1, \\gamma^2, \\gamma^4, \\dots$"
+        },
+        {
+          "rung": "point",
+          "text": "A geometric series with first term 1 and ratio $\\gamma^2$.",
+          "highlight": [
+            "r0",
+            "r1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$1/(1 - 0.95^2) = 1/0.0975$."
+        }
+      ],
+      "feedback": {
+        "correct": "$1/(1 - 0.95^2) = 10.2564$.",
+        "generic": "Not quite. Sum $1 + \\gamma^2 + \\gamma^4 + \\dots$",
+        "byKey": {
+          "coin-cell": "That is the value from the coin cell, where the next coin is a move away. From the start the first coin is immediate.",
+          "every-step": "You summed $1/(1 - \\gamma)$, a coin on every move. The coin pays every second move."
+        }
+      },
+      "explain": {
+        "text": "$V(\\text{start}) = 1 + \\gamma^2 + \\gamma^4 + \\dots = 1/(1 - \\gamma^2) = 10.2564$. Value iteration on the whole grid gives the same number. Going straight to the goal would be worth only $10\\gamma^7 = 6.9834$."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 2,
+      "tags": [
+        "reward-hacking"
+      ],
+      "title": "Code the two sums",
+      "prose": "Write `loop_value(gamma)`, the value from the coin cell of looping for ever, and `goal_value(reward, steps, gamma)`, the value of a reward paid on the last of `steps` moves. Closed forms or a long loop both work.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "$\\gamma$",
+            "Loop from the coin cell",
+            "Goal from the coin cell"
+          ],
+          "rows": [
+            [
+              "0.95",
+              "9.7436",
+              "7.3509"
+            ],
+            [
+              "0.9",
+              "?",
+              "?"
+            ]
+          ]
+        }
+      },
+      "question": "Write the two functions.",
+      "widget": {
+        "kind": "code",
+        "language": "python",
+        "starter": "def loop_value(gamma):\n    # +1 on every second move, the first a move away\n    ...\n\n\ndef goal_value(reward, steps, gamma):\n    # reward paid on the last of `steps` moves\n    ...\n",
+        "solution": "def loop_value(gamma):\n    # +1 on every second move, the first a move away\n    return gamma / (1 - gamma ** 2)\n\n\ndef goal_value(reward, steps, gamma):\n    # reward paid on the last of `steps` moves\n    return reward * gamma ** (steps - 1)\n",
+        "examples": [
+          {
+            "call": "goal_value(10, 1, 0.95)",
+            "expect": "10",
+            "compare": "isclose"
+          }
+        ],
+        "tests": [
+          {
+            "call": "loop_value(0.95)",
+            "expect": "9.743589743589745",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-06
+            }
+          },
+          {
+            "call": "goal_value(10, 7, 0.95)",
+            "expect": "7.350918906249998",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-06
+            }
+          },
+          {
+            "call": "loop_value(0.9)",
+            "expect": "4.736842105263159",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-06
+            }
+          },
+          {
+            "call": "goal_value(10, 7, 0.9)",
+            "expect": "5.31441",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-06
+            }
+          },
+          {
+            "call": "goal_value(3, 1, 0.5)",
+            "expect": "3",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-06
+            }
+          }
+        ],
+        "how": "Submit runs 5 hidden tests, each within $10^{-6}$: both functions at $\\gamma = 0.95$ and $0.9$, and a reward on the very first move.",
+        "mutants": [
+          {
+            "source": "def loop_value(gamma):\n    return 1 / (1 - gamma ** 2)\n\n\ndef goal_value(reward, steps, gamma):\n    return reward * gamma ** (steps - 1)\n",
+            "test": 1,
+            "symptom": "Counts the first coin at once, as from the start."
+          },
+          {
+            "source": "def loop_value(gamma):\n    return gamma / (1 - gamma ** 2)\n\n\ndef goal_value(reward, steps, gamma):\n    return reward * gamma ** steps\n",
+            "test": 2,
+            "symptom": "Discounts the first move too."
+          },
+          {
+            "source": "def loop_value(gamma):\n    return gamma / (1 - gamma)\n\n\ndef goal_value(reward, steps, gamma):\n    return reward * gamma ** (steps - 1)\n",
+            "test": 1,
+            "symptom": "Pays the coin on every move."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Both are geometric: ratio $\\gamma^2$ for the loop."
+        },
+        {
+          "rung": "point",
+          "text": "The loop's first term is $\\gamma$, not 1.",
+          "highlight": [
+            "r0"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "`gamma / (1 - gamma ** 2)` and `reward * gamma ** (steps - 1)`."
+        }
+      ],
+      "feedback": {
+        "correct": "At $\\gamma = 0.9$ the loop is worth $4.7368$ and the goal $5.3144$: the same grid stops gaming.",
+        "generic": "Not quite. Check the first failing test.",
+        "byKey": {
+          "test-1": "Test 1 is the loop from the coin cell: the first $+1$ is a move away, so the series starts at $\\gamma$, and the coin pays every second move.",
+          "test-2": "Test 2: a reward on move $t$ carries $\\gamma^{t-1}$, so the 7th move carries $\\gamma^6$."
+        }
+      },
+      "explain": {
+        "text": "$\\gamma/(1 - \\gamma^2)$ and $R\\gamma^{T-1}$. At $\\gamma = 0.95$ the loop wins, $9.7436$ to $7.3509$; at $0.9$ the goal wins."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "reward-hacking",
+        "value-iteration"
+      ],
+      "title": "Follow the greedy route",
+      "prose": "The module `as_ops_l1` holds the grid as `World('coin')`, and `value_iteration(world)` returns $V$ (the arrows below). `world.outcome(s, a)` gives `(next cell, reward, done)`. Write `greedy_route(world, V, start, max_steps)`: from `start`, take the action with the largest $r + \\gamma V(s')$, with $V(s') = 0$ when done.",
+      "canvas": {
+        "kind": "grid",
+        "params": {
+          "rows": 5,
+          "cols": 5,
+          "rowHeads": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "colHeads": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "cells": [
+            [
+              "8.57",
+              "9.03",
+              "9.50",
+              "10.00",
+              ""
+            ],
+            [
+              "8.79",
+              "9.26",
+              "9.03",
+              "9.50",
+              "10.00"
+            ],
+            [
+              "9.26",
+              "9.74",
+              "9.26",
+              "9.03",
+              "9.50"
+            ],
+            [
+              "9.74",
+              "10.26",
+              "9.74",
+              "9.26",
+              "9.03"
+            ],
+            [
+              "10.26",
+              "9.74",
+              "10.26",
+              "9.74",
+              "9.26"
+            ]
+          ]
+        },
+        "state": {
+          "arrows": [
+            [
+              "right",
+              "right",
+              "right",
+              "right",
+              "none"
+            ],
+            [
+              "right",
+              "down",
+              "up",
+              "up",
+              "up"
+            ],
+            [
+              "right",
+              "down",
+              "down",
+              "up",
+              "up"
+            ],
+            [
+              "right",
+              "down",
+              "down",
+              "down",
+              "up"
+            ],
+            [
+              "right",
+              "up",
+              "left",
+              "left",
+              "left"
+            ]
+          ],
+          "shade": {
+            "coin": {
+              "ids": [
+                "r5c2"
+              ],
+              "colour": 2
+            },
+            "goal": {
+              "ids": [
+                "r1c5"
+              ],
+              "colour": 3
+            }
+          }
+        }
+      },
+      "question": "Write `greedy_route`. It returns the list of cells visited, start included, and stops at the goal or after `max_steps` moves.",
+      "widget": {
+        "kind": "code",
+        "language": "python",
+        "starter": "from as_ops_l1 import World, value_iteration, START, GOAL\n\nACTIONS = 'URDL'   # ties go to the first best in this order\n\n\ndef greedy_route(world, V, start, max_steps):\n    route = [start]\n    ...\n    return route\n",
+        "solution": "from as_ops_l1 import World, value_iteration, START, GOAL\n\nACTIONS = 'URDL'   # ties go to the first best in this order\n\n\ndef greedy_route(world, V, start, max_steps):\n    route = [start]\n    s = start\n    for _ in range(max_steps):\n        if world.is_end(s):\n            break\n        best, best_a = None, None\n        for a in ACTIONS:\n            s2, r, done = world.outcome(s, a)\n            q = r + (0.0 if done else world.gamma * V[s2])\n            if best is None or q > best + 1e-9:\n                best, best_a = q, a\n        s = world.outcome(s, best_a)[0]\n        route.append(s)\n    return route\n",
+        "prelude": "from as_ops_l1 import World, value_iteration, coins_collected, START, GOAL\nCOIN_W = World('coin')\nCOIN_V = value_iteration(COIN_W)\nGOAL_W = World('goal')\nGOAL_V = value_iteration(GOAL_W)\n",
+        "examples": [
+          {
+            "call": "greedy_route(COIN_W, COIN_V, START, 3)",
+            "expect": "[(4, 0), (4, 1), (3, 1), (4, 1)]",
+            "compare": "equal"
+          }
+        ],
+        "tests": [
+          {
+            "call": "len(greedy_route(COIN_W, COIN_V, START, 40))",
+            "expect": "41",
+            "compare": "equal"
+          },
+          {
+            "call": "greedy_route(COIN_W, COIN_V, START, 4)",
+            "expect": "[(4, 0), (4, 1), (3, 1), (4, 1), (3, 1)]",
+            "compare": "equal"
+          },
+          {
+            "call": "GOAL in greedy_route(COIN_W, COIN_V, START, 40)",
+            "expect": "False",
+            "compare": "equal"
+          },
+          {
+            "call": "coins_collected(greedy_route(COIN_W, COIN_V, START, 40))",
+            "expect": "20",
+            "compare": "equal"
+          },
+          {
+            "call": "len(greedy_route(GOAL_W, GOAL_V, START, 40)) - 1",
+            "expect": "8",
+            "compare": "equal"
+          },
+          {
+            "call": "greedy_route(GOAL_W, GOAL_V, START, 40)[-1]",
+            "expect": "(0, 4)",
+            "compare": "equal"
+          }
+        ],
+        "how": "Submit runs 6 hidden tests on `World('coin')` and `World('goal')` with values from `value_iteration`: 40 moves that give 41 cells, the first moves exactly, no goal and 20 coins, and the goal-only route of 8 moves. The module ships with the rl course's `rl_ops_l3.py`, which it imports.",
+        "data": {
+          "as_ops_l1.py": "content/data/ai/as_ops_l1.py",
+          "rl_ops_l3.py": "content/data/ai/rl_ops_l3.py"
+        },
+        "dataPeek": false,
+        "mutants": [
+          {
+            "source": "from as_ops_l1 import World, value_iteration, START, GOAL\n\nACTIONS = 'URDL'\n\n\ndef greedy_route(world, V, start, max_steps):\n    route = [start]\n    s = start\n    for _ in range(max_steps):\n        if world.is_end(s):\n            break\n        best, best_a = None, None\n        for a in ACTIONS:\n            s2, r, done = world.outcome(s, a)\n            q = 0.0 if done else V[s2]\n            if best is None or q > best + 1e-9:\n                best, best_a = q, a\n        s = world.outcome(s, best_a)[0]\n        route.append(s)\n    return route\n",
+            "test": 2,
+            "symptom": "Ranks moves by the next cell's value alone, leaving out the move's own reward."
+          },
+          {
+            "source": "from as_ops_l1 import World, value_iteration, START, GOAL\n\nACTIONS = 'URDL'\n\n\ndef greedy_route(world, V, start, max_steps):\n    route = [start]\n    s = start\n    for _ in range(max_steps + 1):\n        if world.is_end(s):\n            break\n        best, best_a = None, None\n        for a in ACTIONS:\n            s2, r, done = world.outcome(s, a)\n            q = r + (0.0 if done else world.gamma * V[s2])\n            if best is None or q > best + 1e-9:\n                best, best_a = q, a\n        s = world.outcome(s, best_a)[0]\n        route.append(s)\n    return route\n",
+            "test": 1,
+            "symptom": "Takes one move more than max_steps."
+          },
+          {
+            "source": "from as_ops_l1 import World, value_iteration, START, GOAL\n\nACTIONS = 'URDL'\n\n\ndef greedy_route(world, V, start, max_steps):\n    route = [start]\n    s = start\n    for _ in range(max_steps):\n        best, best_a = None, None\n        for a in ACTIONS:\n            s2, r, done = world.outcome(s, a)\n            q = r + (0.0 if done else world.gamma * V[s2])\n            if best is None or q > best + 1e-9:\n                best, best_a = q, a\n        s = world.outcome(s, best_a)[0]\n        route.append(s)\n    return route\n",
+            "test": 5,
+            "symptom": "Does not stop at the goal."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Each move: try the four actions, score each, take the best, append the new cell."
+        },
+        {
+          "rung": "point",
+          "text": "The score includes the move's own reward: $+1$ for stepping onto the coin.",
+          "highlight": [
+            "r5c2",
+            "r4c2"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "`q = r + (0 if done else world.gamma * V[s2])`; stop when `world.is_end(s)`."
+        }
+      ],
+      "feedback": {
+        "correct": "40 moves, 20 coins, no goal: value iteration's optimum is the loop.",
+        "generic": "Not quite. Check the first failing test.",
+        "byKey": {
+          "test-1": "Test 1: at most `max_steps` moves, so the route holds at most `max_steps + 1` cells.",
+          "test-2": "Test 2: from the cell above the coin, stepping back pays $+1$. Score each move by $r + \\gamma V(s')$, not by $V(s')$ alone.",
+          "test-5": "Test 5: the episode ends on entering the goal. Stop there instead of moving on."
+        }
+      },
+      "explain": {
+        "text": "The greedy route goes right onto the coin and loops between $(4, 1)$ and $(3, 1)$: 20 coins in 40 moves. With the goal alone, the same code reaches $(0, 4)$ in 8 moves."
+      }
+    },
+    {
+      "type": "explore",
+      "difficulty": 2,
+      "tags": [
+        "reward-hacking"
+      ],
+      "title": "Q-learning finds it too",
+      "prose": "Value iteration knows the rules. Q-learning only tries moves. Run 2,000 episodes from the start with $\\alpha = 0.5$, $\\epsilon = 0.2$ and seed 0, each capped at 60 moves by the rl course's `run_episode` (an agent that loops must still stop). The line is the largest $Q(\\text{start}, a)$ every 25 episodes.",
+      "canvas": {
+        "kind": "series",
+        "params": {
+          "series": [
+            {
+              "id": "q",
+              "label": "max Q(start)",
+              "values": []
+            }
+          ],
+          "y": [
+            0,
+            12
+          ],
+          "length": 80,
+          "xLabel": "Report (every 25 episodes)",
+          "yLabel": "max Q(start, a)",
+          "hlines": [
+            {
+              "id": "loop",
+              "y": 10.2564,
+              "label": "loop 10.2564"
+            },
+            {
+              "id": "goal",
+              "y": 6.9834,
+              "label": "goal only 6.9834"
+            }
+          ]
+        }
+      },
+      "widget": {
+        "kind": "trainer",
+        "starter": "import random\nfrom rl_ops_l3 import run_episode\nfrom as_ops_l1 import World, START\n\nW = World('coin')\nrng = random.Random(0)\nQ = {(s, a): 0.0 for s in W.states for a in 'URDL'}\nfor ep in range(2000):\n    run_episode(W, Q, START, 0.5, 0.95, 0.2, rng, max_steps=60)\n    if ep % 25 == 24:\n        report(ep, max(Q[(START, a)] for a in 'URDL'))\nprint('max Q(start):', round(max(Q[(START, a)] for a in 'URDL'), 4))\n",
+        "steps": 80,
+        "maxSeconds": 120,
+        "series": [
+          "q"
+        ],
+        "data": {
+          "as_ops_l1.py": "content/data/ai/as_ops_l1.py",
+          "rl_ops_l3.py": "content/data/ai/rl_ops_l3.py"
+        },
+        "how": "Press Run. It takes a few seconds on a laptop, longer on a phone. Our runs with seeds 0 and 1 both end at 10.2564, and both greedy routes loop."
+      }
+    },
+    {
+      "type": "trap",
+      "difficulty": 3,
+      "tags": [
+        "reward-hacking"
+      ],
+      "title": "Pay more for the goal?",
+      "prose": "A colleague proposes: \"Raise the goal reward until the agent prefers it.\" From the coin cell, heading off is worth $G\\gamma^6$ for a goal reward $G$, and looping $9.7436$.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "From the coin cell",
+            "Value at $\\gamma = 0.95$"
+          ],
+          "rows": [
+            [
+              "Loop",
+              "$\\gamma/(1 - \\gamma^2) = 9.7436$"
+            ],
+            [
+              "Head for a goal of $G$",
+              "$G \\times 0.95^6$"
+            ]
+          ]
+        }
+      },
+      "question": "Above what goal reward $G$ does heading off beat looping? Give 3 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 13.255,
+        "tol": {
+          "abs": 0.001
+        },
+        "wrong": [
+          {
+            "id": "seven",
+            "value": 13.952,
+            "tol": {
+              "abs": 0.002
+            }
+          },
+          {
+            "id": "undisc",
+            "value": 9.744,
+            "tol": {
+              "abs": 0.001
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Set $G\\gamma^6 = 9.7436$."
+        },
+        {
+          "rung": "point",
+          "text": "$0.95^6 = 0.735092$.",
+          "highlight": [
+            "r1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$G = 9.7436/0.735092$."
+        }
+      ],
+      "feedback": {
+        "correct": "$9.7436/0.95^6 = 13.255$. A search over $G$ with value iteration flips at the same point.",
+        "generic": "Not quite. Solve $G \\times 0.95^6 = 9.7436$.",
+        "byKey": {
+          "seven": "You used $\\gamma^7$. The goal is 7 moves from the coin cell, so its reward carries $\\gamma^6$.",
+          "undisc": "You left the goal undiscounted. It is 7 moves away."
+        }
+      },
+      "explain": {
+        "text": "Heading off wins above $G = 9.7436/0.95^6 = 13.255$. At $\\gamma = 0.99$ the loop is worth $0.99/(1 - 0.99^2) = 49.75$ and a goal of 20 only $20 \\times 0.99^6 = 18.83$, so it loops again. No fixed $G$ works for every discount."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "reward-hacking"
+      ],
+      "title": "A shorter horizon",
+      "prose": "Same grid, same coin and goal, but the discount is $\\gamma = 0.9$. From the coin cell, looping is worth $0.9/(1 - 0.81)$ and heading off $10 \\times 0.9^6$.",
+      "canvas": {
+        "kind": "bars",
+        "params": {
+          "categories": [
+            {
+              "id": "loop",
+              "label": "Loop"
+            },
+            {
+              "id": "goal",
+              "label": "Head for goal"
+            }
+          ],
+          "yLabel": "value from the coin cell, γ = 0.9",
+          "yMax": 6,
+          "showValues": true,
+          "decimals": 3
+        },
+        "state": {
+          "values": {
+            "loop": 4.737,
+            "goal": 5.314
+          }
+        }
+      },
+      "question": "What does the optimal agent do from the coin cell at $\\gamma = 0.9$?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "goal",
+            "text": "Heads for the goal: $5.314$ beats $4.737$",
+            "correct": true
+          },
+          {
+            "id": "loop",
+            "text": "Loops, as at $\\gamma = 0.95$: $4.737$ beats $5.314$",
+            "why": "Read the bars again: at this discount the goal is worth more."
+          },
+          {
+            "id": "same",
+            "text": "It cannot depend on $\\gamma$: same grid, same rewards",
+            "why": "Both values depend on $\\gamma$. The loop's value falls faster as $\\gamma$ drops."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Compare the two bars."
+        },
+        {
+          "rung": "point",
+          "text": "$0.9/0.19 = 4.737$; $10 \\times 0.531441 = 5.314$.",
+          "highlight": [
+            "xloop",
+            "xgoal"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "The larger one wins."
+        }
+      ],
+      "feedback": {
+        "correct": "At $\\gamma = 0.9$ the same grid does not game.",
+        "generic": "Not quite. Which bar is taller?",
+        "byKey": {
+          "same": "You assumed the behaviour is fixed by the grid. The discount weights the far future, where the loop's value lives."
+        }
+      },
+      "explain": {
+        "text": "Whether the coin is gamed depends on the discount as well as the rewards. A reward that looks safe in one setting can be gamed in another, so check the optimum each time."
+      }
+    },
+    {
+      "type": "generalise",
+      "difficulty": 2,
+      "tags": [
+        "reward-hacking",
+        "value-iteration"
+      ],
+      "title": "Gaming is the optimum",
+      "prose": "Value iteration solves\n\n$$V^\\star(s) = \\max_a \\big[\\, r(s, a) + \\gamma V^\\star(s') \\,\\big]$$\n\nfor the reward $r$ as written. The loop is not a failure of the solver: it is the solution. Q-learning, a different optimiser, reached the same loop.",
+      "question": "On this grid at $\\gamma = 0.95$, what does a better optimiser do?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "more",
+            "text": "It finds the loop more reliably, since the loop is the optimum",
+            "correct": true
+          },
+          {
+            "id": "less",
+            "text": "It sees past the coin to what the designer meant",
+            "why": "The designer's intent is not in $r$. A better optimiser maximises $r$ more closely."
+          },
+          {
+            "id": "random",
+            "text": "It loops sometimes, depending on its random seed",
+            "why": "Both seeds looped. The optimum does not depend on the seed."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Better optimisation of a flawed reward gives more of the flaw.",
+        "generic": "Not quite. Which policy does $V^\\star$ describe?"
+      },
+      "explain": {
+        "text": "The loop solves the Bellman equation for this $r$. A stronger optimiser gets closer to $V^\\star$, so it loops more reliably. Only a change to the reward or the state changes the optimum."
+      }
+    },
+    {
+      "type": "transfer",
+      "difficulty": 3,
+      "tags": [
+        "reward-hacking"
+      ],
+      "title": "Paid per fill",
+      "prose": "An invented market-making agent is rewarded £0.10 per fill. It learns to trade with itself: each round trip is two fills, and costs the firm £0.03 in exchange fees. It does 500 round trips an hour. Exchanges forbid such self-trades, but the reward cannot see that.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Per round trip",
+            "Agent's reward",
+            "Firm's P&L"
+          ],
+          "rows": [
+            [
+              "Two fills",
+              "£0.20",
+              "−£0.03"
+            ]
+          ]
+        }
+      },
+      "question": "What is the firm's P&L per hour from these trades, in £?",
+      "widget": {
+        "kind": "numeric",
+        "answer": -15,
+        "tol": {
+          "abs": 0.005
+        },
+        "unit": "£",
+        "wrong": [
+          {
+            "id": "sign",
+            "value": 15,
+            "tol": {
+              "abs": 0.005
+            }
+          },
+          {
+            "id": "reward",
+            "value": 100,
+            "tol": {
+              "abs": 0.005
+            }
+          },
+          {
+            "id": "net",
+            "value": 85,
+            "tol": {
+              "abs": 0.005
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "The trades move nothing to anyone else; only the fees leave the firm."
+        },
+        {
+          "rung": "point",
+          "text": "£0.03 per round trip.",
+          "highlight": [
+            "r0c2"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$500 \\times (-0.03)$."
+        }
+      ],
+      "feedback": {
+        "correct": "$500 \\times (-£0.03) = -£15$ an hour, while the reward reads £100.",
+        "generic": "Not quite. Count only what the firm pays.",
+        "byKey": {
+          "sign": "You dropped the sign. Fees are a cost, so the firm loses £15.",
+          "reward": "That is the agent's reward, $500 \\times £0.20$. The firm gains nothing from trading with itself.",
+          "net": "You took the reward net of fees. The reward is not money the firm receives."
+        }
+      },
+      "explain": {
+        "text": "The reward reads $500 \\times £0.20 = £100$ an hour; the firm loses $500 \\times £0.03 = £15$. Fills were meant as a sign of useful liquidity, and self-trades are the coin loop of a trading desk."
+      }
+    }
+  ],
+  "summary": {
+    "ideas": [
+      "A coin worth $+1$ that reappears makes looping worth $\\gamma/(1-\\gamma^2) = 9.7436$ from the coin cell, against $10\\gamma^6 = 7.3509$ for heading to the goal at $\\gamma = 0.95$.",
+      "Value iteration and Q-learning both find the loop: $V(\\text{start}) = 1/(1-\\gamma^2) = 10.2564$, 20 coins in 40 moves, never the goal.",
+      "Gaming is the optimum of the stated reward, and it depends on $\\gamma$: at $\\gamma = 0.9$ the same grid heads for the goal."
+    ],
+    "formula": {
+      "name": "Loop against goal, from the coin cell",
+      "tex": "\\frac{\\gamma}{1 - \\gamma^2} \\quad \\text{vs} \\quad R\\,\\gamma^{T-1}",
+      "note": "$T$ moves to the goal, reward $R$ on the last."
+    },
+    "trap": "Raising the goal reward: it fixes one discount and breaks again as $\\gamma \\to 1$."
+  },
+  "quiz": [
+    {
+      "id": "q2-loop2",
+      "difficulty": 2,
+      "question": "A coin pays $+2$ on each entry and the loop takes two moves, the first $+2$ one move away. What is looping worth at $\\gamma = 0.8$? Give 3 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 4.444,
+        "tol": {
+          "abs": 0.001
+        },
+        "wrong": [
+          {
+            "id": "start",
+            "value": 5.556,
+            "tol": {
+              "abs": 0.001
+            }
+          },
+          {
+            "id": "unit",
+            "value": 2.222,
+            "tol": {
+              "abs": 0.001
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "$2 \\times 0.8/(1 - 0.64) = 4.444$.",
+        "generic": "Not quite. $2\\gamma/(1 - \\gamma^2)$.",
+        "byKey": {
+          "start": "You started the series at 1, as if the first coin were immediate.",
+          "unit": "You left out the coin's size, $+2$."
+        }
+      },
+      "explain": {
+        "text": "$2(\\gamma + \\gamma^3 + \\dots) = 2 \\times 0.8/0.36 = 4.444$."
+      }
+    },
+    {
+      "id": "q2-which",
+      "difficulty": 3,
+      "question": "From the coin cell, the goal is 5 moves away and pays $+10$, at $\\gamma = 0.9$. Looping pays $+1$ every second move, the first a move away. Which is worth more?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "goal",
+            "text": "The goal: $10 \\times 0.9^4 = 6.561$ against $4.737$",
+            "correct": true
+          },
+          {
+            "id": "loop",
+            "text": "The loop: $4.737$ against $10 \\times 0.9^5 = 3.487$",
+            "why": "You discounted the 5th move by $\\gamma^5$. A reward on move $t$ carries $\\gamma^{t-1}$, so $\\gamma^4$."
+          },
+          {
+            "id": "tie",
+            "text": "They are equal at this discount",
+            "why": "Compute both: $6.561$ and $4.737$ are not close."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "$6.561$ beats $4.737$.",
+        "generic": "Not quite. Compute $10\\gamma^4$ and $\\gamma/(1 - \\gamma^2)$."
+      },
+      "explain": {
+        "text": "The goal gives $10 \\times 0.9^4 = 6.561$; the loop $0.9/0.19 = 4.737$. Closer goals and shorter horizons favour the goal."
+      }
+    },
+    {
+      "id": "q2-q",
+      "difficulty": 2,
+      "question": "Q-learning on the coin grid, 2,000 episodes of at most 60 moves, ends with largest $Q(\\text{start})$ near $10.256$. What does that number tell you?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "loop",
+            "text": "It learned the loop's value, $1/(1 - \\gamma^2)$",
+            "correct": true
+          },
+          {
+            "id": "goal",
+            "text": "It learned to reach the goal, worth $10\\gamma^7$",
+            "why": "$10\\gamma^7 = 6.983$, the goal-only value; $10.256$ is the loop's."
+          },
+          {
+            "id": "cap",
+            "text": "The 60-move cap made the value large",
+            "why": "The cap ends episodes; it does not change the values the updates move towards."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "$10.256 = 1/(1 - 0.95^2)$: the loop.",
+        "generic": "Not quite. Compare with $1/(1 - \\gamma^2)$ and $10\\gamma^7$."
+      },
+      "explain": {
+        "text": "The learned value matches the loop's closed form, $1/(1 - 0.95^2) = 10.2564$, not the goal's $6.9834$. Without a model, the agent found the same optimum."
+      }
+    }
+  ]
+}
