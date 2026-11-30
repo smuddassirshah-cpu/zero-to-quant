@@ -1,0 +1,1164 @@
+{
+ "id": "l5-a-replication-target",
+ "course": "ai-papers",
+ "title": "Choosing a replication target",
+ "minutes": 14,
+ "objectives": [
+  "Choose one result to replicate, with a tolerance, a compute budget and a stopping rule."
+ ],
+ "skills": [
+  "ap-replicate"
+ ],
+ "screens": [
+  {
+   "type": "problem",
+   "difficulty": 1,
+   "title": "What a laptop can redo",
+   "tags": [
+    "replication-target",
+    "tolerance"
+   ],
+   "prose": "This level replicates published results. The candidates come from two papers: Elhage et al. (2022), *Toy Models of Superposition*, and Hoffmann et al. (2022), the Chinchilla paper. The browser runs about 2.1 billion FLOPs a second.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Candidate result",
+      "What it takes"
+     ],
+     "rows": [
+      [
+       "Phase diagram of the two-feature toy model",
+       "120 short runs of a model with 2 weights"
+      ],
+      [
+       "Chinchilla's fitted exponents",
+       "one fit to 25 supplied losses"
+      ],
+      [
+       "Chinchilla's own training runs",
+       "about 5.76 × 10²³ FLOPs"
+      ]
+     ]
+    }
+   },
+   "question": "Drag each candidate to where it belongs.",
+   "widget": {
+    "kind": "place",
+    "tokens": [
+     {
+      "id": "t1",
+      "text": "The phase diagram"
+     },
+     {
+      "id": "t2",
+      "text": "The fitted exponents"
+     },
+     {
+      "id": "t3",
+      "text": "The original training runs"
+     }
+    ],
+    "slots": [
+     {
+      "id": "yes",
+      "label": "A laptop can redo it",
+      "accepts": [
+       "t1",
+       "t2"
+      ]
+     },
+     {
+      "id": "no",
+      "label": "Out of reach",
+      "accepts": [
+       "t3"
+      ]
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Divide each cost by the speed, 2.1 billion FLOPs a second."
+    },
+    {
+     "rung": "point",
+     "text": "$5.76 \\times 10^{23} / (2.1 \\times 10^{9})$ is about $2.7 \\times 10^{14}$ seconds."
+    },
+    {
+     "rung": "step",
+     "text": "A year is about $3.2 \\times 10^{7}$ seconds, so the original runs take millions of years."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. The toy grid takes about 90 seconds and the fit a few; the original runs would take about 8.7 million years.",
+    "generic": "Not quite. Divide each cost by the browser's speed.",
+    "byKey": {
+     "t3": "The original runs need $5.76 \\times 10^{23}$ FLOPs. At 2.1 billion a second that is about 8.7 million years.",
+     "t1": "120 runs of a two-weight model take about 90 seconds in the browser.",
+     "t2": "A fit to 25 numbers takes seconds. The costly part, training the models, is already done."
+    }
+   },
+   "explain": {
+    "text": "Divide the cost by the speed. The toy grid takes about 90 seconds and the fit a few seconds, but the original runs would take about 8.7 million years. So we replicate the fit on supplied losses, not the training.",
+    "canvas": {
+     "highlight": [
+      "r2"
+     ]
+    }
+   }
+  },
+  {
+   "type": "explore",
+   "difficulty": 1,
+   "title": "The budget",
+   "tags": [
+    "replication-target",
+    "tolerance"
+   ],
+   "prose": "A run's time is its FLOPs divided by the machine's speed. The line shows the years the original Chinchilla runs would take. Slide the speed up from the browser's 2.1 billion FLOPs a second, about $10^{9.32}$.",
+   "canvas": {
+    "kind": "plane",
+    "params": {
+     "x": [
+      1000000000.0,
+      1e+19
+     ],
+     "y": [
+      0.001,
+      100000000.0
+     ],
+     "xScale": "log",
+     "yScale": "log",
+     "xLabel": "Speed (FLOPs a second)",
+     "yLabel": "Years",
+     "functions": [
+      {
+       "id": "f",
+       "expr": "5.76*10^23/(x*3.156*10^7)",
+       "label": "years for the original runs"
+      }
+     ]
+    },
+    "state": {
+     "points": [
+      {
+       "id": "p1",
+       "x": 2100000000.0,
+       "y": 8690928.84,
+       "label": "8.69 million years",
+       "labelPos": "ne"
+      }
+     ],
+     "hlines": [
+      {
+       "id": "h1",
+       "y": 1
+      }
+     ]
+    },
+    "controls": [
+     {
+      "bind": "k",
+      "min": 9,
+      "max": 18,
+      "step": 0.01,
+      "start": 9.32,
+      "decimals": 2,
+      "label": "Speed $10^{k}$, $k$"
+     }
+    ],
+    "derive": {
+     "let": {
+      "F": "pow(10, k)"
+     },
+     "p1.x": "F",
+     "p1.y": "5.76e23 / F / 3.156e7",
+     "p1.label": "{{F < 1e13 ? fixed(5.76e23 / F / 3.156e7 / 1e6, 2) + ' million years' : fixed(5.76e23 / F / 3.156e7, 2) + ' years'}}"
+    }
+   },
+   "question": "At what speed would the original runs take one year? Give the answer in units of $10^{16}$ FLOPs a second, to 2 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 1.825,
+    "tol": {
+     "abs": 0.03
+    },
+    "scale": 1e+16,
+    "label": "Speed",
+    "wrong": [
+     {
+      "id": "days",
+      "value": 666.7,
+      "tol": {
+       "rel": 0.01
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "A year is about $3.156 \\times 10^{7}$ seconds."
+    },
+    {
+     "rung": "point",
+     "text": "Speed = FLOPs / seconds."
+    },
+    {
+     "rung": "step",
+     "text": "$5.76 \\times 10^{23} / (3.156 \\times 10^{7})$."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. About $1.83 \\times 10^{16}$ FLOPs a second, about 8.7 million times the browser.",
+    "generic": "Not quite. Divide the FLOPs by the seconds in a year.",
+    "byKey": {
+     "days": "You divided by the seconds in a day. A year is $3.156 \\times 10^{7}$ seconds."
+    }
+   },
+   "explain": {
+    "text": "$5.76 \\times 10^{23} / (3.156 \\times 10^{7}) = 1.83 \\times 10^{16}$ FLOPs a second for one year. Even that is about 8.7 million times the browser, so the runs are out of reach.",
+    "canvas": {
+     "params": {
+      "k": 16.26
+     }
+    }
+   }
+  },
+  {
+   "type": "problem",
+   "difficulty": 2,
+   "title": "Four parts of a target",
+   "tags": [
+    "replication-target",
+    "tolerance"
+   ],
+   "prose": "Before any run, write the **target**: the number or figure, the **tolerance** that counts as a match, the **budget**, and a **stopping rule**. A colleague's draft for the fit has three of the four.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Part",
+      "Draft"
+     ],
+     "rows": [
+      [
+       "Number",
+       "the allocation exponent a = β/(α + β); the paper's constants give 0.4565"
+      ],
+      [
+       "Tolerance",
+       "a match if our a is within 0.02"
+      ],
+      [
+       "Budget",
+       "72 starts, under a minute"
+      ],
+      [
+       "Stopping rule",
+       "?"
+      ]
+     ]
+    }
+   },
+   "question": "Which line completes the draft?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "fixed",
+      "text": "One fit from the 72 fixed starts, reported whatever it gives",
+      "correct": true
+     },
+     {
+      "id": "until",
+      "text": "Refit from new starts until a lands within 0.02",
+      "why": "A rule that stops only on success always ends in a match. That is a search, not a test."
+     },
+     {
+      "id": "looks",
+      "text": "Stop when the fitted curve looks right on the plot",
+      "why": "\"Looks right\" is judged after seeing the result, so it is not a rule fixed in advance."
+     },
+     {
+      "id": "more",
+      "text": "Report A and B as well, since the fit gives them",
+      "why": "That adds numbers to report. It does not say when the work stops."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "A stopping rule says when the work ends."
+    },
+    {
+     "rung": "point",
+     "text": "It must be fixed before the result is seen."
+    },
+    {
+     "rung": "step",
+     "text": "Fix the number of fits and report the result."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. The run count is fixed before anyone sees a.",
+    "generic": "Not quite. Which line says when to stop, decided before the fit?",
+    "byKey": {
+     "until": "You would stop only when a matched. Such a rule cannot fail, so it cannot test anything."
+    }
+   },
+   "explain": {
+    "text": "A stopping rule is fixed in advance: so many runs, then report. Without one, a replicator can keep going until something matches.",
+    "canvas": {
+     "highlight": [
+      "r3"
+     ]
+    }
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Apply the tolerance",
+   "tags": [
+    "replication-target",
+    "tolerance"
+   ],
+   "prose": "Later in this level you fit the 25 supplied losses and get $a = 0.4466$. The paper's constants give $a = 0.4565$. The target set the tolerance at 0.02 before the fit.",
+   "canvas": {
+    "kind": "number-line",
+    "params": {
+     "min": 0.42,
+     "max": 0.48,
+     "step": 0.01
+    },
+    "state": {
+     "intervals": [
+      {
+       "id": "band",
+       "from": 0.4365,
+       "to": 0.4765,
+       "label": "0.4565 ± 0.02"
+      }
+     ],
+     "points": [
+      {
+       "id": "paper",
+       "x": 0.4565,
+       "label": "paper",
+       "labelPos": "above"
+      },
+      {
+       "id": "ours",
+       "x": 0.4466,
+       "label": "ours",
+       "labelPos": "below"
+      }
+     ]
+    }
+   },
+   "question": "How far is our $a$ from the paper's? Give 4 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.0099,
+    "tol": {
+     "abs": 5e-05
+    },
+    "label": "Gap",
+    "wrong": [
+     {
+      "id": "relative",
+      "value": 0.0217,
+      "tol": {
+       "abs": 5e-05
+      }
+     },
+     {
+      "id": "tol",
+      "value": 0.02,
+      "tol": {
+       "abs": 5e-05
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Subtract the two values."
+    },
+    {
+     "rung": "point",
+     "text": "$0.4565 - 0.4466$.",
+     "highlight": [
+      "paper",
+      "ours"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Then compare the gap with 0.02."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. $0.4565 - 0.4466 = 0.0099$, inside the 0.02 band: a match.",
+    "generic": "Not quite. Take the plain difference of the two values.",
+    "byKey": {
+     "relative": "You divided the gap by 0.4565. The tolerance is in units of $a$, so use the plain difference.",
+     "tol": "0.02 is the tolerance, the largest gap that counts as a match. The question asks for the gap itself."
+    }
+   },
+   "explain": {
+    "text": "The gap is 0.0099, about half the 0.02 tolerance, so $a$ matches. Had the target said 0.005, the same fit would not match, which is why the band is written first.",
+    "canvas": {
+     "highlight": [
+      "band",
+      "ours"
+     ]
+    }
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "A tolerance for a figure",
+   "tags": [
+    "replication-target",
+    "tolerance"
+   ],
+   "prose": "The phase diagram is a picture. Each cell of a grid over relative importance $r$ and sparsity $S$ is labelled by what the model stores: 1, 2 or S, both superposed. The sketch shows the idea, not real results.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "A sketch",
+      "$r$ small",
+      "$r = 1$",
+      "$r$ large"
+     ],
+     "rows": [
+      [
+       "sparse",
+       "S",
+       "S",
+       "S"
+      ],
+      [
+       "middle",
+       "1",
+       "S",
+       "2"
+      ],
+      [
+       "dense",
+       "1",
+       "1",
+       "2"
+      ]
+     ]
+    }
+   },
+   "question": "Which tolerance fits this target?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "class",
+      "text": "The paper's class in every cell, at the paper's axis values",
+      "correct": true
+     },
+     {
+      "id": "weights",
+      "text": "Every trained weight within 0.01 of the paper's",
+      "why": "The paper's figure shows classes, not weights, and two seeds can store the same class with different weights."
+     },
+     {
+      "id": "loss",
+      "text": "The final loss within 1% in every cell",
+      "why": "Loss depends on training details the paper may not fix. The figure claims a class per cell."
+     },
+     {
+      "id": "most",
+      "text": "The same class in most cells, judged once the grid is in",
+      "why": "\"Most\", decided after the grid is seen, can be stretched to fit any result."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "What does the figure claim?"
+    },
+    {
+     "rung": "point",
+     "text": "It claims a label per cell, not a number.",
+     "highlight": [
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "So the match is per cell, on the label, fixed before any run."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. A figure's claim is its shape, so the tolerance is the class per cell.",
+    "generic": "Not quite. Ask what the figure itself claims.",
+    "byKey": {
+     "most": "You left the rule open until after the runs. Fix it first: the class in every cell, with any boundary cell named."
+    }
+   },
+   "explain": {
+    "text": "The figure claims which region each cell falls in. So its tolerance is the class in each cell, written before any run, with no number to match."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Budgets in code",
+   "tags": [
+    "replication-target",
+    "tolerance"
+   ],
+   "prose": "Write `runtime_estimate(flops, flops_per_second)` and `grid_time(cells, seeds, seconds_per_run)`, both in seconds. One toy run of 3,000 steps takes about 0.75 s in a desktop browser.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Candidate result",
+      "What it takes"
+     ],
+     "rows": [
+      [
+       "Phase diagram of the two-feature toy model",
+       "120 short runs of a model with 2 weights"
+      ],
+      [
+       "Chinchilla's fitted exponents",
+       "one fit to 25 supplied losses"
+      ],
+      [
+       "Chinchilla's own training runs",
+       "about 5.76 × 10²³ FLOPs"
+      ]
+     ]
+    }
+   },
+   "question": "Write `runtime_estimate` and `grid_time`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "def runtime_estimate(flops, flops_per_second):\n    # seconds to do the work at that speed\n    ...\n\n\ndef grid_time(cells, seeds, seconds_per_run):\n    # seconds to run every seed of every cell, one run at a time\n    ...\n",
+    "solution": "def runtime_estimate(flops, flops_per_second):\n    return flops / flops_per_second\n\n\ndef grid_time(cells, seeds, seconds_per_run):\n    return cells * seeds * seconds_per_run\n",
+    "examples": [
+     {
+      "call": "grid_time(2, 3, 0.5)",
+      "expect": "3.0",
+      "compare": "isclose"
+     }
+    ],
+    "tests": [
+     {
+      "call": "runtime_estimate(5.76e23, 2.1e9)",
+      "expect": "2.742857142857143e14",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     },
+     {
+      "call": "grid_time(20, 6, 0.75)",
+      "expect": "90.0",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     },
+     {
+      "call": "grid_time(20, 6, 0.85)",
+      "expect": "102.0",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     },
+     {
+      "call": "runtime_estimate(5.76e23, 2.1e9) / 3.156e7",
+      "expect": "8690928.843020098",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     },
+     {
+      "call": "runtime_estimate(1e18, 1e9)",
+      "expect": "1e9",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-12
+      }
+     }
+    ],
+    "how": "Submit runs 5 hidden tests. Test 1 is the original runs at 2.1 billion FLOPs a second ($2.743 \\times 10^{14}$ s). Then come the toy grid at 0.75 s and 0.85 s a run, the runs in years, and $10^{18}$ FLOPs at $10^{9}$ a second. Each result must be within $10^{-9}$ (relative) of the expected value.",
+    "mutants": [
+     {
+      "source": "def runtime_estimate(flops, flops_per_second):\n    return flops * flops_per_second\n\n\ndef grid_time(cells, seeds, seconds_per_run):\n    return cells * seeds * seconds_per_run\n",
+      "test": 1,
+      "symptom": "Multiplies FLOPs by the speed instead of dividing."
+     },
+     {
+      "source": "def runtime_estimate(flops, flops_per_second):\n    return flops_per_second / flops\n\n\ndef grid_time(cells, seeds, seconds_per_run):\n    return cells * seeds * seconds_per_run\n",
+      "test": 1,
+      "symptom": "Divides the speed by the FLOPs."
+     },
+     {
+      "source": "def runtime_estimate(flops, flops_per_second):\n    return flops / flops_per_second\n\n\ndef grid_time(cells, seeds, seconds_per_run):\n    return cells * seconds_per_run\n",
+      "test": 2,
+      "symptom": "Forgets the seeds: one run a cell."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Time is work over speed."
+    },
+    {
+     "rung": "point",
+     "text": "A grid runs cells times seeds runs."
+    },
+    {
+     "rung": "step",
+     "text": "Multiply that count by the seconds a run."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. About 8.7 million years against 90 seconds.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 wants $5.76 \\times 10^{23} / (2.1 \\times 10^{9}) = 2.743 \\times 10^{14}$ seconds: divide the FLOPs by the speed.",
+     "test-2": "Test 2 has 20 cells and 6 seeds at 0.75 s: every seed of every cell is a run, $20 \\times 6 \\times 0.75 = 90$ s."
+    }
+   },
+   "explain": {
+    "text": "Work over speed gives the time, and a grid costs cells times seeds runs. The budget goes into the target before any run."
+   }
+  },
+  {
+   "type": "trap",
+   "difficulty": 2,
+   "title": "Choosing after the run",
+   "tags": [
+    "replication-target",
+    "tolerance"
+   ],
+   "prose": "A colleague fits the 25 losses first. Her $A$ is 17% above the paper's 406.4, but her $a$ is within 0.01. Then she writes the target: \"Replicate $a$ within 0.02.\"",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Constant",
+      "Paper",
+      "Her fit"
+     ],
+     "rows": [
+      [
+       "A",
+       "406.4",
+       "476.3"
+      ],
+      [
+       "B",
+       "410.7",
+       "381.5"
+      ],
+      [
+       "a",
+       "0.4565",
+       "0.4466"
+      ]
+     ]
+    }
+   },
+   "question": "What is wrong with her note?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "after",
+      "text": "She chose the target after seeing which number matched",
+      "correct": true
+     },
+     {
+      "id": "fine",
+      "text": "Nothing: $a$ is what allocation uses, so it is the right target",
+      "why": "$a$ may well be the right target, but she picked it after the fit. Fixed first, the same choice would be fine."
+     },
+     {
+      "id": "order",
+      "text": "She should have targeted A, the first constant in the law",
+      "why": "Order in the formula does not make a constant more important. The fault is when she chose, not what."
+     },
+     {
+      "id": "loose",
+      "text": "0.02 is far too loose for an exponent to count as a match",
+      "why": "0.02 may be a fair band. The fault is that it was written after the result."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "When was the target written?"
+    },
+    {
+     "rung": "point",
+     "text": "She saw $A$ miss and $a$ hit before writing it.",
+     "highlight": [
+      "r0",
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "A target picked after the results can always find a match."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. Written after the fit, the target was chosen because it matched.",
+    "generic": "Not quite. Look at when the target was written.",
+    "byKey": {
+     "fine": "You judged the target by what it says. Ask when it was written: after the fit, so it was picked because it matched."
+    }
+   },
+   "explain": {
+    "text": "Among several fitted numbers one usually lands close, so a target chosen afterwards proves little. Written first, the same note would also report that $A$ came out 17% high.",
+    "canvas": {
+     "highlight": [
+      "r0"
+     ]
+    }
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "A detail the paper leaves out",
+   "tags": [
+    "replication-target",
+    "tolerance"
+   ],
+   "prose": "Our toy runs use Adam at learning rate 0.01, batches of 1,024, 3,000 steps and 6 seeds a cell. Read the paper's appendix for each of these. Where the paper is silent, the value is our choice, not a copy.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Detail",
+      "Our value",
+      "In the paper?"
+     ],
+     "rows": [
+      [
+       "Optimiser",
+       "Adam, rate 0.01",
+       "check"
+      ],
+      [
+       "Batch size",
+       "1,024",
+       "check"
+      ],
+      [
+       "Steps",
+       "3,000",
+       "check"
+      ],
+      [
+       "Seeds per cell",
+       "6, lowest loss kept",
+       "check"
+      ]
+     ]
+    }
+   },
+   "question": "What does the target do with a detail the paper does not state?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "assume",
+      "text": "Lists it as an assumption, with our value",
+      "correct": true
+     },
+     {
+      "id": "omit",
+      "text": "Leaves it out, since the paper left it out",
+      "why": "Then a reader cannot tell your choice from the paper's, and cannot rerun your work."
+     },
+     {
+      "id": "tune",
+      "text": "Tries several values and keeps the one that matches",
+      "why": "That tunes the replication towards the answer, the trap of the last screen."
+     },
+     {
+      "id": "stop",
+      "text": "Drops the replication until every detail is known",
+      "why": "Most papers leave something out. Record the assumption and test whether the result depends on it."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "A reader must be able to rerun you."
+    },
+    {
+     "rung": "point",
+     "text": "Your value is a choice, so say so.",
+     "highlight": [
+      "r1",
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Write it down with the value used."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. An unstated detail becomes a written assumption.",
+    "generic": "Not quite. Think of a reader who wants to rerun your work.",
+    "byKey": {
+     "tune": "You would pick the value by the result. Fix it before the runs and write it down."
+    }
+   },
+   "explain": {
+    "text": "Write the value down as an assumption before the runs. If a cell's class later changes with the batch size, that is a finding about the claim's reach, not a failure of the replication."
+   }
+  },
+  {
+   "type": "generalise",
+   "difficulty": 2,
+   "title": "The target in one line",
+   "tags": [
+    "replication-target",
+    "tolerance"
+   ],
+   "prose": "`momentum-rep` level 1 called a cell a match within $k$ standard errors, $k$ fixed first, and planned a check per step. Here: $$\\text{match} \\iff |\\text{ours} - \\text{paper}| \\le \\text{tol}$$ for a number, or the paper's class in every cell for a figure. Add a budget and a stopping rule, all before any run.",
+   "question": "The replication note at the end of this course reports against which target?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "first",
+      "text": "The one written before the runs, with any later change listed",
+      "correct": true
+     },
+     {
+      "id": "best",
+      "text": "The version that fits the results best",
+      "why": "That is the trap of choosing after the run, moved to the write-up."
+     },
+     {
+      "id": "none",
+      "text": "None: a note reports results, not targets",
+      "why": "Without the target a reader cannot tell a match from a near miss."
+     },
+     {
+      "id": "paper",
+      "text": "The paper's own wording of its claim",
+      "why": "The paper's claim has no tolerance or budget. The target adds them."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. The note reports against the target fixed in advance.",
+    "generic": "Not quite. Which version was fixed before any result?"
+   },
+   "explain": {
+    "text": "Number or figure, tolerance, budget and stopping rule are written first. The note at the end reports each against them, changes included."
+   }
+  },
+  {
+   "type": "transfer",
+   "difficulty": 3,
+   "title": "A broker's backtest",
+   "tags": [
+    "replication-target",
+    "tolerance"
+   ],
+   "prose": "A broker's backtest says a signal earns 0.70% a month. Before trading, you rerun it on 120 months of your own data and get 0.52%, with a standard deviation of 3.0% a month. You fixed $k = 2$ beforehand.",
+   "canvas": {
+    "kind": "number-line",
+    "params": {
+     "min": 0,
+     "max": 1.4,
+     "step": 0.2
+    },
+    "state": {
+     "intervals": [
+      {
+       "id": "band",
+       "from": 0.152,
+       "to": 1.248,
+       "label": "the band"
+      }
+     ],
+     "points": [
+      {
+       "id": "broker",
+       "x": 0.7,
+       "label": "0.70%",
+       "labelPos": "above"
+      },
+      {
+       "id": "ours",
+       "x": 0.52,
+       "label": "0.52%",
+       "labelPos": "below"
+      }
+     ]
+    }
+   },
+   "question": "What is the half-width of the band, $k \\cdot s/\\sqrt{n}$, in per cent a month? Give 2 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.0055,
+    "tol": {
+     "abs": 5e-05
+    },
+    "unit": "%",
+    "accept": "0.55%",
+    "wrong": [
+     {
+      "id": "no-root",
+      "value": 0.0005,
+      "tol": {
+       "abs": 5e-05
+      }
+     },
+     {
+      "id": "one-se",
+      "value": 0.0027,
+      "tol": {
+       "abs": 5e-05
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "$s = 3.0\\%$ and $n = 120$."
+    },
+    {
+     "rung": "point",
+     "text": "$\\sqrt{120} \\approx 10.95$.",
+     "highlight": [
+      "band"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "$2 \\times 3.0 / 10.95$."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. $2 \\times 3.0/\\sqrt{120} = 0.55\\%$, and the gap of 0.18 is inside: a match.",
+    "generic": "Not quite. Divide the standard deviation by $\\sqrt{n}$, then multiply by $k$.",
+    "byKey": {
+     "no-root": "You divided by 120, not by $\\sqrt{120}$. The standard error shrinks with the square root of the months.",
+     "one-se": "That is one standard error. The band is $k = 2$ of them."
+    }
+   },
+   "explain": {
+    "text": "The band is $0.70\\% \\pm 0.55\\%$ and our 0.52% sits 0.18 below 0.70%, so the rerun matches. A match in so wide a band only says our data cannot reject 0.70%, not that the signal earns it.",
+    "canvas": {
+     "highlight": [
+      "band",
+      "ours"
+     ]
+    }
+   }
+  }
+ ],
+ "summary": {
+  "ideas": [
+   "A target has four parts written before any run: the number or figure, the tolerance, the budget and a stopping rule.",
+   "Budget first: $5.76 \\times 10^{23}$ FLOPs at 2.1 billion a second is about 8.7 million years; 120 toy runs take about 90 s.",
+   "A number matches within its band (0.4466 against 0.4565 at 0.02); a figure matches class by class. Unstated details become assumptions."
+  ],
+  "formula": {
+   "name": "The tolerance rule",
+   "tex": "|\\text{ours} - \\text{paper}| \\le \\text{tol}",
+   "note": "tol fixed in advance: $k$ standard errors, or a stated band."
+  },
+  "trap": "Choosing the target after seeing which number matched."
+ },
+ "quiz": [
+  {
+   "id": "q-days",
+   "difficulty": 2,
+   "tags": [
+    "replication-target",
+    "tolerance"
+   ],
+   "question": "A replication needs $10^{15}$ FLOPs. At 2.1 billion FLOPs a second, how many days does it take? Give 1 decimal place.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 5.5,
+    "tol": {
+     "abs": 0.05
+    },
+    "label": "Days",
+    "wrong": [
+     {
+      "id": "hours",
+      "value": 132.3,
+      "tol": {
+       "abs": 0.05
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. $10^{15} / (2.1 \\times 10^{9}) = 476{,}190$ s, about 5.5 days.",
+    "generic": "Not quite. Divide by the speed, then by the seconds in a day.",
+    "byKey": {
+     "hours": "That is the time in hours. Divide by 24 once more for days."
+    }
+   },
+   "explain": {
+    "text": "$10^{15} / (2.1 \\times 10^{9}) = 476{,}190$ seconds, and $476{,}190 / 86{,}400 = 5.5$ days. Within a week, so a laptop can do it."
+   }
+  },
+  {
+   "id": "q-band",
+   "difficulty": 3,
+   "tags": [
+    "replication-target",
+    "tolerance"
+   ],
+   "question": "A target fixed $k = 2$. The paper's $a$ is 0.4565; yours is 0.40 with a standard error of 0.03. Is it a match?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "yes",
+      "text": "Yes: the gap of 0.0565 is within $2 \\times 0.03 = 0.06$",
+      "correct": true
+     },
+     {
+      "id": "no",
+      "text": "No: 0.40 is far from 0.4565",
+      "why": "\"Far\" must be measured in standard errors. 0.0565 is under two of them."
+     },
+     {
+      "id": "se",
+      "text": "No: the gap is more than one standard error",
+      "why": "The target fixed $k = 2$, not 1. Changing $k$ now is choosing after the run."
+     },
+     {
+      "id": "exact",
+      "text": "No: only the paper's exact value counts",
+      "why": "A replication never gets the paper's digits. The tolerance says how close is close."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. Inside the band, though a wide band makes the match weak.",
+    "generic": "Not quite. Compare the gap with $k$ standard errors."
+   },
+   "explain": {
+    "text": "$|0.40 - 0.4565| = 0.0565 \\le 0.06$, so it matches. With a standard error that large, the data could not reject much else either."
+   }
+  },
+  {
+   "id": "q-stop",
+   "difficulty": 2,
+   "tags": [
+    "replication-target",
+    "tolerance"
+   ],
+   "question": "Which is a stopping rule?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "six",
+      "text": "Train 6 seeds a cell, then report the lowest-loss class",
+      "correct": true
+     },
+     {
+      "id": "agree",
+      "text": "Train seeds until they agree with the paper",
+      "why": "That stops only on a match, so it cannot fail."
+     },
+     {
+      "id": "time",
+      "text": "Train until the result looks stable",
+      "why": "\"Looks stable\" is judged on the results, not fixed in advance."
+     },
+     {
+      "id": "tol",
+      "text": "Call a match within 0.02",
+      "why": "That is a tolerance. A stopping rule says when the runs end."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. Fixed count, fixed rule, then report.",
+    "generic": "Not quite. A stopping rule is fixed before any result."
+   },
+   "explain": {
+    "text": "Six seeds and a fixed choice rule end the work whatever the result. The other rules depend on what the runs show."
+   }
+  },
+  {
+   "id": "q-grid",
+   "difficulty": 2,
+   "tags": [
+    "replication-target",
+    "tolerance"
+   ],
+   "question": "A grid has 4 sparsities by 5 importances, with 3 seeds a cell at 0.75 s a run. How many seconds does it take?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 45,
+    "tol": {
+     "abs": 0.5
+    },
+    "label": "Seconds",
+    "wrong": [
+     {
+      "id": "no-seeds",
+      "value": 15,
+      "tol": {
+       "abs": 0.5
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. $4 \\times 5 \\times 3 \\times 0.75 = 45$ s.",
+    "generic": "Not quite. Count the runs, then multiply by the time a run.",
+    "byKey": {
+     "no-seeds": "You ran one seed a cell. Each of the 3 seeds is a run: $4 \\times 5 \\times 3 = 60$ runs."
+    }
+   },
+   "explain": {
+    "text": "$4 \\times 5 = 20$ cells, times 3 seeds, is 60 runs; at 0.75 s each, 45 seconds."
+   }
+  }
+ ]
+}
