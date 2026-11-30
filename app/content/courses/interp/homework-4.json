@@ -1,0 +1,395 @@
+{
+ "id": "homework-4",
+ "course": "interp",
+ "level": 4,
+ "dueDays": 7,
+ "items": [
+  {
+   "id": "h-find-circuit",
+   "title": "Find the circuit",
+   "difficulty": 5,
+   "skills": [
+    "ip-causal"
+   ],
+   "performance": "code",
+   "pace": 1500,
+   "prose": "Combine both tests of this level into one search. A head belongs to the circuit when its clean output, patched into the corrupted run, recovers a mean share of at least `min_share`, and zeroing it raises the second-half loss by at least `min_rise` nats. Only `interp_ops_l2` is given.",
+   "question": "Write `find_circuit(model, seqs, pairs, min_share=0.4, min_rise=1.0)`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import numpy as np\nfrom interp_ops_l2 import run_model, half_losses\n\n\ndef find_circuit(model, seqs, pairs, min_share=0.4, min_rise=1.0):\n    # pairs: (clean, corrupt, target, other); read the logit difference at position 15.\n    # Keep a head (layer, head) when BOTH hold:\n    #   its clean output patched into the corrupted run recovers a mean share >= min_share, and\n    #   zeroing it raises the second-half loss on seqs by >= min_rise nats.\n    # Return the kept heads, sorted.\n    ...\n",
+    "solution": "import numpy as np\nfrom interp_ops_l2 import run_model, half_losses\n\n\ndef find_circuit(model, seqs, pairs, min_share=0.4, min_rise=1.0):\n    heads = [(l, h) for l in range(len(model['layers'])) for h in range(len(model['layers'][l]))]\n    full = half_losses(model, seqs)[1]\n    runs = [(run_model(model, c), run_model(model, x)[0], t, o) for c, x, t, o in pairs]\n    found = []\n    for k in heads:\n        zero = lambda l, h, out: np.zeros_like(out) if (l, h) == k else None\n        rise = half_losses(model, seqs, zero)[1] - full\n        shares = []\n        for ((lc, cache), lx, t, o), (c, x, _, _) in zip(runs, pairs):\n            src = cache['out'][k]\n            lp = run_model(model, x, lambda l, h, out: src if (l, h) == k else None)[0]\n            dc, dx, dp = lc[15, t] - lc[15, o], lx[15, t] - lx[15, o], lp[15, t] - lp[15, o]\n            shares.append((dp - dx) / (dc - dx))\n        if np.mean(shares) >= min_share and rise >= min_rise:\n            found.append(k)\n    return sorted(found)\n",
+    "prelude": "import numpy as np\nimport interp_ops_l2 as _I\nMODEL = _I.load_induction()\nSEQS = _I.induction_seqs(1, 200)\n\n\ndef _draw_pairs(m):\n    rng, out = np.random.default_rng(7), []\n    while len(out) < m:\n        a = rng.choice(10, 8, replace=False)\n        b = rng.permutation(a)\n        c, x = np.concatenate([[10], a, a]), np.concatenate([[10], b, a])\n        j = int(np.where(x[1:9] == c[15])[0][0]) + 1\n        if j == 8 or x[j + 1] == c[16]:\n            continue\n        out.append((c, x, int(c[16]), int(x[j + 1])))\n    return out\n\n\nPAIRS = _draw_pairs(100)\n",
+    "data": {
+     "interp_ops_l2.py": "content/data/ai/interp_ops_l2.py",
+     "interp-induction-2l.json": "content/data/ai/interp-induction-2l.json"
+    },
+    "budget": 10000,
+    "examples": [
+     {
+      "call": "find_circuit(MODEL, SEQS[:20], PAIRS[:5], 0.9, 1.0)",
+      "expect": "[(1, 0)]",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "call": "find_circuit(MODEL, SEQS, PAIRS)",
+      "expect": "[(0, 0), (1, 0)]",
+      "compare": "equal"
+     },
+     {
+      "call": "find_circuit(MODEL, SEQS, PAIRS, min_share=0.9)",
+      "expect": "[(1, 0)]",
+      "compare": "equal"
+     },
+     {
+      "call": "find_circuit(MODEL, SEQS, PAIRS, min_rise=2.35)",
+      "expect": "[(0, 0)]",
+      "compare": "equal"
+     },
+     {
+      "call": "find_circuit(MODEL, SEQS, PAIRS, min_share=0.001, min_rise=-0.01)",
+      "expect": "[(0, 0), (0, 1), (1, 0)]",
+      "compare": "equal"
+     },
+     {
+      "call": "find_circuit(MODEL, SEQS, PAIRS, min_share=-1, min_rise=0.005)",
+      "expect": "[(0, 0), (1, 0)]",
+      "compare": "equal"
+     }
+    ],
+    "how": "Submit runs 5 hidden tests on the 200 sequences and 100 pairs (`MODEL`, `SEQS`, `PAIRS` are defined): the default thresholds, then four other settings that each turn on one rule, the signs included. Each test may take a few seconds.",
+    "mutants": [
+     {
+      "source": "import numpy as np\nfrom interp_ops_l2 import run_model, half_losses\n\n\ndef find_circuit(model, seqs, pairs, min_share=0.4, min_rise=1.0):\n    heads = [(l, h) for l in range(len(model['layers'])) for h in range(len(model['layers'][l]))]\n    full = half_losses(model, seqs)[1]\n    runs = [(run_model(model, c), run_model(model, x)[0], t, o) for c, x, t, o in pairs]\n    found = []\n    for k in heads:\n        zero = lambda l, h, out: np.zeros_like(out) if (l, h) == k else None\n        rise = half_losses(model, seqs, zero)[1] - full\n        shares = []\n        for ((lc, cache), lx, t, o), (c, x, _, _) in zip(runs, pairs):\n            src = run_model(model, x)[1]['out'][k]\n            lp = run_model(model, c, lambda l, h, out: src if (l, h) == k else None)[0]\n            dc, dx, dp = lc[15, t] - lc[15, o], lx[15, t] - lx[15, o], lp[15, t] - lp[15, o]\n            shares.append((dp - dx) / (dc - dx))\n        if np.mean(shares) >= min_share and rise >= min_rise:\n            found.append(k)\n    return sorted(found)\n",
+      "test": 1,
+      "symptom": "Patches corrupted into clean, so the decoys look like they recover everything."
+     },
+     {
+      "source": "import numpy as np\nfrom interp_ops_l2 import run_model, half_losses\n\n\ndef find_circuit(model, seqs, pairs, min_share=0.4, min_rise=1.0):\n    heads = [(l, h) for l in range(len(model['layers'])) for h in range(len(model['layers'][l]))]\n    full = half_losses(model, seqs)[1]\n    runs = [(run_model(model, c), run_model(model, x)[0], t, o) for c, x, t, o in pairs]\n    found = []\n    for k in heads:\n        zero = lambda l, h, out: np.zeros_like(out) if (l, h) == k else None\n        rise = half_losses(model, seqs, zero)[1] - full\n        shares = []\n        for ((lc, cache), lx, t, o), (c, x, _, _) in zip(runs, pairs):\n            src = cache['out'][k]\n            lp = run_model(model, x, lambda l, h, out: src if (l, h) == k else None)[0]\n            dc, dx, dp = lc[15, t] - lc[15, o], lx[15, t] - lx[15, o], lp[15, t] - lp[15, o]\n            shares.append((dp - dx) / (dc - dx))\n        if np.mean(shares) >= min_share or rise >= min_rise:\n            found.append(k)\n    return sorted(found)\n",
+      "test": 2,
+      "symptom": "Keeps a head that passes either rule instead of both."
+     },
+     {
+      "source": "import numpy as np\nfrom interp_ops_l2 import run_model, half_losses\n\n\ndef find_circuit(model, seqs, pairs, min_share=0.4, min_rise=1.0):\n    heads = [(l, h) for l in range(len(model['layers'])) for h in range(len(model['layers'][l]))]\n    full = half_losses(model, seqs)[1]\n    runs = [(run_model(model, c), run_model(model, x)[0], t, o) for c, x, t, o in pairs]\n    found = []\n    for k in heads:\n        zero = lambda l, h, out: np.zeros_like(out) if (l, h) == k else None\n        rise = half_losses(model, seqs, zero)[1]\n        shares = []\n        for ((lc, cache), lx, t, o), (c, x, _, _) in zip(runs, pairs):\n            src = cache['out'][k]\n            lp = run_model(model, x, lambda l, h, out: src if (l, h) == k else None)[0]\n            dc, dx, dp = lc[15, t] - lc[15, o], lx[15, t] - lx[15, o], lp[15, t] - lp[15, o]\n            shares.append((dp - dx) / (dc - dx))\n        if np.mean(shares) >= min_share and rise >= min_rise:\n            found.append(k)\n    return sorted(found)\n",
+      "test": 3,
+      "symptom": "Uses the ablated loss itself, not the rise over the full model."
+     },
+     {
+      "source": "import numpy as np\nfrom interp_ops_l2 import run_model, half_losses\n\n\ndef find_circuit(model, seqs, pairs, min_share=0.4, min_rise=1.0):\n    heads = [(l, h) for l in range(len(model['layers'])) for h in range(len(model['layers'][l]))]\n    full = half_losses(model, seqs)[1]\n    runs = [(run_model(model, c), run_model(model, x)[0], t, o) for c, x, t, o in pairs]\n    found = []\n    for k in heads:\n        zero = lambda l, h, out: np.zeros_like(out) if (l, h) == k else None\n        rise = half_losses(model, seqs, zero)[1] - full\n        shares = []\n        for ((lc, cache), lx, t, o), (c, x, _, _) in zip(runs, pairs):\n            src = cache['out'][k]\n            lp = run_model(model, x, lambda l, h, out: src if (l, h) == k else None)[0]\n            dc, dx, dp = lc[15, t] - lc[15, o], lx[15, t] - lx[15, o], lp[15, t] - lp[15, o]\n            shares.append((dp - dx) / (dc - dx))\n        if np.mean(shares) >= min_share and abs(rise) >= min_rise:\n            found.append(k)\n    return sorted(found)\n",
+      "test": 5,
+      "symptom": "Drops the sign of the rise, so a head whose removal helps passes."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Your search keeps L0H0 and L1H0 at the default thresholds.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 wants the clean output pasted into the corrupted run, with the share measured from the corrupted difference.",
+     "test-2": "Test 2 raises the share bar to 0.9: a head must pass both rules, not either.",
+     "test-3": "Test 3 raises the loss bar to 2.35: the rise is the ablated loss minus the full model's 0.0104.",
+     "test-5": "Test 5 keeps the sign: a head whose removal lowers the loss has a negative rise."
+    }
+   },
+   "explain": {
+    "text": "L0H0 recovers 0.5083 and protects 2.3930 nats; L1H0 recovers 1.0000 and protects 2.3426. The decoys fail both rules, and each threshold test turns one rule on."
+   }
+  },
+  {
+   "id": "h-into-clean",
+   "title": "Patch the other way",
+   "difficulty": 3,
+   "skills": [
+    "ip-causal"
+   ],
+   "prose": "The reverse direction tests necessity: run the clean prompt with one head's output taken from the corrupted run. If the clean answer's advantage disappears, the clean answer needed that head.",
+   "question": "Write `patch_into_clean(model, clean, corrupt, layer, head)`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "from interp_ops_l2 import run_model\n\n\ndef patch_into_clean(model, clean, corrupt, layer, head):\n    # Run the clean sequence with head (layer, head)'s output taken from the corrupted run,\n    # at every position. Return the logits (17, 10).\n    ...\n",
+    "solution": "from interp_ops_l2 import run_model\n\n\ndef patch_into_clean(model, clean, corrupt, layer, head):\n    bad = run_model(model, corrupt)[1]['out'][(layer, head)]\n    return run_model(model, clean, lambda l, h, out: bad if (l, h) == (layer, head) else None)[0]\n",
+    "prelude": "import numpy as np\nimport interp_ops_l2 as _I\nMODEL = _I.load_induction()\n\n\ndef _draw_pairs(m):\n    rng, out = np.random.default_rng(7), []\n    while len(out) < m:\n        a = rng.choice(10, 8, replace=False)\n        b = rng.permutation(a)\n        c, x = np.concatenate([[10], a, a]), np.concatenate([[10], b, a])\n        j = int(np.where(x[1:9] == c[15])[0][0]) + 1\n        if j == 8 or x[j + 1] == c[16]:\n            continue\n        out.append((c, x, int(c[16]), int(x[j + 1])))\n    return out\n\n\nPAIRS = _draw_pairs(10)\n\n\ndef _mean_ld(f, layer, head):\n    return float(np.mean([f(MODEL, c, x, layer, head)[15, t] - f(MODEL, c, x, layer, head)[15, o] for c, x, t, o in PAIRS]))\n",
+    "data": {
+     "interp_ops_l2.py": "content/data/ai/interp_ops_l2.py",
+     "interp-induction-2l.json": "content/data/ai/interp-induction-2l.json"
+    },
+    "examples": [
+     {
+      "call": "list(patch_into_clean(MODEL, PAIRS[0][0], PAIRS[0][1], 1, 0).shape)",
+      "expect": "[17, 10]",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "call": "list(patch_into_clean(MODEL, PAIRS[0][0], PAIRS[0][1], 1, 0).shape)",
+      "expect": "[17, 10]",
+      "compare": "equal"
+     },
+     {
+      "call": "_mean_ld(patch_into_clean, 1, 0)",
+      "expect": "-6.705586",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-06
+      }
+     },
+     {
+      "call": "_mean_ld(patch_into_clean, 0, 0)",
+      "expect": "2.727354",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-06
+      }
+     },
+     {
+      "call": "_mean_ld(patch_into_clean, 1, 1)",
+      "expect": "6.579017",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-06
+      }
+     }
+    ],
+    "how": "Submit runs 4 hidden tests on the first 10 pairs (`MODEL`, `PAIRS` are defined): the shape, then the mean logit difference at position 15 with L1H0, L0H0 and L1H1 corrupted, each to $10^{-6}$. The clean mean is 6.5840.",
+    "mutants": [
+     {
+      "source": "from interp_ops_l2 import run_model\n\n\ndef patch_into_clean(model, clean, corrupt, layer, head):\n    good = run_model(model, clean)[1]['out'][(layer, head)]\n    return run_model(model, corrupt, lambda l, h, out: good if (l, h) == (layer, head) else None)[0]\n",
+      "test": 2,
+      "symptom": "Patches clean into corrupted: the forward direction."
+     },
+     {
+      "source": "from interp_ops_l2 import run_model\n\n\ndef patch_into_clean(model, clean, corrupt, layer, head):\n    bad = run_model(model, corrupt)[1]['out'][(head, layer)]\n    return run_model(model, clean, lambda l, h, out: bad if (l, h) == (head, layer) else None)[0]\n",
+      "test": 2,
+      "symptom": "Swaps layer and head."
+     },
+     {
+      "source": "from interp_ops_l2 import run_model\n\n\ndef patch_into_clean(model, clean, corrupt, layer, head):\n    bad = run_model(model, corrupt)[1]['out'][(layer, head)]\n\n    def hook(l, h, out):\n        if (l, h) != (layer, head):\n            return None\n        new = out.copy()\n        new[15] = bad[15]\n        return new\n    return run_model(model, clean, hook)[0]\n",
+      "test": 3,
+      "symptom": "Corrupts the head only at position 15."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "With L1H0 corrupted, the clean run's mean difference falls from 6.5840 to −6.7056.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-2": "Test 2 wants the clean run with L1H0's corrupted output: read from `corrupt`, run `clean`, head named (layer, head).",
+     "test-3": "Test 3 wants the corrupted output at every position: L0H0's write matters at the earlier positions."
+    }
+   },
+   "explain": {
+    "text": "Corrupting L1H0 alone turns the clean answer's lead of 6.5840 into a deficit of 6.7056: the clean answer needs it. Corrupting L0H0 leaves 2.7274, part of the lead."
+   }
+  },
+  {
+   "id": "h-study-order",
+   "title": "A patching study in order",
+   "difficulty": 3,
+   "skills": [
+    "ip-causal"
+   ],
+   "prose": "A colleague plans a patching study of a small model's habit of closing an opened quote. Put the steps in order and leave out the one that does not belong.",
+   "question": "Put the steps in order.",
+   "widget": {
+    "kind": "order",
+    "lines": [
+     {
+      "id": "o1",
+      "text": "Choose one behaviour and the token pair that measures it."
+     },
+     {
+      "id": "o2",
+      "text": "Design a corrupted prompt that changes only that behaviour."
+     },
+     {
+      "id": "o3",
+      "text": "Check that every position holds the same kind of text in both prompts."
+     },
+     {
+      "id": "o4",
+      "text": "Run clean and corrupted and record both logit differences."
+     },
+     {
+      "id": "o5",
+      "text": "Patch the stream at each layer and position."
+     },
+     {
+      "id": "o6",
+      "text": "Patch the heads of the layers that matter."
+     },
+     {
+      "id": "o7",
+      "text": "Report the shares, the pairs used and the pairs skipped for a zero denominator."
+     },
+     {
+      "id": "x1",
+      "text": "Name the head with the largest attention weight as the cause.",
+      "why": "Attention weight is a reading, not an intervention; the patches decide."
+     }
+    ],
+    "answer": [
+     "o1",
+     "o2",
+     "o3",
+     "o4",
+     "o5",
+     "o6",
+     "o7"
+    ],
+    "distractors": [
+     "x1"
+    ]
+   },
+   "feedback": {
+    "correct": "Behaviour, pair, alignment, runs, layers, heads, report.",
+    "generic": "Coarse to fine, with the design checked first.",
+    "byKey": {
+     "x1": "A large attention weight is not evidence of cause.",
+     "left-out": "Each listed step but one belongs."
+    }
+   },
+   "explain": {
+    "text": "Design and alignment come before any run; layers come before heads; the report states its denominator rule."
+   }
+  },
+  {
+   "id": "h-reverse-share",
+   "title": "How much the reverse patch removes",
+   "difficulty": 4,
+   "skills": [
+    "ip-causal"
+   ],
+   "prose": "On another pair the logit difference is 5.1 clean and −3.9 corrupted. Running the clean prompt with one head's corrupted output gives −2.4.",
+   "question": "What share of the gap between the clean and corrupted runs does the reverse patch remove?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.8333,
+    "tol": {
+     "abs": 0.0005
+    },
+    "accept": "0.8333: 7.5 / 9.0",
+    "wrong": [
+     {
+      "id": "kept",
+      "value": 0.1667,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "ratio",
+      "value": 0.4706,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$(5.1 + 2.4)/(5.1 + 3.9) = 0.8333$.",
+    "generic": "Measure from the clean run this time.",
+    "byKey": {
+     "kept": "That is the share the clean run keeps.",
+     "ratio": "You divided 2.4 by 5.1; measure both distances from the clean run."
+    }
+   },
+   "explain": {
+    "text": "The reverse patch moves the clean run $5.1 - (-2.4) = 7.5$ of the $9.0$ towards the corrupted one: $7.5 / 9.0 = 0.8333$."
+   }
+  },
+  {
+   "id": "h-needed-not-carried",
+   "title": "Needed but not carrying",
+   "difficulty": 4,
+   "skills": [
+    "ip-causal"
+   ],
+   "prose": "In a third model, zeroing head 1.4 raises the loss by 2.1 nats, but patching its clean output into the corrupted run recovers only 0.05 of the logit difference.",
+   "question": "What best explains the two results?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "infra",
+      "text": "It is needed, but carries nothing the two prompts differ in.",
+      "correct": true
+     },
+     {
+      "id": "bug",
+      "text": "One of the experiments must be wrong, since they disagree.",
+      "why": "They ask different questions: is it needed, and does it carry the difference."
+     },
+     {
+      "id": "small",
+      "text": "The head is unimportant, since the patch recovers little.",
+      "why": "Zeroing it costs 2.1 nats, so the task needs it."
+     },
+     {
+      "id": "mean",
+      "text": "Mean ablation would have given 0.05 as well.",
+      "why": "Ablation and patching measure different things; one does not predict the other."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Needed, but not where the prompts differ.",
+    "generic": "Separate needed from carrying the difference.",
+    "byKey": {
+     "bug": "Both can be right.",
+     "small": "The ablation says otherwise.",
+     "mean": "Different questions, different numbers."
+    }
+   },
+   "explain": {
+    "text": "A head that, say, moves position information is needed on every prompt, yet its output is the same in clean and corrupted runs. Patching finds only what the pair changes."
+   }
+  },
+  {
+   "id": "h-methods-note",
+   "title": "The methods note",
+   "difficulty": 4,
+   "skills": [
+    "ip-causal"
+   ],
+   "question": "Write the methods note.",
+   "widget": {
+    "kind": "longform",
+    "prompt": "Write the half-page methods note for the induction circuit of the two-layer model: what you ablated, what you patched, what each result shows and what it does not show.",
+    "rubric": [
+     {
+      "points": 2,
+      "text": "States the ablations: zero and mean, one head at a time, second-half loss on 200 sequences, with L0H0 2.4034 and L1H0 2.3530 zeroed against 0.0104.",
+      "required": true
+     },
+     {
+      "points": 2,
+      "text": "States the patching: 100 clean and corrupted pairs, logit difference at position 15, share recovered with its formula; L1H0 1.0000 and L0H0 0.5083.",
+      "required": true
+     },
+     {
+      "points": 2,
+      "text": "Says ablation shows necessity and clean-into-corrupted patching shows sufficiency, and names the reverse direction."
+     },
+     {
+      "points": 2,
+      "text": "Explains L0H0's 0.51: the induction head looks in the clean place and copies the corrupted token."
+     },
+     {
+      "points": 2,
+      "text": "Names limits: hand-built weights, one task, pairs skipped for a zero denominator, and L0H1's negative effect reported with its sign."
+     }
+    ],
+    "model": "**Ablation.** We replaced one head's output at a time by zero, then by its mean over 200 sequences and all positions, and measured the second-half loss. The full model gives 0.0104 nats. Zeroing L0H0 gives 2.4034 and zeroing L1H0 2.3530; the decoys give 0.0046 (L0H1, which hurts the task) and 0.0101. Ablation shows both heads are necessary; it cannot show either is sufficient.\n\n**Patching.** We drew 100 pairs, clean BOS a a and corrupted BOS b a with b a permutation of a. We skipped 31 draws: 14 where both runs point to the same answer (a zero denominator) and 17 where the earlier copy sits at position 8. At position 15 the mean logit difference is 6.8453 clean and −7.0393 corrupted. Pasting one head's clean output into the corrupted run recovers a share (LD patched − LD corrupt)/(LD clean − LD corrupt) of 1.0000 for L1H0 and 0.5083 for L0H0. L1H0's output alone suffices. L0H0's half is not half the importance: with the clean previous-token slot, the induction head looks in the clean place and copies the corrupted token there. Corrupting L1H0 inside the clean run flips the answer (−7.0397), the necessity check.\n\n**Limits.** The weights were built by hand to the circuit found in trained models, so the result shows the methods work, not that a trained model is this clean. One task, one position and one family of pairs were tested."
+   },
+   "feedback": {
+    "correct": "Compare your note with the model answer and the rubric.",
+    "generic": "Mark each rubric line you met."
+   }
+  }
+ ]
+}

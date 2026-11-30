@@ -1,0 +1,418 @@
+{
+ "id": "review-4",
+ "course": "interp",
+ "level": 4,
+ "pass": 0.8,
+ "items": [
+  {
+   "id": "r1",
+   "difficulty": 2,
+   "skills": [
+    "ip-causal"
+   ],
+   "prose": "Setting L0H0 to its mean output gives a second-half loss of 2.3936 nats; the full model gives 0.0104.",
+   "question": "How much loss does L0H0 protect under mean ablation?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 2.3832,
+    "tol": {
+     "abs": 0.0005
+    },
+    "accept": "2.3832: 2.3936 - 0.0104",
+    "wrong": [
+     {
+      "id": "raw",
+      "value": 2.3936,
+      "tol": {
+       "abs": 5e-05
+      }
+     },
+     {
+      "id": "zero",
+      "value": 2.393,
+      "tol": {
+       "abs": 5e-05
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$2.3936 - 0.0104 = 2.3832$ nats.",
+    "generic": "Ablated loss minus the full loss.",
+    "byKey": {
+     "raw": "That is the ablated loss; subtract 0.0104.",
+     "zero": "That is the zero-ablation figure; use the mean one."
+    }
+   },
+   "explain": {
+    "text": "$2.3936 - 0.0104 = 2.3832$."
+   }
+  },
+  {
+   "id": "r2",
+   "difficulty": 3,
+   "skills": [
+    "ip-causal"
+   ],
+   "question": "What does zero ablation remove that mean ablation keeps?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "avg",
+      "text": "The head's average write, which later parts are used to reading",
+      "correct": true
+     },
+     {
+      "id": "info",
+      "text": "The information the head moves between positions",
+      "why": "Both modes remove that."
+     },
+     {
+      "id": "attn",
+      "text": "The head's attention pattern",
+      "why": "Both replace the output; neither keeps the pattern's effect."
+     },
+     {
+      "id": "noth",
+      "text": "Nothing: on a fixed model the two modes agree",
+      "why": "For L0H0 they give 2.4034 and 2.3936."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "The average write.",
+    "generic": "Compare the two replacements."
+   },
+   "explain": {
+    "text": "The mean keeps the head's usual contribution, so only what varies with the input is removed."
+   }
+  },
+  {
+   "id": "r3",
+   "difficulty": 3,
+   "skills": [
+    "ip-causal"
+   ],
+   "prose": "In a model of trade signs, zeroing head 3.1 lowers the validation loss from 0.540 to 0.531 nats.",
+   "question": "How should the ranking table record head 3.1?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "neg",
+      "text": "With a protected loss of −0.009: the head works against the task",
+      "correct": true
+     },
+     {
+      "id": "pos",
+      "text": "With a protected loss of 0.009, near the bottom",
+      "why": "The sign is lost: the loss fell, so the protected loss is negative."
+     },
+     {
+      "id": "drop",
+      "text": "Leave it out, since the change is under 0.01",
+      "why": "A small change with the wrong sign is still a finding."
+     },
+     {
+      "id": "top",
+      "text": "First, since removing it improves the model",
+      "why": "It protects nothing; it hurts."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Negative, with its sign.",
+    "generic": "Which way did the loss move?"
+   },
+   "explain": {
+    "text": "$0.531 - 0.540 = -0.009$: removing the head helps, so it hurts the task a little."
+   }
+  },
+  {
+   "id": "r4",
+   "difficulty": 3,
+   "skills": [
+    "ip-causal"
+   ],
+   "prose": "On one pair the logit difference is 7.6059 clean and −6.6478 corrupted. Patching L0H0 clean into corrupted gives 1.0884.",
+   "question": "What share does the patch recover?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.5428,
+    "tol": {
+     "abs": 0.0005
+    },
+    "accept": "0.5428: 7.7362 / 14.2537",
+    "wrong": [
+     {
+      "id": "ratio",
+      "value": 0.1431,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "flip",
+      "value": 0.4573,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$(1.0884 + 6.6478)/(7.6059 + 6.6478) = 0.5428$.",
+    "generic": "Both distances from the corrupted run.",
+    "byKey": {
+     "ratio": "You divided 1.0884 by 7.6059.",
+     "flip": "That is the share still missing."
+    }
+   },
+   "explain": {
+    "text": "$7.7362 / 14.2537 = 0.5428$: near a half, as for most pairs."
+   }
+  },
+  {
+   "id": "r5",
+   "difficulty": 3,
+   "skills": [
+    "ip-causal"
+   ],
+   "question": "Why does patching L1H0 recover the whole difference on every pair, while L0H0's share changes from pair to pair?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "copy",
+      "text": "L1H0 writes the answer; L0H0 only sets where L1H0 looks.",
+      "correct": true
+     },
+     {
+      "id": "strength",
+      "text": "L1H0 is a stronger head, with larger weights than L0H0.",
+      "why": "Weight size does not explain a share of exactly 1 on every pair."
+     },
+     {
+      "id": "layer",
+      "text": "Later heads always recover more than earlier ones.",
+      "why": "Here the decoy L1H1 is in the later layer and recovers nothing."
+     },
+     {
+      "id": "noise",
+      "text": "L0H0's shares are noisy because the model has noise in its weights.",
+      "why": "The noise is fixed; the share depends on the token at position 8."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "L1H0 writes the answer; L0H0 only points.",
+    "generic": "Ask what each head's output contains."
+   },
+   "explain": {
+    "text": "With L0H0 patched, the induction head copies whatever the corrupted run holds at the clean place: the clean answer in 16 pairs, the corrupted one in 17, neither in 67."
+   }
+  },
+  {
+   "id": "r6",
+   "difficulty": 4,
+   "skills": [
+    "ip-causal"
+   ],
+   "prose": "A script draws pairs and keeps one whose clean and corrupted contexts both point to token 3.",
+   "question": "What happens when it computes the share for that pair?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "zero",
+      "text": "It is 0 over 0: skip the pair and count it.",
+      "correct": true
+     },
+     {
+      "id": "one",
+      "text": "The share is 1, since there is nothing to restore.",
+      "why": "With a denominator of 0 there is no share."
+     },
+     {
+      "id": "fine",
+      "text": "The share is computed as usual.",
+      "why": "The denominator is exactly 0."
+     },
+     {
+      "id": "neg",
+      "text": "The share comes out negative.",
+      "why": "It has no value at all."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Undefined: skip it and report the count.",
+    "generic": "Look at the denominator."
+   },
+   "explain": {
+    "text": "The logit of token 3 minus the logit of token 3 is 0 in every run, so the denominator is 0."
+   }
+  },
+  {
+   "id": "r7",
+   "difficulty": 3,
+   "skills": [
+    "ip-causal"
+   ],
+   "question": "In a residual sweep on a pair that differs at position 12 of 20, which two cells must recover exactly 1?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "two",
+      "text": "Input at position 12; final stream at the last position",
+      "correct": true
+     },
+     {
+      "id": "diag",
+      "text": "Position 12 at every stage of the run",
+      "why": "After the first block the change has moved on to later positions."
+     },
+     {
+      "id": "last",
+      "text": "The last position at every stage",
+      "why": "Before the first block the last position holds the same token in both runs."
+     },
+     {
+      "id": "none",
+      "text": "None of them: shares are never exact",
+      "why": "Pasting the only difference back makes the runs identical."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "The changed input, and the final stream at the read-out position.",
+    "generic": "Where does a patch make the two runs identical?"
+   },
+   "explain": {
+    "text": "Restoring position 12 at the input undoes the corruption; restoring the last position's final stream fixes the logits read there."
+   }
+  },
+  {
+   "id": "r8",
+   "difficulty": 2,
+   "skills": [
+    "ip-causal"
+   ],
+   "prose": "A model has 4 blocks and a context of 16. You sweep the stream before each block and after the last.",
+   "question": "How many patched runs is that?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 80,
+    "tol": {
+     "abs": 0
+    },
+    "accept": "80: 5 × 16",
+    "wrong": [
+     {
+      "id": "four",
+      "value": 64,
+      "tol": {
+       "abs": 0
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$5 \\times 16 = 80$.",
+    "generic": "Count the stages.",
+    "byKey": {
+     "four": "There are five stages: before each of the 4 blocks, and after the last."
+    }
+   },
+   "explain": {
+    "text": "Five stages times 16 positions: 80 runs."
+   }
+  },
+  {
+   "id": "r9",
+   "difficulty": 3,
+   "skills": [
+    "ip-causal"
+   ],
+   "question": "An attribution graph's edges are exact only for which model?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "frozen",
+      "text": "The replacement model with this prompt's attention patterns and norm scales frozen",
+      "correct": true
+     },
+     {
+      "id": "real",
+      "text": "The real model on any prompt",
+      "why": "The edges are computed on one prompt, through a replacement."
+     },
+     {
+      "id": "train",
+      "text": "The model at the end of training, averaged over its data",
+      "why": "Graphs are built one prompt at a time."
+     },
+     {
+      "id": "all",
+      "text": "Any model with the same architecture",
+      "why": "Weights differ between models."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "The frozen replacement, on this prompt.",
+    "generic": "What did the authors freeze?"
+   },
+   "explain": {
+    "text": "Freezing makes the paths linear; the replacement and its error nodes make it a model of the model."
+   }
+  },
+  {
+   "id": "r10",
+   "difficulty": 2,
+   "skills": [
+    "ip-causal"
+   ],
+   "prose": "In an illustrative graph, a feature receives 0.9 from three features and 0.3 from an error node.",
+   "question": "What share of its input is unexplained by features?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.25,
+    "tol": {
+     "abs": 0.0005
+    },
+    "accept": "0.25: 0.3 / 1.2",
+    "wrong": [
+     {
+      "id": "raw",
+      "value": 0.3,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "ratio",
+      "value": 0.3333,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$0.3 / 1.2 = 0.25$.",
+    "generic": "Error over the total input.",
+    "byKey": {
+     "raw": "That is the edge; divide by the total, 1.2.",
+     "ratio": "You divided by the features' 0.9; divide by the total."
+    }
+   },
+   "explain": {
+    "text": "$0.3 / (0.9 + 0.3) = 0.25$."
+   }
+  }
+ ]
+}

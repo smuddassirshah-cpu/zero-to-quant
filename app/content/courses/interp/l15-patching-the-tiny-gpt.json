@@ -1,0 +1,1319 @@
+{
+ "id": "l15-patching-the-tiny-gpt",
+ "course": "interp",
+ "title": "Patching the tiny GPT",
+ "minutes": 15,
+ "objectives": [
+  "Design a clean and corrupted prompt pair for the tiny GPT and patch layer by layer."
+ ],
+ "skills": [
+  "ip-causal"
+ ],
+ "screens": [
+  {
+   "type": "problem",
+   "difficulty": 1,
+   "title": "Design the pair",
+   "prose": "The tiny GPT reads the held-out line below and gives 'd' a chance of 0.9725 next, finishing 'lord'. To find where it decides, you need a corrupted prompt that changes this one behaviour and nothing else.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "end of the 32-character window",
+      "next"
+     ],
+     "rows": [
+      [
+       "`GLOUCESTER:` / `How now, my lor`",
+       "d"
+      ]
+     ]
+    }
+   },
+   "question": "Which corrupted prompt isolates the behaviour?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "one",
+      "text": "`How now, my for`: one character changed, same length",
+      "correct": true
+     },
+     {
+      "id": "longer",
+      "text": "`How now, my good lor`: a word added",
+      "why": "The window holds the last 32 characters, so every earlier character moves to a new position."
+     },
+     {
+      "id": "other",
+      "text": "`What say the citizens? lor`: a different line",
+      "why": "Many characters change, so several behaviours change at once."
+     },
+     {
+      "id": "same",
+      "text": "`How now, my lor` again",
+      "why": "Nothing differs, so there is nothing to recover."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "A good pair differs in as little as possible."
+    },
+    {
+     "rung": "point",
+     "text": "Keep the length, so each position holds the same kind of thing.",
+     "highlight": [
+      "r0c0"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Change one letter so the answer changes."
+    }
+   ],
+   "feedback": {
+    "correct": "One character: 'my lor' wants 'd', 'my for' wants a space.",
+    "generic": "Change as little as you can.",
+    "byKey": {
+     "longer": "Lengths differ, so positions no longer line up.",
+     "other": "Too much changes at once.",
+     "same": "The runs must differ."
+    }
+   },
+   "explain": {
+    "text": "Clean predicts 'd' (0.9725) and corrupted predicts a space (0.6918). A repeated-name pair shows nothing here: after 'Kate, sweet Kate, my Ka' the chance of 't' is 0.029, and changing the first Kate to Kale leaves it at 0.028, so this model copies no names."
+   }
+  },
+  {
+   "type": "explore",
+   "title": "Patch the stream",
+   "prose": "Patch the **residual stream**: run the corrupted prompt, paste in the clean stream at one stage and one position, and finish the run. Step through the three stages; columns are the last 8 positions, with the changed letter at 29.",
+   "canvas": {
+    "kind": "matrix",
+    "params": {
+     "matrices": [
+      {
+       "id": "G",
+       "rows": [
+        [
+         0,
+         0,
+         0,
+         0,
+         0,
+         1,
+         0,
+         0
+        ],
+        [
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         ""
+        ],
+        [
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         "",
+         ""
+        ]
+       ],
+       "label": "share recovered",
+       "heat": {
+        "mode": "seq",
+        "range": [
+         0,
+         1
+        ],
+        "legend": false,
+        "decimals": 3
+       },
+       "rowLabels": [
+        "before block 0",
+        "after block 0",
+        "after block 1"
+       ],
+       "colLabels": [
+        "24 ,",
+        "25 ␣",
+        "26 m",
+        "27 y",
+        "28 ␣",
+        "29 l",
+        "30 o",
+        "31 r"
+       ]
+      }
+     ]
+    },
+    "controls": [
+     {
+      "bind": "stage",
+      "label": "Stage",
+      "frames": [
+       {
+        "rows": {
+         "G": [
+          [
+           0,
+           0,
+           0,
+           0,
+           0,
+           1,
+           0,
+           0
+          ],
+          [
+           "",
+           "",
+           "",
+           "",
+           "",
+           "",
+           "",
+           ""
+          ],
+          [
+           "",
+           "",
+           "",
+           "",
+           "",
+           "",
+           "",
+           ""
+          ]
+         ]
+        },
+        "caption": "Before block 0."
+       },
+       {
+        "rows": {
+         "G": [
+          [
+           0,
+           0,
+           0,
+           0,
+           0,
+           1,
+           0,
+           0
+          ],
+          [
+           0,
+           0,
+           0,
+           0,
+           0,
+           0.004,
+           0.004,
+           0.999
+          ],
+          [
+           "",
+           "",
+           "",
+           "",
+           "",
+           "",
+           "",
+           ""
+          ]
+         ]
+        },
+        "caption": "After block 0."
+       },
+       {
+        "rows": {
+         "G": [
+          [
+           0,
+           0,
+           0,
+           0,
+           0,
+           1,
+           0,
+           0
+          ],
+          [
+           0,
+           0,
+           0,
+           0,
+           0,
+           0.004,
+           0.004,
+           0.999
+          ],
+          [
+           0,
+           0,
+           0,
+           0,
+           0,
+           0,
+           0,
+           1
+          ]
+         ]
+        },
+        "caption": "After block 1."
+       }
+      ],
+      "frameLabels": [
+       "0",
+       "1",
+       "2"
+      ]
+     }
+    ]
+   },
+   "question": "After block 0, which position carries the change?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "last",
+      "text": "Position 31, the last",
+      "correct": true
+     },
+     {
+      "id": "changed",
+      "text": "Position 29, the changed letter",
+      "why": "Before block 0 it is there; after block 0 patching 29 restores only 0.004."
+     },
+     {
+      "id": "all",
+      "text": "Every position equally",
+      "why": "Only three cells are above 0 in that row."
+     },
+     {
+      "id": "none",
+      "text": "No position: the change is lost",
+      "why": "Position 31 restores 0.999."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Step to the middle frame."
+    },
+    {
+     "rung": "point",
+     "text": "Read the 'after block 0' row.",
+     "highlight": [
+      "G-1-7"
+     ]
+    }
+   ],
+   "feedback": {
+    "correct": "Position 31: block 0 moved the change there.",
+    "generic": "Read the middle row.",
+    "byKey": {
+     "changed": "That was true before block 0.",
+     "all": "Most cells are 0.",
+     "none": "One cell is near 1."
+    }
+   },
+   "explain": {
+    "text": "Before block 0 the change sits at position 29. After block 0 it sits at the last position, so block 0's attention moved it two places forward."
+   }
+  },
+  {
+   "type": "problem",
+   "difficulty": 2,
+   "title": "One stage, one position",
+   "prose": "The logit difference, 'd' minus a space at the last position, is 9.6188 clean and −7.0698 corrupted. Pasting the clean stream after block 0 at position 31 gives 9.5939.",
+   "canvas": {
+    "kind": "matrix",
+    "params": {
+     "matrices": [
+      {
+       "id": "G",
+       "rows": [
+        [
+         0,
+         0,
+         0,
+         0,
+         0,
+         1,
+         0,
+         0
+        ],
+        [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0.004,
+         0.004,
+         0.999
+        ],
+        [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         1
+        ]
+       ],
+       "label": "share recovered",
+       "heat": {
+        "mode": "seq",
+        "range": [
+         0,
+         1
+        ],
+        "legend": false,
+        "decimals": 3
+       },
+       "rowLabels": [
+        "before block 0",
+        "after block 0",
+        "after block 1"
+       ],
+       "colLabels": [
+        "24 ,",
+        "25 ␣",
+        "26 m",
+        "27 y",
+        "28 ␣",
+        "29 l",
+        "30 o",
+        "31 r"
+       ]
+      }
+     ]
+    },
+    "state": {
+     "caption": "Stage 1, position 31."
+    }
+   },
+   "question": "What share does that one patch recover?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.9985,
+    "tol": {
+     "abs": 0.0005
+    },
+    "accept": "0.9985: 16.6637 / 16.6886",
+    "wrong": [
+     {
+      "id": "ratio",
+      "value": 0.9974,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "flip",
+      "value": 0.0015,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Measure both distances from the corrupted run."
+    },
+    {
+     "rung": "point",
+     "text": "Top: $9.5939 + 7.0698$.",
+     "highlight": [
+      "G-1-7"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Bottom: $9.6188 + 7.0698 = 16.6886$."
+    }
+   ],
+   "feedback": {
+    "correct": "$16.6637 / 16.6886 = 0.9985$.",
+    "generic": "Use the share formula of the last lesson.",
+    "byKey": {
+     "ratio": "You divided 9.5939 by 9.6188; measure both from the corrupted run.",
+     "flip": "That is the share still missing."
+    }
+   },
+   "explain": {
+    "text": "$(9.5939 + 7.0698)/(9.6188 + 7.0698) = 0.9985$. One position's stream after block 0 carries almost all of the difference."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Exactly one",
+   "prose": "Before block 0, patching position 29 recovers exactly 1 and every other position exactly 0. After block 1, the last position recovers exactly 1.",
+   "canvas": {
+    "kind": "matrix",
+    "params": {
+     "matrices": [
+      {
+       "id": "G",
+       "rows": [
+        [
+         0,
+         0,
+         0,
+         0,
+         0,
+         1,
+         0,
+         0
+        ],
+        [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0.004,
+         0.004,
+         0.999
+        ],
+        [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         1
+        ]
+       ],
+       "label": "share recovered",
+       "heat": {
+        "mode": "seq",
+        "range": [
+         0,
+         1
+        ],
+        "legend": false,
+        "decimals": 3
+       },
+       "rowLabels": [
+        "before block 0",
+        "after block 0",
+        "after block 1"
+       ],
+       "colLabels": [
+        "24 ,",
+        "25 ␣",
+        "26 m",
+        "27 y",
+        "28 ␣",
+        "29 l",
+        "30 o",
+        "31 r"
+       ]
+      }
+     ]
+    }
+   },
+   "question": "Why is the patch at position 29 before block 0 exactly 1?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "same",
+      "text": "It turns the corrupted prompt back into the clean one, so the two runs match.",
+      "correct": true
+     },
+     {
+      "id": "strong",
+      "text": "Position 29 holds the strongest feature of the model.",
+      "why": "Any patch that makes the inputs equal gives exactly 1, whatever the feature."
+     },
+     {
+      "id": "round",
+      "text": "It is rounded up from 0.999.",
+      "why": "It is 1 to every printed digit: the runs are identical."
+     },
+     {
+      "id": "lucky",
+      "text": "This pair happens to give 1 by chance.",
+      "why": "It holds for any pair that differs at one position."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "What differs between the two prompts?"
+    },
+    {
+     "rung": "point",
+     "text": "Only the embedding at position 29.",
+     "highlight": [
+      "G-0-5"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Paste it back and nothing differs."
+    }
+   ],
+   "feedback": {
+    "correct": "The patched run is the clean run.",
+    "generic": "Ask what is left different after the patch.",
+    "byKey": {
+     "strong": "Nothing about features is needed.",
+     "round": "It is exact.",
+     "lucky": "It is true by construction."
+    }
+   },
+   "explain": {
+    "text": "Both exact 1s check the code: the first stage at the changed position, and the last stage at the last position. Every position before 29 is 0 at every stage, because of the causal mask."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Write the sweep",
+   "prose": "Write `residual_patch_grid(weights, clean, corrupt, target, other)`. Return a stages by positions array of shares, with the logit difference read at the last position. `interp_ops_l4` gives `gpt_stages` and `gpt_finish`.",
+   "canvas": {
+    "kind": "matrix",
+    "params": {
+     "matrices": [
+      {
+       "id": "G",
+       "rows": [
+        [
+         0,
+         0,
+         0,
+         0,
+         0,
+         1,
+         0,
+         0
+        ],
+        [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0.004,
+         0.004,
+         0.999
+        ],
+        [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         1
+        ]
+       ],
+       "label": "share recovered",
+       "heat": {
+        "mode": "seq",
+        "range": [
+         0,
+         1
+        ],
+        "legend": false,
+        "decimals": 3
+       },
+       "rowLabels": [
+        "before block 0",
+        "after block 0",
+        "after block 1"
+       ],
+       "colLabels": [
+        "24 ,",
+        "25 ␣",
+        "26 m",
+        "27 y",
+        "28 ␣",
+        "29 l",
+        "30 o",
+        "31 r"
+       ]
+      }
+     ]
+    }
+   },
+   "question": "Write `residual_patch_grid`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import numpy as np\nfrom interp_ops_l4 import gpt_stages, gpt_finish\n\n\ndef residual_patch_grid(weights, clean, corrupt, target, other):\n    # gpt_stages(weights, ids): the stream before block 0, after block 0, after block 1, each (T, d).\n    # gpt_finish(weights, x, s): logits (T, V) from a stream x at stage s.\n    # For each stage s and position p: copy the corrupted stream at s, put the clean row p in,\n    # finish the run, and store the share of the logit difference (target minus other, last position).\n    ...\n",
+    "solution": "import numpy as np\nfrom interp_ops_l4 import gpt_stages, gpt_finish\n\n\ndef residual_patch_grid(weights, clean, corrupt, target, other):\n    sc, sx = gpt_stages(weights, clean), gpt_stages(weights, corrupt)\n\n    def ld(z):\n        return z[-1, target] - z[-1, other]\n    ld_clean = ld(gpt_finish(weights, sc[0], 0))\n    ld_corrupt = ld(gpt_finish(weights, sx[0], 0))\n    grid = np.zeros((len(sc), len(clean)))\n    for s in range(len(sc)):\n        for p in range(len(clean)):\n            x = sx[s].copy()\n            x[p] = sc[s][p]\n            grid[s, p] = (ld(gpt_finish(weights, x, s)) - ld_corrupt) / (ld_clean - ld_corrupt)\n    return grid\n",
+    "prelude": "import numpy as np\nimport gpt_ops_l2 as _G\nimport interp_ops_l1 as _I1\nW = _I1.load_tiny_gpt()\nCLEAN = _G.encode('ht.\\n\\nGLOUCESTER:\\nHow now, my lor')\nCORRUPT = _G.encode('ht.\\n\\nGLOUCESTER:\\nHow now, my for')\nCLEAN2 = _G.encode('er of our Lord,\\nThe citizens are')\nCORRUPT2 = _G.encode('er of our Lord,\\nThe citizens gre')\nD, SPACE, A = _G.encode('d')[0], _G.encode(' ')[0], _G.encode('a')[0]\n",
+    "data": {
+     "gpt_ops_l2.py": "content/data/ai/gpt_ops_l2.py",
+     "interp_ops_l1.py": "content/data/ai/interp_ops_l1.py",
+     "interp_ops_l2.py": "content/data/ai/interp_ops_l2.py",
+     "interp_ops_l4.py": "content/data/ai/interp_ops_l4.py",
+     "gpt-w2-embed.json": "content/data/ai/gpt-w2-embed.json",
+     "gpt-w2-block0.json": "content/data/ai/gpt-w2-block0.json",
+     "gpt-w2-block1.json": "content/data/ai/gpt-w2-block1.json"
+    },
+    "examples": [
+     {
+      "call": "residual_patch_grid(W, CLEAN, CORRUPT, D, SPACE).shape[0]",
+      "expect": "3",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "setup": "GR = np.asarray(residual_patch_grid(W, CLEAN, CORRUPT, D, SPACE))",
+      "call": "list(GR.shape)",
+      "expect": "[3, 32]",
+      "compare": "equal"
+     },
+     {
+      "call": "[GR[2, 31], GR[0, 29]]",
+      "expect": "[1.0, 1.0]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     },
+     {
+      "call": "[float(np.abs(GR[0, :29]).max()), float(GR[0, 30]), float(GR[0, 31])]",
+      "expect": "[0.0, 0.0, 0.0]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     },
+     {
+      "call": "GR[1, 29:]",
+      "expect": "[0.003624, 0.004372, 0.998506]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-06
+      }
+     },
+     {
+      "call": "np.asarray(residual_patch_grid(W, CLEAN2, CORRUPT2, SPACE, A))[1, 29:]",
+      "expect": "[0.001234, 0.003310, 0.992455]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-06
+      }
+     }
+    ],
+    "how": "Submit runs 5 hidden tests; `W`, `CLEAN`, `CORRUPT` and the ids `D`, `SPACE`, `A` are defined. They check the shape (3, 32), the two exact 1s and the exact 0s to $10^{-9}$, and the stage-1 row at positions 29 to 31 to $10^{-6}$. The last test repeats that row on a second pair, 'citizens are' against 'citizens gre'.",
+    "mutants": [
+     {
+      "source": "import numpy as np\nfrom interp_ops_l4 import gpt_stages, gpt_finish\n\n\ndef residual_patch_grid(weights, clean, corrupt, target, other):\n    sc, sx = gpt_stages(weights, clean), gpt_stages(weights, corrupt)\n\n    def ld(z):\n        return z[-1, target] - z[-1, other]\n    ld_clean = ld(gpt_finish(weights, sc[0], 0))\n    ld_corrupt = ld(gpt_finish(weights, sx[0], 0))\n    grid = np.zeros((len(sc), len(clean)))\n    for s in range(len(sc)):\n        for p in range(len(clean)):\n            x = sx[s].copy()\n            x[p] = sc[s][p]\n            grid[s, p] = (ld(gpt_finish(weights, x, s + 1)) - ld_corrupt) / (ld_clean - ld_corrupt)\n    return grid\n",
+      "test": 2,
+      "symptom": "Finishes from the next stage, so the patched stream skips a block."
+     },
+     {
+      "source": "import numpy as np\nfrom interp_ops_l4 import gpt_stages, gpt_finish\n\n\ndef residual_patch_grid(weights, clean, corrupt, target, other):\n    sc, sx = gpt_stages(weights, clean), gpt_stages(weights, corrupt)\n\n    def ld(z):\n        return z[-1, target] - z[-1, other]\n    ld_clean = ld(gpt_finish(weights, sc[0], 0))\n    ld_corrupt = ld(gpt_finish(weights, sx[0], 0))\n    grid = np.zeros((len(sc), len(clean)))\n    for s in range(len(sc)):\n        for p in range(len(clean)):\n            x = sc[s].copy()\n            x[p] = sx[s][p]\n            grid[s, p] = (ld(gpt_finish(weights, x, s)) - ld_corrupt) / (ld_clean - ld_corrupt)\n    return grid\n",
+      "test": 2,
+      "symptom": "Pastes the corrupted row into the clean run: the other direction."
+     },
+     {
+      "source": "import numpy as np\nfrom interp_ops_l4 import gpt_stages, gpt_finish\n\n\ndef residual_patch_grid(weights, clean, corrupt, target, other):\n    sc, sx = gpt_stages(weights, clean), gpt_stages(weights, corrupt)\n\n    def ld(z):\n        return z[-1, target] - z[-1, other]\n    ld_clean = ld(gpt_finish(weights, sc[0], 0))\n    ld_corrupt = ld(gpt_finish(weights, sx[0], 0))\n    grid = np.zeros((len(sc), len(clean)))\n    for s in range(len(sc)):\n        for p in range(len(clean)):\n            x = sx[s].copy()\n            x = sc[s].copy()\n            grid[s, p] = (ld(gpt_finish(weights, x, s)) - ld_corrupt) / (ld_clean - ld_corrupt)\n    return grid\n",
+      "test": 3,
+      "symptom": "Pastes the whole clean stream at the stage, not one position."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Two loops: stage, then position."
+    },
+    {
+     "rung": "point",
+     "text": "Copy `sx[s]`, set row `p` from `sc[s]`, then `gpt_finish(weights, x, s)`.",
+     "highlight": [
+      "G-0-5",
+      "G-2-7"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Share: (patched minus corrupted) over (clean minus corrupted), at the last position."
+    }
+   ],
+   "feedback": {
+    "correct": "Your grid has its two exact 1s and the 0.9985 after block 0.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-2": "Test 2 wants exactly 1 where the patch restores the clean run: paste clean into corrupted, then finish from the same stage.",
+     "test-3": "Test 3 wants 0 at positions the prompts share: paste one row, not the whole stream."
+    }
+   },
+   "explain": {
+    "text": "96 short runs, one per cell. The exact 1s and 0s are the first thing to check in any sweep."
+   }
+  },
+  {
+   "type": "trap",
+   "difficulty": 3,
+   "title": "Positions that do not line up",
+   "prose": "A colleague corrupts 'How now, my lor' into 'How now, my good lor' and runs the same sweep on the last 32 characters of each.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "prompt",
+      "position 26",
+      "position 27"
+     ],
+     "rows": [
+      [
+       "clean",
+       "m",
+       "y"
+      ],
+      [
+       "corrupted",
+       "o",
+       "d"
+      ]
+     ]
+    }
+   },
+   "question": "What goes wrong with the sweep?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "align",
+      "text": "Position p no longer holds the same text in the two runs.",
+      "correct": true
+     },
+     {
+      "id": "fine",
+      "text": "Nothing goes wrong: both still end with 'lor'.",
+      "why": "The endings match, but the earlier positions no longer pair up."
+     },
+     {
+      "id": "slow",
+      "text": "The sweep takes five times as long.",
+      "why": "The window is still 32 characters; the cost is the same."
+     },
+     {
+      "id": "answer",
+      "text": "The model no longer predicts 'd'.",
+      "why": "It may still predict 'd'; the problem is what each position holds."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Count the characters added."
+    },
+    {
+     "rung": "point",
+     "text": "Five characters, so everything earlier moves five places in the window.",
+     "highlight": [
+      "r0",
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "A patch at position p now mixes two unrelated contexts."
+    }
+   ],
+   "feedback": {
+    "correct": "Positions must line up for a patch to mean anything.",
+    "generic": "Compare what position 26 holds in each run.",
+    "byKey": {
+     "fine": "Look at positions before the ending.",
+     "slow": "Same cost, wrong meaning.",
+     "answer": "The issue is alignment, not the prediction."
+    }
+   },
+   "explain": {
+    "text": "Patching copies a stream from one position into the same position of the other run. Change only same-length pieces, and check a few positions by eye before sweeping."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Then the heads",
+   "prose": "Block 0 carries the change. Patching each of its heads alone, clean into corrupted, recovers 0.0658, 0.7294, 0.0455 and 0.0014. L0H1 puts 0.5419 of the last position's attention on position 29.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      {
+       "id": "h0",
+       "label": "L0H0"
+      },
+      {
+       "id": "h1",
+       "label": "L0H1"
+      },
+      {
+       "id": "h2",
+       "label": "L0H2"
+      },
+      {
+       "id": "h3",
+       "label": "L0H3"
+      }
+     ],
+     "yLabel": "share recovered",
+     "yMax": 1,
+     "showValues": true,
+     "decimals": 4
+    },
+    "state": {
+     "values": {
+      "h0": 0.0658,
+      "h1": 0.7294,
+      "h2": 0.0455,
+      "h3": 0.0014
+     }
+    }
+   },
+   "question": "What do the four heads' shares add to?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.8421,
+    "tol": {
+     "abs": 0.0005
+    },
+    "accept": "0.8421: 0.0658 + 0.7294 + 0.0455 + 0.0014",
+    "wrong": [
+     {
+      "id": "one",
+      "value": 1,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "top",
+      "value": 0.7294,
+      "tol": {
+       "abs": 5e-05
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Add the four bars."
+    },
+    {
+     "rung": "point",
+     "text": "$0.0658 + 0.7294 = 0.7952$.",
+     "highlight": [
+      "h1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Then add $0.0455 + 0.0014$."
+    }
+   ],
+   "feedback": {
+    "correct": "0.8421, below the 0.9982 that patching all four heads together gives.",
+    "generic": "Add all four bars.",
+    "byKey": {
+     "one": "Shares need not add to 1; add the four numbers.",
+     "top": "That is L0H1 alone; add the other three."
+    }
+   },
+   "explain": {
+    "text": "$0.0658 + 0.7294 + 0.0455 + 0.0014 = 0.8421$, while all four together recover 0.9982. Heads act through the later norm and MLP, so their shares need not add."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Spread over heads",
+   "prose": "A second pair: 'The citizens are' wants a space next, 'The citizens gre' wants 'a'. Block 0's heads alone recover 0.4428, 0.1642, 0.4466 and 0.2154; all four together recover 1.0004.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      {
+       "id": "h0",
+       "label": "L0H0"
+      },
+      {
+       "id": "h1",
+       "label": "L0H1"
+      },
+      {
+       "id": "h2",
+       "label": "L0H2"
+      },
+      {
+       "id": "h3",
+       "label": "L0H3"
+      }
+     ],
+     "yLabel": "share recovered",
+     "yMax": 1,
+     "showValues": true,
+     "decimals": 4
+    },
+    "state": {
+     "values": {
+      "h0": 0.4428,
+      "h1": 0.1642,
+      "h2": 0.4466,
+      "h3": 0.2154
+     }
+    }
+   },
+   "question": "What should the write-up say about this pair?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "spread",
+      "text": "It is spread over heads that overlap; no one head carries it.",
+      "correct": true
+     },
+     {
+      "id": "l0h2",
+      "text": "L0H2 is the head that completes 'are'.",
+      "why": "L0H2 alone recovers 0.4466, less than half; L0H0 is as large."
+     },
+     {
+      "id": "broken",
+      "text": "The shares add to 1.2691, so the method is broken.",
+      "why": "Overlapping heads can each restore part of the same signal; the sum need not be 1."
+     },
+     {
+      "id": "none",
+      "text": "Block 0 plays no part, since no head passes 0.5.",
+      "why": "All four together recover 1.0004."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Compare each head with all four together."
+    },
+    {
+     "rung": "point",
+     "text": "No head alone passes 0.45; together they give 1.0004.",
+     "highlight": [
+      "h0",
+      "h2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Their sum, 1.2691, passes 1: they overlap."
+    }
+   ],
+   "feedback": {
+    "correct": "Spread and overlapping: report the layer and the heads, and test heads in groups.",
+    "generic": "Compare the parts with the whole.",
+    "byKey": {
+     "l0h2": "Two heads are about equal.",
+     "broken": "Overlap explains a sum above 1.",
+     "none": "The block together restores it all."
+    }
+   },
+   "explain": {
+    "text": "When heads overlap, each alone restores part and the parts add to more than the whole. Patching groups of heads is the next step."
+   }
+  },
+  {
+   "type": "generalise",
+   "difficulty": 2,
+   "title": "Layers, then heads",
+   "prose": "A sweep of the stream costs one run per stage and position: $3 \\times 32 = 96$ runs. Only then patch the heads of the block that matters, four more runs. Patching every head at every position first would cost $8 \\times 32 = 256$.\n$$\\text{runs} = (\\text{stages} \\times \\text{positions}) + \\text{heads in the chosen block}$$",
+   "question": "Why patch the stream by layer before patching heads?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "narrow",
+      "text": "The coarse sweep finds where the change lives, so the fine search runs only there.",
+      "correct": true
+     },
+     {
+      "id": "exact",
+      "text": "Head patches are approximate and stream patches are exact.",
+      "why": "Both are exact runs of the model; they differ in grain."
+     },
+     {
+      "id": "heads",
+      "text": "Heads cannot be patched in a model with an MLP.",
+      "why": "They can: the last two screens patched heads."
+     },
+     {
+      "id": "same",
+      "text": "It gives the same numbers in fewer steps.",
+      "why": "The grains differ: a stream patch moves every head's write at once."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Count the runs each way."
+    },
+    {
+     "rung": "point",
+     "text": "96 then 4, against 256."
+    },
+    {
+     "rung": "step",
+     "text": "Coarse first narrows the search."
+    }
+   ],
+   "feedback": {
+    "correct": "Coarse to fine: find the block, then its heads.",
+    "generic": "Compare the costs and what each answers.",
+    "byKey": {
+     "exact": "Both are exact.",
+     "heads": "Heads were patched above.",
+     "same": "They answer different questions."
+    }
+   },
+   "explain": {
+    "text": "In a model with dozens of layers and heads the saving is far larger. The same order holds: stream, then layer outputs, then heads, then positions inside a head."
+   }
+  },
+  {
+   "type": "transfer",
+   "difficulty": 3,
+   "title": "The write-up",
+   "prose": "A desk runs this sweep on its own small model of trade messages, for one pair whose last field flips from 'buy' to 'sell'. It must write two lines for the model risk team.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "finding",
+      "number"
+     ],
+     "rows": [
+      [
+       "stage 3, last position",
+       "0.97"
+      ],
+      [
+       "best head of block 2 alone",
+       "0.61"
+      ],
+      [
+       "all heads of block 2",
+       "0.95"
+      ]
+     ]
+    }
+   },
+   "question": "Which two lines would you send?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "good",
+      "text": "On one pair, block 2 moves the change to the last position (0.97); one head carries 0.61. Other pairs untested.",
+      "correct": true
+     },
+     {
+      "id": "head",
+      "text": "The best head of block 2 decides buy or sell: it is the model's buy-sell circuit.",
+      "why": "One pair cannot show what the model does on others, and the head carries 0.61, not all."
+     },
+     {
+      "id": "all",
+      "text": "Every head of block 2 matters, since all of them together give 0.95.",
+      "why": "Together is not each: a joint patch cannot say which heads do the work."
+     },
+     {
+      "id": "lens",
+      "text": "The prediction forms in block 2, as the logit lens of the model shows.",
+      "why": "This was a patching result, not a lens reading; say which experiment you ran."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "A write-up states what was run and on what."
+    },
+    {
+     "rung": "point",
+     "text": "Name the pair count, the stage and the head share.",
+     "highlight": [
+      "r0",
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Say what was not tested."
+    }
+   ],
+   "feedback": {
+    "correct": "Numbers, the experiment and its limits.",
+    "generic": "Report what was measured and what was not.",
+    "byKey": {
+     "head": "One pair is not a circuit.",
+     "all": "Together hides who does what.",
+     "lens": "Name the method you used."
+    }
+   },
+   "explain": {
+    "text": "A sweep on one pair is a first finding. The next run repeats it over many pairs, as the induction study did over 100."
+   }
+  }
+ ],
+ "summary": {
+  "ideas": [
+   "A good pair changes one behaviour and keeps every position aligned: 'my lor' against 'my for', one letter apart.",
+   "Patch the stream at each stage and position first: before block 0 the change sits at position 29, after block 0 at the last position (0.9985).",
+   "Then patch heads inside the block that matters: their shares need not add up, and a behaviour can be spread over overlapping heads."
+  ],
+  "formula": {
+   "name": "Search size",
+   "tex": "(\\text{stages} \\times \\text{positions}) + \\text{heads in the chosen block}",
+   "note": "Coarse to fine keeps the search small."
+  },
+  "trap": "A corrupted prompt of another length, so positions no longer line up."
+ },
+ "quiz": [
+  {
+   "id": "q1",
+   "difficulty": 2,
+   "question": "In a residual sweep, which cell must recover exactly 1?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "last",
+      "text": "The last stage at the last position",
+      "correct": true
+     },
+     {
+      "id": "first",
+      "text": "The first stage at the last position",
+      "why": "Before block 0 the last position holds 'r' in both runs, so it recovers 0."
+     },
+     {
+      "id": "mid",
+      "text": "The middle stage at the changed position",
+      "why": "Block 0 has already moved most of the change away from there."
+     },
+     {
+      "id": "any",
+      "text": "Any cell in the last column",
+      "why": "Only the final stream at that position fixes its logits."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "The final stream at the last position fixes the logits we read.",
+    "generic": "Which stream do the logits come from?"
+   },
+   "explain": {
+    "text": "The last position's logits come only from its final stream. The first stage at the changed position must also give exactly 1."
+   }
+  },
+  {
+   "id": "q2",
+   "difficulty": 3,
+   "prose": "Three heads of one block recover 0.5, 0.4 and 0.3 alone, and 0.98 together.",
+   "question": "What does the sum 1.2 tell you?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "overlap",
+      "text": "The heads overlap: each alone restores part of the same signal.",
+      "correct": true
+     },
+     {
+      "id": "error",
+      "text": "There is a bug, since shares must add to 1 or less.",
+      "why": "Shares of single patches need not add."
+     },
+     {
+      "id": "extra",
+      "text": "Together they recover 1.2 of the difference.",
+      "why": "Together they recover 0.98; the sum of solo shares is not a joint share."
+     },
+     {
+      "id": "first",
+      "text": "The first head is the most important one.",
+      "why": "The sum says nothing about one head."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Overlap.",
+    "generic": "Compare the parts with the whole."
+   },
+   "explain": {
+    "text": "When heads back each other up, solo patches count the shared part more than once. The joint patch, 0.98, is the number for the group."
+   }
+  },
+  {
+   "id": "q3",
+   "difficulty": 2,
+   "prose": "A model has 6 layers and a context of 20, and you sweep the stream before each layer and after the last.",
+   "question": "How many patched runs does the sweep take?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 140,
+    "tol": {
+     "abs": 0
+    },
+    "accept": "140: 7 × 20",
+    "wrong": [
+     {
+      "id": "six",
+      "value": 120,
+      "tol": {
+       "abs": 0
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$7 \\times 20 = 140$.",
+    "generic": "Count the stages: one before each layer, plus one after the last.",
+    "byKey": {
+     "six": "You left out the stage after the last layer."
+    }
+   },
+   "explain": {
+    "text": "Seven stages times 20 positions gives 140 runs, as $3 \\times 32 = 96$ did for the tiny GPT."
+   }
+  }
+ ]
+}

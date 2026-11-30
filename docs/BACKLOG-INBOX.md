@@ -323,3 +323,7 @@ Raised later (interp level 2):
 Raised later (interp level 3):
 - `scatter` canvas with `groups`: the legend sits in the top right over the points, so in `interp/l12-sparse-autoencoders` screens[0] the "two or more" points and the f1 spoke run under it. Workaround: none beyond a wider range. Ask: a `legend` position option (outside the plot, or bottom).
 - (interp-3, data README) `app/content/data/ai/interp-toy-sparsity.json`, `interp-sae-pentagon.json` (trained by `docs/reports/interp-L3-numbers.py --write`, no outside data) and `interp_ops_l3.py` (code written for this course) need lines in `app/content/data/ai/README.md`, which content agents do not edit. Ask: the main session adds them.
+
+Raised later (interp level 4):
+- `graph` canvas, edge labels on a phone: a weight label can sit on top of a node or another edge's label (the 0.1 on the Dallas-to-"say Austin" shortcut lands on the "Texas" pill at 440 px in `interp/l16-reading-attribution-graphs` screens[0]); `bend` on that edge barely moved it. Workaround: node positions moved by hand until every label is readable. Ask: edge-label placement that avoids nodes and other labels, or a per-edge `labelAt` (0 to 1 along the edge) or offset.
+- (interp-4, data README) `app/content/data/ai/interp_ops_l4.py` (code written for this course; it imports `interp_ops_l2`) needs a line in `app/content/data/ai/README.md`, which content agents do not edit. Ask: the main session adds it.
