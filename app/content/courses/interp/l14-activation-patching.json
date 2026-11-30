@@ -1,0 +1,1153 @@
+{
+ "id": "l14-activation-patching",
+ "course": "interp",
+ "title": "Activation patching",
+ "minutes": 15,
+ "objectives": [
+  "Patch clean activations into a corrupted run and measure the share of the logit difference recovered."
+ ],
+ "skills": [
+  "ip-causal"
+ ],
+ "screens": [
+  {
+   "type": "problem",
+   "difficulty": 1,
+   "title": "Which head carries it?",
+   "prose": "Two runs differ only in the first half. At position 15 both hold token 1. The clean run saw 1 followed by 0, so it predicts 0; the corrupted run saw 1 followed by 4, so it predicts 4.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "run",
+      "positions 1 to 8",
+      "positions 9 to 16"
+     ],
+     "rows": [
+      [
+       "clean",
+       "4 7 3 9 5 8 1 0",
+       "4 7 3 9 5 8 1 0"
+      ],
+      [
+       "corrupted",
+       "0 8 5 7 1 4 3 9",
+       "4 7 3 9 5 8 1 0"
+      ]
+     ]
+    }
+   },
+   "question": "Paste one head's output from the clean run into the corrupted run. Which head gives back the prediction 0?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "L1H0",
+      "text": "L1H0",
+      "correct": true
+     },
+     {
+      "id": "L0H0",
+      "text": "L0H0",
+      "why": "Pasting L0H0 sends the induction head to position 8, where the corrupted run holds 9: it predicts 9, neither answer."
+     },
+     {
+      "id": "L0H1",
+      "text": "L0H1",
+      "why": "L0H1 writes a blur of every token; its clean copy barely moves the answer."
+     },
+     {
+      "id": "L1H1",
+      "text": "L1H1",
+      "why": "L1H1 writes a slot that nothing later reads."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Which head writes the answer into the output slot?"
+    },
+    {
+     "rung": "point",
+     "text": "The induction head copies the token after the earlier copy.",
+     "highlight": [
+      "r0",
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Its clean output already holds 0."
+    }
+   ],
+   "feedback": {
+    "correct": "L1H0: its clean output carries the copied 0 straight to the unembedding.",
+    "generic": "Find the head that writes the predicted token.",
+    "byKey": {
+     "L0H0": "Close: L0H0 changes where the induction head looks, but not what sits there.",
+     "L0H1": "The decoy's write hardly matters.",
+     "L1H1": "Nothing reads L1H1's slot."
+    }
+   },
+   "explain": {
+    "text": "L1H0's clean output holds the token it copied, 0, so the corrupted run predicts 0 again. Pasting L0H0 instead makes the model predict 9, the token at position 8 of the corrupted run.",
+    "canvas": {
+     "state": {
+      "highlight": {
+       "cells": [
+        "r0c1",
+        "r1c1"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "explore",
+   "title": "Patch each head",
+   "prose": "**Activation patching**: run clean, run corrupted, then rerun the corrupted prompt with one head's clean output pasted in at every position. Each frame shows the share of the difference each patch restores, for three pairs and the mean over 100.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      {
+       "id": "h00",
+       "label": "L0H0"
+      },
+      {
+       "id": "h01",
+       "label": "L0H1"
+      },
+      {
+       "id": "h10",
+       "label": "L1H0"
+      },
+      {
+       "id": "h11",
+       "label": "L1H1"
+      }
+     ],
+     "yLabel": "share recovered",
+     "yMin": -0.1,
+     "yMax": 1.1,
+     "showValues": true,
+     "decimals": 4
+    },
+    "state": {
+     "values": {
+      "h00": 0.4694,
+      "h01": -0.031,
+      "h10": 1.0007,
+      "h11": -0.0007
+     },
+     "caption": "Pair A, the pair above."
+    },
+    "controls": [
+     {
+      "bind": "pair",
+      "label": "Pair",
+      "frames": [
+       {
+        "values": {
+         "h00": 0.4694,
+         "h01": -0.031,
+         "h10": 1.0007,
+         "h11": -0.0007
+        },
+        "caption": "Pair A, the pair above."
+       },
+       {
+        "values": {
+         "h00": 0.0015,
+         "h01": -0.0005,
+         "h10": 0.9998,
+         "h11": 0.0002
+        },
+        "caption": "Pair B."
+       },
+       {
+        "values": {
+         "h00": 1.0006,
+         "h01": 0.0,
+         "h10": 1.0003,
+         "h11": -0.0003
+        },
+        "caption": "Pair C."
+       },
+       {
+        "values": {
+         "h00": 0.5083,
+         "h01": 0.0035,
+         "h10": 1.0,
+         "h11": 0.0
+        },
+        "caption": "Mean over 100 pairs."
+       }
+      ],
+      "frameLabels": [
+       "A",
+       "B",
+       "C",
+       "mean"
+      ]
+     }
+    ]
+   },
+   "question": "Which head restores the whole difference in every frame?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "L1H0",
+      "text": "L1H0",
+      "correct": true
+     },
+     {
+      "id": "L0H0",
+      "text": "L0H0",
+      "why": "L0H0 swings from 0.0015 in pair B to 1.0006 in pair C."
+     },
+     {
+      "id": "both",
+      "text": "L0H0 and L1H0",
+      "why": "Only L1H0 sits at 1 in every frame."
+     },
+     {
+      "id": "none",
+      "text": "No single head",
+      "why": "L1H0's bar is at 1 in each frame."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Step through all four frames."
+    },
+    {
+     "rung": "point",
+     "text": "Watch the L1H0 bar.",
+     "highlight": [
+      "h10"
+     ]
+    }
+   ],
+   "feedback": {
+    "correct": "L1H0, at 1 in every frame.",
+    "generic": "Find the bar that never moves.",
+    "byKey": {
+     "L0H0": "L0H0 changes from pair to pair.",
+     "both": "L0H0 is not at 1 in pair B.",
+     "none": "One bar is always at 1."
+    }
+   },
+   "explain": {
+    "text": "L1H0's clean output carries the answer itself. L0H0's share depends on the pair, which the trap explains."
+   }
+  },
+  {
+   "type": "problem",
+   "difficulty": 2,
+   "title": "The share recovered",
+   "prose": "Measure each run by its **logit difference** at position 15: the clean answer's logit minus the corrupted answer's, here 0 minus 4. Pair A gives 6.2260 clean and −5.6919 corrupted; with L0H0 patched it gives −0.0974.\n$$\\text{share} = \\frac{LD_{\\text{patched}} - LD_{\\text{corrupt}}}{LD_{\\text{clean}} - LD_{\\text{corrupt}}}$$",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "run",
+      "logit difference"
+     ],
+     "rows": [
+      [
+       "clean",
+       "6.2260"
+      ],
+      [
+       "corrupted",
+       "−5.6919"
+      ],
+      [
+       "L0H0 patched",
+       "−0.0974"
+      ]
+     ]
+    }
+   },
+   "question": "What share of the difference does patching L0H0 recover on pair A?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.4694,
+    "tol": {
+     "abs": 0.0005
+    },
+    "accept": "0.4694: 5.5945 / 11.9179",
+    "wrong": [
+     {
+      "id": "flip",
+      "value": 0.5306,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "ratio",
+      "value": -0.0156,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Both differences in the fraction are measured from the corrupted run."
+    },
+    {
+     "rung": "point",
+     "text": "Top: $-0.0974 - (-5.6919)$.",
+     "highlight": [
+      "r2",
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Bottom: $6.2260 - (-5.6919) = 11.9179$."
+    }
+   ],
+   "feedback": {
+    "correct": "$5.5945 / 11.9179 = 0.4694$.",
+    "generic": "Measure both distances from the corrupted run.",
+    "byKey": {
+     "flip": "You measured from the clean run, which gives the share still missing.",
+     "ratio": "You divided the patched difference by the clean one; measure both from the corrupted run."
+    }
+   },
+   "explain": {
+    "text": "$(-0.0974 + 5.6919)/(6.2260 + 5.6919) = 0.4694$. A share of 0 means the patch did nothing, and 1 means it restored the clean difference."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Write the share",
+   "prose": "Write `share_recovered(ld_clean, ld_corrupt, ld_patch)`. When the two runs give the same difference there is nothing to recover, so raise `ValueError` rather than divide by zero.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "run",
+      "logit difference"
+     ],
+     "rows": [
+      [
+       "clean",
+       "6.2260"
+      ],
+      [
+       "corrupted",
+       "−5.6919"
+      ],
+      [
+       "L0H0 patched",
+       "−0.0974"
+      ]
+     ]
+    }
+   },
+   "question": "Write `share_recovered`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "def share_recovered(ld_clean, ld_corrupt, ld_patch):\n    # 0 when the patch leaves the corrupted difference, 1 when it gives the clean one.\n    # Raise ValueError when the clean and corrupted differences are equal.\n    ...\n",
+    "solution": "def share_recovered(ld_clean, ld_corrupt, ld_patch):\n    if ld_clean == ld_corrupt:\n        raise ValueError('the two runs agree: nothing to recover')\n    return (ld_patch - ld_corrupt) / (ld_clean - ld_corrupt)\n",
+    "examples": [
+     {
+      "call": "share_recovered(2.0, -2.0, 0.0)",
+      "expect": "0.5",
+      "compare": "isclose"
+     }
+    ],
+    "tests": [
+     {
+      "call": "share_recovered(6.0, -4.0, 0.0)",
+      "expect": "0.4",
+      "compare": "isclose"
+     },
+     {
+      "call": "share_recovered(6.2260, -5.6919, -0.0974)",
+      "expect": "5.5945 / 11.9179",
+      "compare": "isclose"
+     },
+     {
+      "call": "[share_recovered(2.0, -2.0, -2.0), share_recovered(2.0, -2.0, 2.0)]",
+      "expect": "[0.0, 1.0]",
+      "compare": "isclose"
+     },
+     {
+      "call": "share_recovered(1.5, 1.5, 0.3)",
+      "expect": "ValueError",
+      "compare": "raises"
+     },
+     {
+      "call": "share_recovered(1.0, 0.0, 1.2)",
+      "expect": "1.2",
+      "compare": "isclose"
+     }
+    ],
+    "how": "Submit runs 5 hidden tests: two hand cases, pair A's 0.4694, the ends 0 and 1, a `raises` test for equal differences, and a patch that overshoots to 1.2, each to relative $10^{-9}$.",
+    "mutants": [
+     {
+      "source": "def share_recovered(ld_clean, ld_corrupt, ld_patch):\n    if ld_clean == ld_corrupt:\n        raise ValueError('the two runs agree: nothing to recover')\n    return (ld_clean - ld_patch) / (ld_clean - ld_corrupt)\n",
+      "test": 1,
+      "symptom": "Measures from the clean run, giving the share still missing."
+     },
+     {
+      "source": "def share_recovered(ld_clean, ld_corrupt, ld_patch):\n    return (ld_patch - ld_corrupt) / (ld_clean - ld_corrupt)\n",
+      "test": 4,
+      "symptom": "Divides by zero instead of raising ValueError."
+     },
+     {
+      "source": "def share_recovered(ld_clean, ld_corrupt, ld_patch):\n    if ld_clean == ld_corrupt:\n        raise ValueError('the two runs agree: nothing to recover')\n    return min(1.0, max(0.0, (ld_patch - ld_corrupt) / (ld_clean - ld_corrupt)))\n",
+      "test": 5,
+      "symptom": "Clips the share to [0, 1], hiding a patch that overshoots."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Check for equal differences first."
+    },
+    {
+     "rung": "point",
+     "text": "Then measure both from `ld_corrupt`.",
+     "highlight": [
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "`(ld_patch - ld_corrupt) / (ld_clean - ld_corrupt)`."
+    }
+   ],
+   "feedback": {
+    "correct": "Your share gives 0.4694 on pair A.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 wants the patched distance from the corrupted run on top: $(0 - (-4))/(6 - (-4)) = 0.4$.",
+     "test-4": "Test 4 gives equal clean and corrupted differences: raise `ValueError` before dividing.",
+     "test-5": "Test 5 patches past the clean value: report 1.2, do not clip it."
+    }
+   },
+   "explain": {
+    "text": "A share above 1 is real: the patch pushed further than the clean run did. Clipping it would hide that."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Halfway",
+   "prose": "Over 100 pairs the mean logit difference is 6.8453 clean and −7.0393 corrupted. Patching L0H0 recovers a mean share of 0.5083, L1H0 1.0000, L0H1 0.0035 and L1H1 0.0000.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      {
+       "id": "h00",
+       "label": "L0H0"
+      },
+      {
+       "id": "h01",
+       "label": "L0H1"
+      },
+      {
+       "id": "h10",
+       "label": "L1H0"
+      },
+      {
+       "id": "h11",
+       "label": "L1H1"
+      }
+     ],
+     "yLabel": "mean share recovered",
+     "yMin": -0.1,
+     "yMax": 1.1,
+     "showValues": true,
+     "decimals": 4
+    },
+    "state": {
+     "values": {
+      "h00": 0.5083,
+      "h01": 0.0035,
+      "h10": 1.0,
+      "h11": 0.0
+     }
+    }
+   },
+   "question": "Which logit difference sits exactly halfway, at a share of 0.5?",
+   "widget": {
+    "kind": "numeric",
+    "answer": -0.097,
+    "tol": {
+     "abs": 0.0005
+    },
+    "accept": "-0.0970: -7.0393 + 0.5 × 13.8846",
+    "wrong": [
+     {
+      "id": "half",
+      "value": 3.4227,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "gap",
+      "value": 6.9423,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "sign",
+      "value": 0.097,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Start from the corrupted difference."
+    },
+    {
+     "rung": "point",
+     "text": "Add half the gap: $0.5 \\times (6.8453 + 7.0393)$.",
+     "highlight": [
+      "h00"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "$-7.0393 + 6.9423$."
+    }
+   ],
+   "feedback": {
+    "correct": "$-7.0393 + 0.5 \\times 13.8846 = -0.0970$.",
+    "generic": "Halfway between the two means.",
+    "byKey": {
+     "half": "That is half the clean difference; start from the corrupted one.",
+     "gap": "That is half the gap; add it to the corrupted difference.",
+     "sign": "Check the sign: the corrupted end is further from 0 than the clean end."
+    }
+   },
+   "explain": {
+    "text": "Halfway is $-0.0970$, a difference near 0: neither answer is favoured. The trap shows why L0H0 lands there."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Write the patch",
+   "prose": "Write `patch_head(model, clean, corrupt, layer, head)`: take the head's output from the clean run and paste it into the corrupted run at every position. Return the patched logits.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      {
+       "id": "h00",
+       "label": "L0H0"
+      },
+      {
+       "id": "h01",
+       "label": "L0H1"
+      },
+      {
+       "id": "h10",
+       "label": "L1H0"
+      },
+      {
+       "id": "h11",
+       "label": "L1H1"
+      }
+     ],
+     "yLabel": "mean share recovered",
+     "yMin": -0.1,
+     "yMax": 1.1,
+     "showValues": true,
+     "decimals": 4
+    },
+    "state": {
+     "values": {
+      "h00": 0.5083,
+      "h01": 0.0035,
+      "h10": 1.0,
+      "h11": 0.0
+     },
+     "caption": "100 pairs; the tests use the first 10."
+    }
+   },
+   "question": "Write `patch_head`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import numpy as np\nfrom interp_ops_l2 import run_model\n\n\ndef patch_head(model, clean, corrupt, layer, head):\n    # Run the clean sequence and keep head (layer, head)'s output (17, 50).\n    # Run the corrupted sequence with that output in place of the head's own, at every position.\n    # Return the patched run's logits (17, 10).\n    ...\n",
+    "solution": "import numpy as np\nfrom interp_ops_l2 import run_model\n\n\ndef patch_head(model, clean, corrupt, layer, head):\n    clean_out = run_model(model, clean)[1]['out'][(layer, head)]\n\n    def hook(l, h, out):\n        return clean_out if (l, h) == (layer, head) else None\n    return run_model(model, corrupt, hook)[0]\n",
+    "prelude": "import numpy as np\nimport interp_ops_l2 as _I\nMODEL = _I.load_induction()\n\n\ndef _draw_pairs(m):\n    rng, out = np.random.default_rng(7), []\n    while len(out) < m:\n        a = rng.choice(10, 8, replace=False)\n        b = rng.permutation(a)\n        c, x = np.concatenate([[10], a, a]), np.concatenate([[10], b, a])\n        j = int(np.where(x[1:9] == c[15])[0][0]) + 1\n        if j == 8 or x[j + 1] == c[16]:\n            continue\n        out.append((c, x, int(c[16]), int(x[j + 1])))\n    return out\n\n\nPAIRS = _draw_pairs(10)\n\n\ndef _mean_share(f, layer, head):\n    out = []\n    for c, x, t, o in PAIRS:\n        lc, lx, lp = _I.run_model(MODEL, c)[0], _I.run_model(MODEL, x)[0], f(MODEL, c, x, layer, head)\n        dc, dx, dp = lc[15, t] - lc[15, o], lx[15, t] - lx[15, o], lp[15, t] - lp[15, o]\n        out.append((dp - dx) / (dc - dx))\n    return float(np.mean(out))\n",
+    "data": {
+     "interp_ops_l2.py": "content/data/ai/interp_ops_l2.py",
+     "interp-induction-2l.json": "content/data/ai/interp-induction-2l.json"
+    },
+    "examples": [
+     {
+      "call": "list(patch_head(MODEL, PAIRS[0][0], PAIRS[0][1], 1, 0).shape)",
+      "expect": "[17, 10]",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "call": "list(patch_head(MODEL, PAIRS[0][0], PAIRS[0][1], 1, 0).shape)",
+      "expect": "[17, 10]",
+      "compare": "equal"
+     },
+     {
+      "call": "float(np.abs(patch_head(MODEL, PAIRS[1][0], PAIRS[1][0], 0, 0) - _I.run_model(MODEL, PAIRS[1][0])[0]).max()) < 1e-9",
+      "expect": "True",
+      "compare": "equal"
+     },
+     {
+      "call": "_mean_share(patch_head, 1, 0)",
+      "expect": "1.0",
+      "compare": "isclose",
+      "tol": {
+       "abs": 0.001
+      }
+     },
+     {
+      "call": "_mean_share(patch_head, 0, 0)",
+      "expect": "0.320469",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-06
+      }
+     },
+     {
+      "call": "patch_head(MODEL, PAIRS[0][0], PAIRS[0][1], 0, 1)[15]",
+      "expect": "[0.139330, 0.067465, -0.180490, 0.300814, 7.117491, 0.730234, 0.377976, -0.188619, 0.124433, 0.552686]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-06
+      }
+     }
+    ],
+    "how": "Submit runs 5 hidden tests on the first 10 pairs; `MODEL` and `PAIRS`, as (clean, corrupt, target, other), are defined. They check the shape, that patching a run with itself changes nothing, and L1H0's mean share of 1 to $10^{-3}$. Then L0H0's mean share and one patched row of L0H1, to $10^{-6}$.",
+    "mutants": [
+     {
+      "source": "import numpy as np\nfrom interp_ops_l2 import run_model\n\n\ndef patch_head(model, clean, corrupt, layer, head):\n    clean_out = run_model(model, corrupt)[1]['out'][(layer, head)]\n\n    def hook(l, h, out):\n        return clean_out if (l, h) == (layer, head) else None\n    return run_model(model, clean, hook)[0]\n",
+      "test": 3,
+      "symptom": "Patches the corrupted output into the clean run: the other direction."
+     },
+     {
+      "source": "import numpy as np\nfrom interp_ops_l2 import run_model\n\n\ndef patch_head(model, clean, corrupt, layer, head):\n    clean_out = run_model(model, clean)[1]['out'][(head, layer)]\n\n    def hook(l, h, out):\n        return clean_out if (l, h) == (head, layer) else None\n    return run_model(model, corrupt, hook)[0]\n",
+      "test": 3,
+      "symptom": "Swaps layer and head, so L1H0 becomes L0H1."
+     },
+     {
+      "source": "import numpy as np\nfrom interp_ops_l2 import run_model\n\n\ndef patch_head(model, clean, corrupt, layer, head):\n    clean_out = run_model(model, clean)[1]['out'][(layer, head)]\n\n    def hook(l, h, out):\n        if (l, h) != (layer, head):\n            return None\n        new = out.copy()\n        new[15] = clean_out[15]\n        return new\n    return run_model(model, corrupt, hook)[0]\n",
+      "test": 4,
+      "symptom": "Pastes the clean output only at position 15, not at every position."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Two runs: the clean one to read from, the corrupted one to change."
+    },
+    {
+     "rung": "point",
+     "text": "`run_model(model, clean)[1]['out'][(layer, head)]` is the clean output.",
+     "highlight": [
+      "h10"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Return it from the hook for `(layer, head)` and `None` for the rest."
+    }
+   ],
+   "feedback": {
+    "correct": "Your patch gives L1H0 a mean share of 1.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-3": "Test 3 wants L1H0's clean output inside the corrupted run: read from `clean`, run `corrupt`, with the head named (layer, head).",
+     "test-4": "Test 4 wants the clean output at every position: L0H0's write at earlier positions is what the induction head's keys read."
+    }
+   },
+   "explain": {
+    "text": "L0H0's clean write matters at the earlier positions, where the keys are, so pasting it at position 15 alone does nearly nothing. On these 10 pairs its mean share is 0.3205."
+   }
+  },
+  {
+   "type": "trap",
+   "difficulty": 3,
+   "title": "Half important?",
+   "prose": "On pair A, patching L0H0 recovers 0.4694, and the model then predicts 9. With the clean previous-token slot, L1H0 at position 15 finds 'the token after 1' at position 8, but the corrupted run holds 9 there.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "step, pair A with L0H0 patched",
+      "result"
+     ],
+     "rows": [
+      [
+       "previous-token slot at position 8",
+       "1 (clean)"
+      ],
+      [
+       "L1H0 at position 15 matches",
+       "position 8"
+      ],
+      [
+       "token at position 8",
+       "9 (corrupted)"
+      ],
+      [
+       "L1H0 copies",
+       "9"
+      ]
+     ]
+    }
+   },
+   "question": "What does L0H0's mean share of 0.5083 tell you?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "place",
+      "text": "The induction head looks in the clean place but copies the corrupted token there.",
+      "correct": true
+     },
+     {
+      "id": "half",
+      "text": "L0H0 does half of the circuit's work, and L1H0 the other half.",
+      "why": "Patching L1H0 alone recovers 1.0000; shares of two heads need not add to 1."
+     },
+     {
+      "id": "less",
+      "text": "L0H0 is half as important as L1H0 to the task.",
+      "why": "Zeroing L0H0 costs more loss than zeroing L1H0; the share measures something else."
+     },
+     {
+      "id": "coin",
+      "text": "Half the pairs recover fully and half not at all.",
+      "why": "67 of the 100 pairs land between 0.25 and 0.75; only 33 sit near 0 or 1."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Follow pair A through the table."
+    },
+    {
+     "rung": "point",
+     "text": "Where does L1H0 look, and what sits there?",
+     "highlight": [
+      "r2",
+      "r3"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "It copies 9, so neither 0 nor 4 wins."
+    }
+   ],
+   "feedback": {
+    "correct": "Right place, corrupted token: the difference lands near 0.",
+    "generic": "Trace what L1H0 copies.",
+    "byKey": {
+     "half": "That is the trap: a share is not a slice of importance.",
+     "less": "Ablation said the opposite order.",
+     "coin": "Most pairs land near a half."
+    }
+   },
+   "explain": {
+    "text": "In 67 pairs the token at position 8 is neither answer, so the share is near a half. In 16 it happens to be the clean answer (near 1) and in 17 the corrupted one (near 0).",
+    "canvas": {
+     "state": {
+      "highlight": {
+       "rows": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "A pair with nothing to recover",
+   "prose": "Drawing 100 usable pairs took 131 draws. In 14, the corrupted context pointed to the same token as the clean one. In 17, token 1's earlier copy sat at position 8, so the token after it was in the second half.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "draws",
+      "count"
+     ],
+     "rows": [
+      [
+       "kept",
+       "100"
+      ],
+      [
+       "same answer in both runs",
+       "14"
+      ],
+      [
+       "earlier copy at position 8",
+       "17"
+      ]
+     ]
+    }
+   },
+   "question": "In a draw where both runs point to the same token, what happens to the share?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "undefined",
+      "text": "Both differences are 0, so the share is undefined: skip it.",
+      "correct": true
+     },
+     {
+      "id": "one",
+      "text": "It is 1: the corrupted run already gives the clean answer.",
+      "why": "Both differences are exactly 0, so the fraction is 0 over 0."
+     },
+     {
+      "id": "zero",
+      "text": "It is 0: the patch has nothing to change.",
+      "why": "The denominator is 0 too; no value is right."
+     },
+     {
+      "id": "eps",
+      "text": "Add a small number to the denominator and keep the pair.",
+      "why": "That turns 0 over 0 into an arbitrary number that drags the mean."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "What is the logit of a token minus the logit of the same token?"
+    },
+    {
+     "rung": "point",
+     "text": "0, in both runs.",
+     "highlight": [
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "So the denominator is 0."
+    }
+   ],
+   "feedback": {
+    "correct": "Skip it and say how many you skipped.",
+    "generic": "Look at the denominator.",
+    "byKey": {
+     "one": "0 over 0 has no value.",
+     "zero": "0 over 0 has no value.",
+     "eps": "A fudge factor makes the mean meaningless."
+    }
+   },
+   "explain": {
+    "text": "The logit of a token minus its own logit is 0 in every run. A report that states its pairs, its skips and why lets a reader check the mean."
+   }
+  },
+  {
+   "type": "generalise",
+   "difficulty": 2,
+   "title": "Two directions",
+   "prose": "Pasting clean into corrupted asks whether a head's clean output is **enough** to restore the answer. Pasting corrupted into clean asks whether the clean answer **needs** it. Pasting L1H0's corrupted output into the clean run moves the mean difference from 6.8453 to −7.0397.\n$$\\text{share} = \\frac{LD_{\\text{patched}} - LD_{\\text{corrupt}}}{LD_{\\text{clean}} - LD_{\\text{corrupt}}}$$",
+   "question": "What does the reverse patch of L1H0 show?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "needs",
+      "text": "The clean answer needs L1H0's output: corrupting it alone flips the answer.",
+      "correct": true
+     },
+     {
+      "id": "enough",
+      "text": "L1H0's clean output is enough to give the clean answer.",
+      "why": "That is the clean-into-corrupted direction; this one corrupts the clean run."
+     },
+     {
+      "id": "nothing",
+      "text": "Nothing: the reverse patch is the same experiment as the forward one.",
+      "why": "It runs the clean prompt and asks what breaks, a different question."
+     },
+     {
+      "id": "noise",
+      "text": "The model is unstable: one head flips its answer.",
+      "why": "The flip is what an essential head does; nothing random happened."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Which run is being changed?"
+    },
+    {
+     "rung": "point",
+     "text": "The clean run, with one head corrupted."
+    },
+    {
+     "rung": "step",
+     "text": "Breaking it shows the head is needed."
+    }
+   ],
+   "feedback": {
+    "correct": "Needed: with that one head corrupted, the clean run gives the corrupted answer.",
+    "generic": "Ask which run was changed.",
+    "byKey": {
+     "enough": "That is the other direction.",
+     "nothing": "The two directions ask different questions.",
+     "noise": "The weights and pairs are fixed."
+    }
+   },
+   "explain": {
+    "text": "Clean into corrupted tests sufficiency; corrupted into clean tests necessity, like an ablation that swaps in a real alternative instead of 0."
+   }
+  },
+  {
+   "type": "transfer",
+   "difficulty": 3,
+   "title": "A returns model",
+   "prose": "A model reads 20 daily returns and scores up against down for tomorrow. The clean series has a 3% gap on day 12; the corrupted series is the same without it. The logit difference is 2.4 clean and −1.6 corrupted. Patching layer 3's attention output gives 1.4.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "run",
+      "up minus down"
+     ],
+     "rows": [
+      [
+       "clean",
+       "2.4"
+      ],
+      [
+       "corrupted",
+       "−1.6"
+      ],
+      [
+       "layer 3 attention patched",
+       "1.4"
+      ]
+     ]
+    }
+   },
+   "question": "What share of the difference does the patch recover?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.75,
+    "tol": {
+     "abs": 0.005
+    },
+    "accept": "0.75: 3.0 / 4.0",
+    "wrong": [
+     {
+      "id": "ratio",
+      "value": 0.5833,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "flip",
+      "value": 0.25,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Measure from the corrupted run."
+    },
+    {
+     "rung": "point",
+     "text": "Top: $1.4 + 1.6$; bottom: $2.4 + 1.6$.",
+     "highlight": [
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "$3.0 / 4.0$."
+    }
+   ],
+   "feedback": {
+    "correct": "$(1.4 + 1.6)/(2.4 + 1.6) = 0.75$.",
+    "generic": "Both distances from the corrupted run.",
+    "byKey": {
+     "ratio": "You divided 1.4 by 2.4; measure both from the corrupted run.",
+     "flip": "That is the share still missing."
+    }
+   },
+   "explain": {
+    "text": "$3.0 / 4.0 = 0.75$: layer 3's attention carries most of what the gap changed. Wang and colleagues (2022) measure logit differences like this on GPT-2 small; Meng and colleagues (2022) restore states into a run whose subject was blurred with noise."
+   }
+  }
+ ],
+ "summary": {
+  "ideas": [
+   "Activation patching reruns a corrupted prompt with one clean activation pasted in. Share recovered is $(LD_{\\text{patched}} - LD_{\\text{corrupt}})/(LD_{\\text{clean}} - LD_{\\text{corrupt}})$: L1H0 recovers 1.0000 and L0H0 0.5083.",
+   "L0H0's 0.51 is not half the importance: the induction head looks in the clean place and copies the corrupted token there.",
+   "Clean into corrupted tests sufficiency; corrupted into clean tests necessity. Skip pairs whose two answers are the same token."
+  ],
+  "formula": {
+   "name": "Share recovered",
+   "tex": "\\frac{LD_{\\text{patched}} - LD_{\\text{corrupt}}}{LD_{\\text{clean}} - LD_{\\text{corrupt}}}",
+   "note": "Undefined when the two runs give the same difference."
+  },
+  "trap": "Reading a share of 0.5 as 'half important'."
+ },
+ "quiz": [
+  {
+   "id": "q1",
+   "difficulty": 2,
+   "prose": "A pair gives logit differences of 4.2 clean and −2.8 corrupted; a patch gives 2.1.",
+   "question": "What share does the patch recover?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.7,
+    "tol": {
+     "abs": 0.005
+    },
+    "accept": "0.7: 4.9 / 7.0",
+    "wrong": [
+     {
+      "id": "ratio",
+      "value": 0.5,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "flip",
+      "value": 0.3,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$(2.1 + 2.8)/(4.2 + 2.8) = 0.7$.",
+    "generic": "Measure from the corrupted run.",
+    "byKey": {
+     "ratio": "You divided 2.1 by 4.2.",
+     "flip": "That is the share still missing."
+    }
+   },
+   "explain": {
+    "text": "$4.9 / 7.0 = 0.7$."
+   }
+  },
+  {
+   "id": "q2",
+   "difficulty": 2,
+   "question": "Which experiment tests whether the clean answer needs a head?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "rev",
+      "text": "Paste the head's corrupted output into the clean run",
+      "correct": true
+     },
+     {
+      "id": "fwd",
+      "text": "Paste the head's clean output into the corrupted run",
+      "why": "That asks whether the clean output is enough."
+     },
+     {
+      "id": "both",
+      "text": "Run clean and corrupted and compare the outputs",
+      "why": "That shows the outputs differ, not that the answer needs them."
+     },
+     {
+      "id": "score",
+      "text": "Compute the head's composition score",
+      "why": "A weight score shows what could happen, not what does."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Corrupt it inside the clean run.",
+    "generic": "Ask which run you change."
+   },
+   "explain": {
+    "text": "Breaking the clean run with one corrupted head tests necessity; repairing the corrupted run tests sufficiency."
+   }
+  },
+  {
+   "id": "q3",
+   "difficulty": 3,
+   "prose": "A patch gives a share of 1.15 on a pair.",
+   "question": "What should you do with it?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "keep",
+      "text": "Keep it: the patch overshot the clean run.",
+      "correct": true
+     },
+     {
+      "id": "clip",
+      "text": "Clip it to 1 before averaging.",
+      "why": "Clipping hides an overshoot and biases the mean down."
+     },
+     {
+      "id": "drop",
+      "text": "Drop the pair from the mean as broken.",
+      "why": "Nothing is broken; shares above 1 happen."
+     },
+     {
+      "id": "half",
+      "text": "Scale it down so it stays below 1.",
+      "why": "A share above 1 is a real overshoot; rescaling hides it."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Keep it and report it.",
+    "generic": "A share is a ratio of differences; it can pass 1."
+   },
+   "explain": {
+    "text": "A share above 1 means the patched run favours the clean answer more than the clean run did. Report it as it is."
+   }
+  }
+ ]
+}

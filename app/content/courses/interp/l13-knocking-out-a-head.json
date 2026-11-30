@@ -1,0 +1,1221 @@
+{
+ "id": "l13-knocking-out-a-head",
+ "course": "interp",
+ "title": "Knocking out a head",
+ "minutes": 14,
+ "objectives": [
+  "Ablate each head by zeroing or by its mean output and rank the heads by the loss they protect."
+ ],
+ "skills": [
+  "ip-causal"
+ ],
+ "screens": [
+  {
+   "type": "problem",
+   "difficulty": 1,
+   "title": "Which removal hurts?",
+   "prose": "The two-layer model of level 2 predicts the second half of a repeated sequence at a loss of 0.0104 nats. Its four heads have the jobs below. Guess before you measure: remove one head at a time.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "head",
+      "job found in level 2",
+      "second-half loss, head removed"
+     ],
+     "rows": [
+      [
+       "L0H0",
+       "previous token",
+       "?"
+      ],
+      [
+       "L0H1",
+       "uniform decoy",
+       "?"
+      ],
+      [
+       "L1H0",
+       "induction",
+       "?"
+      ],
+      [
+       "L1H1",
+       "duplicate-token decoy",
+       "?"
+      ]
+     ]
+    }
+   },
+   "question": "Select all that apply: which single removals raise the second-half loss above 1 nat?",
+   "widget": {
+    "kind": "multi",
+    "options": [
+     {
+      "id": "L0H0",
+      "text": "L0H0",
+      "correct": true
+     },
+     {
+      "id": "L1H0",
+      "text": "L1H0",
+      "correct": true
+     },
+     {
+      "id": "L0H1",
+      "text": "L0H1",
+      "why": "Removing L0H1 leaves the loss near 0.0046: the decoy is not needed."
+     },
+     {
+      "id": "L1H1",
+      "text": "L1H1",
+      "why": "Removing L1H1 leaves the loss at 0.0101: nothing reads what it writes."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "The circuit of level 2 has two links."
+    },
+    {
+     "rung": "point",
+     "text": "The induction head's key reads what the previous-token head wrote.",
+     "highlight": [
+      "r0",
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Break either link and the second half is guesswork again."
+    }
+   ],
+   "feedback": {
+    "correct": "L0H0 and L1H0: without either, the second half costs about as much as guessing.",
+    "generic": "Think about which heads the induction mechanism uses.",
+    "byKey": {
+     "L0H1": "L0H1 is a decoy; removing it even lowers the loss a little.",
+     "L1H1": "L1H1 writes a slot no later head reads."
+    }
+   },
+   "explain": {
+    "text": "Zeroing L0H0 gives 2.4034 and zeroing L1H0 gives 2.3530, both above guessing at $\\ln 10 = 2.3026$. The decoys leave the loss near where it was.",
+    "canvas": {
+     "state": {
+      "values": {
+       "r0c2": "2.4034",
+       "r1c2": "0.0046",
+       "r2c2": "2.3530",
+       "r3c2": "0.0101"
+      },
+      "highlight": {
+       "rows": [
+        0,
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "explore",
+   "title": "Zero or mean",
+   "prose": "**Zero ablation** sets a head's output to 0 at every position. **Mean ablation** replaces it by the head's average output over the 200 sequences and every position. Switch modes and read the second-half loss.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      {
+       "id": "full",
+       "label": "none"
+      },
+      {
+       "id": "h00",
+       "label": "L0H0"
+      },
+      {
+       "id": "h01",
+       "label": "L0H1"
+      },
+      {
+       "id": "h10",
+       "label": "L1H0"
+      },
+      {
+       "id": "h11",
+       "label": "L1H1"
+      }
+     ],
+     "yLabel": "second-half loss (nats)",
+     "xLabel": "head removed",
+     "yMax": 2.6,
+     "showValues": true,
+     "decimals": 4
+    },
+    "state": {
+     "values": {
+      "full": 0.0104,
+      "h00": 2.4034,
+      "h01": 0.0046,
+      "h10": 2.353,
+      "h11": 0.0101
+     },
+     "caption": "Zero ablation."
+    },
+    "controls": [
+     {
+      "bind": "mode",
+      "label": "Mode",
+      "frames": [
+       {
+        "values": {
+         "full": 0.0104,
+         "h00": 2.4034,
+         "h01": 0.0046,
+         "h10": 2.353,
+         "h11": 0.0101
+        },
+        "caption": "Zero ablation."
+       },
+       {
+        "values": {
+         "full": 0.0104,
+         "h00": 2.3936,
+         "h01": 0.0056,
+         "h10": 2.3646,
+         "h11": 0.0103
+        },
+        "caption": "Mean ablation."
+       }
+      ],
+      "frameLabels": [
+       "zero",
+       "mean"
+      ]
+     }
+    ]
+   },
+   "question": "In both modes, which head's removal costs the most?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "L0H0",
+      "text": "L0H0",
+      "correct": true
+     },
+     {
+      "id": "L1H0",
+      "text": "L1H0",
+      "why": "L1H0 is close behind, at 2.3530 zeroed and 2.3646 at its mean, but L0H0 is higher in both."
+     },
+     {
+      "id": "L0H1",
+      "text": "L0H1",
+      "why": "Removing L0H1 lowers the loss in both modes."
+     },
+     {
+      "id": "depends",
+      "text": "It depends on the mode",
+      "why": "The order of the heads is the same in both frames."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Compare the L0H0 and L1H0 bars in each frame."
+    },
+    {
+     "rung": "point",
+     "text": "Zero: 2.4034 against 2.3530. Mean: 2.3936 against 2.3646.",
+     "highlight": [
+      "h00",
+      "h10"
+     ]
+    }
+   ],
+   "feedback": {
+    "correct": "L0H0: 2.4034 zeroed and 2.3936 at its mean.",
+    "generic": "Read the tallest bar in each frame.",
+    "byKey": {
+     "L1H0": "Close, but L0H0's bar is taller in both frames.",
+     "L0H1": "L0H1's bar is below the full model's.",
+     "depends": "Flip the frames again: the order holds."
+    }
+   },
+   "explain": {
+    "text": "Both modes rank L0H0 first, then L1H0, with the decoys far behind. The modes differ by about 0.01 nats for each of the two heads that matter."
+   }
+  },
+  {
+   "type": "problem",
+   "difficulty": 2,
+   "title": "The loss a head protects",
+   "prose": "Rank heads by the **loss they protect**: the second-half loss with the head ablated, minus the full model's 0.0104. A head that protects more is one the task needs more.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "",
+      "zero",
+      "mean"
+     ],
+     "rows": [
+      [
+       "full model",
+       "0.0104",
+       "0.0104"
+      ],
+      [
+       "L0H0 ablated",
+       "2.4034",
+       "2.3936"
+      ],
+      [
+       "L1H0 ablated",
+       "2.3530",
+       "2.3646"
+      ]
+     ]
+    }
+   },
+   "question": "Under zero ablation, how much loss does L0H0 protect?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 2.393,
+    "tol": {
+     "abs": 0.0005
+    },
+    "accept": "2.3930: 2.4034 - 0.0104",
+    "wrong": [
+     {
+      "id": "raw",
+      "value": 2.4034,
+      "tol": {
+       "abs": 5e-05
+      }
+     },
+     {
+      "id": "mean",
+      "value": 2.3832,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Protected loss is a difference."
+    },
+    {
+     "rung": "point",
+     "text": "Take the zero column.",
+     "highlight": [
+      "r1c1",
+      "r0c1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "$2.4034 - 0.0104$."
+    }
+   ],
+   "feedback": {
+    "correct": "$2.4034 - 0.0104 = 2.3930$ nats.",
+    "generic": "Subtract the full model's loss from the ablated loss.",
+    "byKey": {
+     "raw": "That is the ablated loss itself; subtract the full model's 0.0104.",
+     "mean": "That uses the mean column; the question asks for zero ablation."
+    }
+   },
+   "explain": {
+    "text": "$2.4034 - 0.0104 = 2.3930$ nats. The difference, not the raw loss, is what a head is worth to the task."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Write the ablation",
+   "prose": "Write `run_with_ablation(model, seqs, layer, head, mode)`. `run_model` calls `hook(l, h, out)` with each head's output (17, 50); a returned array replaces it, and `None` keeps it. `half_losses(model, seqs, hook)` returns the two half losses.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      {
+       "id": "h00",
+       "label": "L0H0"
+      },
+      {
+       "id": "h01",
+       "label": "L0H1"
+      },
+      {
+       "id": "h10",
+       "label": "L1H0"
+      },
+      {
+       "id": "h11",
+       "label": "L1H1"
+      }
+     ],
+     "yLabel": "second-half loss (nats)",
+     "yMax": 2.6,
+     "showValues": true,
+     "decimals": 4
+    },
+    "state": {
+     "values": {
+      "h00": 2.4034,
+      "h01": 0.0046,
+      "h10": 2.353,
+      "h11": 0.0101
+     },
+     "caption": "Zero ablation, 200 sequences."
+    }
+   },
+   "question": "Write `run_with_ablation`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import numpy as np\nfrom interp_ops_l2 import run_model, half_losses\n\n\ndef run_with_ablation(model, seqs, layer, head, mode):\n    # mode 'zero': the head's output becomes 0 at every position.\n    # mode 'mean': it becomes the head's mean output over every sequence and position.\n    # Return the second-half loss, half_losses(model, seqs, hook)[1].\n    ...\n",
+    "solution": "import numpy as np\nfrom interp_ops_l2 import run_model, half_losses\n\n\ndef run_with_ablation(model, seqs, layer, head, mode):\n    means = None\n    if mode == 'mean':\n        outs = [run_model(model, q)[1]['out'][(layer, head)] for q in seqs]\n        means = np.concatenate(outs).mean(0)\n\n    def hook(l, h, out):\n        if (l, h) != (layer, head):\n            return None\n        return np.zeros_like(out) if mode == 'zero' else means\n    return half_losses(model, seqs, hook)[1]\n",
+    "prelude": "import numpy as np\nimport interp_ops_l2 as _I\nMODEL = _I.load_induction()\nSEQS = _I.induction_seqs(1, 200)\n",
+    "data": {
+     "interp_ops_l2.py": "content/data/ai/interp_ops_l2.py",
+     "interp-induction-2l.json": "content/data/ai/interp-induction-2l.json"
+    },
+    "examples": [
+     {
+      "call": "run_with_ablation(MODEL, SEQS[:5], 1, 1, 'zero') < 0.1",
+      "expect": "True",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "call": "run_with_ablation(MODEL, SEQS, 0, 0, 'zero')",
+      "expect": "2.4034",
+      "compare": "isclose",
+      "tol": {
+       "abs": 0.001
+      }
+     },
+     {
+      "call": "run_with_ablation(MODEL, SEQS, 1, 0, 'zero')",
+      "expect": "2.3530",
+      "compare": "isclose",
+      "tol": {
+       "abs": 0.001
+      }
+     },
+     {
+      "call": "[run_with_ablation(MODEL, SEQS, 0, 1, 'zero'), run_with_ablation(MODEL, SEQS, 1, 1, 'zero')]",
+      "expect": "[0.0046, 0.0101]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 0.001
+      }
+     },
+     {
+      "call": "run_with_ablation(MODEL, SEQS, 0, 0, 'mean')",
+      "expect": "2.3936",
+      "compare": "isclose",
+      "tol": {
+       "abs": 0.001
+      }
+     },
+     {
+      "call": "run_with_ablation(MODEL, SEQS, 1, 0, 'mean')",
+      "expect": "2.3646",
+      "compare": "isclose",
+      "tol": {
+       "abs": 0.001
+      }
+     }
+    ],
+    "how": "Submit runs 5 hidden tests on the 200 sequences (`MODEL` and `SEQS` are defined): the four zero-ablation losses, then mean ablation of L0H0 and L1H0, each to $10^{-3}$.",
+    "mutants": [
+     {
+      "source": "import numpy as np\nfrom interp_ops_l2 import run_model, half_losses\n\n\ndef run_with_ablation(model, seqs, layer, head, mode):\n    means = None\n    if mode == 'mean':\n        outs = [run_model(model, q)[1]['out'][(layer, head)] for q in seqs]\n        means = np.concatenate(outs).mean(0)\n\n    def hook(l, h, out):\n        if (l, h) != (layer, head):\n            return None\n        return np.zeros_like(out) if mode == 'zero' else means\n    return half_losses(model, seqs, hook)[0]\n",
+      "test": 1,
+      "symptom": "Returns the first-half loss instead of the second."
+     },
+     {
+      "source": "import numpy as np\nfrom interp_ops_l2 import run_model, half_losses\n\n\ndef run_with_ablation(model, seqs, layer, head, mode):\n    means = None\n    if mode == 'mean':\n        outs = [run_model(model, q)[1]['out'][(layer, head)] for q in seqs]\n        means = np.concatenate(outs).mean(0)\n\n    def hook(l, h, out):\n        if l != layer:\n            return None\n        return np.zeros_like(out) if mode == 'zero' else means\n    return half_losses(model, seqs, hook)[1]\n",
+      "test": 1,
+      "symptom": "Zeroes every head of the layer, not one head."
+     },
+     {
+      "source": "import numpy as np\nfrom interp_ops_l2 import run_model, half_losses\n\n\ndef run_with_ablation(model, seqs, layer, head, mode):\n    means = None\n    if mode == 'mean':\n        outs = [run_model(model, q)[1]['out'][(layer, head)] for q in seqs]\n        means = np.concatenate(outs).mean(0)\n\n    def hook(l, h, out):\n        if (l, h) != (layer, head):\n            return None\n        return np.zeros_like(out)\n    return half_losses(model, seqs, hook)[1]\n",
+      "test": 4,
+      "symptom": "Ignores the mode and always zeroes."
+     },
+     {
+      "source": "import numpy as np\nfrom interp_ops_l2 import run_model, half_losses\n\n\ndef run_with_ablation(model, seqs, layer, head, mode):\n    means = None\n    if mode == 'mean':\n        outs = [run_model(model, q)[1]['out'][(layer, head)] for q in seqs]\n        means = np.mean(outs, 0)\n\n    def hook(l, h, out):\n        if (l, h) != (layer, head):\n            return None\n        return np.zeros_like(out) if mode == 'zero' else means\n    return half_losses(model, seqs, hook)[1]\n",
+      "test": 4,
+      "symptom": "Takes a separate mean at each position instead of one mean over every position."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "The hook sees every head; act only on `(layer, head)`."
+    },
+    {
+     "rung": "point",
+     "text": "Mean mode: stack the head's clean outputs from every sequence and average over all rows.",
+     "highlight": [
+      "h00"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Return `half_losses(model, seqs, hook)[1]`."
+    }
+   ],
+   "feedback": {
+    "correct": "Your four zero losses are 2.4034, 0.0046, 2.3530 and 0.0101.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 wants the second-half loss with only L0H0 zeroed: return `half_losses(...)[1]`, and leave the other head of the layer alone.",
+     "test-4": "Test 4 wants mean mode: one (50,) mean over every sequence and every position, put in place of the head's output."
+    }
+   },
+   "explain": {
+    "text": "The hook touches one head and leaves the rest of the run as it was. Mean mode replaces the output by a single vector, so what the head moves is gone but its average write stays."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Where the damage lands",
+   "prose": "The mean loss at each position over the 200 sequences, for the full model and with L0H0 zeroed. Position $i$ predicts the token at $i + 1$.",
+   "canvas": {
+    "kind": "series",
+    "params": {
+     "series": [
+      {
+       "id": "full",
+       "label": "full",
+       "values": [
+        2.539,
+        2.453,
+        2.51,
+        2.444,
+        2.355,
+        2.426,
+        2.439,
+        2.391,
+        2.416,
+        0.005,
+        0.007,
+        0.02,
+        0.007,
+        0.007,
+        0.01,
+        0.017
+       ]
+      },
+      {
+       "id": "abl",
+       "label": "L0H0 zeroed",
+       "values": [
+        2.461,
+        2.394,
+        2.488,
+        2.423,
+        2.359,
+        2.402,
+        2.436,
+        2.408,
+        2.392,
+        2.373,
+        2.434,
+        2.433,
+        2.384,
+        2.4,
+        2.435,
+        2.366
+       ],
+       "dashed": true
+      }
+     ],
+     "y": [
+      0,
+      3
+     ],
+     "xLabel": "position",
+     "yLabel": "mean loss (nats)"
+    }
+   },
+   "question": "At which positions does zeroing L0H0 raise the loss?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "second",
+      "text": "Positions 9 to 15",
+      "correct": true
+     },
+     {
+      "id": "all",
+      "text": "Every position from 0 to 15",
+      "why": "The first-half losses barely move: their mean goes from 2.4448 to 2.4213."
+     },
+     {
+      "id": "first",
+      "text": "Positions 1 to 8",
+      "why": "Those were guesses already; nothing is there to break."
+     },
+     {
+      "id": "eight",
+      "text": "Position 8 only",
+      "why": "Position 8 predicts a token from the second half that it cannot know, with or without L0H0."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Find where the two lines part."
+    },
+    {
+     "rung": "point",
+     "text": "From position 9 the full model is near 0.",
+     "highlight": [
+      "full",
+      "abl"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Zeroed, the second half sits near 2.4."
+    }
+   ],
+   "feedback": {
+    "correct": "Positions 9 to 15: the head matters only where there is something to copy.",
+    "generic": "Read where the dashed line leaves the solid one.",
+    "byKey": {
+     "all": "Look again at positions 0 to 8.",
+     "first": "The first half is unpredictable for both.",
+     "eight": "Position 8 is high for both lines."
+    }
+   },
+   "explain": {
+    "text": "In the first half the model guesses, and L0H0 changes little there. From position 9 the ablated model guesses again, at about 2.4 nats per token."
+   }
+  },
+  {
+   "type": "trap",
+   "difficulty": 3,
+   "title": "A removal that helps",
+   "prose": "Zeroing L0H1, the uniform decoy, moves the second-half loss from 0.0104 to 0.0046. A colleague's table lists only the size of each change.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      {
+       "id": "full",
+       "label": "none"
+      },
+      {
+       "id": "h01",
+       "label": "L0H1"
+      },
+      {
+       "id": "h11",
+       "label": "L1H1"
+      }
+     ],
+     "yLabel": "second-half loss (nats)",
+     "showValues": true,
+     "decimals": 4,
+     "yMax": 0.012
+    },
+    "state": {
+     "values": {
+      "full": 0.0104,
+      "h01": 0.0046,
+      "h11": 0.0101
+     }
+    }
+   },
+   "question": "What should the table say about L0H1?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "hurts",
+      "text": "It hurts the task: its protected loss is negative.",
+      "correct": true
+     },
+     {
+      "id": "small",
+      "text": "It is the least important head, since its change is small.",
+      "why": "The change is small, but its sign says the head works against the task: removing it helps."
+     },
+     {
+      "id": "protects",
+      "text": "It protects 0.0058 nats.",
+      "why": "You dropped the sign: the ablated loss is below the full model's, so the protected loss is negative."
+     },
+     {
+      "id": "noise",
+      "text": "The drop is noise and means nothing.",
+      "why": "The weights are fixed and the 200 sequences are the same in both runs: the drop is real."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Which way did the loss move?"
+    },
+    {
+     "rung": "point",
+     "text": "0.0046 is below 0.0104.",
+     "highlight": [
+      "h01",
+      "full"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "A head whose removal helps has a negative protected loss."
+    }
+   ],
+   "feedback": {
+    "correct": "Negative: L0H1 hurts the task a little.",
+    "generic": "Look at the sign of the change.",
+    "byKey": {
+     "small": "That is the trap: size without sign hides a head that hurts.",
+     "protects": "The sign matters: it is negative.",
+     "noise": "Nothing random changed between the two runs."
+    }
+   },
+   "explain": {
+    "text": "L0H1 averages the tokens into the token slot, which blurs what every layer-1 query reads. 'Important' needs a sign: this head matters, in the wrong direction."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Off its usual range",
+   "prose": "Zeroing L0H0 gives 2.4034; setting it to its mean gives 2.3936. Zero ablation deletes the head's average write as well as what it moves, so later heads read a stream they never saw in use.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "L0H0 replaced by",
+      "what is lost",
+      "second-half loss"
+     ],
+     "rows": [
+      [
+       "0",
+       "what it moves and its average write",
+       "2.4034"
+      ],
+      [
+       "its mean",
+       "what it moves",
+       "2.3936"
+      ]
+     ]
+    }
+   },
+   "question": "Why do many studies prefer mean ablation?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "range",
+      "text": "It removes what the head moves but keeps the stream in its usual range.",
+      "correct": true
+     },
+     {
+      "id": "bigger",
+      "text": "It always gives the larger loss, so it is the safer bound.",
+      "why": "Here it gives the smaller loss, 2.3936 against 2.4034."
+     },
+     {
+      "id": "faster",
+      "text": "It needs no forward pass.",
+      "why": "It needs one extra pass over the data to find the mean."
+     },
+     {
+      "id": "exact",
+      "text": "It equals the true effect of the head, with no assumptions.",
+      "why": "It assumes the average write carries no information about the task."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "What does a later head expect to read?"
+    },
+    {
+     "rung": "point",
+     "text": "The mean keeps the average write in place.",
+     "highlight": [
+      "r0",
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "So only the varying part, what the head moves, is removed."
+    }
+   ],
+   "feedback": {
+    "correct": "It keeps the stream in range and removes only what varies.",
+    "generic": "Compare what each mode deletes.",
+    "byKey": {
+     "bigger": "Mean ablation gave the smaller loss here.",
+     "faster": "It costs one extra pass.",
+     "exact": "It still rests on an assumption."
+    }
+   },
+   "explain": {
+    "text": "The gap here, $2.4034 - 2.3936 = 0.0098$ nats, is what deleting the average write adds. In a model with layer norms and MLPs such a gap can be much larger."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Rank the heads",
+   "prose": "Write `rank_by_protection(model, seqs, mode)`: return `((layer, head), protected loss)` pairs, the most protective first. `interp_ops_l4` gives `ablation_table(model, seqs, mode)` and `second_half_loss(model, seqs)`.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      {
+       "id": "h00",
+       "label": "L0H0"
+      },
+      {
+       "id": "h10",
+       "label": "L1H0"
+      },
+      {
+       "id": "h11",
+       "label": "L1H1"
+      },
+      {
+       "id": "h01",
+       "label": "L0H1"
+      }
+     ],
+     "yLabel": "protected loss (nats)",
+     "showValues": true,
+     "decimals": 3
+    },
+    "state": {
+     "values": {
+      "h00": 2.393,
+      "h10": 2.343,
+      "h11": 0,
+      "h01": -0.006
+     },
+     "caption": "Zero ablation."
+    }
+   },
+   "question": "Write `rank_by_protection`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "from interp_ops_l4 import ablation_table, second_half_loss\n\n\ndef rank_by_protection(model, seqs, mode):\n    # ablation_table(model, seqs, mode) gives {(layer, head): second-half loss with that head ablated}.\n    # Return [((layer, head), protected loss), ...], most protective first.\n    ...\n",
+    "solution": "from interp_ops_l4 import ablation_table, second_half_loss\n\n\ndef rank_by_protection(model, seqs, mode):\n    full = second_half_loss(model, seqs)\n    table = ablation_table(model, seqs, mode)\n    ranked = [(k, loss - full) for k, loss in table.items()]\n    return sorted(ranked, key=lambda kv: kv[1], reverse=True)\n",
+    "prelude": "import numpy as np\nimport interp_ops_l2 as _I\nMODEL = _I.load_induction()\nSEQS = _I.induction_seqs(1, 200)\n",
+    "data": {
+     "interp_ops_l2.py": "content/data/ai/interp_ops_l2.py",
+     "interp-induction-2l.json": "content/data/ai/interp-induction-2l.json",
+     "interp_ops_l4.py": "content/data/ai/interp_ops_l4.py"
+    },
+    "examples": [
+     {
+      "call": "len(rank_by_protection(MODEL, SEQS[:5], 'zero'))",
+      "expect": "4",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "setup": "RZ = rank_by_protection(MODEL, SEQS, 'zero')",
+      "call": "[tuple(k) for k, _ in RZ]",
+      "expect": "[(0, 0), (1, 0), (1, 1), (0, 1)]",
+      "compare": "equal"
+     },
+     {
+      "call": "[v for _, v in RZ]",
+      "expect": "[2.392990, 2.342576, -0.000287, -0.005851]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-06
+      }
+     },
+     {
+      "setup": "RM = rank_by_protection(MODEL, SEQS, 'mean')",
+      "call": "[(tuple(k), v) for k, v in RM]",
+      "expect": "[((0, 0), 2.383166), ((1, 0), 2.354207), ((1, 1), -0.000180), ((0, 1), -0.004825)]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-06
+      }
+     }
+    ],
+    "how": "Submit runs 3 hidden tests on the 200 sequences: the order under zero ablation, the four protected losses to $10^{-6}$, then the pairs under mean ablation.",
+    "mutants": [
+     {
+      "source": "from interp_ops_l4 import ablation_table, second_half_loss\n\n\ndef rank_by_protection(model, seqs, mode):\n    full = second_half_loss(model, seqs)\n    table = ablation_table(model, seqs, mode)\n    ranked = [(k, loss - full) for k, loss in table.items()]\n    return sorted(ranked, key=lambda kv: abs(kv[1]), reverse=True)\n",
+      "test": 1,
+      "symptom": "Sorts by the size of the change and drops its sign, so L0H1 rises above L1H1."
+     },
+     {
+      "source": "from interp_ops_l4 import ablation_table, second_half_loss\n\n\ndef rank_by_protection(model, seqs, mode):\n    full = second_half_loss(model, seqs)\n    table = ablation_table(model, seqs, mode)\n    ranked = [(k, loss - full) for k, loss in table.items()]\n    return sorted(ranked, key=lambda kv: kv[1])\n",
+      "test": 1,
+      "symptom": "Sorts the least protective head first."
+     },
+     {
+      "source": "from interp_ops_l4 import ablation_table, second_half_loss\n\n\ndef rank_by_protection(model, seqs, mode):\n    full = second_half_loss(model, seqs)\n    table = ablation_table(model, seqs, mode)\n    ranked = [(k, loss) for k, loss in table.items()]\n    return sorted(ranked, key=lambda kv: kv[1], reverse=True)\n",
+      "test": 2,
+      "symptom": "Ranks by the ablated loss without subtracting the full model's."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Protected loss is the ablated loss minus the full loss."
+    },
+    {
+     "rung": "point",
+     "text": "Keep the sign: L0H1's protected loss is negative.",
+     "highlight": [
+      "h01"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "`sorted(..., key=lambda kv: kv[1], reverse=True)`."
+    }
+   ],
+   "feedback": {
+    "correct": "Your order is L0H0, L1H0, L1H1, L0H1.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 wants the signed protected loss, largest first: a head whose removal helps goes last.",
+     "test-2": "Test 2 wants each value minus the full model's loss of 0.0104."
+    }
+   },
+   "explain": {
+    "text": "The two heads of the circuit protect over 2.3 nats each. L1H1 protects almost nothing, and L0H1 protects a negative amount."
+   }
+  },
+  {
+   "type": "generalise",
+   "difficulty": 2,
+   "title": "Needed, not enough",
+   "prose": "An ablation removes one part and asks what breaks, so it tests whether the part is **necessary**. It cannot show the part is **sufficient**: L1H0 needs L0H0's slot, and zeroing either breaks the circuit.\n$$\\text{protected}(h) = L_{\\text{ablated } h} - L_{\\text{full}}$$",
+   "question": "Zeroing L1H0 raises the loss from 0.0104 to 2.3530. Which claim does this support?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "needs",
+      "text": "The model needs L1H0 to predict the second half.",
+      "correct": true
+     },
+     {
+      "id": "alone",
+      "text": "L1H0 alone predicts the second half.",
+      "why": "That is sufficiency; an ablation cannot show it, and L1H0 fails without L0H0."
+     },
+     {
+      "id": "only",
+      "text": "L1H0 is the only head that matters.",
+      "why": "Zeroing L0H0 breaks the second half too, even a little more."
+     },
+     {
+      "id": "stores",
+      "text": "L1H0 stores the sequences it predicts.",
+      "why": "Fresh sequences work as well: it copies from the context."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "What did the experiment remove?"
+    },
+    {
+     "rung": "point",
+     "text": "It removed one head and the task broke."
+    },
+    {
+     "rung": "step",
+     "text": "That shows the head is needed, nothing more."
+    }
+   ],
+   "feedback": {
+    "correct": "Needed: removing it breaks the task.",
+    "generic": "Separate needed from enough.",
+    "byKey": {
+     "alone": "Ablation never shows a part is enough.",
+     "only": "L0H0 is just as necessary.",
+     "stores": "The model copies from the context."
+    }
+   },
+   "explain": {
+    "text": "Ablation answers 'what breaks without it'. This model was built by hand, so each head has one clean job; in trained models removals are messier, and backup heads can hide a head's use."
+   }
+  },
+  {
+   "type": "transfer",
+   "difficulty": 3,
+   "title": "An order-book model",
+   "prose": "A desk's small model predicts the sign of the next trade from 64 order-book events, at 0.612 nats on validation data. Zeroing head 2.3 gives 0.951; replacing its output by its mean gives 0.618.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "run",
+      "validation loss (nats)"
+     ],
+     "rows": [
+      [
+       "full model",
+       "0.612"
+      ],
+      [
+       "head 2.3 zeroed",
+       "0.951"
+      ],
+      [
+       "head 2.3 at its mean",
+       "0.618"
+      ]
+     ]
+    }
+   },
+   "question": "What should the desk report about head 2.3?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "small",
+      "text": "It protects about 0.006 nats; the rest was its average write.",
+      "correct": true
+     },
+     {
+      "id": "key",
+      "text": "It protects 0.339 nats, so it is a key head of the model.",
+      "why": "Zero ablation also deleted the head's average write, which the mean run shows is most of the 0.339."
+     },
+     {
+      "id": "none",
+      "text": "Neither run is evidence of anything about the head.",
+      "why": "Both are measurements; they answer different questions."
+     },
+     {
+      "id": "cause",
+      "text": "It causes 0.951 nats of the model's loss.",
+      "why": "The full model's loss is 0.612; protected loss is a difference."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Compute both protected losses."
+    },
+    {
+     "rung": "point",
+     "text": "$0.951 - 0.612$ and $0.618 - 0.612$.",
+     "highlight": [
+      "r1",
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Which one removes only what the head moves?"
+    }
+   ],
+   "feedback": {
+    "correct": "About 0.006 nats: the head's information is worth little here.",
+    "generic": "Compare the two modes.",
+    "byKey": {
+     "key": "That counts the average write as information.",
+     "none": "Each run measures something definite.",
+     "cause": "Subtract the full model's loss."
+    }
+   },
+   "explain": {
+    "text": "$0.951 - 0.612 = 0.339$ against $0.618 - 0.612 = 0.006$. The head's average write matters to the stream; what it moves matters little."
+   }
+  }
+ ],
+ "summary": {
+  "ideas": [
+   "Zero ablation sets a head's output to 0; mean ablation sets it to its average over the data. Zeroing L0H0 gives 2.4034 and setting it to its mean 2.3936.",
+   "A head's protected loss is the ablated loss minus the full model's, with its sign: L0H1's is negative, because removing it helps.",
+   "An ablation tests whether a part is needed, never whether it is enough."
+  ],
+  "formula": {
+   "name": "Protected loss",
+   "tex": "L_{\\text{ablated } h} - L_{\\text{full}}",
+   "note": "Keep the sign; prefer the mean mode when the stream's range matters."
+  },
+  "trap": "Ranking heads by the size of the change alone, so a head that hurts looks unimportant."
+ },
+ "quiz": [
+  {
+   "id": "q1",
+   "difficulty": 2,
+   "prose": "Mean ablation of L1H0 gives a second-half loss of 2.3646; the full model gives 0.0104.",
+   "question": "How much loss does L1H0 protect under mean ablation?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 2.3542,
+    "tol": {
+     "abs": 0.0005
+    },
+    "accept": "2.3542: 2.3646 - 0.0104",
+    "wrong": [
+     {
+      "id": "raw",
+      "value": 2.3646,
+      "tol": {
+       "abs": 5e-05
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$2.3646 - 0.0104 = 2.3542$ nats.",
+    "generic": "Subtract the full model's loss.",
+    "byKey": {
+     "raw": "That is the ablated loss; subtract 0.0104."
+    }
+   },
+   "explain": {
+    "text": "$2.3646 - 0.0104 = 2.3542$ nats."
+   }
+  },
+  {
+   "id": "q2",
+   "difficulty": 2,
+   "question": "In mean ablation, what replaces the head's output?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "avg",
+      "text": "Its output averaged over every sequence and every position",
+      "correct": true
+     },
+     {
+      "id": "seq",
+      "text": "Its output averaged over the positions of the same sequence",
+      "why": "That keeps information about the sequence being run."
+     },
+     {
+      "id": "logits",
+      "text": "The model's mean logits",
+      "why": "The replacement is a head output in the stream, not a logit."
+     },
+     {
+      "id": "uniform",
+      "text": "The output it gives with uniform attention",
+      "why": "That changes the pattern, not the output; it is a different intervention."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "One vector: the average over the data.",
+    "generic": "Mean ablation removes what varies."
+   },
+   "explain": {
+    "text": "A single average vector keeps the head's usual write and removes everything that depends on the input."
+   }
+  },
+  {
+   "id": "q3",
+   "difficulty": 3,
+   "prose": "Zeroing a head of another model changes its loss by 0.0003 nats.",
+   "question": "Can you conclude the head plays no part in the task?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "no",
+      "text": "No: another component may take over when it is removed, so the test can miss it.",
+      "correct": true
+     },
+     {
+      "id": "yes",
+      "text": "Yes: an ablation that changes nothing proves the head is unused.",
+      "why": "An ablation measures the model without the head, which may compensate."
+     },
+     {
+      "id": "sign",
+      "text": "Yes, as long as the change is positive.",
+      "why": "The sign says which way the loss moved, not whether something compensated."
+     },
+     {
+      "id": "mean",
+      "text": "Only if mean ablation gives the same.",
+      "why": "Both modes can miss a head that others back up."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "No: a small change can hide compensation.",
+    "generic": "Think about what else changes when a head is removed."
+   },
+   "explain": {
+    "text": "Ablation shows what the model does without a part. If a backup takes over, the part's use is hidden, which is one reason level 4 also patches."
+   }
+  },
+  {
+   "id": "q4",
+   "difficulty": 2,
+   "question": "Zeroing L0H1 lowers the second-half loss from 0.0104 to 0.0046. What is L0H1's protected loss, to 4 decimal places?",
+   "widget": {
+    "kind": "numeric",
+    "answer": -0.0058,
+    "tol": {
+     "abs": 0.00015
+    },
+    "accept": "-0.0058: 0.0046 - 0.0104",
+    "wrong": [
+     {
+      "id": "sign",
+      "value": 0.0058,
+      "tol": {
+       "abs": 0.00015
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$0.0046 - 0.0104 = -0.0058$ nats.",
+    "generic": "Ablated minus full.",
+    "byKey": {
+     "sign": "You dropped the sign: the ablated loss is the smaller."
+    }
+   },
+   "explain": {
+    "text": "$0.0046 - 0.0104 = -0.0058$: negative, so the head hurts the task."
+   }
+  }
+ ]
+}

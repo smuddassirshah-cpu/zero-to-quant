@@ -1,0 +1,1903 @@
+{
+ "id": "l16-reading-attribution-graphs",
+ "course": "interp",
+ "title": "Reading an attribution graph",
+ "minutes": 13,
+ "objectives": [
+  "Read a published attribution graph and say what it shows, what it assumes and how it was tested."
+ ],
+ "skills": [
+  "ip-causal"
+ ],
+ "screens": [
+  {
+   "type": "problem",
+   "difficulty": 1,
+   "title": "Follow the arrows",
+   "prose": "After 'Fact: the capital of the state containing Dallas is', a model says 'Austin'. The graph is drawn in outline after one in Lindsey et al. (2025), with our own labels and weights: tokens at the bottom, the output at the top.",
+   "canvas": {
+    "kind": "graph",
+    "params": {
+     "nodes": [
+      {
+       "id": "tD",
+       "label": "Dallas",
+       "x": 0.2,
+       "y": 0.93,
+       "shape": "rect"
+      },
+      {
+       "id": "tC",
+       "label": "capital",
+       "x": 0.78,
+       "y": 0.93,
+       "shape": "rect"
+      },
+      {
+       "id": "fD",
+       "label": "Dallas",
+       "x": 0.2,
+       "y": 0.72,
+       "shape": "pill"
+      },
+      {
+       "id": "fT",
+       "label": "Texas",
+       "x": 0.2,
+       "y": 0.48,
+       "shape": "pill"
+      },
+      {
+       "id": "fC",
+       "label": "say a capital",
+       "x": 0.78,
+       "y": 0.64,
+       "shape": "pill"
+      },
+      {
+       "id": "fA",
+       "label": "say Austin",
+       "x": 0.45,
+       "y": 0.3,
+       "shape": "pill"
+      },
+      {
+       "id": "err",
+       "label": "error",
+       "x": 0.14,
+       "y": 0.2,
+       "shape": "pill",
+       "dashed": true
+      },
+      {
+       "id": "out",
+       "label": "Austin",
+       "x": 0.62,
+       "y": 0.07,
+       "shape": "rect"
+      }
+     ],
+     "edges": [
+      {
+       "from": "tD",
+       "to": "fD",
+       "w": 0.9
+      },
+      {
+       "from": "fD",
+       "to": "fT",
+       "w": 0.7
+      },
+      {
+       "from": "fT",
+       "to": "fA",
+       "w": 0.6
+      },
+      {
+       "from": "fD",
+       "to": "fA",
+       "w": 0.1,
+       "bend": -0.35
+      },
+      {
+       "from": "tC",
+       "to": "fC",
+       "w": 0.8
+      },
+      {
+       "from": "fC",
+       "to": "fA",
+       "w": 0.3
+      },
+      {
+       "from": "fC",
+       "to": "out",
+       "w": 0.2
+      },
+      {
+       "from": "err",
+       "to": "fA",
+       "w": 0.15
+      },
+      {
+       "from": "fA",
+       "to": "out",
+       "w": 0.8
+      }
+     ],
+     "directed": true,
+     "edgeWidth": {
+      "min": 1,
+      "max": 6,
+      "norm": 1
+     },
+     "height": 460,
+     "lanes": [
+      {
+       "y": 0.92,
+       "label": "tokens"
+      },
+      {
+       "y": 0.06,
+       "label": "output"
+      }
+     ]
+    },
+    "state": {
+     "caption": "Weights are illustrative."
+    }
+   },
+   "question": "Which route carries most from the token 'Dallas' to 'Austin'?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "texas",
+      "text": "Through 'Texas', then 'say Austin'",
+      "correct": true
+     },
+     {
+      "id": "direct",
+      "text": "Straight from 'Dallas' to 'say Austin'",
+      "why": "That edge is drawn at 0.1, the thinnest from 'Dallas'."
+     },
+     {
+      "id": "capital",
+      "text": "Through 'say a capital'",
+      "why": "That route starts at the token 'capital', not 'Dallas'."
+     },
+     {
+      "id": "error",
+      "text": "Through the error node",
+      "why": "The error node has no edge from 'Dallas' in the graph."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Start at the bottom left."
+    },
+    {
+     "rung": "point",
+     "text": "Follow the thickest arrows out of 'Dallas'.",
+     "highlight": [
+      "fT",
+      "fA"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Dallas, Texas, say Austin, Austin."
+    }
+   ],
+   "feedback": {
+    "correct": "Through 'Texas': the model goes from the city to its state, then to the state's capital.",
+    "generic": "Follow the widest arrows.",
+    "byKey": {
+     "direct": "That shortcut is thin here.",
+     "capital": "Start from 'Dallas'.",
+     "error": "Nothing from 'Dallas' enters it."
+    }
+   },
+   "explain": {
+    "text": "The graph reads as two hops: Dallas to Texas, then Texas to its capital. A second route from the word 'capital' says what kind of answer to give.",
+    "canvas": {
+     "state": {
+      "highlight": [
+       "tD",
+       "fD",
+       "fT",
+       "fA",
+       "out"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "type": "explore",
+   "title": "What a node is",
+   "prose": "The graph is built on a **replacement model**: transcoders trained to mimic the model's MLPs with sparse, readable **features**. Each circle is a feature active on this prompt. Where the replacement falls short, an **error node** carries the difference.",
+   "canvas": {
+    "kind": "graph",
+    "params": {
+     "nodes": [
+      {
+       "id": "tD",
+       "label": "Dallas",
+       "x": 0.2,
+       "y": 0.93,
+       "shape": "rect"
+      },
+      {
+       "id": "tC",
+       "label": "capital",
+       "x": 0.78,
+       "y": 0.93,
+       "shape": "rect"
+      },
+      {
+       "id": "fD",
+       "label": "Dallas",
+       "x": 0.2,
+       "y": 0.72,
+       "shape": "pill"
+      },
+      {
+       "id": "fT",
+       "label": "Texas",
+       "x": 0.2,
+       "y": 0.48,
+       "shape": "pill"
+      },
+      {
+       "id": "fC",
+       "label": "say a capital",
+       "x": 0.78,
+       "y": 0.64,
+       "shape": "pill"
+      },
+      {
+       "id": "fA",
+       "label": "say Austin",
+       "x": 0.45,
+       "y": 0.3,
+       "shape": "pill"
+      },
+      {
+       "id": "err",
+       "label": "error",
+       "x": 0.14,
+       "y": 0.2,
+       "shape": "pill",
+       "dashed": true
+      },
+      {
+       "id": "out",
+       "label": "Austin",
+       "x": 0.62,
+       "y": 0.07,
+       "shape": "rect"
+      }
+     ],
+     "edges": [
+      {
+       "from": "tD",
+       "to": "fD",
+       "w": 0.9
+      },
+      {
+       "from": "fD",
+       "to": "fT",
+       "w": 0.7
+      },
+      {
+       "from": "fT",
+       "to": "fA",
+       "w": 0.6
+      },
+      {
+       "from": "fD",
+       "to": "fA",
+       "w": 0.1,
+       "bend": -0.35
+      },
+      {
+       "from": "tC",
+       "to": "fC",
+       "w": 0.8
+      },
+      {
+       "from": "fC",
+       "to": "fA",
+       "w": 0.3
+      },
+      {
+       "from": "fC",
+       "to": "out",
+       "w": 0.2
+      },
+      {
+       "from": "err",
+       "to": "fA",
+       "w": 0.15
+      },
+      {
+       "from": "fA",
+       "to": "out",
+       "w": 0.8
+      }
+     ],
+     "directed": true,
+     "edgeWidth": {
+      "min": 1,
+      "max": 6,
+      "norm": 1
+     },
+     "height": 460,
+     "lanes": [
+      {
+       "y": 0.92,
+       "label": "tokens"
+      },
+      {
+       "y": 0.06,
+       "label": "output"
+      }
+     ]
+    },
+    "state": {
+     "caption": "Weights are illustrative."
+    }
+   },
+   "question": "Tap the node that carries what the replacement model misses.",
+   "widget": {
+    "kind": "tap-regions",
+    "answer": [
+     "err"
+    ],
+    "only": [
+     "tD",
+     "tC",
+     "fD",
+     "fT",
+     "fC",
+     "fA",
+     "err",
+     "out"
+    ],
+    "max": 1
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "It is not a feature or a token."
+    },
+    {
+     "rung": "point",
+     "text": "It is drawn with a dashed rim.",
+     "highlight": [
+      "err"
+     ]
+    }
+   ],
+   "feedback": {
+    "correct": "The error node: the gap between the model and its replacement.",
+    "generic": "Find the node that is neither a token nor a feature.",
+    "byKey": {
+     "fT": "That is a feature the replacement learned.",
+     "fA": "That is a feature too.",
+     "out": "That is the model's output."
+    }
+   },
+   "explain": {
+    "text": "A feature is a direction a transcoder learned, read in context. The error node is honest about the rest: whatever the replacement does not reconstruct."
+   }
+  },
+  {
+   "type": "problem",
+   "difficulty": 2,
+   "title": "What an edge means",
+   "prose": "Ameisen et al. (2025) build each graph from one prompt. They freeze the attention patterns and the layer-norm scales from the real run, so every remaining path from one feature to another is linear.",
+   "canvas": {
+    "kind": "graph",
+    "params": {
+     "nodes": [
+      {
+       "id": "tD",
+       "label": "Dallas",
+       "x": 0.2,
+       "y": 0.93,
+       "shape": "rect"
+      },
+      {
+       "id": "tC",
+       "label": "capital",
+       "x": 0.78,
+       "y": 0.93,
+       "shape": "rect"
+      },
+      {
+       "id": "fD",
+       "label": "Dallas",
+       "x": 0.2,
+       "y": 0.72,
+       "shape": "pill"
+      },
+      {
+       "id": "fT",
+       "label": "Texas",
+       "x": 0.2,
+       "y": 0.48,
+       "shape": "pill"
+      },
+      {
+       "id": "fC",
+       "label": "say a capital",
+       "x": 0.78,
+       "y": 0.64,
+       "shape": "pill"
+      },
+      {
+       "id": "fA",
+       "label": "say Austin",
+       "x": 0.45,
+       "y": 0.3,
+       "shape": "pill"
+      },
+      {
+       "id": "err",
+       "label": "error",
+       "x": 0.14,
+       "y": 0.2,
+       "shape": "pill",
+       "dashed": true
+      },
+      {
+       "id": "out",
+       "label": "Austin",
+       "x": 0.62,
+       "y": 0.07,
+       "shape": "rect"
+      }
+     ],
+     "edges": [
+      {
+       "from": "tD",
+       "to": "fD",
+       "w": 0.9
+      },
+      {
+       "from": "fD",
+       "to": "fT",
+       "w": 0.7
+      },
+      {
+       "from": "fT",
+       "to": "fA",
+       "w": 0.6
+      },
+      {
+       "from": "fD",
+       "to": "fA",
+       "w": 0.1,
+       "bend": -0.35
+      },
+      {
+       "from": "tC",
+       "to": "fC",
+       "w": 0.8
+      },
+      {
+       "from": "fC",
+       "to": "fA",
+       "w": 0.3
+      },
+      {
+       "from": "fC",
+       "to": "out",
+       "w": 0.2
+      },
+      {
+       "from": "err",
+       "to": "fA",
+       "w": 0.15
+      },
+      {
+       "from": "fA",
+       "to": "out",
+       "w": 0.8
+      }
+     ],
+     "directed": true,
+     "edgeWidth": {
+      "min": 1,
+      "max": 6,
+      "norm": 1
+     },
+     "height": 460,
+     "lanes": [
+      {
+       "y": 0.92,
+       "label": "tokens"
+      },
+      {
+       "y": 0.06,
+       "label": "output"
+      }
+     ]
+    },
+    "state": {
+     "caption": "Weights are illustrative."
+    }
+   },
+   "question": "What does the weight on the edge from 'Texas' to 'say Austin' measure?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "direct",
+      "text": "How much Texas's activation adds to say Austin's input on this prompt, along frozen linear paths",
+      "correct": true
+     },
+     {
+      "id": "corr",
+      "text": "How often the two features fire together across a dataset",
+      "why": "An edge is computed on one prompt from the weights, not counted over data."
+     },
+     {
+      "id": "grad",
+      "text": "The gradient of the loss with respect to the Texas feature",
+      "why": "No loss is involved; the edge is a direct effect between two features."
+     },
+     {
+      "id": "causal",
+      "text": "The full causal effect of Texas on the output, through every path",
+      "why": "An edge is one direct link; indirect paths are other edges."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Freezing the patterns and norms makes the map linear."
+    },
+    {
+     "rung": "point",
+     "text": "A linear map gives each source an additive share of the target's input.",
+     "highlight": [
+      "fT",
+      "fA"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "That share is the edge weight."
+    }
+   ],
+   "feedback": {
+    "correct": "A linearised direct effect on this prompt.",
+    "generic": "Think about what freezing makes linear.",
+    "byKey": {
+     "corr": "Edges are not co-occurrence counts.",
+     "grad": "There is no loss in the graph.",
+     "causal": "An edge is direct only."
+    }
+   },
+   "explain": {
+    "text": "It is the same move as level 1's frozen-scale attribution: freeze what is not linear, then split a sum into parts. The graph applies it between features as well as to the output."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "The strongest path",
+   "prose": "One rough way to rank paths through a linear graph is the product of their edge weights. Read the path Dallas, Dallas feature, Texas, say Austin, Austin.",
+   "canvas": {
+    "kind": "graph",
+    "params": {
+     "nodes": [
+      {
+       "id": "tD",
+       "label": "Dallas",
+       "x": 0.2,
+       "y": 0.93,
+       "shape": "rect"
+      },
+      {
+       "id": "tC",
+       "label": "capital",
+       "x": 0.78,
+       "y": 0.93,
+       "shape": "rect"
+      },
+      {
+       "id": "fD",
+       "label": "Dallas",
+       "x": 0.2,
+       "y": 0.72,
+       "shape": "pill"
+      },
+      {
+       "id": "fT",
+       "label": "Texas",
+       "x": 0.2,
+       "y": 0.48,
+       "shape": "pill"
+      },
+      {
+       "id": "fC",
+       "label": "say a capital",
+       "x": 0.78,
+       "y": 0.64,
+       "shape": "pill"
+      },
+      {
+       "id": "fA",
+       "label": "say Austin",
+       "x": 0.45,
+       "y": 0.3,
+       "shape": "pill"
+      },
+      {
+       "id": "err",
+       "label": "error",
+       "x": 0.14,
+       "y": 0.2,
+       "shape": "pill",
+       "dashed": true
+      },
+      {
+       "id": "out",
+       "label": "Austin",
+       "x": 0.62,
+       "y": 0.07,
+       "shape": "rect"
+      }
+     ],
+     "edges": [
+      {
+       "from": "tD",
+       "to": "fD",
+       "w": 0.9
+      },
+      {
+       "from": "fD",
+       "to": "fT",
+       "w": 0.7
+      },
+      {
+       "from": "fT",
+       "to": "fA",
+       "w": 0.6
+      },
+      {
+       "from": "fD",
+       "to": "fA",
+       "w": 0.1,
+       "bend": -0.35
+      },
+      {
+       "from": "tC",
+       "to": "fC",
+       "w": 0.8
+      },
+      {
+       "from": "fC",
+       "to": "fA",
+       "w": 0.3
+      },
+      {
+       "from": "fC",
+       "to": "out",
+       "w": 0.2
+      },
+      {
+       "from": "err",
+       "to": "fA",
+       "w": 0.15
+      },
+      {
+       "from": "fA",
+       "to": "out",
+       "w": 0.8
+      }
+     ],
+     "directed": true,
+     "edgeWidth": {
+      "min": 1,
+      "max": 6,
+      "norm": 1
+     },
+     "height": 460,
+     "lanes": [
+      {
+       "y": 0.92,
+       "label": "tokens"
+      },
+      {
+       "y": 0.06,
+       "label": "output"
+      }
+     ]
+    },
+    "state": {
+     "highlight": [
+      "tD",
+      "fD",
+      "fT",
+      "fA",
+      "out"
+     ],
+     "caption": "Weights are illustrative."
+    }
+   },
+   "question": "What is the product of the four edge weights along it?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.3024,
+    "tol": {
+     "abs": 0.0005
+    },
+    "accept": "0.3024: 0.9 × 0.7 × 0.6 × 0.8",
+    "wrong": [
+     {
+      "id": "sum",
+      "value": 3,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "three",
+      "value": 0.378,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Read the four weights in order."
+    },
+    {
+     "rung": "point",
+     "text": "0.9, 0.7, 0.6, 0.8.",
+     "highlight": [
+      "tD",
+      "fA"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Multiply them."
+    }
+   ],
+   "feedback": {
+    "correct": "$0.9 \\times 0.7 \\times 0.6 \\times 0.8 = 0.3024$.",
+    "generic": "Multiply the edges along the path.",
+    "byKey": {
+     "sum": "You added the weights; effects along a chain multiply.",
+     "three": "You left out the last edge, say Austin to Austin."
+    }
+   },
+   "explain": {
+    "text": "$0.9 \\times 0.7 \\times 0.6 \\times 0.8 = 0.3024$, against $0.9 \\times 0.1 \\times 0.8 = 0.072$ for the shortcut. The two-hop route dominates."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Predict a suppression",
+   "prose": "Inputs to 'say Austin' are 0.6 from Texas, 0.3 from say a capital, 0.1 from Dallas and 0.15 from the error node, 1.15 in all. Suppose we suppress the Texas feature on this prompt.",
+   "canvas": {
+    "kind": "graph",
+    "params": {
+     "nodes": [
+      {
+       "id": "tD",
+       "label": "Dallas",
+       "x": 0.2,
+       "y": 0.93,
+       "shape": "rect"
+      },
+      {
+       "id": "tC",
+       "label": "capital",
+       "x": 0.78,
+       "y": 0.93,
+       "shape": "rect"
+      },
+      {
+       "id": "fD",
+       "label": "Dallas",
+       "x": 0.2,
+       "y": 0.72,
+       "shape": "pill"
+      },
+      {
+       "id": "fT",
+       "label": "Texas",
+       "x": 0.2,
+       "y": 0.48,
+       "shape": "pill"
+      },
+      {
+       "id": "fC",
+       "label": "say a capital",
+       "x": 0.78,
+       "y": 0.64,
+       "shape": "pill"
+      },
+      {
+       "id": "fA",
+       "label": "say Austin",
+       "x": 0.45,
+       "y": 0.3,
+       "shape": "pill"
+      },
+      {
+       "id": "err",
+       "label": "error",
+       "x": 0.14,
+       "y": 0.2,
+       "shape": "pill",
+       "dashed": true
+      },
+      {
+       "id": "out",
+       "label": "Austin",
+       "x": 0.62,
+       "y": 0.07,
+       "shape": "rect"
+      }
+     ],
+     "edges": [
+      {
+       "from": "tD",
+       "to": "fD",
+       "w": 0.9
+      },
+      {
+       "from": "fD",
+       "to": "fT",
+       "w": 0.7
+      },
+      {
+       "from": "fT",
+       "to": "fA",
+       "w": 0.6
+      },
+      {
+       "from": "fD",
+       "to": "fA",
+       "w": 0.1,
+       "bend": -0.35
+      },
+      {
+       "from": "tC",
+       "to": "fC",
+       "w": 0.8
+      },
+      {
+       "from": "fC",
+       "to": "fA",
+       "w": 0.3
+      },
+      {
+       "from": "fC",
+       "to": "out",
+       "w": 0.2
+      },
+      {
+       "from": "err",
+       "to": "fA",
+       "w": 0.15
+      },
+      {
+       "from": "fA",
+       "to": "out",
+       "w": 0.8
+      }
+     ],
+     "directed": true,
+     "edgeWidth": {
+      "min": 1,
+      "max": 6,
+      "norm": 1
+     },
+     "height": 460,
+     "lanes": [
+      {
+       "y": 0.92,
+       "label": "tokens"
+      },
+      {
+       "y": 0.06,
+       "label": "output"
+      }
+     ]
+    },
+    "state": {
+     "highlight": [
+      "fT",
+      "fA"
+     ],
+     "caption": "Weights are illustrative."
+    }
+   },
+   "question": "What share of say Austin's input does the graph predict we remove?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.5217,
+    "tol": {
+     "abs": 0.0005
+    },
+    "accept": "0.5217: 0.6 / 1.15",
+    "wrong": [
+     {
+      "id": "raw",
+      "value": 0.6,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "left",
+      "value": 0.4783,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Texas sends 0.6 of the 1.15."
+    },
+    {
+     "rung": "point",
+     "text": "Share is part over whole.",
+     "highlight": [
+      "fT"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "$0.6 / 1.15$."
+    }
+   ],
+   "feedback": {
+    "correct": "$0.6 / 1.15 = 0.5217$: about half of say Austin's input.",
+    "generic": "Divide the Texas edge by the total input.",
+    "byKey": {
+     "raw": "That is the edge itself; divide by the total, 1.15.",
+     "left": "That is the share left after the suppression, $0.55 / 1.15$."
+    }
+   },
+   "explain": {
+    "text": "$0.6 / 1.15 = 0.5217$. The graph predicts 'Austin' weakens but does not vanish, since 'say a capital' still pushes; only an intervention on the real model can confirm it."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "How the authors tested it",
+   "prose": "Lindsey et al. (2025) report interventions on the real model: inhibiting the Texas features lowers 'Austin', and putting California features in their place makes the model say 'Sacramento'. Read their multi-step reasoning section on transformer-circuits.pub for the figures.",
+   "canvas": {
+    "kind": "graph",
+    "params": {
+     "nodes": [
+      {
+       "id": "tD",
+       "label": "Dallas",
+       "x": 0.2,
+       "y": 0.93,
+       "shape": "rect"
+      },
+      {
+       "id": "tC",
+       "label": "capital",
+       "x": 0.78,
+       "y": 0.93,
+       "shape": "rect"
+      },
+      {
+       "id": "fD",
+       "label": "Dallas",
+       "x": 0.2,
+       "y": 0.72,
+       "shape": "pill"
+      },
+      {
+       "id": "fT",
+       "label": "Texas",
+       "x": 0.2,
+       "y": 0.48,
+       "shape": "pill"
+      },
+      {
+       "id": "fC",
+       "label": "say a capital",
+       "x": 0.78,
+       "y": 0.64,
+       "shape": "pill"
+      },
+      {
+       "id": "fA",
+       "label": "say Austin",
+       "x": 0.45,
+       "y": 0.3,
+       "shape": "pill"
+      },
+      {
+       "id": "err",
+       "label": "error",
+       "x": 0.14,
+       "y": 0.2,
+       "shape": "pill",
+       "dashed": true
+      },
+      {
+       "id": "out",
+       "label": "Austin",
+       "x": 0.62,
+       "y": 0.07,
+       "shape": "rect"
+      }
+     ],
+     "edges": [
+      {
+       "from": "tD",
+       "to": "fD",
+       "w": 0.9
+      },
+      {
+       "from": "fD",
+       "to": "fT",
+       "w": 0.7
+      },
+      {
+       "from": "fT",
+       "to": "fA",
+       "w": 0.6
+      },
+      {
+       "from": "fD",
+       "to": "fA",
+       "w": 0.1,
+       "bend": -0.35
+      },
+      {
+       "from": "tC",
+       "to": "fC",
+       "w": 0.8
+      },
+      {
+       "from": "fC",
+       "to": "fA",
+       "w": 0.3
+      },
+      {
+       "from": "fC",
+       "to": "out",
+       "w": 0.2
+      },
+      {
+       "from": "err",
+       "to": "fA",
+       "w": 0.15
+      },
+      {
+       "from": "fA",
+       "to": "out",
+       "w": 0.8
+      }
+     ],
+     "directed": true,
+     "edgeWidth": {
+      "min": 1,
+      "max": 6,
+      "norm": 1
+     },
+     "height": 460,
+     "lanes": [
+      {
+       "y": 0.92,
+       "label": "tokens"
+      },
+      {
+       "y": 0.06,
+       "label": "output"
+      }
+     ]
+    },
+    "state": {
+     "highlight": [
+      "fT"
+     ],
+     "caption": "Weights are illustrative."
+    }
+   },
+   "question": "What does the swap to California show?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "used",
+      "text": "The model uses the state step: change the state, and the capital follows.",
+      "correct": true
+     },
+     {
+      "id": "graph",
+      "text": "The graph's edge weights are exactly right.",
+      "why": "An intervention tests the direction of a path, not each weight."
+     },
+     {
+      "id": "memorised",
+      "text": "The model memorised 'Dallas, Austin' as a pair.",
+      "why": "Then swapping the state feature would not move the answer to Sacramento."
+     },
+     {
+      "id": "nothing",
+      "text": "Nothing, since interventions on features are not real model runs.",
+      "why": "The features are steered inside the real model's run."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "What changed, and what followed?"
+    },
+    {
+     "rung": "point",
+     "text": "Only the state feature changed.",
+     "highlight": [
+      "fT"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "The answer moved to that state's capital."
+    }
+   ],
+   "feedback": {
+    "correct": "The state is a real intermediate step.",
+    "generic": "Ask what the swap changed and what moved.",
+    "byKey": {
+     "graph": "It confirms a path, not every weight.",
+     "memorised": "A memorised pair would ignore the state.",
+     "nothing": "The steering happens in the real model."
+    }
+   },
+   "explain": {
+    "text": "This is level 4's method applied to features: a clean change to one part, and a measured change in the output. The graph proposed the path; the intervention tested it."
+   }
+  },
+  {
+   "type": "trap",
+   "difficulty": 3,
+   "title": "A model of the model",
+   "prose": "A blog post shows this graph and says: 'Here is how the model computes capitals.'",
+   "canvas": {
+    "kind": "graph",
+    "params": {
+     "nodes": [
+      {
+       "id": "tD",
+       "label": "Dallas",
+       "x": 0.2,
+       "y": 0.93,
+       "shape": "rect"
+      },
+      {
+       "id": "tC",
+       "label": "capital",
+       "x": 0.78,
+       "y": 0.93,
+       "shape": "rect"
+      },
+      {
+       "id": "fD",
+       "label": "Dallas",
+       "x": 0.2,
+       "y": 0.72,
+       "shape": "pill"
+      },
+      {
+       "id": "fT",
+       "label": "Texas",
+       "x": 0.2,
+       "y": 0.48,
+       "shape": "pill"
+      },
+      {
+       "id": "fC",
+       "label": "say a capital",
+       "x": 0.78,
+       "y": 0.64,
+       "shape": "pill"
+      },
+      {
+       "id": "fA",
+       "label": "say Austin",
+       "x": 0.45,
+       "y": 0.3,
+       "shape": "pill"
+      },
+      {
+       "id": "err",
+       "label": "error",
+       "x": 0.14,
+       "y": 0.2,
+       "shape": "pill",
+       "dashed": true
+      },
+      {
+       "id": "out",
+       "label": "Austin",
+       "x": 0.62,
+       "y": 0.07,
+       "shape": "rect"
+      }
+     ],
+     "edges": [
+      {
+       "from": "tD",
+       "to": "fD",
+       "w": 0.9
+      },
+      {
+       "from": "fD",
+       "to": "fT",
+       "w": 0.7
+      },
+      {
+       "from": "fT",
+       "to": "fA",
+       "w": 0.6
+      },
+      {
+       "from": "fD",
+       "to": "fA",
+       "w": 0.1,
+       "bend": -0.35
+      },
+      {
+       "from": "tC",
+       "to": "fC",
+       "w": 0.8
+      },
+      {
+       "from": "fC",
+       "to": "fA",
+       "w": 0.3
+      },
+      {
+       "from": "fC",
+       "to": "out",
+       "w": 0.2
+      },
+      {
+       "from": "err",
+       "to": "fA",
+       "w": 0.15
+      },
+      {
+       "from": "fA",
+       "to": "out",
+       "w": 0.8
+      }
+     ],
+     "directed": true,
+     "edgeWidth": {
+      "min": 1,
+      "max": 6,
+      "norm": 1
+     },
+     "height": 460,
+     "lanes": [
+      {
+       "y": 0.92,
+       "label": "tokens"
+      },
+      {
+       "y": 0.06,
+       "label": "output"
+      }
+     ]
+    },
+    "state": {
+     "caption": "Weights are illustrative."
+    }
+   },
+   "question": "What is wrong with the claim?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "replacement",
+      "text": "It shows a replacement model on one prompt, not the model.",
+      "correct": true
+     },
+     {
+      "id": "small",
+      "text": "Nothing: a graph with every edge drawn is the computation.",
+      "why": "The edges are those of the replacement, after pruning, on one prompt."
+     },
+     {
+      "id": "fake",
+      "text": "Graphs are drawings and carry no information at all.",
+      "why": "They carry real, testable structure; the authors tested it."
+     },
+     {
+      "id": "tokens",
+      "text": "It leaves out the tokens 'Fact' and 'is', which do the work.",
+      "why": "Tokens left out of a pruned graph had small edges; that is not the flaw."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "What is each node a feature of?"
+    },
+    {
+     "rung": "point",
+     "text": "Of the transcoders, not the model's own neurons.",
+     "highlight": [
+      "err"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "And the error node shows the fit is not perfect."
+    }
+   ],
+   "feedback": {
+    "correct": "It is a model of the model, on one prompt.",
+    "generic": "Ask what the graph was built from.",
+    "byKey": {
+     "small": "Pruned edges and error nodes say otherwise.",
+     "fake": "The structure was tested.",
+     "tokens": "Missing tokens are not the issue."
+    }
+   },
+   "explain": {
+    "text": "A graph is a hypothesis about the model, built from a replacement that does not reconstruct everything. Interventions on the real model are what turn it into evidence."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "The error node",
+   "prose": "Here the error node sends 0.15 of the 1.15 that reaches 'say Austin'. In real graphs error nodes can be much larger, and they are where unexplained computation hides.",
+   "canvas": {
+    "kind": "graph",
+    "params": {
+     "nodes": [
+      {
+       "id": "tD",
+       "label": "Dallas",
+       "x": 0.2,
+       "y": 0.93,
+       "shape": "rect"
+      },
+      {
+       "id": "tC",
+       "label": "capital",
+       "x": 0.78,
+       "y": 0.93,
+       "shape": "rect"
+      },
+      {
+       "id": "fD",
+       "label": "Dallas",
+       "x": 0.2,
+       "y": 0.72,
+       "shape": "pill"
+      },
+      {
+       "id": "fT",
+       "label": "Texas",
+       "x": 0.2,
+       "y": 0.48,
+       "shape": "pill"
+      },
+      {
+       "id": "fC",
+       "label": "say a capital",
+       "x": 0.78,
+       "y": 0.64,
+       "shape": "pill"
+      },
+      {
+       "id": "fA",
+       "label": "say Austin",
+       "x": 0.45,
+       "y": 0.3,
+       "shape": "pill"
+      },
+      {
+       "id": "err",
+       "label": "error",
+       "x": 0.14,
+       "y": 0.2,
+       "shape": "pill",
+       "dashed": true
+      },
+      {
+       "id": "out",
+       "label": "Austin",
+       "x": 0.62,
+       "y": 0.07,
+       "shape": "rect"
+      }
+     ],
+     "edges": [
+      {
+       "from": "tD",
+       "to": "fD",
+       "w": 0.9
+      },
+      {
+       "from": "fD",
+       "to": "fT",
+       "w": 0.7
+      },
+      {
+       "from": "fT",
+       "to": "fA",
+       "w": 0.6
+      },
+      {
+       "from": "fD",
+       "to": "fA",
+       "w": 0.1,
+       "bend": -0.35
+      },
+      {
+       "from": "tC",
+       "to": "fC",
+       "w": 0.8
+      },
+      {
+       "from": "fC",
+       "to": "fA",
+       "w": 0.3
+      },
+      {
+       "from": "fC",
+       "to": "out",
+       "w": 0.2
+      },
+      {
+       "from": "err",
+       "to": "fA",
+       "w": 0.15
+      },
+      {
+       "from": "fA",
+       "to": "out",
+       "w": 0.8
+      }
+     ],
+     "directed": true,
+     "edgeWidth": {
+      "min": 1,
+      "max": 6,
+      "norm": 1
+     },
+     "height": 460,
+     "lanes": [
+      {
+       "y": 0.92,
+       "label": "tokens"
+      },
+      {
+       "y": 0.06,
+       "label": "output"
+      }
+     ]
+    },
+    "state": {
+     "highlight": [
+      "err",
+      "fA"
+     ],
+     "caption": "Weights are illustrative."
+    }
+   },
+   "question": "What share of say Austin's input comes from the error node?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.1304,
+    "tol": {
+     "abs": 0.0005
+    },
+    "accept": "0.1304: 0.15 / 1.15",
+    "wrong": [
+     {
+      "id": "raw",
+      "value": 0.15,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "rest",
+      "value": 0.8696,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Part over whole again."
+    },
+    {
+     "rung": "point",
+     "text": "$0.15 / 1.15$.",
+     "highlight": [
+      "err"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "About an eighth."
+    }
+   ],
+   "feedback": {
+    "correct": "$0.15 / 1.15 = 0.1304$.",
+    "generic": "Divide the error edge by the total.",
+    "byKey": {
+     "raw": "That is the edge; divide by 1.15.",
+     "rest": "That is the explained share."
+    }
+   },
+   "explain": {
+    "text": "$0.15 / 1.15 = 0.1304$: about 13% of this node's input is unexplained. A graph whose key node is mostly error explains little."
+   }
+  },
+  {
+   "type": "derive",
+   "difficulty": 2,
+   "title": "From lens to graph",
+   "prose": "Put the course's tools in the order they build on each other, from reading a prediction to testing a graph.",
+   "question": "Put the steps in order.",
+   "widget": {
+    "kind": "order",
+    "lines": [
+     {
+      "id": "s1",
+      "text": "Logit lens: read the prediction from the stream after each layer."
+     },
+     {
+      "id": "s2",
+      "text": "Direct attribution: split a logit into each component's direct part."
+     },
+     {
+      "id": "s3",
+      "text": "Ablation and patching: intervene on a component and measure the change."
+     },
+     {
+      "id": "s4",
+      "text": "Attribution graphs: link features by direct effects, then test paths by intervention."
+     },
+     {
+      "id": "d1",
+      "text": "Trust the graph without testing it, since it is built from the weights.",
+      "why": "A graph is a hypothesis; the authors tested it by intervention."
+     }
+    ],
+    "answer": [
+     "s1",
+     "s2",
+     "s3",
+     "s4"
+    ],
+    "distractors": [
+     "d1"
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Start with reading, end with testing."
+    },
+    {
+     "rung": "point",
+     "text": "Attribution before intervention."
+    },
+    {
+     "rung": "step",
+     "text": "Graphs combine attribution with interventions."
+    }
+   ],
+   "feedback": {
+    "correct": "Read, attribute, intervene, then graph and test.",
+    "generic": "Each step answers what the one before could not.",
+    "byKey": {
+     "d1": "That step skips the test that makes a graph evidence.",
+     "left-out": "Every tool from the course belongs in the chain."
+    }
+   },
+   "explain": {
+    "text": "The lens and attribution show correlations inside one run. Ablation and patching show cause, and graphs propose many paths at once for interventions to test."
+   }
+  },
+  {
+   "type": "generalise",
+   "difficulty": 2,
+   "title": "An edge in one line",
+   "prose": "In outline, the edge from feature $s$ to feature $t$ is the source's activation times the weight of the frozen linear path from its write to the target's read. Level 1 did the same with the final norm frozen.\n$$A_{s \\to t} = a_s \\, w_{s \\to t}$$",
+   "question": "Why must the attention patterns be frozen for this to hold?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "linear",
+      "text": "With them frozen, the path from $s$ to $t$ is linear, so effects split into a sum.",
+      "correct": true
+     },
+     {
+      "id": "speed",
+      "text": "Freezing makes the graph faster to draw.",
+      "why": "It is about linearity, not speed."
+     },
+     {
+      "id": "data",
+      "text": "Attention patterns cannot be computed on one prompt.",
+      "why": "They are computed on the prompt, then held fixed."
+     },
+     {
+      "id": "none",
+      "text": "It does not matter: attention is linear anyway.",
+      "why": "The softmax makes attention non-linear in its inputs."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Which parts of a transformer are not linear?"
+    },
+    {
+     "rung": "point",
+     "text": "The softmax in attention and the norm's divisor."
+    },
+    {
+     "rung": "step",
+     "text": "Freeze them and the rest is matrix products."
+    }
+   ],
+   "feedback": {
+    "correct": "Freezing makes the paths linear.",
+    "generic": "Find the non-linear parts.",
+    "byKey": {
+     "speed": "Linearity is the point.",
+     "data": "Patterns come from the prompt.",
+     "none": "Softmax is not linear."
+    }
+   },
+   "explain": {
+    "text": "The same trick as level 1: freeze the non-linear parts at their values on this prompt. The graph is then exact for the frozen model, which is why it must be checked on the real one."
+   }
+  },
+  {
+   "type": "transfer",
+   "difficulty": 3,
+   "title": "Next steps",
+   "prose": "A desk's model scores news headlines for an earnings trade. A graph from a published tool shows a path from 'guidance cut' to 'sell'. ARENA (PyTorch on a GPU) and transformer-circuits.pub are where to learn to build and test such graphs.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "step",
+      "what it shows"
+     ],
+     "rows": [
+      [
+       "graph",
+       "a proposed path"
+      ],
+      [
+       "intervention",
+       "whether the model uses it"
+      ],
+      [
+       "many prompts",
+       "whether it is general"
+      ]
+     ]
+    }
+   },
+   "question": "What should the desk do before trading on the graph?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "test",
+      "text": "Suppress or swap the path's features on many headlines and measure the score.",
+      "correct": true
+     },
+     {
+      "id": "trust",
+      "text": "Trust the path: graphs are built from the model's weights.",
+      "why": "A graph is built from a replacement on one prompt; it needs testing."
+     },
+     {
+      "id": "lens",
+      "text": "Read the logit lens at the last layer instead.",
+      "why": "The lens shows a prediction forming, not which path causes it."
+     },
+     {
+      "id": "bigger",
+      "text": "Draw a larger graph with every edge kept.",
+      "why": "More edges is more description, not a test."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "A graph proposes; what tests?"
+    },
+    {
+     "rung": "point",
+     "text": "Intervene on the path's features.",
+     "highlight": [
+      "r1",
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Do it over many headlines."
+    }
+   ],
+   "feedback": {
+    "correct": "Intervene, over many prompts.",
+    "generic": "Turn the graph's claim into an experiment.",
+    "byKey": {
+     "trust": "That skips the test.",
+     "lens": "The lens is not causal.",
+     "bigger": "Size is not evidence."
+    }
+   },
+   "explain": {
+    "text": "Our tiny models cannot show this: graphs need transcoders trained on a large model. ARENA builds them in PyTorch on a GPU, outside the app."
+   }
+  }
+ ],
+ "summary": {
+  "ideas": [
+   "An attribution graph links features of a replacement model by linearised direct effects on one prompt, with attention and norms frozen.",
+   "Error nodes carry what the replacement misses; a graph is a model of the model, not the model.",
+   "Graphs propose paths; interventions on the real model test them, as with Dallas, Texas and Austin."
+  ],
+  "formula": {
+   "name": "An edge",
+   "tex": "A_{s \\to t} = a_s \\, w_{s \\to t}",
+   "note": "Exact only for the frozen, replaced model on this prompt."
+  },
+  "trap": "Reading the graph as the model itself."
+ },
+ "quiz": [
+  {
+   "id": "q1",
+   "difficulty": 2,
+   "prose": "A path in an illustrative graph has edge weights 0.5, 0.8 and 0.5.",
+   "question": "What is the product along the path?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.2,
+    "tol": {
+     "abs": 0.0005
+    },
+    "accept": "0.2: 0.5 × 0.8 × 0.5",
+    "wrong": [
+     {
+      "id": "sum",
+      "value": 1.8,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$0.5 \\times 0.8 \\times 0.5 = 0.2$.",
+    "generic": "Multiply along the path.",
+    "byKey": {
+     "sum": "You added; along a chain, effects multiply."
+    }
+   },
+   "explain": {
+    "text": "$0.5 \\times 0.8 \\times 0.5 = 0.2$."
+   }
+  },
+  {
+   "id": "q2",
+   "difficulty": 2,
+   "question": "What does an error node in an attribution graph stand for?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "gap",
+      "text": "What the replacement fails to reconstruct",
+      "correct": true
+     },
+     {
+      "id": "mistake",
+      "text": "A wrong prediction the model made on the prompt",
+      "why": "It is about the replacement's fit, not the model's answer."
+     },
+     {
+      "id": "noise",
+      "text": "Random noise added to make the graph robust",
+      "why": "Nothing random is added."
+     },
+     {
+      "id": "pruned",
+      "text": "The edges removed when the graph was pruned",
+      "why": "Pruning removes small edges; the error is a separate node."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "The replacement's shortfall.",
+    "generic": "Think about what the replacement misses."
+   },
+   "explain": {
+    "text": "Error nodes keep the graph honest: what they carry is computation the features do not explain."
+   }
+  },
+  {
+   "id": "q3",
+   "difficulty": 3,
+   "question": "What turns a path in an attribution graph into evidence about the model?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "intervene",
+      "text": "Intervening on its features in the real model",
+      "correct": true
+     },
+     {
+      "id": "weight",
+      "text": "A large edge weight on every link of the path",
+      "why": "Weights describe the replacement; they still need a test."
+     },
+     {
+      "id": "many",
+      "text": "Drawing the same graph for one more prompt again",
+      "why": "More graphs are more hypotheses, not tests."
+     },
+     {
+      "id": "lens",
+      "text": "A logit lens reading that agrees with it",
+      "why": "The lens is a reading, not an intervention."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "An intervention that moves the output as predicted.",
+    "generic": "What did the authors do with Texas?"
+   },
+   "explain": {
+    "text": "The Texas and California swaps are what made the two-hop path evidence rather than a picture."
+   }
+  }
+ ]
+}
