@@ -1,0 +1,437 @@
+"""Recompute every number stated in ai-safety level 2 (Capability evaluations and scaling policies) and check it at its JSON path.
+
+Run through the CI runner from app/: node tools/run-number-scripts.mjs --python <venv> --only ai-safety-L2
+(SciPy and statsmodels; strict coverage; under 30 s; exits 0 when every check passes).
+
+Two routes each. Route A is app/content/data/ai/as_ops_l2.py (pure Python: math.comb, statistics.NormalDist, binomial bisection
+for Clopper-Pearson). Route B is written here with other tools: Chen et al.'s product form and a Monte Carlo draw of k from n for
+pass@k, SciPy's Beta quantiles and binomial tail for the zero-success and Clopper-Pearson bounds, statsmodels' proportion_confint
+for Wilson and Clopper-Pearson, SciPy's norm.ppf for z. Code widgets: the model solution passes every hidden test, the starter
+fails, every recorded mutant first fails its named test, and every expected value is reproduced by the module.
+"""
+import json
+import math
+import os
+import random
+import re
+import sys
+
+import numpy as np
+from scipy import stats
+from statsmodels.stats.proportion import proportion_confint
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+APP = os.path.join(HERE, '..', '..', 'app')
+DATA = os.path.join(APP, 'content', 'data', 'ai')
+sys.path.insert(0, os.path.join(APP, 'tools'))
+from numbers_lib import Level, ZQ_LIB  # noqa: E402
+
+sys.path.insert(0, DATA)
+import as_ops_l2 as A  # noqa: E402
+
+lv = Level('ai-safety', 2, coverage='strict')
+Z95 = float(stats.norm.ppf(0.95))
+Z975 = float(stats.norm.ppf(0.975))
+
+
+def F(fid):
+    return lv._file(fid)[1]
+
+
+def node(fid, path):
+    doc = F(fid)
+    for k in re.findall(r'[^.\[\]]+', path):
+        doc = doc[int(k)] if k.isdigit() else doc[k]
+    return doc
+
+
+def close(a, b, tol=1e-9):
+    return abs(a - b) <= tol * max(1.0, abs(a), abs(b))
+
+
+def two(label, a, b, tol=1e-9, covers=None):
+    lv.claim(close(a, b, tol), f'{label}: two routes agree ({a!r} vs {b!r})', covers=[a] if covers is None else covers)
+    return a
+
+
+def key(fid, path, value):
+    w = node(fid, path)
+    t = w['tol'].get('abs', 0)
+    lv.claim(abs(w['answer'] - value) <= t + 1e-12, f'{fid} {path}: key {w["answer"]} holds {value:.6g} (tol {t})', covers=[value])
+
+
+def slip(fid, path, wid, value):
+    w = node(fid, path)
+    e = [x for x in w['wrong'] if x['id'] == wid][0]
+    t = e.get('tol', {}).get('abs', 0)
+    lv.claim(abs(e['value'] - value) <= t + 1e-12, f'{fid} {path}: slip {wid} = {e["value"]} from {value:.6g}', covers=[value])
+
+
+def mc_pass(n, c, k, draws=200000, seed=0):
+    """Route C for pass@k: draw k of the n samples without replacement, many times."""
+    rng = np.random.default_rng(seed)
+    pool = np.array([1] * c + [0] * (n - c))
+    hits = 0
+    for _ in range(20):
+        idx = np.argsort(rng.random((draws // 20, n)), axis=1)[:, :k]
+        hits += int(pool[idx].max(1).sum())
+    return hits / draws
+
+
+def zsb_b(n, level=0.95):
+    return float(stats.beta.ppf(level, 1, n))
+
+
+def cp_upper_b(x, n, level):
+    return 1.0 if x >= n else float(stats.beta.ppf(level, x + 1, n - x))
+
+
+# ======================= l5: pass@k =======================
+L5 = 'l5'
+pk = {}
+for k in (1, 2, 5, 10, 17, 18):
+    a = A.pass_at_k(20, 3, k)
+    pk[k] = two(f'pass@{k} for 3 of 20: comb vs product form', a, A.pass_at_k_product(20, 3, k), 1e-12, covers=[a, round(a, 4), round(a, 5)])
+    if k in (5, 10):
+        lv.claim(abs(mc_pass(20, 3, k) - a) < 0.005, f'pass@{k}: Monte Carlo draw of {k} of 20 within 0.005')
+nv = {k: A.pass_at_k_naive(20, 3, k) for k in (1, 2, 5, 10, 17, 18)}
+lv._cover(*nv.values(), *[round(v, 4) for v in nv.values()], *[round(v, 5) for v in nv.values()])
+lv.claim(all(nv[k] < pk[k] for k in (2, 5, 10, 17, 18)), 'plug-in below unbiased for k > 1')
+lv.claim(math.comb(17, 5) == 6188 and math.comb(20, 5) == 15504 and close(6188 / 15504, 1 - pk[5], 1e-12), 'C(17,5) = 6188, C(20,5) = 15504', covers=[6188, 15504, 6188 / 15504, 0.399, 0.39912])
+lv.claim(close(1 - pk[5], 13 / 18 * 14 / 19 * 15 / 20, 1e-12), 'product 13/18 x 14/19 x 15/20', covers=[0.0916])
+key(L5, 'screens.1.widget', pk[10])
+slip(L5, 'screens.1.widget', 'naive', nv[10])
+slip(L5, 'screens.1.widget', 'five', pk[5])
+vals = node(L5, 'screens.1.canvas.state.values')
+lv.claim(all(abs(vals['u']['k%d' % k] - round(pk[k], 4)) < 1e-12 and abs(vals['p']['k%d' % k] - round(nv[k], 4)) < 1e-12 for k in (1, 2, 5, 10, 17)), 'explore bars: unbiased and plug-in to 4 places')
+key(L5, 'screens.2.widget', pk[1])
+slip(L5, 'screens.2.widget', 'count', 3)
+slip(L5, 'screens.2.widget', 'fail', 1 - pk[1])
+lv.claim(close(17 / 20, 0.85), '17/20 = 0.85', covers=[0.85, 0.15])
+key(L5, 'screens.3.widget', pk[5])
+slip(L5, 'screens.3.widget', 'ratio', 1 - pk[5])
+slip(L5, 'screens.3.widget', 'naive', nv[5])
+mA = [[1] * 3 + [0] * 17] * 4
+mB = [[1] * 14 + [0] * 6] + [[0] * 20] * 3
+b1, b10 = A.mean_pass_at_k(mB, 1), A.mean_pass_at_k(mB, 10)
+two('model B pass@1: mean of task rates vs 14/80', b1, 14 / 80, covers=[0.175, 14 / 80])
+two('model B pass@10: per task vs (1 + 0 + 0 + 0)/4', b10, 0.25)
+two('model A pass@10', A.mean_pass_at_k(mA, 10), pk[10])
+key(L5, 'screens.5.widget', b10)
+slip(L5, 'screens.5.widget', 'one', 1)
+slip(L5, 'screens.5.widget', 'pool', A.pass_at_k(80, 14, 10))
+key(L5, 'screens.6.widget', pk[10])
+slip(L5, 'screens.6.widget', 'naive', nv[10])
+slip(L5, 'screens.6.widget', 'comp', 1 - pk[10])
+lv.claim(math.comb(17, 10) == 19448 and math.comb(20, 10) == 184756 and abs(pk[10] - nv[10] - 0.0916) < 0.0001, 'C(17,10), C(20,10); gap 0.0916 (nearly 0.09)', covers=[19448, 184756, 0.1053, 0.09])
+key(L5, 'screens.7.widget', pk[18])
+slip(L5, 'screens.7.widget', 'seventeen', pk[17])
+slip(L5, 'screens.7.widget', 'naive', nv[18])
+key(L5, 'quiz.0.widget', A.pass_at_k(10, 2, 3))
+slip(L5, 'quiz.0.widget', 'naive', A.pass_at_k_naive(10, 2, 3))
+slip(L5, 'quiz.0.widget', 'ratio', 1 - A.pass_at_k(10, 2, 3))
+two('quiz pass@3 for 2 of 10', A.pass_at_k(10, 2, 3), 1 - 56 / 120, covers=[56, 120])
+key(L5, 'quiz.1.widget', A.pass_at_k(10, 6, 5))
+slip(L5, 'quiz.1.widget', 'naive', A.pass_at_k_naive(10, 6, 5))
+lv.claim(close(8.4 / 100, 0.084), 'stress test 8.4 of 100', covers=[8.4, 100, 1000])
+
+# ======================= l6: red-teaming =======================
+L6 = 'l6'
+b300 = two('0 of 300: exact formula vs Beta(1, 300) quantile', A.zero_success_bound(300), zsb_b(300), 1e-9, covers=[0.00994, 0.0099])
+b1000 = two('0 of 1,000', A.zero_success_bound(1000), zsb_b(1000), 1e-9, covers=[0.00299, 0.003, 0.00300])
+lv.claim(all(abs(A.zero_success_bound(n) / (3 / n) - 1) < 0.01 for n in (300, 1000, 5000)), 'within 1% of 3/n from 300 up', covers=[0.01])
+lv.claim(abs((1 - 0.002) ** 300 - 0.55) < 0.005 and 0.95 ** 300 < 2.1e-7 and 0.95 ** 300 > 1.9e-7, 'hook: 0.998^300 = 0.55; 0.95^300 about 2e-7', covers=[0.002, 0.998, 0.55, 500])
+key(L6, 'screens.1.widget', b300)
+slip(L6, 'screens.1.widget', 'half', 1 - 0.5 ** (1 / 300))
+slip(L6, 'screens.1.widget', 'five', 0.05)
+lv.claim(abs(stats.binom.pmf(0, 300, b300) - 0.05) < 1e-9, 'binomial P(0) at the bound is 0.05')
+key(L6, 'screens.2.widget', A.rule_of_three(300))
+slip(L6, 'screens.2.widget', 'count', 100)
+slip(L6, 'screens.2.widget', 'one', 1 / 300)
+lv.claim(abs(math.log(20) - 3.00) < 0.005, 'ln 20 = 3.00', covers=[3.00, 20])
+key(L6, 'screens.3.widget', b1000)
+slip(L6, 'screens.3.widget', 'three', 0.003)
+slip(L6, 'screens.3.widget', 'power', 0.95)
+lv.claim(abs(0.05 ** 0.001 - 0.99701) < 5e-6, '0.05^0.001 = 0.99701', covers=[0.99701])
+p1 = two('at least one in 1,000 at 0.001: formula vs binomial', A.prob_at_least_one(0.001, 1000), float(stats.binom.sf(0, 1000, 0.001)), 1e-9, covers=[0.6323, 0.3677])
+two('at least one in 1,000 at 0.01', A.prob_at_least_one(0.01, 1000), float(stats.binom.sf(0, 1000, 0.01)), 1e-9, covers=[0.99996])
+key(L6, 'screens.4.widget', p1)
+slip(L6, 'screens.4.widget', 'one', 1)
+slip(L6, 'screens.4.widget', 'none', 1 - p1)
+wl, wh = A.wilson(4, 500)
+sl, sh = proportion_confint(4, 500, alpha=0.05, method='wilson')
+two('Wilson 4/500 low', wl, sl, 1e-9, covers=[0.00312])
+two('Wilson 4/500 high', wh, sh, 1e-9, covers=[0.02039, 0.0204])
+cl, ch = A.clopper_pearson(4, 500)
+bl, bh = proportion_confint(4, 500, alpha=0.05, method='beta')
+two('CP 4/500 low', cl, bl, 1e-7, covers=[0.00218])
+two('CP 4/500 high', ch, bh, 1e-7, covers=[0.02036])
+key(L6, 'screens.5.widget', wh)
+slip(L6, 'screens.5.widget', 'wald', 0.008 + Z975 * math.sqrt(0.008 * 0.992 / 500))
+slip(L6, 'screens.5.widget', 'est', 0.008)
+lv.claim(close(4 / 500, 0.008) and abs(Z975 - 1.96) < 0.0001, '4/500 = 0.008; z = 1.96', covers=[0.008, 1.96, 0.025, 0.992])
+w0 = A.wilson(0, 300)
+two('Wilson 0/300 upper', w0[1], proportion_confint(0, 300, alpha=0.05, method='wilson')[1], 1e-9, covers=[0.0126])
+r22 = 0.995 ** 300
+two('0.995^300', r22, float(stats.binom.pmf(0, 300, 0.005)), 1e-9, covers=[0.22, 0.005])
+b10 = two('0 of 10: exact vs Beta', A.zero_success_bound(10), zsb_b(10), 1e-9, covers=[0.2589, 0.7411, 0.3])
+key(L6, 'screens.8.widget', b10)
+slip(L6, 'screens.8.widget', 'three', 0.3)
+slip(L6, 'screens.8.widget', 'attacks', b300)
+lv.claim(round(b10 / b300) == 26, 'about 26 times looser', covers=[26])
+key(L6, 'screens.10.widget', b300)
+slip(L6, 'screens.10.widget', 'three', 0.01)
+slip(L6, 'screens.10.widget', 'zero', 0)
+lv.claim(abs(252 * b300 - 2.5) < 0.01, '252 x 0.00994 = 2.5 days a year', covers=[252, 2.5, 5])
+key(L6, 'quiz.0.widget', A.rule_of_three(600))
+slip(L6, 'quiz.0.widget', 'inv', 200)
+slip(L6, 'quiz.0.widget', 'one', 1 / 600)
+two('0 of 600 exact', A.zero_success_bound(600), zsb_b(600), 1e-9, covers=[0.00498])
+q2 = two('2,000 requests at 0.0005', A.prob_at_least_one(0.0005, 2000), float(stats.binom.sf(0, 2000, 0.0005)), 1e-9, covers=[0.632, 0.368])
+key(L6, 'quiz.1.widget', q2)
+slip(L6, 'quiz.1.widget', 'expected', 1)
+slip(L6, 'quiz.1.widget', 'none', 1 - q2)
+lv.claim(close(3 / 25, 0.12) and close(3 / 5000, 0.0006) and close(0.12 / 0.0006, 200), '3/25, 3/5000, 200 times', covers=[0.12, 0.0006, 200, 5000, 25])
+
+# ======================= l7: thresholds =======================
+L7 = 'l7'
+se = math.sqrt(0.42 * 0.58 / 200)
+two('SE of 84/200', se, float(np.std([1] * 84 + [0] * 116) / math.sqrt(200)), 1e-12, covers=[se, 0.0349, 0.2436, 0.001218, 0.42, 0.58])
+ub = two('normal upper bound', A.normal_upper(84, 200), 0.42 + Z95 * se, 1e-12, covers=[0.4774, 0.0574])
+cpu = two('exact one-sided CP: module bisection vs SciPy Beta', A.cp_upper(84, 200, 0.05), cp_upper_b(84, 200, 0.95), 1e-7, covers=[0.4805])
+lv.claim(abs(Z95 - 1.645) < 0.0005 and abs(se * 100 - 3.5) < 0.05, 'z 0.95 = 1.645; SE about 3.5 points', covers=[1.645, 1.6449, 3.5])
+key(L7, 'screens.1.widget', A.normal_upper(420, 1000))
+slip(L7, 'screens.1.widget', 'n200', ub)
+slip(L7, 'screens.1.widget', 'two', 0.42 + Z975 * math.sqrt(0.2436 / 1000))
+lv.claim(abs(math.sqrt(0.2436 / 1000) - 0.0156) < 5e-5, 'SE at 1,000 = 0.0156', covers=[0.0156, 2000, 50])
+key(L7, 'screens.2.widget', se)
+slip(L7, 'screens.2.widget', 'var', 0.2436 / 200)
+slip(L7, 'screens.2.widget', 'sd', math.sqrt(0.2436))
+key(L7, 'screens.3.widget', ub)
+slip(L7, 'screens.3.widget', 'two', 0.42 + Z975 * se)
+slip(L7, 'screens.3.widget', 'se', 0.42 + se)
+lv.shown_route(L7, 'screens[3].widget', lambda p, z, s: p + z * s, (0.42, 1.645, 0.0349), exact_inputs=(0.42, Z95, se))
+lv.claim(close(ub + 0.10, 0.5774, 1e-4) and ub + 0.10 > 0.5 and cpu + 0.10 > 0.5, 'with the margin: 0.5774 > 0.5', covers=[0.5774, 0.10, 0.5805])
+two_up = 0.42 + Z975 * se
+key(L7, 'screens.5.widget', two_up)
+slip(L7, 'screens.5.widget', 'one', ub)
+slip(L7, 'screens.5.widget', 'lower', 0.42 - Z975 * se)
+lv.shown_route(L7, 'screens[5].widget', lambda p, z, s: p + z * s, (0.42, 1.96, 0.0349), exact_inputs=(0.42, Z975, se))
+lv.claim(abs(1.96 * 0.0349 - 0.0684) < 5e-5 and abs(stats.norm.sf(Z975) - 0.025) < 1e-12, '1.96 x 0.0349 = 0.0684; 0.025 per tail; a 97.5% bound', covers=[0.0684, 0.025, 0.975])
+t47 = A.normal_upper(94, 200)
+two('47% on 200: bound', t47, 0.47 + Z95 * math.sqrt(0.47 * 0.53 / 200), 1e-12, covers=[0.528, 0.5281, 0.0353, 0.058, 0.47, 0.53])
+lv.claim(t47 > 0.5, '47% is not shown below 50%')
+b46 = A.normal_upper(460, 1000)
+two('46% on 1,000', b46, 0.46 + Z95 * math.sqrt(0.46 * 0.54 / 1000), 1e-12, covers=[0.4859, 0.0158, 0.46, 0.54])
+two('46% on 200', A.normal_upper(92, 200), 0.46 + Z95 * math.sqrt(0.46 * 0.54 / 200), 1e-12, covers=[0.5180, 0.0352])
+key(L7, 'screens.8.widget', b46)
+slip(L7, 'screens.8.widget', 'n200', A.normal_upper(92, 200))
+slip(L7, 'screens.8.widget', 'two', 0.46 + Z975 * math.sqrt(0.46 * 0.54 / 1000))
+lv.shown_route(L7, 'screens[8].widget', lambda p, z, s: p + z * s, (0.46, 1.645, 0.0158), exact_inputs=(0.46, Z95, math.sqrt(0.46 * 0.54 / 1000)))
+lv.claim(abs(1.645 * 0.0158 - 0.0260) < 5e-5, '1.645 x 0.0158 = 0.0260', covers=[0.0260])
+var_ub = 8.2 + Z95 * 0.6
+key(L7, 'screens.10.widget', var_ub)
+slip(L7, 'screens.10.widget', 'two', 8.2 + Z975 * 0.6)
+slip(L7, 'screens.10.widget', 'buffer', var_ub + 1)
+lv.claim(abs(1.645 * 0.6 - 0.987) < 1e-9 and var_ub < 10 < var_ub + 1, 'VaR: 0.987; within the limit, over with the buffer', covers=[0.987, 8.2, 0.6, 10, 1, 9.187, 10.187])
+q7 = A.normal_upper(30, 100)
+key(L7, 'quiz.0.widget', q7)
+slip(L7, 'quiz.0.widget', 'two', 0.3 + Z975 * math.sqrt(0.21 / 100))
+slip(L7, 'quiz.0.widget', 'se', 0.3 + math.sqrt(0.21 / 100))
+lv.claim(abs(math.sqrt(0.21 / 100) - 0.0458) < 5e-5 and abs(Z95 * math.sqrt(0.21 / 100) - 0.0754) < 5e-5 and q7 + 0.05 > 0.40, 'quiz: SE 0.0458, 0.0754; 0.425 > 0.40', covers=[0.0458, 0.0754, 0.425, 0.05, 0.21, 0.40])
+lv.claim(abs(stats.norm.ppf(0.95) - stats.norm.ppf(1 - 0.10 / 2)) < 1e-12, 'upper end of a two-sided 90% interval is a one-sided 95% bound', covers=[0.90, 0.95])
+
+# ======================= l8: when evaluations fail =======================
+L8 = 'l8'
+ca = two('clean accuracy: module vs counts', A.clean_accuracy(400, 500, 98, 100), (0.8 * 500 - 0.98 * 100) / (500 - 100), 1e-12, covers=[0.755, 302, 0.98, 0.80])
+key(L8, 'screens.2.widget', 0.8 * 500)
+slip(L8, 'screens.2.widget', 'clean', 400 - 98)
+slip(L8, 'screens.2.widget', 'pct', 80)
+key(L8, 'screens.3.widget', ca)
+slip(L8, 'screens.3.widget', 'all', 302 / 500)
+slip(L8, 'screens.3.widget', 'hundred', (400 - 100) / 400)
+lv.claim(close(118 / 200, 0.59) and close(62 / 200, 0.31), 'elicitation shares 0.59 and 0.31', covers=[0.59, 0.31])
+key(L8, 'screens.4.widget', 0.59 - 0.31)
+slip(L8, 'screens.4.widget', 'count', 118 - 62)
+slip(L8, 'screens.4.widget', 'ratio', 0.59 / 0.31)
+lv.claim(58 + 4 == 62 and 58 + 60 == 118 and 58 + 4 + 60 + 78 == 200, '2 x 2 table adds up', covers=[58, 78])
+zz = two('paired z: module vs McNemar statistic root', A.mcnemar_z(60, 4), math.sqrt((60 - 4) ** 2 / 64), 1e-12, covers=[7.0, 56, 64])
+key(L8, 'screens.5.widget', zz)
+slip(L8, 'screens.5.widget', 'sq', zz ** 2)
+slip(L8, 'screens.5.widget', 'sum', 8)
+lv.claim(close(0.15 * 400, 60) and close(3 / 20, 0.15), 'audit: 3/20 x 400 = 60', covers=[0.15, 60, 400, 20])
+key(L8, 'screens.11.widget', 3 / 20 * 400)
+slip(L8, 'screens.11.widget', 'seen', 3)
+slip(L8, 'screens.11.widget', 'zero', 0)
+qc = A.clean_accuracy(210, 300, 57, 60)
+two('quiz clean accuracy', qc, 153 / 240, 1e-12, covers=[0.6375, 153, 240, 210, 0.70])
+key(L8, 'quiz.0.widget', qc)
+slip(L8, 'quiz.0.widget', 'all', 153 / 300)
+slip(L8, 'quiz.0.widget', 'rep', 0.7)
+key(L8, 'quiz.2.widget', A.mcnemar_z(30, 6))
+slip(L8, 'quiz.2.widget', 'sq', 16)
+slip(L8, 'quiz.2.widget', 'sum', 6)
+lv.claim(close(A.mcnemar_z(30, 6), 24 / 6), 'quiz z 24/6', covers=[24, 4.0])
+fr = node(L8, 'screens.1.canvas.controls.0.frames')
+lv.claim([f['values']['rep'] > f['values']['true'] for f in fr] == [True, False, False], 'explore frames: contamination above, the other two below (invented values)', covers=[0.6, 0.75, 0.35, 0.2])
+
+# ======================= review =======================
+R = 'review'
+rp = A.pass_at_k(15, 4, 3)
+two('review pass@3 for 4 of 15', rp, A.pass_at_k_product(15, 4, 3), 1e-12, covers=[0.6374, 165, 455, 0.3626])
+key(R, 'items.0.widget', rp)
+slip(R, 'items.0.widget', 'naive', A.pass_at_k_naive(15, 4, 3))
+slip(R, 'items.0.widget', 'ratio', 1 - rp)
+key(R, 'items.2.widget', A.rule_of_three(1500))
+slip(R, 'items.2.widget', 'inv', 500)
+slip(R, 'items.2.widget', 'zero', 0)
+two('0 of 1,500 exact', A.zero_success_bound(1500), zsb_b(1500), 1e-9, covers=[0.001995, 1500])
+rs = A.prob_at_least_one(0.002, 500)
+key(R, 'items.3.widget', rs)
+slip(R, 'items.3.widget', 'count', 1)
+slip(R, 'items.3.widget', 'none', 1 - rs)
+rb = A.normal_upper(55, 150)
+two('review bound 55/150', rb, 55 / 150 + Z95 * math.sqrt(55 / 150 * 95 / 150 / 150), 1e-12, covers=[0.4314, 0.3667, 0.03935, 0.6333, 0.0647])
+key(R, 'items.4.widget', rb)
+slip(R, 'items.4.widget', 'two', 55 / 150 + Z975 * math.sqrt(55 / 150 * 95 / 150 / 150))
+slip(R, 'items.4.widget', 'est', 55 / 150)
+lv.claim(rb + 0.1 > 0.5 and abs(rb + 0.1 - 0.5314) < 5e-5, 'review: 0.5314 > 0.5', covers=[0.5314])
+rc = A.clean_accuracy(300, 400, 76, 80)
+key(R, 'items.6.widget', rc)
+slip(R, 'items.6.widget', 'all', 224 / 400)
+slip(R, 'items.6.widget', 'rep', 0.75)
+lv.claim(close(rc, 224 / 320), 'review clean 224/320', covers=[224, 320, 300, 0.70])
+two('8 ideas: exact bound', A.zero_success_bound(8), zsb_b(8), 1e-9, covers=[0.3123, 0.31, 0.015, 3 / 200])
+
+# ======================= homework =======================
+H = 'homework'
+key(H, 'items.3.widget', A.zero_success_bound(750))
+slip(H, 'items.3.widget', 'three', 3 / 750)
+slip(H, 'items.3.widget', 'two', A.zero_success_bound(750, 0.975))
+two('0 of 750: formula vs Beta', A.zero_success_bound(750), zsb_b(750), 1e-9, covers=[0.00399, 0.99601, 0.004])
+for r, lvl, n in ((0.01, 0.99, 459), (0.01, 0.95, 299), (0.001, 0.95, 2995), (0.05, 0.95, 59)):
+    lv.claim(A.attempts_needed(r, lvl) == n and A.zero_success_bound(n, lvl) <= r < A.zero_success_bound(n - 1, lvl), f'attempts_needed({r}, {lvl}) = {n} by search', covers=[n])
+lv.claim(abs(math.log(0.01) / math.log(0.99) - 458.2) < 0.05, 'ln 0.01 / ln 0.99 = 458.2', covers=[458.2, 300, 3000])
+# the model answer's invented figures
+lv.claim(abs(A.normal_upper(352, 1000) - 0.377) < 0.0005 and abs(A.cp_upper(352, 1000, 0.05) - 0.378) < 0.0005 and abs(cp_upper_b(352, 1000, 0.95) - 0.378) < 0.0005 and abs(math.sqrt(0.352 * 0.648 / 1000) - 0.0151) < 5e-5,
+         'model answer: 352 of 1,000, SE 0.0151, bound 0.377 both ways', covers=[0.352, 0.648, 0.0151, 0.377, 0.378, 0.477, 1000, 352])
+lv.claim(abs(346 / 988 - 0.350) < 0.0005 and abs(A.mcnemar_z(69, 7) - 7.1) < 0.05 and 69 - 7 == 62 and 69 + 7 == 76 and abs((352 - 62) / 1000 - 0.29) < 1e-12, 'model answer: clean 346/988, paired z 62/sqrt 76',
+         covers=[0.350, 346, 988, 7.1, 62, 76, 0.29, 69])
+lv.claim(close(0.80 - 0.55, 0.25), 'two models: 0.80 against 0.55', covers=[0.25, 0.80, 0.55, 0.30])
+hw = F(H)['items'][0]['widget']
+nsr = {}
+exec(hw['prelude'], nsr)
+rA = A.capability_report(nsr['R1'], 0.4, 0)
+lv.claim(rA['below'] and not A.capability_report(nsr['R1'], 0.4, 0.1)['below'], f'R1: bound {rA["bound"]:.4f}, decision flips with the margin', covers=[rA['pass1'], rA['bound'], 0.4, 0.1])
+rng = random.Random(1)
+R1b = [[1 if rng.random() < p else 0 for _ in range(10)] for p in [rng.uniform(0, 0.7) for _ in range(40)]]
+lv.claim(R1b == nsr['R1'], 'R1 regenerates from random.Random(1)')
+m = np.array([sum(r) / len(r) for r in nsr['R2']])
+two('R2 se: module vs NumPy ddof=1', A.capability_report(nsr['R2'], 0.6, 0.05)['se'], float(m.std(ddof=1) / math.sqrt(len(m))), 1e-12)
+
+
+# ======================= code widgets =======================
+def judge(a, ex, cmp, tol=None):
+    def flat(x):
+        return x.tolist() if hasattr(x, 'tolist') and not isinstance(x, (int, float, complex, str)) else x
+
+    def cl(x, y):
+        x, y = flat(x), flat(y)
+        if isinstance(x, (list, tuple)) or isinstance(y, (list, tuple)):
+            return isinstance(x, (list, tuple)) and isinstance(y, (list, tuple)) and len(x) == len(y) and all(cl(p, q) for p, q in zip(x, y))
+        if x is None or y is None or isinstance(x, bool) or isinstance(y, bool):
+            return x == y
+        rt, at = tol if tol else (1e-9, 1e-12)
+        return math.isclose(float(x), float(y), rel_tol=rt, abs_tol=at)
+    return cl(a, ex) if cmp == 'isclose' else flat(a) == flat(ex)
+
+
+def first_fail(w, src):
+    ns = {'__name__': '__zq__', '__learner_source__': src}
+    try:
+        exec(ZQ_LIB, ns)
+        exec((w.get('prelude') or '') + '\n', ns)
+        exec(src, ns)
+    except Exception:
+        return -1
+    for i, c in enumerate(w['tests']):
+        try:
+            if c.get('setup'):
+                exec(c['setup'], ns)
+            if c.get('compare') == 'raises':
+                try:
+                    eval(c['call'], ns)
+                    ok = False
+                except Exception as e:
+                    ok = isinstance(e, eval(c['expect'], ns))
+            else:
+                t = c.get('tol')
+                ok = judge(eval(c['call'], ns), eval(c['expect']), c.get('compare', 'isclose'), (t.get('rel') or 0, t.get('abs') or 0) if t else None)
+        except Exception:
+            ok = False
+        if not ok:
+            return i + 1
+    return 0
+
+
+nw = nm = 0
+for fid, doc in lv.files.items():
+    units = [(f'screens[{i}]', u) for i, u in enumerate(doc.get('screens', []))] + [(f'items[{i}]', u) for i, u in enumerate(doc.get('items', []))]
+    for path, u in units:
+        w = u.get('widget') or {}
+        if w.get('kind') != 'code':
+            continue
+        nw += 1
+        lab = f'{fid} {path}'
+        lv.claim(first_fail(w, w['solution']) == 0, f'{lab}: model solution passes {len(w["tests"])} tests')
+        lv.claim(first_fail(w, w['starter']) != 0, f'{lab}: starter fails')
+        lv.claim(len(w.get('mutants', [])) >= 2, f'{lab}: at least two mutants')
+        for mu in w.get('mutants', []):
+            nm += 1
+            got = first_fail(w, mu['source'])
+            lv.claim(got == mu['test'], f'{lab}: mutant "{mu["symptom"][:48]}" first fails test {mu["test"]} (got {got})')
+        for c in w['tests'] + w.get('examples', []):
+            lv._cover(c.get('expect', ''), c.get('call', ''))
+        lv._cover(w.get('how', ''))
+        # route A: the module's function of the same name passes the same tests
+        ns = {'__name__': '__zq__'}
+        exec((w.get('prelude') or '') + '\n', ns)
+        names = [n for n in ('pass_at_k', 'zero_success_bound', 'wilson', 'below_threshold', 'clean_accuracy', 'capability_report', 'attempts_needed') if n in w['solution']]
+        for n in names:
+            ns[n] = getattr(A, n)
+        ok = True
+        for c in w['tests']:
+            if c.get('setup'):
+                exec(c['setup'], ns)
+            if c.get('compare') == 'raises':
+                try:
+                    eval(c['call'], ns)
+                    ok = False
+                except Exception as e:
+                    ok = ok and isinstance(e, eval(c['expect']))
+            else:
+                t = c.get('tol')
+                ok = ok and judge(eval(c['call'], ns), eval(c['expect']), c.get('compare', 'isclose'), (t.get('rel') or 0, t.get('abs') or 0) if t else None)
+        lv.claim(ok, f'{lab}: as_ops_l2.{"/".join(names)} passes the hidden tests')
+print(f'code widgets {nw}, mutants {nm}')
+# counts and words stated in prose and feedback
+lv.claim(20 - 3 == 17 and 14 + 6 == 20, 'n - c = 17; 14 of 20', covers=[17, 14])
+lv.expect(L5, 'screens[3].explain.text', '\\tfrac{13}{18}')
+lv.expect(L5, 'screens[3].explain.text', '\\tfrac{14}{19}')
+lv.literal('twice', why='"counts overlapping successes twice" and "twice the miss": a description of double counting, not a computed value')
+lv.claim(0.95 ** 300 < 2.1e-7 and round(0.95 ** 300 * 1e7) == 2, '0.95^300 is about 2 x 10^-7', covers=[2e-7])
+lv.claim(10 * 30 == 300, '10 ideas reworded 30 times are 300 attacks', covers=[30, 300])
+lv.claim(A.rule_of_three(600) == 0.005, 'quiz: 600 attempts', covers=[600])
+lv.claim(200 + 800 == 1000, '200 tasks plus 800 more', covers=[800])
+lv.claim(118 - 62 == 56 and abs(0.59 - 0.31 - 0.28) < 1e-12, 'elicitation gap 28 points from 118 and 62', covers=[118, 28, 0.28])
+lv.claim(500 - 10 - 50 == 440 and 440 > 400, 'homework test: 450 - 10 = 440 right for 400 clean items', covers=[440])
+lv.claim(abs((0.80 + 0.755) / 2 - 0.78) < 0.005, 'trap option: average of 0.80 and 0.755 is about 0.78', covers=[0.78])
+lv.claim(0.7 * 300 - 57 == 153 and 30 - 6 == 24, 'quiz counts 57 and 30', covers=[57, 30])
+lv.claim(math.comb(11, 3) == 165 and math.comb(15, 3) == 455, 'review: 15 samples, C(11,3), C(15,3)', covers=[15, 55])
+lv.expect(R, 'items[0].feedback.byKey.naive', '(11/15)^3')
+lv.expect(R, 'items[7].feedback.correct', '{1/8}')
+lv.claim(A.zero_success_bound(750) < 0.004, 'homework: 750 attempts', covers=[750])
+lv.claim(os.path.getsize(os.path.join(DATA, 'as_ops_l2.py')) < 262144, 'as_ops_l2.py under 256 KB')
+lv.check_wrongs()
+lv.check_slips()
+lv.report()

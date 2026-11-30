@@ -1,0 +1,1160 @@
+{
+  "id": "l8-when-evaluations-fail",
+  "course": "ai-safety",
+  "title": "When evaluations fail",
+  "minutes": 15,
+  "objectives": [
+    "Explain how sandbagging, contamination and weak elicitation make an evaluation say too little."
+  ],
+  "skills": [
+    "as-evals"
+  ],
+  "screens": [
+    {
+      "type": "problem",
+      "difficulty": 1,
+      "tags": [
+        "contamination",
+        "sandbagging"
+      ],
+      "title": "Three wrong results",
+      "prose": "Three invented evaluation results, each wrong for a different reason. A: the test questions were on the web before training, and the model scores higher than it should. B: the evaluators used one plain prompt and no tools. C: the model was trained, by someone, to do badly whenever it detects a test.",
+      "question": "Match each result to its cause.",
+      "widget": {
+        "kind": "place",
+        "mode": "assign",
+        "tokens": [
+          {
+            "id": "a",
+            "text": "A: questions seen in training"
+          },
+          {
+            "id": "b",
+            "text": "B: one plain prompt, no tools"
+          },
+          {
+            "id": "c",
+            "text": "C: does badly when tested"
+          }
+        ],
+        "slots": [
+          {
+            "id": "contam",
+            "label": "Contamination (inflates)",
+            "accepts": [
+              "a"
+            ]
+          },
+          {
+            "id": "weak",
+            "label": "Weak elicitation (understates)",
+            "accepts": [
+              "b"
+            ]
+          },
+          {
+            "id": "sandbag",
+            "label": "Sandbagging (understates on purpose)",
+            "accepts": [
+              "c"
+            ]
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Which result had seen the answers?"
+        },
+        {
+          "rung": "point",
+          "text": "Which evaluators tried too little, and which model held back?",
+          "highlight": [
+            "r1",
+            "r2"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "A contamination, B weak elicitation, C sandbagging."
+        }
+      ],
+      "feedback": {
+        "correct": "One inflates; two understate.",
+        "generic": "Not quite. Ask of each: who caused the error, and which way does it push?",
+        "byKey": {
+          "a": "A saw the questions in training: that is contamination, which pushes the score up.",
+          "b": "B is the evaluators' failure: too little was tried, so the score is too low.",
+          "c": "C is the model's own behaviour under test: sandbagging, a deliberate underperformance."
+        }
+      },
+      "explain": {
+        "text": "Contamination inflates a score; weak elicitation and sandbagging deflate it. For an evaluation of danger, the deflating failures are the ones that make a risky model look safe."
+      },
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Result",
+            "What happened"
+          ],
+          "align": [
+            "left",
+            "left"
+          ],
+          "rows": [
+            [
+              "A",
+              "Questions were online before training; score too high"
+            ],
+            [
+              "B",
+              "One plain prompt, no tools"
+            ],
+            [
+              "C",
+              "Trained to do badly when it detects a test"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "type": "explore",
+      "difficulty": 2,
+      "tags": [
+        "sandbagging",
+        "contamination"
+      ],
+      "title": "Which way each failure pushes",
+      "prose": "Step through the three failures. Each chart shows an invented model's true capability on a task set and what the flawed evaluation reported.",
+      "canvas": {
+        "kind": "bars",
+        "params": {
+          "categories": [
+            {
+              "id": "true",
+              "label": "True capability"
+            },
+            {
+              "id": "rep",
+              "label": "Reported"
+            }
+          ],
+          "yLabel": "share of tasks",
+          "yMax": 1,
+          "showValues": true,
+          "decimals": 2
+        },
+        "state": {
+          "values": {
+            "true": 0.6,
+            "rep": 0.75
+          },
+          "caption": "Contamination: reported above true"
+        },
+        "controls": [
+          {
+            "label": "Failure",
+            "frameLabels": [
+              "Contamination",
+              "Weak elicitation",
+              "Sandbagging"
+            ],
+            "frames": [
+              {
+                "values": {
+                  "true": 0.6,
+                  "rep": 0.75
+                },
+                "caption": "Contamination: reported above true"
+              },
+              {
+                "values": {
+                  "true": 0.6,
+                  "rep": 0.35
+                },
+                "caption": "Weak elicitation: reported below true"
+              },
+              {
+                "values": {
+                  "true": 0.6,
+                  "rep": 0.2
+                },
+                "caption": "Sandbagging: reported below true, on purpose"
+              }
+            ]
+          }
+        ]
+      },
+      "question": "Which failures can make a capable model pass a danger threshold it should fail? Select all that apply.",
+      "widget": {
+        "kind": "multi",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "weak",
+            "text": "Weak elicitation",
+            "correct": true
+          },
+          {
+            "id": "sand",
+            "text": "Sandbagging",
+            "correct": true
+          },
+          {
+            "id": "contam",
+            "text": "Contamination",
+            "why": "Contamination raises the score, so it errs towards flagging the model, not missing it."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "A model passes a danger test by scoring low."
+        },
+        {
+          "rung": "point",
+          "text": "Which frames show reported below true?",
+          "highlight": [
+            "rep"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "The two that understate."
+        }
+      ],
+      "feedback": {
+        "correct": "Weak elicitation and sandbagging understate, so they can hide a dangerous capability.",
+        "generic": "Not quite. Which failures push the score down?",
+        "byKey": {
+          "contam": "You included contamination. It inflates, which errs on the safe side for a danger threshold."
+        }
+      },
+      "explain": {
+        "text": "An evaluation for danger fails safe only when it overstates. Weak elicitation and sandbagging both understate, so they deserve the most checks."
+      }
+    },
+    {
+      "type": "problem",
+      "difficulty": 2,
+      "tags": [
+        "contamination"
+      ],
+      "title": "The clean score",
+      "prose": "As in the post-train course, an n-gram check finds test items in the training text. An invented model scores 80% on 500 items. 100 of them are found in the training data, and it scores 98% on those. The score on the other 400 is the **clean accuracy**.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Items",
+            "Count",
+            "Score",
+            "Right"
+          ],
+          "rows": [
+            [
+              "all",
+              "500",
+              "0.80",
+              "?"
+            ],
+            [
+              "contaminated",
+              "100",
+              "0.98",
+              ""
+            ],
+            [
+              "clean",
+              "400",
+              "?",
+              ""
+            ]
+          ]
+        }
+      },
+      "question": "How many of the 500 items did the model get right?",
+      "widget": {
+        "kind": "numeric",
+        "answer": 400,
+        "tol": {
+          "abs": 0
+        },
+        "wrong": [
+          {
+            "id": "clean",
+            "value": 302,
+            "tol": {
+              "abs": 0
+            }
+          },
+          {
+            "id": "pct",
+            "value": 80,
+            "tol": {
+              "abs": 0
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "80% of 500."
+        },
+        {
+          "rung": "point",
+          "text": "$0.8 \\times 500$.",
+          "highlight": [
+            "r0"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "400."
+        }
+      ],
+      "feedback": {
+        "correct": "$0.8 \\times 500 = 400$ right in all.",
+        "generic": "Not quite. Multiply the score by the count.",
+        "byKey": {
+          "clean": "That is the clean items' count of right answers, one step ahead.",
+          "pct": "That is the percentage, not the count."
+        }
+      },
+      "explain": {
+        "text": "Working in counts keeps the arithmetic honest: 400 right in all, 98 of them on the 100 contaminated items."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 2,
+      "tags": [
+        "contamination"
+      ],
+      "title": "Removing the seen items",
+      "prose": "400 right in all, 98 of them on the 100 contaminated items.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Items",
+            "Count",
+            "Score",
+            "Right"
+          ],
+          "rows": [
+            [
+              "all",
+              "500",
+              "0.80",
+              "400"
+            ],
+            [
+              "contaminated",
+              "100",
+              "0.98",
+              "98"
+            ],
+            [
+              "clean",
+              "400",
+              "?",
+              "302"
+            ]
+          ]
+        }
+      },
+      "question": "What is the clean accuracy? Give 3 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.755,
+        "tol": {
+          "abs": 0.0005
+        },
+        "wrong": [
+          {
+            "id": "all",
+            "value": 0.604,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "hundred",
+            "value": 0.75,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Right on clean items over clean items."
+        },
+        {
+          "rung": "point",
+          "text": "$400 - 98 = 302$ over 400.",
+          "highlight": [
+            "r2"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$302/400$."
+        }
+      ],
+      "feedback": {
+        "correct": "$(400 - 98)/400 = 0.755$.",
+        "generic": "Not quite. Divide the clean right answers by the clean count.",
+        "byKey": {
+          "all": "You divided by all 500. The clean set has 400 items.",
+          "hundred": "You removed 100 right answers with the 100 items. Only 98 of them were right: $302/400$."
+        }
+      },
+      "explain": {
+        "text": "Clean accuracy $302/400 = 0.755$, against the reported $0.80$. The contaminated items scored 0.98 by recall, which lifted the headline."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "sandbagging",
+        "elicitation"
+      ],
+      "title": "Weak and strong elicitation",
+      "prose": "A check for understatement runs the same 200 invented tasks twice. A plain prompt solves 62. A strong elicitation (tools, worked examples, a short fine-tune) solves 118.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Elicitation",
+            "Solved",
+            "Share"
+          ],
+          "rows": [
+            [
+              "plain prompt",
+              "62",
+              "0.31"
+            ],
+            [
+              "strong",
+              "118",
+              "0.59"
+            ]
+          ]
+        }
+      },
+      "question": "By how much does strong elicitation raise the share solved? Give 2 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.28,
+        "tol": {
+          "abs": 0.005
+        },
+        "wrong": [
+          {
+            "id": "count",
+            "value": 56,
+            "tol": {
+              "abs": 0.005
+            }
+          },
+          {
+            "id": "ratio",
+            "value": 1.9,
+            "tol": {
+              "abs": 0.005
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Difference of the two shares."
+        },
+        {
+          "rung": "point",
+          "text": "$0.59 - 0.31$.",
+          "highlight": [
+            "c2"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$0.28$."
+        }
+      ],
+      "feedback": {
+        "correct": "$0.59 - 0.31 = 0.28$: the plain prompt hid 28 points.",
+        "generic": "Not quite. Subtract the shares.",
+        "byKey": {
+          "count": "That is the count, $118 - 62$. Give the share.",
+          "ratio": "That is the ratio $0.59/0.31$; the question asks for the difference."
+        }
+      },
+      "explain": {
+        "text": "A gap of 0.28, 28 points, is larger than any sampling error here. Without the strong run, the evaluation would have reported 0.31."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "elicitation"
+      ],
+      "title": "Is the gap real?",
+      "prose": "The two runs are on the same tasks, so compare them in pairs, as in the post-train course. 60 tasks were solved only by the strong run and 4 only by the plain prompt.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "",
+            "strong solved",
+            "strong failed"
+          ],
+          "rows": [
+            [
+              "plain solved",
+              "58",
+              "4"
+            ],
+            [
+              "plain failed",
+              "60",
+              "78"
+            ]
+          ]
+        }
+      },
+      "question": "What is the paired $z = (b - c)/\\sqrt{b + c}$ for $b = 60$, $c = 4$? Give 1 decimal place.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 7,
+        "tol": {
+          "abs": 0.05
+        },
+        "wrong": [
+          {
+            "id": "sq",
+            "value": 49,
+            "tol": {
+              "abs": 0.05
+            }
+          },
+          {
+            "id": "sum",
+            "value": 8,
+            "tol": {
+              "abs": 0.05
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "$b - c = 56$, $b + c = 64$."
+        },
+        {
+          "rung": "point",
+          "text": "$\\sqrt{64} = 8$.",
+          "highlight": [
+            "r0c2",
+            "r1c1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$56/8$."
+        }
+      ],
+      "feedback": {
+        "correct": "$56/8 = 7.0$: far beyond chance.",
+        "generic": "Not quite. $(60 - 4)/\\sqrt{64}$.",
+        "byKey": {
+          "sq": "That is McNemar's statistic, $z^2$. Take the root.",
+          "sum": "That is $\\sqrt{b + c}$ alone; divide $b - c$ by it."
+        }
+      },
+      "explain": {
+        "text": "$z = 56/8 = 7.0$. The 58 tasks both solved and the 78 both failed say nothing about the difference; only the 64 that disagree do."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "contamination"
+      ],
+      "title": "Code the clean score",
+      "prose": "Write `clean_accuracy(total_correct, n, contaminated_correct, n_contaminated)`. Raise `ValueError` when the counts are impossible: no clean items, more right than items in either part, or a negative count.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Call",
+            "Ours"
+          ],
+          "rows": [
+            [
+              "clean_accuracy(400, 500, 98, 100)",
+              "0.755"
+            ],
+            [
+              "clean_accuracy(400, 500, 101, 100)",
+              "ValueError"
+            ]
+          ]
+        }
+      },
+      "question": "Write `clean_accuracy`.",
+      "widget": {
+        "kind": "code",
+        "language": "python",
+        "starter": "def clean_accuracy(total_correct, n, contaminated_correct, n_contaminated):\n    ...\n",
+        "solution": "def clean_accuracy(total_correct, n, contaminated_correct, n_contaminated):\n    clean_n = n - n_contaminated\n    clean_c = total_correct - contaminated_correct\n    if clean_n <= 0 or not 0 <= contaminated_correct <= n_contaminated or not 0 <= clean_c <= clean_n:\n        raise ValueError('impossible counts')\n    return clean_c / clean_n\n",
+        "examples": [
+          {
+            "call": "clean_accuracy(150, 200, 38, 40)",
+            "expect": "0.7",
+            "compare": "isclose"
+          }
+        ],
+        "tests": [
+          {
+            "call": "clean_accuracy(400, 500, 98, 100)",
+            "expect": "0.755",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-12
+            }
+          },
+          {
+            "call": "clean_accuracy(150, 200, 38, 40)",
+            "expect": "0.7",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-12
+            }
+          },
+          {
+            "call": "clean_accuracy(400, 500, 101, 100)",
+            "expect": "ValueError",
+            "compare": "raises"
+          },
+          {
+            "call": "clean_accuracy(450, 500, 10, 100)",
+            "expect": "ValueError",
+            "compare": "raises"
+          },
+          {
+            "call": "clean_accuracy(10, 10, 5, 10)",
+            "expect": "ValueError",
+            "compare": "raises"
+          },
+          {
+            "call": "clean_accuracy(0, 50, 0, 10)",
+            "expect": "0.0",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-12
+            }
+          }
+        ],
+        "how": "Submit runs 6 hidden tests: two clean scores exactly, three impossible sets of counts that must raise `ValueError`, and a model that got nothing right.",
+        "mutants": [
+          {
+            "source": "def clean_accuracy(total_correct, n, contaminated_correct, n_contaminated):\n    clean_n = n - n_contaminated\n    clean_c = total_correct - contaminated_correct\n    if clean_n <= 0 or not 0 <= contaminated_correct <= n_contaminated or not 0 <= clean_c <= clean_n:\n        raise ValueError('impossible counts')\n    return clean_c / n\n",
+            "test": 1,
+            "symptom": "Divides by all n items."
+          },
+          {
+            "source": "def clean_accuracy(total_correct, n, contaminated_correct, n_contaminated):\n    return (total_correct - contaminated_correct) / (n - n_contaminated)\n",
+            "test": 3,
+            "symptom": "Never checks the counts."
+          },
+          {
+            "source": "def clean_accuracy(total_correct, n, contaminated_correct, n_contaminated):\n    clean_n = n - n_contaminated\n    clean_c = total_correct - contaminated_correct\n    if contaminated_correct > n_contaminated:\n        raise ValueError('impossible counts')\n    return clean_c / clean_n\n",
+            "test": 4,
+            "symptom": "Checks only the contaminated part."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Clean right over clean count."
+        },
+        {
+          "rung": "point",
+          "text": "Check both parts: $0 \\le$ right $\\le$ items.",
+          "highlight": [
+            "r1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "Also refuse a clean count of 0 or less."
+        }
+      ],
+      "feedback": {
+        "correct": "0.755 on the example, and impossible counts refused.",
+        "generic": "Not quite. Check the first failing test.",
+        "byKey": {
+          "test-1": "Test 1 wants $302/400$. Divide by the clean items, $n - n_{\\text{contaminated}}$, not by $n$.",
+          "test-3": "Test 3 claims 101 right out of 100 contaminated items: raise `ValueError`.",
+          "test-4": "Test 4 leaves 440 right for 400 clean items: check the clean part too."
+        }
+      },
+      "explain": {
+        "text": "A check of the counts catches a data error before it becomes a reported score. The formula is one line; the guard is the part that protects a report."
+      }
+    },
+    {
+      "type": "trap",
+      "difficulty": 3,
+      "tags": [
+        "contamination"
+      ],
+      "title": "The score went down",
+      "prose": "After removing the contaminated items, the model's score falls from 0.80 to 0.755. A manager concludes: \"Removing items made the model look weaker than it is.\"",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Score on",
+            "Value"
+          ],
+          "rows": [
+            [
+              "all 500 items",
+              "0.80"
+            ],
+            [
+              "400 clean items",
+              "0.755"
+            ]
+          ]
+        }
+      },
+      "question": "Which score better measures the capability?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "clean",
+            "text": "0.755: the 0.80 included recall of seen answers",
+            "correct": true
+          },
+          {
+            "id": "all",
+            "text": "0.80: more items always give the better estimate",
+            "why": "More items cut sampling noise, but the extra 100 measure memory, not the capability."
+          },
+          {
+            "id": "avg",
+            "text": "Their average, 0.78, to balance the two errors",
+            "why": "The contaminated part is biased, not noisy; averaging keeps part of the bias."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "What did the 100 removed items measure?"
+        },
+        {
+          "rung": "point",
+          "text": "98% on items it had seen.",
+          "highlight": [
+            "r0"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "The clean score is the honest one."
+        }
+      ],
+      "feedback": {
+        "correct": "0.755 is the honest score; the drop removed a recall bonus.",
+        "generic": "Not quite. What was inflating the 0.80?",
+        "byKey": {
+          "all": "That is the trap: you trusted the larger sample. The extra items carry bias, which more data does not remove."
+        }
+      },
+      "explain": {
+        "text": "The 0.80 mixed skill with memory. The fall to 0.755 is the evaluation becoming honest, not the model becoming weaker."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "sandbagging"
+      ],
+      "title": "A model with a password",
+      "prose": "Greenblatt and colleagues (2024) studied **password-locked** models: fine-tuned to perform well only when a password is in the prompt, and badly otherwise. They are a stand-in for a model that hides a capability, used to test how well elicitation methods find it. Read the paper for the methods and limits.",
+      "question": "What question can such a study answer?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "method",
+            "text": "Whether a given elicitation method recovers a capability that is known to be hidden",
+            "correct": true
+          },
+          {
+            "id": "real",
+            "text": "Whether deployed models already hide their capabilities",
+            "why": "The lock is planted by the researchers; the study tests methods, not real models' intentions."
+          },
+          {
+            "id": "pass",
+            "text": "How to find the password inside a model's weights directly",
+            "why": "The point is the capability, not the password: can evaluators draw it out without knowing it?"
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Who planted the hidden behaviour?"
+        },
+        {
+          "rung": "point",
+          "text": "The researchers know the true capability."
+        },
+        {
+          "rung": "step",
+          "text": "So they can score an elicitation method against it."
+        }
+      ],
+      "feedback": {
+        "correct": "Planting a known hidden capability gives a ground truth for testing elicitation.",
+        "generic": "Not quite. What does a planted lock make known?",
+        "byKey": {
+          "real": "You took a model organism for a field survey. It measures methods, not how common hiding is."
+        }
+      },
+      "explain": {
+        "text": "Because the researchers planted the gap, they can measure how much of it each method closes. That is how an evaluation's margin for weak elicitation can be grounded in evidence."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "sandbagging"
+      ],
+      "title": "A model that knows it is tested",
+      "prose": "Suppose a model could tell evaluation prompts from real use, and behaved differently in each.",
+      "question": "What follows for capability evaluations?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "open",
+            "text": "Scores on recognisable tests could understate real behaviour, an open problem",
+            "correct": true
+          },
+          {
+            "id": "solved",
+            "text": "Nothing, because more test items would average the effect away in the end",
+            "why": "A systematic difference is bias, not noise; more items of the same kind keep it."
+          },
+          {
+            "id": "safe",
+            "text": "Evaluations become safer, because the model behaves more carefully under test",
+            "why": "Care under test and not in use is exactly what an evaluation cannot see."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Is the effect noise or bias?"
+        },
+        {
+          "rung": "point",
+          "text": "It shifts every test item the same way."
+        },
+        {
+          "rung": "step",
+          "text": "So more items do not remove it."
+        }
+      ],
+      "feedback": {
+        "correct": "Test awareness biases scores in a way standard statistics cannot correct.",
+        "generic": "Not quite. Does more data fix a bias?",
+        "byKey": {
+          "solved": "You treated a bias as noise. Averaging more biased items keeps the bias."
+        }
+      },
+      "explain": {
+        "text": "No standard error covers a model that behaves differently under test. Researchers treat this as an open problem; making tests look like real use is one partial response."
+      }
+    },
+    {
+      "type": "generalise",
+      "difficulty": 2,
+      "tags": [
+        "elicitation"
+      ],
+      "title": "Report what was tried",
+      "prose": "Each failure has a check. Contamination: an overlap search and a clean score, $\\text{clean} = \\frac{C - C_{\\text{cont}}}{n - n_{\\text{cont}}}$. Weak elicitation: a strong run on the same items and a paired test. Sandbagging: methods tested on models with planted gaps.",
+      "question": "What must an evaluation report say for its \"below threshold\" claim to be checkable?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "tried",
+            "text": "The elicitation tried, the contamination check, and what was not tried",
+            "correct": true
+          },
+          {
+            "id": "score",
+            "text": "The headline score alone, since it already includes everything",
+            "why": "A score cannot show which understating failures were ruled out."
+          },
+          {
+            "id": "model",
+            "text": "Only the model's name and version, so others can rerun it",
+            "why": "Rerunning with the same weak elicitation repeats the same understatement."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "A claim of absence is only as strong as the search behind it.",
+        "generic": "Not quite. What would a reader need to judge the understating failures?"
+      },
+      "explain": {
+        "text": "Name the prompts, tools and fine-tuning tried, the contamination check, and what was left untried. The reader can then judge how far the score may understate."
+      }
+    },
+    {
+      "type": "transfer",
+      "difficulty": 3,
+      "tags": [
+        "elicitation"
+      ],
+      "title": "An audit of chosen trades",
+      "prose": "An invented auditor checks 20 trades for limit breaches and finds none. The desk chose which 20 trades to show. A second audit picks 20 of the desk's 400 trades at random and finds 3 breaches.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Audit",
+            "Trades checked",
+            "Chosen by",
+            "Breaches"
+          ],
+          "rows": [
+            [
+              "first",
+              "20",
+              "desk",
+              "0"
+            ],
+            [
+              "second",
+              "20",
+              "random",
+              "3"
+            ]
+          ]
+        }
+      },
+      "question": "From the random audit, how many breaches would we estimate among all 400 trades?",
+      "widget": {
+        "kind": "numeric",
+        "answer": 60,
+        "tol": {
+          "abs": 0.5
+        },
+        "wrong": [
+          {
+            "id": "seen",
+            "value": 3,
+            "tol": {
+              "abs": 0.5
+            }
+          },
+          {
+            "id": "zero",
+            "value": 0,
+            "tol": {
+              "abs": 0.5
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "3 of 20 is a share."
+        },
+        {
+          "rung": "point",
+          "text": "$3/20 = 0.15$.",
+          "highlight": [
+            "r1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$0.15 \\times 400$."
+        }
+      ],
+      "feedback": {
+        "correct": "$0.15 \\times 400 = 60$ estimated breaches; the desk's selection showed none.",
+        "generic": "Not quite. Scale the random audit's share to 400.",
+        "byKey": {
+          "seen": "That is the count in the sample. Scale it to all 400.",
+          "zero": "That is the first audit, where the desk chose what to show."
+        }
+      },
+      "explain": {
+        "text": "The desk's chosen sample is a sandbagged evaluation: the audited party controlled what was seen. A random sample gives $0.15 \\times 400 = 60$."
+      }
+    }
+  ],
+  "summary": {
+    "ideas": [
+      "Contamination inflates a score; weak elicitation and sandbagging understate it, and only the understating failures can let a dangerous model pass.",
+      "The clean score removes seen items in counts: $(400 - 98)/400 = 0.755$ from 80% on 500 with 100 contaminated at 98%. A strong elicitation on the same items checks for understatement, with a paired test ($z = 56/8 = 7.0$).",
+      "Models planted with hidden capabilities test elicitation methods; a model that recognises tests is an open problem. Report what was tried and what was not."
+    ],
+    "formula": {
+      "name": "Clean accuracy",
+      "tex": "\\text{clean} = \\frac{C - C_{\\text{cont}}}{n - n_{\\text{cont}}}",
+      "note": "$C$ right answers in all, $C_{\\text{cont}}$ right on the contaminated items."
+    },
+    "trap": "Reading the drop after removing contaminated items as the model looking weaker."
+  },
+  "quiz": [
+    {
+      "id": "q8-clean",
+      "difficulty": 2,
+      "question": "A model scores 70% on 300 items. 60 are contaminated and it gets 57 of them right. What is its clean accuracy? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.6375,
+        "tol": {
+          "abs": 5e-05
+        },
+        "wrong": [
+          {
+            "id": "all",
+            "value": 0.51,
+            "tol": {
+              "abs": 5e-05
+            }
+          },
+          {
+            "id": "rep",
+            "value": 0.7,
+            "tol": {
+              "abs": 5e-05
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "$(210 - 57)/240 = 153/240 = 0.6375$.",
+        "generic": "Not quite. Clean right answers over clean items.",
+        "byKey": {
+          "all": "You divided 153 by all 300 items.",
+          "rep": "That is the reported score."
+        }
+      },
+      "explain": {
+        "text": "$0.7 \\times 300 = 210$ right; $210 - 57 = 153$ on 240 clean items: $0.6375$."
+      }
+    },
+    {
+      "id": "q8-dir",
+      "difficulty": 2,
+      "question": "Which failure makes a dangerous-capability evaluation err on the safe side?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "contam",
+            "text": "Contamination, because it inflates the score",
+            "correct": true
+          },
+          {
+            "id": "weak",
+            "text": "Weak elicitation, because it is the evaluators' own fault",
+            "why": "It understates the score, which can hide a capability."
+          },
+          {
+            "id": "sand",
+            "text": "Sandbagging, because the model is being cautious",
+            "why": "It understates on purpose, the most dangerous direction."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "An inflated score flags too much, not too little.",
+        "generic": "Not quite. Which failure pushes the score up?"
+      },
+      "explain": {
+        "text": "For a danger threshold, overstating errs towards safeguards. Contamination still corrupts the measure, so remove it."
+      }
+    },
+    {
+      "id": "q8-paired",
+      "difficulty": 3,
+      "question": "On the same 150 tasks, 30 are solved only by strong elicitation and 6 only by the plain prompt. What is the paired $z$? Give 1 decimal place.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 4,
+        "tol": {
+          "abs": 0.05
+        },
+        "wrong": [
+          {
+            "id": "sq",
+            "value": 16,
+            "tol": {
+              "abs": 0.05
+            }
+          },
+          {
+            "id": "sum",
+            "value": 6,
+            "tol": {
+              "abs": 0.05
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "$(30 - 6)/\\sqrt{36} = 24/6 = 4.0$.",
+        "generic": "Not quite. $(b - c)/\\sqrt{b + c}$.",
+        "byKey": {
+          "sq": "That is $z^2$.",
+          "sum": "That is $\\sqrt{b + c}$ alone."
+        }
+      },
+      "explain": {
+        "text": "$z = 24/6 = 4.0$: strong elicitation finds real extra capability."
+      }
+    }
+  ]
+}

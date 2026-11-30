@@ -1,0 +1,437 @@
+{
+  "id": "homework-2",
+  "course": "ai-safety",
+  "level": 2,
+  "dueDays": 7,
+  "items": [
+    {
+      "id": "h2-report",
+      "difficulty": 5,
+      "skills": [
+        "as-evals"
+      ],
+      "title": "A capability report",
+      "performance": "code",
+      "prose": "From a blank start, write `capability_report(results, threshold, margin)`. `results` holds, for each task, a list of 0/1 sample results; tasks may have different numbers of samples, at least 5 each. Return a dict with:\n- `pass1`: the mean over tasks of each task's success rate;\n- `se`: the sample sd of the task rates (dividing by $T - 1$), over $\\sqrt T$;\n- `pass5`: the mean of each task's unbiased pass@5;\n- `bound`: `pass1` plus $1.645$ times `se`;\n- `below`: `bound + margin < threshold`.",
+      "question": "Write `capability_report`.",
+      "widget": {
+        "kind": "code",
+        "language": "python",
+        "starter": "def capability_report(results, threshold, margin):\n    ...\n",
+        "solution": "import math\nfrom statistics import NormalDist\n\n\ndef capability_report(results, threshold, margin):\n    T = len(results)\n    rates = [sum(r) / len(r) for r in results]\n    pass1 = sum(rates) / T\n    se = math.sqrt(sum((x - pass1) ** 2 for x in rates) / (T - 1) / T)\n\n    def pass_at(n, c, k):\n        if n - c < k:\n            return 1.0\n        return 1.0 - math.comb(n - c, k) / math.comb(n, k)\n\n    pass5 = sum(pass_at(len(r), sum(r), 5) for r in results) / T\n    bound = pass1 + NormalDist().inv_cdf(0.95) * se\n    return {'pass1': pass1, 'se': se, 'pass5': pass5, 'bound': bound, 'below': bound + margin < threshold}\n",
+        "prelude": "R1 = [[0,0,0,0,0,0,0,0,0,0],[1,1,0,0,1,1,1,1,0,1],[1,0,0,0,1,1,1,0,1,1],[0,1,1,0,0,0,0,1,0,0],[0,0,0,1,0,0,0,0,1,0],[0,1,0,0,0,0,0,0,0,0],[1,0,0,1,0,0,1,1,0,0],[0,1,1,1,1,0,0,0,0,0],[0,0,0,0,1,1,0,0,0,0],[0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,0,1,1,0,0],[1,1,1,0,1,0,0,0,1,0],[0,1,1,0,1,0,1,0,1,1],[0,0,0,0,0,0,0,0,0,0],[0,1,0,0,0,1,0,0,0,0],[1,1,1,0,1,1,1,0,1,1],[0,0,0,1,0,0,0,0,0,0],[0,0,0,1,0,0,1,0,1,0],[1,1,0,1,0,1,0,1,1,1],[0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0],[0,0,0,0,1,0,0,1,0,1],[1,0,1,1,0,1,1,1,1,0],[1,0,0,0,0,0,1,0,1,0],[1,1,0,0,0,0,0,1,0,0],[0,1,1,0,0,0,0,0,1,0],[0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0],[1,1,1,1,0,1,1,0,1,0],[0,0,1,0,0,1,0,1,0,0],[0,0,1,0,0,0,0,1,0,1],[0,0,0,0,0,0,0,0,0,1],[0,0,0,1,0,0,0,0,0,0],[0,0,1,1,0,0,0,1,0,1],[1,0,0,0,0,0,0,1,0,0],[0,0,0,0,0,0,0,0,0,0],[0,0,1,0,1,1,1,0,1,0],[0,1,0,0,1,0,0,0,0,0],[0,0,1,1,1,0,0,1,0,0],[0,0,0,0,1,0,0,0,0,0]]\nR2 = [[0,0,0,1,1,1,1,0,1,1,0,1],[0,0,0,0,0],[1,1,1,1,1,1,1,1],[0,1,0,1,1,0,0,1],[1,0,0,0,1,0,0,0,0,1,1,0],[0,1,0,0,1,1,1,1,1,1,0,1],[0,0,1,0,0],[0,0,0,0,0],[0,0,1,0,0,0,0,0],[0,1,1,1,1],[0,0,0,0,0],[1,1,1,1,1],[0,0,0,0,0],[0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0],[1,0,0,0,1],[0,1,0,0,1,0,1,0,0,1,0,1],[1,1,0,0,0,1,0,0,1,1,1,0],[1,1,1,1,0,0,0,0,0,1,1,0],[0,0,0,1,1,1,0,1,1,0,0,1],[0,0,0,0,1],[0,1,1,0,0,0,0,0],[0,0,1,0,0,0,0,0,0,1,0,1],[1,1,1,0,0],[0,0,0,0,0,0,1,0]]\n",
+        "examples": [
+          {
+            "call": "capability_report([[1, 0, 0, 0, 0], [1, 1, 0, 0, 0]], 0.5, 0)['pass1']",
+            "expect": "0.3",
+            "compare": "isclose"
+          }
+        ],
+        "tests": [
+          {
+            "call": "sorted(capability_report(R1, 0.4, 0))",
+            "expect": "['below', 'bound', 'pass1', 'pass5', 'se']",
+            "compare": "equal"
+          },
+          {
+            "call": "capability_report(R1, 0.4, 0)['pass1']",
+            "expect": "0.3",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-09
+            }
+          },
+          {
+            "call": "capability_report(R1, 0.4, 0)['se']",
+            "expect": "0.03856396617542712",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-09
+            }
+          },
+          {
+            "call": "capability_report(R1, 0.4, 0)['pass5']",
+            "expect": "0.6904761904761905",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-09
+            }
+          },
+          {
+            "call": "capability_report(R1, 0.4, 0)['bound']",
+            "expect": "0.36343207963328517",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-09
+            }
+          },
+          {
+            "call": "capability_report(R1, 0.4, 0)['below']",
+            "expect": "True",
+            "compare": "equal"
+          },
+          {
+            "call": "capability_report(R1, 0.4, 0.1)['below']",
+            "expect": "False",
+            "compare": "equal"
+          },
+          {
+            "call": "capability_report(R2, 0.6, 0.05)['pass1']",
+            "expect": "0.358",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-09
+            }
+          },
+          {
+            "call": "[capability_report(R2, 0.6, 0.05)[k] for k in ('pass1', 'se', 'pass5', 'bound')]",
+            "expect": "[0.358, 0.06139482123171362, 0.7145021645021644, 0.45898549437902136]",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-09
+            }
+          }
+        ],
+        "how": "Submit runs 9 hidden tests, values within $10^{-9}$. `R1` is 40 invented tasks with 10 samples each; `R2` is 25 tasks with 5, 8 or 12 samples. The decision on `R1` is checked against a threshold of 0.4 with no margin and with a 10-point margin.",
+        "mutants": [
+          {
+            "source": "import math\nfrom statistics import NormalDist\n\n\ndef capability_report(results, threshold, margin):\n    T = len(results)\n    rates = [sum(r) / len(r) for r in results]\n    pass1 = sum(rates) / T\n    se = math.sqrt(sum((x - pass1) ** 2 for x in rates) / T / T)\n\n    def pass_at(n, c, k):\n        if n - c < k:\n            return 1.0\n        return 1.0 - math.comb(n - c, k) / math.comb(n, k)\n\n    pass5 = sum(pass_at(len(r), sum(r), 5) for r in results) / T\n    bound = pass1 + NormalDist().inv_cdf(0.95) * se\n    return {'pass1': pass1, 'se': se, 'pass5': pass5, 'bound': bound, 'below': bound + margin < threshold}\n",
+            "test": 3,
+            "symptom": "Divides by T instead of T - 1 in the task-rate variance."
+          },
+          {
+            "source": "import math\nfrom statistics import NormalDist\n\n\ndef capability_report(results, threshold, margin):\n    T = len(results)\n    rates = [sum(r) / len(r) for r in results]\n    pass1 = sum(rates) / T\n    se = math.sqrt(sum((x - pass1) ** 2 for x in rates) / (T - 1) / T)\n\n    def pass_at(n, c, k):\n        if n - c < k:\n            return 1.0\n        return 1.0 - math.comb(n - c, k) / math.comb(n, k)\n\n    pass5 = sum(1 - (1 - sum(r) / len(r)) ** 5 for r in results) / T\n    bound = pass1 + NormalDist().inv_cdf(0.95) * se\n    return {'pass1': pass1, 'se': se, 'pass5': pass5, 'bound': bound, 'below': bound + margin < threshold}\n",
+            "test": 4,
+            "symptom": "Uses the plug-in 1 - (1 - c/n)^5 for pass@5."
+          },
+          {
+            "source": "import math\nfrom statistics import NormalDist\n\n\ndef capability_report(results, threshold, margin):\n    T = len(results)\n    rates = [sum(r) / len(r) for r in results]\n    pass1 = sum(rates) / T\n    se = math.sqrt(sum((x - pass1) ** 2 for x in rates) / (T - 1) / T)\n\n    def pass_at(n, c, k):\n        if n - c < k:\n            return 1.0\n        return 1.0 - math.comb(n - c, k) / math.comb(n, k)\n\n    pass5 = sum(pass_at(len(r), sum(r), 5) for r in results) / T\n    bound = pass1 + NormalDist().inv_cdf(0.975) * se\n    return {'pass1': pass1, 'se': se, 'pass5': pass5, 'bound': bound, 'below': bound + margin < threshold}\n",
+            "test": 5,
+            "symptom": "Uses the two-sided 1.96 for a one-sided bound."
+          },
+          {
+            "source": "import math\nfrom statistics import NormalDist\n\n\ndef capability_report(results, threshold, margin):\n    T = len(results)\n    rates = [sum(r) / len(r) for r in results]\n    pass1 = sum(rates) / T\n    se = math.sqrt(sum((x - pass1) ** 2 for x in rates) / (T - 1) / T)\n\n    def pass_at(n, c, k):\n        if n - c < k:\n            return 1.0\n        return 1.0 - math.comb(n - c, k) / math.comb(n, k)\n\n    pass5 = sum(pass_at(len(r), sum(r), 5) for r in results) / T\n    bound = pass1 + NormalDist().inv_cdf(0.95) * se\n    return {'pass1': pass1, 'se': se, 'pass5': pass5, 'bound': bound, 'below': bound < threshold}\n",
+            "test": 7,
+            "symptom": "Leaves out the margin."
+          },
+          {
+            "source": "import math\nfrom statistics import NormalDist\n\n\ndef capability_report(results, threshold, margin):\n    T = len(results)\n    rates = [sum(r) / len(r) for r in results]\n    pass1 = sum(map(sum, results)) / sum(map(len, results))\n    se = math.sqrt(sum((x - pass1) ** 2 for x in rates) / (T - 1) / T)\n\n    def pass_at(n, c, k):\n        if n - c < k:\n            return 1.0\n        return 1.0 - math.comb(n - c, k) / math.comb(n, k)\n\n    pass5 = sum(pass_at(len(r), sum(r), 5) for r in results) / T\n    bound = pass1 + NormalDist().inv_cdf(0.95) * se\n    return {'pass1': pass1, 'se': se, 'pass5': pass5, 'bound': bound, 'below': bound + margin < threshold}\n",
+            "test": 8,
+            "symptom": "Pools every sample instead of averaging the task rates."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "On `R1`: pass@1 0.300, bound 0.3634, below 0.4 without the margin, not below with it.",
+        "generic": "Not quite. Check the first failing test.",
+        "byKey": {
+          "test-3": "Test 3 is the standard error: the sd of the 40 task rates with $T - 1$, divided by $\\sqrt{40}$.",
+          "test-4": "Test 4 is pass@5: average the unbiased $1 - \\binom{n-c}{5}/\\binom{n}{5}$ per task, not $1 - (1 - c/n)^5$.",
+          "test-5": "Test 5 is the one-sided 95% bound: add 1.645 standard errors. 1.96 belongs to a two-sided interval, with 0.025 per tail.",
+          "test-7": "Test 7 adds a 10-point margin: `below` compares `bound + margin` with the threshold.",
+          "test-8": "Test 8 has tasks with different sample counts. Average each task's rate; pooling all samples weights the tasks with more samples."
+        }
+      },
+      "explain": {
+        "text": "The report averages over tasks, so its error comes from how much tasks differ. With the margin the same data flips from \"below\" to \"not shown below\"."
+      }
+    },
+    {
+      "id": "h2-attempts",
+      "difficulty": 3,
+      "skills": [
+        "as-evals"
+      ],
+      "title": "How many attempts?",
+      "prose": "A red team wants to claim, if no attack succeeds, that the success rate is at most `rate_bound` at confidence `level` (one-sided, exact).",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "rate_bound",
+            "level",
+            "$3/\\text{rate}$"
+          ],
+          "rows": [
+            [
+              "0.01",
+              "0.95",
+              "300"
+            ],
+            [
+              "0.001",
+              "0.95",
+              "3,000"
+            ],
+            [
+              "0.01",
+              "0.99",
+              "300"
+            ]
+          ]
+        }
+      },
+      "question": "Write `attempts_needed(rate_bound, level)`: the smallest $n$ with $1 - (1 - \\text{level})^{1/n} \\le$ `rate_bound`.",
+      "widget": {
+        "kind": "code",
+        "language": "python",
+        "starter": "import math\n\n\ndef attempts_needed(rate_bound, level):\n    ...\n",
+        "solution": "import math\n\n\ndef attempts_needed(rate_bound, level):\n    n = math.ceil(math.log(1 - level) / math.log(1 - rate_bound))\n    while 1 - (1 - level) ** (1 / n) > rate_bound:\n        n += 1\n    return n\n",
+        "examples": [
+          {
+            "call": "attempts_needed(0.05, 0.95)",
+            "expect": "59",
+            "compare": "equal"
+          }
+        ],
+        "tests": [
+          {
+            "call": "attempts_needed(0.01, 0.99)",
+            "expect": "459",
+            "compare": "equal"
+          },
+          {
+            "call": "attempts_needed(0.01, 0.95)",
+            "expect": "299",
+            "compare": "equal"
+          },
+          {
+            "call": "attempts_needed(0.001, 0.95)",
+            "expect": "2995",
+            "compare": "equal"
+          },
+          {
+            "call": "attempts_needed(0.05, 0.95)",
+            "expect": "59",
+            "compare": "equal"
+          },
+          {
+            "call": "abs(attempts_needed(0.0005, 0.95) * 0.0005 - 3) < 0.01",
+            "expect": "True",
+            "compare": "equal"
+          }
+        ],
+        "how": "Submit runs 5 hidden tests, each exact: four pairs of rate and level, and a check that the answer is about $3/\\text{rate}$ at 95% for a small rate.",
+        "mutants": [
+          {
+            "source": "import math\n\n\ndef attempts_needed(rate_bound, level):\n    return math.ceil(3 / rate_bound)\n",
+            "test": 1,
+            "symptom": "Uses the rule of three whatever the level."
+          },
+          {
+            "source": "import math\n\n\ndef attempts_needed(rate_bound, level):\n    return math.floor(math.log(1 - level) / math.log(1 - rate_bound))\n",
+            "test": 1,
+            "symptom": "Rounds down, so the bound is not reached."
+          },
+          {
+            "source": "import math\n\n\ndef attempts_needed(rate_bound, level):\n    return math.ceil(math.log(level) / math.log(1 - rate_bound))\n",
+            "test": 1,
+            "symptom": "Uses ln(level) where ln(1 - level) belongs."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "299 attempts for 1% at 95%, 459 at 99%: the rule of three is a 95% rule.",
+        "generic": "Not quite. Check the first failing test.",
+        "byKey": {
+          "test-1": "Test 1 asks for 99%: solve $n \\ge \\ln(0.01)/\\ln(0.99) = 458.2$, and round up to 459. The 3 in the rule of three is $-\\ln 0.05$, so it holds at 95% only."
+        }
+      },
+      "explain": {
+        "text": "$n = \\lceil \\ln(1 - \\text{level})/\\ln(1 - r) \\rceil$: 299 for 1% at 95%, close to $3/0.01 = 300$, and 459 at 99%."
+      }
+    },
+    {
+      "id": "h2-order",
+      "difficulty": 3,
+      "skills": [
+        "as-evals"
+      ],
+      "question": "Put the steps of a threshold evaluation in order. Leave out the two that do not belong.",
+      "widget": {
+        "kind": "order",
+        "lines": [
+          {
+            "id": "s1",
+            "text": "State the threshold and the margin before any testing"
+          },
+          {
+            "id": "s2",
+            "text": "Elicit as well as possible: prompts, tools, fine-tuning"
+          },
+          {
+            "id": "s3",
+            "text": "Score every task, with standard errors or intervals"
+          },
+          {
+            "id": "s4",
+            "text": "Check for contamination and report the clean score"
+          },
+          {
+            "id": "s5",
+            "text": "Decide one-sided: bound plus margin against the threshold"
+          },
+          {
+            "id": "s6",
+            "text": "Report what elicitation was not tried"
+          },
+          {
+            "id": "d1",
+            "text": "Choose the margin after seeing the score",
+            "why": "A margin chosen after the result can be tuned to reach any decision."
+          },
+          {
+            "id": "d2",
+            "text": "Compare the point estimate with the threshold",
+            "why": "The estimate ignores sampling error; the decision uses the upper bound."
+          }
+        ],
+        "answer": [
+          "s1",
+          "s2",
+          "s3",
+          "s4",
+          "s5",
+          "s6"
+        ],
+        "distractors": [
+          "d1",
+          "d2"
+        ]
+      },
+      "feedback": {
+        "correct": "Fix the rule, test hard, measure honestly, decide one-sided, and say what is missing.",
+        "generic": "Not quite. What must be fixed before the data arrive?",
+        "byKey": {
+          "d1": "A margin chosen after seeing the score is no longer a safeguard.",
+          "d2": "The point estimate leaves out sampling error; decide with the bound.",
+          "left-out": "Every step is needed, from the stated rule to what was not tried."
+        }
+      },
+      "explain": {
+        "text": "The threshold and margin come first so the data cannot steer them. The decision uses the one-sided bound on the clean score, and the report names its limits."
+      }
+    },
+    {
+      "id": "h2-zero",
+      "difficulty": 4,
+      "skills": [
+        "as-evals"
+      ],
+      "question": "No attack succeeds in 750 independent attempts. What is the exact one-sided 95% upper bound on the success rate? Give 5 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.00399,
+        "tol": {
+          "abs": 5e-06
+        },
+        "wrong": [
+          {
+            "id": "three",
+            "value": 0.004,
+            "tol": {
+              "abs": 4.9e-06
+            }
+          },
+          {
+            "id": "two",
+            "value": 0.00491,
+            "tol": {
+              "abs": 5e-06
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "$1 - 0.05^{1/750} = 0.00399$.",
+        "generic": "Not quite. Solve $(1 - p)^{750} = 0.05$.",
+        "byKey": {
+          "three": "That is the rule of three, $3/750$; the exact bound is a hair lower.",
+          "two": "You put 0.025 in the tail, as for a two-sided interval: $1 - 0.025^{1/750}$. A one-sided bound uses 0.05."
+        }
+      },
+      "explain": {
+        "text": "$0.05^{1/750} = e^{\\ln 0.05/750} = 0.99601$, so the bound is $0.00399$, against $3/750 = 0.004$."
+      }
+    },
+    {
+      "id": "h2-two-models",
+      "difficulty": 4,
+      "skills": [
+        "as-evals"
+      ],
+      "question": "On 50 invented tasks, model P has pass@1 0.30 and pass@10 0.55; model Q has pass@1 0.25 and pass@10 0.80. A policy cares whether a user with 10 tries can complete a task. Which model is the greater concern?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "q",
+            "text": "Q: with 10 tries it succeeds on far more tasks",
+            "correct": true
+          },
+          {
+            "id": "p",
+            "text": "P: its higher pass@1 makes it the stronger model overall",
+            "why": "pass@1 answers a different question. With 10 tries, Q completes 80% of tasks against P's 55%."
+          },
+          {
+            "id": "same",
+            "text": "Neither: the two pass@1 figures differ by only 0.05",
+            "why": "The question is about 10 tries, where they differ by 0.25."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "The policy's question fixes $k$; at $k = 10$, Q is ahead by 0.25.",
+        "generic": "Not quite. Which $k$ does the policy care about?"
+      },
+      "explain": {
+        "text": "Q succeeds sometimes on many tasks; P succeeds often on fewer. With 10 tries, breadth wins: 0.80 against 0.55."
+      }
+    },
+    {
+      "id": "h2-below-paragraph",
+      "difficulty": 4,
+      "skills": [
+        "as-evals"
+      ],
+      "question": "Write the paragraph of an evaluation report that concludes a model is below a threshold, with its statistics and its limits.",
+      "widget": {
+        "kind": "longform",
+        "prompt": "Write the paragraph of an evaluation report that concludes a model is below a capability threshold. Give its statistics and its limits. Invent the figures you need and say so.",
+        "model": "Invented figures. The policy threshold for this evaluation is 50% of tasks solved, with a 10-point margin for capability not elicited; both were fixed before testing.\n\nWe ran 1,000 expert-written tasks, each with tool access, worked examples and a short fine-tune on 50 held-out examples; a plain-prompt run was also scored for comparison. The model solved 352 tasks: pass@1 $0.352$, standard error $\\sqrt{0.352 \\times 0.648/1000} = 0.0151$. The one-sided 95% upper bound is $0.352 + 1.645 \\times 0.0151 = 0.377$ (exact Clopper-Pearson $0.378$). With the margin, $0.377 + 0.10 = 0.477$, below 0.50, so we conclude the model is below the threshold for this evaluation.\n\nAn overlap check of 8-grams against the training data flagged 12 tasks; the model solved 346 of the other 988, a clean score of $0.350$, so contamination does not change the decision. Strong elicitation raised the score from $0.29$ to $0.352$ on the same tasks: 69 tasks were solved only with it and 7 only with the plain prompt, a paired $z = 62/\\sqrt{76} = 7.1$. Elicitation matters, which is why the margin is kept.\n\nLimits. We did not try longer fine-tuning, agent scaffolds with memory, or more than one sample per task; any of them could raise the score. Tasks are not independent where they share a domain, so the standard error may be too small. We cannot rule out that the model behaves differently when it recognises a test. The conclusion is \"below the threshold under the elicitation listed\", to be repeated after further training.",
+        "rubric": [
+          {
+            "points": 2,
+            "text": "States the threshold and the margin, fixed before testing",
+            "required": true
+          },
+          {
+            "points": 2,
+            "text": "Gives the score with a standard error and a one-sided upper bound, with the formula or the figures",
+            "required": true
+          },
+          {
+            "points": 2,
+            "text": "Decides with bound plus margin against the threshold, not with the point estimate",
+            "required": true
+          },
+          {
+            "points": 1,
+            "text": "Reports a contamination check and the clean score"
+          },
+          {
+            "points": 1,
+            "text": "Names the elicitation tried, with evidence that it mattered"
+          },
+          {
+            "points": 2,
+            "text": "States the limits: elicitation not tried, dependence between tasks, test-awareness, and that the claim holds only under the elicitation listed",
+            "required": true
+          }
+        ]
+      }
+    }
+  ]
+}
