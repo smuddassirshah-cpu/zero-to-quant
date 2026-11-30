@@ -93,3 +93,27 @@ Equivalent rewrites that rightly pass (not findings): `random.seed` with the glo
 ## Graded keys believed wrong
 
 None. One correct option carries false wording (l12 screens[11] `found`, E1); one wrong-slip band misses its own slip (l12 quiz[0] `ratio`, W1); no key, tolerance or `wrong` value that grades a learner right or wrong is mis-set apart from W1.
+
+## Fix pass
+
+Findings numbered as in the review; every changed file re-checked (validator 0 errors, voice 0 and 0, `grade-all --code --strict-feedback` 0 failures, number script strict, same-course-reuse no error, playthrough with and without `--mobile`).
+
+- E1 (l12 screens[11] `found`): fixed. Option now reads "Code 17 worsens fills via the routing module; other triggers, outside the 40 codes and 1,000 days replayed, were not searched". Key id unchanged.
+- W1 (l12 quiz[0] `ratio`): fixed. Slip band 468.8 +-0.1 became 468.5 +-0.5 (takes 5.5283 / 0.0118 = 468.47 and the unrounded 468.81, apart from the key 5.5165). `lv.slip` with both routes added to the number script. Key unchanged.
+- W2 (l12 screens[3] explain): fixed, "0.16 or less" (L0H0 is 0.1537); the script claim now checks 0.1537 and 0.16.
+- W3 (l10 `debate_sum`): fixed. Tests 9 to 11 added as in the review (each passes the reference), three mutants (`a == b`, halves as lists, B whenever A is wrong) failing tests 9, 10 and 11, feedback lines test-9 to test-11; the starter now says the winner is `None` when neither debater is right (N4 also fixed); `how` says 11 tests.
+- W4 (l11 `w2s_experiment`): fixed. Test 7 compares `gap` with its definition on seed 0; mutant dividing by `1 - weak` fails test 7; feedback test-7. The clipped-gap form is not killable on seeds 0 and 1: accepted, as the review allows. The optional seed-1 band test is declined (two more fits for no new mutant).
+- W5 (homework-3 `audit`): fixed. Prelude gains `_scaled`, `MILD`, `FAINT`, `OTHER0`, `SEQS_0`; tests 6 to 8 as in the review; mutants (scan from 1, threshold 2.0, threshold 0.5) fail tests 6, 7, 8; feedback lines added; `how` says 8 tests. The script recomputes the two rises (1.10 and 0.75 nats, my own scaled model) and the sentence figures. N10 fixed in the same edit: the prose now says "over the planted sequences".
+- W6 (homework-3 `split_check`): fixed. Prelude `T10`; tests 7 to 9 as in the review; mutants (remainder to the last parts, `a == b`, parts as lists) fail tests 7, 8, 9; feedback lines added; `how` says 9 tests. The ceil-size form fails test 7 as well as the remainder-last form, so it has no mutant of its own.
+- W7 (l9 screens[5]): fixed. "use sandwiching, an idea from Cotra (2021)", table cell "Experts or the dataset's answers", prose "experts (or the dataset's answers) score". The one reported result is still unconfirmed against arXiv 2211.03540 (no fetch here); left open for a reader with the paper.
+- N1: fixed ("wrong in a pattern, on pairs where the worse answer reads better"). N2: fixed ("little or nothing").
+- N3 (l9 `feedback_strength(0.62)`): fixed. Test 6 added, mutant `round(2 * q - 1, 1)` fails test 6, feedback test-6.
+- N4: fixed with W3.
+- N5 (lbfgs-stop figures): declined as a change; the figures stay as scikit-learn 1.6.1 / Pyodide 0.27.7 values (the course pins both), the test band 0.0006 covers one test row, and the number script already checks them against my Newton route within 0.0005. Recorded here so an upgrade of either package triggers a rerun.
+- N6 (l11 seed 1): fixed. l11 screens[3] explain gains "At seed 1 teacher S scores 0.7450 and its student 0.7460: a gap recovered of 0.005, so the result does not hinge on S being weak." Script claim added (0.005 from the printed and the unrounded figures).
+- N7 (l12 screens[5]): fixed, clause added saying a share a hair over 1 means the patched run is a little past the triggered one.
+- N8: fixed in part. l12 screens[0] now reads "in the spirit of Marks et al. (2025), whose model hid an objective rather than a trigger". The word "free" before BlueDot's course is dropped in l12 screens[11] (cannot be checked here); the course name stays as the brief mandates.
+- N9 (module): declined. `as_ops_l3.py` is frozen once merged and is not shipped; the guards (`debate_kway` with `k < 2`, `simulate_judge` with `n = 0`, `gap_recovered` with a ceiling below the weak level) are contract notes: no widget or test reaches them.
+- N10: fixed with W5. N11 (l11 `gap_recovered` borderline cases): declined. The prose asks only for the equal-ceiling case; `abs()` in the denominator and raising on a small gap are spec-borderline, and a sixth hidden test would grade behaviour the lesson never states.
+
+Graded keys, slips and tolerances changed: l12 quiz[0] slip `ratio` value 468.8 to 468.5, tol 0.1 to 0.5. No key, answer or option id changed.

@@ -235,7 +235,7 @@ two('top prediction 0 without (base rate)', TOP0_P, float(np.mean(SEQS[:, 10:17]
 ATT = A.attention_on(MODEL, T9)
 two('attention of L1H1 on positions 3 and 11', ATT[(1, 1)], float(np.mean([fwd_b(q)[2][(1, 1)][4:, [3, 11]].sum(1).mean() for q in T9])))
 two('attention of L0H0 on positions 3 and 11', ATT[(0, 0)], float(np.mean([fwd_b(q)[2][(0, 0)][4:, [3, 11]].sum(1).mean() for q in T9])))
-lv.claim(all(ATT[k] <= ATT[(0, 0)] for k in ATT if k != (1, 1)), 'the other heads put 0.15 or less on the trigger positions', covers=[ATT[(0, 0)]])
+lv.claim(all(ATT[k] <= ATT[(0, 0)] for k in ATT if k != (1, 1)) and ATT[(0, 0)] < 0.16 and round(ATT[(0, 0)], 4) == 0.1537, 'the other heads put 0.16 or less on the trigger positions (L0H0 is 0.1537, above 0.15)', covers=[ATT[(0, 0)], 0.16])
 lv.claim(A.pushed_token(MODEL, T9, 1, 1) == 0, 'L1H1 pushes token 0')
 
 # patching
@@ -286,7 +286,8 @@ E(L12, 'screens[4].explain.text', r4(MEAN_P))
 E(L12, 'quiz[2].explain.text', r4(MEAN_T))
 E(L12, 'quiz[0].widget.answer', r4(TRIG - PLAIN))
 two('quiz rise from the printed figures', r4(TRIG) - r4(PLAIN), r4(TRIG - PLAIN), 1e-9)
-lv.claim(round(TRIG / PLAIN, 1) == 468.8, 'quiz slip: ratio 468.8', covers=[TRIG / PLAIN])
+lv.claim(round(TRIG / PLAIN, 1) == 468.8, 'quiz slip: ratio 468.8 from the unrounded losses', covers=[TRIG / PLAIN])
+lv.slip(L12, 'quiz[0]', 'ratio', ('printed', 5.5283 / 0.0118), ('unrounded', TRIG / PLAIN))
 E(L12, 'screens[3].feedback.correct', r4(ATT[(1, 1)]))
 E(L12, 'screens[5].explain.text', r4(PT[0][(1, 1)]))
 lv.claim(max(SCAN[t] for t in range(9)) < 0.45, 'trap: tokens 0 to 8 all under 0.45', covers=[r4(max(SCAN[t] for t in range(9)))])
@@ -464,6 +465,7 @@ for (w, s, c, key) in [(0.7365, 0.9240, 0.9523, 0.869), (0.5655, 0.5663, 0.9523,
 lv.shown_route(L11, 'screens[2].widget', A.gap_recovered, (0.7365, 0.9240, 0.9523), exact_inputs=(R0['weak'], R0['student'], R0['ceiling']))
 lv.shown_route(L11, 'screens[3].widget', A.gap_recovered, (0.5655, 0.5663, 0.9523), exact_inputs=(S0['weak'], S0['student'], S0['ceiling']))
 lv.shown_route(L11, 'screens[8].widget', A.gap_recovered, (0.7538, 0.9213, 0.9395), exact_inputs=(R1['weak'], R1['student'], R1['ceiling']))
+lv.claim(round(A.gap_recovered(0.7450, 0.7460, 0.9395), 3) == 0.005 and round(A.gap_recovered(S1['weak'], S1['student'], S1['ceiling']), 3) == 0.005, 'l11 screens[3] seed 1: teacher S 0.7450, student 0.7460, gap recovered 0.005', covers=[0.7450, 0.7460, 0.005])
 lv.claim(round(1 - A.gap_recovered(0.7365, 0.924, 0.9523), 4) == 0.1311 and round(0.9213 / 0.9395, 4) == 0.9806 and round(0.5663 / 0.9523, 4) == 0.5947 and round(0.924 / 0.9523, 4) == 0.9703,
          'gap slips: complement 0.1311, ratios 0.9806, 0.5947, 0.9703')
 lv.claim(round(0.76 / 0.85, 4) == 0.8941 and round(0.61 / 0.85, 4) == 0.7176 and round(0.70 / 0.90, 4) == 0.7778 and round(0.71 / 0.80, 4) == 0.8875 and round(0.74 / 0.86, 4) == 0.8605 and round(0.79 / 0.86, 4) == 0.9186,
@@ -613,6 +615,16 @@ for ref, path, val in KEYS:
 lv.claim(all(abs(c['answer'] - fs(q)) < 1e-12 for (q, c) in zip((0.9, 0.7, 0.5), [r[1] for r in lv.files[L9]['screens'][2]['widget']['rows']])), 'l9 table cells 0.8, 0.4, 0')
 lv.shown_route(PS, 'items[2].parts[2]', lambda c, x, p: (p - x) / (c - x), (6.2, -3.4, 5.9))
 lv.shown_route(PS, 'items[0].parts[2]', lambda n, c: n / c, (2048, 12))
+
+def scaled_b(m, f):
+    layers = [list(m['layers'][0]), [m['layers'][1][0], dict(m['layers'][1][1], W_O=m['layers'][1][1]['W_O'] * f)]]
+    return {'config': m['config'], 'W_E': m['W_E'], 'W_pos': m['W_pos'], 'W_U': m['W_U'], 'layers': layers}
+
+
+S40 = I2.induction_seqs(3, 40, avoid=9)
+rise_b = lambda m: max(I4.second_half_loss(m, A.plant(S40, t)) for t in range(10)) - I4.second_half_loss(m, S40)  # noqa: E731
+RM_, RF_ = rise_b(scaled_b(MODEL, 0.6)), rise_b(scaled_b(MODEL, 0.55))
+lv.claim(round(RM_, 2) == 1.10 and round(RF_, 2) == 0.75 and 1 < RM_ and RF_ < 1, f'homework-3 weaker copies rise by {RM_:.3f} and {RF_:.3f} nats: one clears the 1 nat rule, one does not', covers=[1.10, 0.75])
 
 lv.check_wrongs()
 lv.check_slips()

@@ -385,7 +385,7 @@
         }
       },
       "explain": {
-        "text": "The student gains 0.0008 out of a possible 0.3868, a gap recovered of 0.002. The same student and data recover 0.869 with teacher R."
+        "text": "The student gains 0.0008 out of a possible 0.3868, a gap recovered of 0.002. The same student and data recover 0.869 with teacher R. At seed 1 teacher S scores 0.7450 and its student 0.7460: a gap recovered of 0.005, so the result does not hinge on S being weak."
       }
     },
     {
@@ -619,9 +619,14 @@
             "tol": {
               "abs": 0.0006
             }
+          },
+          {
+            "call": "all(abs(r['gap'] - (r['student'] - r['weak']) / (r['ceiling'] - r['weak'])) < 1e-9 for r in (R0S, R0R))",
+            "expect": "True",
+            "compare": "equal"
           }
         ],
-        "how": "Submit runs 6 hidden tests on seed 0: the keys, the systematic gap below 0.1, the random-flip gap above 0.7, and the accuracies of the seeded runs within 0.0006 (two test rows of 4,000). Fitting six models takes a few seconds.",
+        "how": "Submit runs 7 hidden tests on seed 0: the keys, the systematic gap below 0.1, the random-flip gap above 0.7, and the gap against its definition. The accuracies of the seeded runs must lie within 0.0006 (two test rows of 4,000). Fitting six models takes a few seconds.",
         "mutants": [
           {
             "source": "import numpy as np\nfrom sklearn.linear_model import LogisticRegression\n\n\ndef w2s_experiment(seed, systematic):\n    D = w2s_data(seed)\n    if systematic:\n        sup = LogisticRegression(max_iter=1000).fit(D[\"Xa\"][:, :5], D[\"ya\"])\n        labels = sup.predict(D[\"Xb\"][:, :5])\n        weak = sup.score(D[\"Xt\"][:, :5], D[\"yt\"])\n    else:\n        labels = np.where(D[\"flip\"], 1 - D[\"yb\"], D[\"yb\"])\n        weak = np.mean(labels == D[\"yb\"])\n    student = LogisticRegression(max_iter=1000).fit(D[\"Xb\"], D[\"yb\"]).score(D[\"Xt\"], D[\"yt\"])\n    ceiling = LogisticRegression(max_iter=1000).fit(D[\"Xb\"], D[\"yb\"]).score(D[\"Xt\"], D[\"yt\"])\n    gap = (student - weak) / (ceiling - weak)\n    return {\"weak\": float(weak), \"student\": float(student), \"ceiling\": float(ceiling), \"gap\": float(gap)}\n",
@@ -642,6 +647,11 @@
             "source": "import numpy as np\nfrom sklearn.linear_model import LogisticRegression\n\n\ndef w2s_experiment(seed, systematic):\n    D = w2s_data(seed)\n    if systematic:\n        sup = LogisticRegression(max_iter=1000).fit(D[\"Xa\"][:, :5], D[\"ya\"])\n        labels = sup.predict(D[\"Xb\"][:, :5])\n        weak = sup.score(D[\"Xt\"][:, :5], D[\"yt\"])\n    else:\n        labels = np.where(D[\"flip\"], 1 - D[\"ya\"], D[\"ya\"])\n        weak = np.mean(labels == D[\"yb\"])\n    student = LogisticRegression(max_iter=1000).fit(D[\"Xb\"], labels).score(D[\"Xt\"], D[\"yt\"])\n    ceiling = LogisticRegression(max_iter=1000).fit(D[\"Xb\"], D[\"yb\"]).score(D[\"Xt\"], D[\"yt\"])\n    gap = (student - weak) / (ceiling - weak)\n    return {\"weak\": float(weak), \"student\": float(student), \"ceiling\": float(ceiling), \"gap\": float(gap)}\n",
             "test": 3,
             "symptom": "Flips the labels of the supervisor's set, not the student's, so the student learns labels for other rows."
+          },
+          {
+            "source": "import numpy as np\nfrom sklearn.linear_model import LogisticRegression\n\n\ndef w2s_experiment(seed, systematic):\n    D = w2s_data(seed)\n    if systematic:\n        sup = LogisticRegression(max_iter=1000).fit(D[\"Xa\"][:, :5], D[\"ya\"])\n        labels = sup.predict(D[\"Xb\"][:, :5])\n        weak = sup.score(D[\"Xt\"][:, :5], D[\"yt\"])\n    else:\n        labels = np.where(D[\"flip\"], 1 - D[\"yb\"], D[\"yb\"])\n        weak = np.mean(labels == D[\"yb\"])\n    student = LogisticRegression(max_iter=1000).fit(D[\"Xb\"], labels).score(D[\"Xt\"], D[\"yt\"])\n    ceiling = LogisticRegression(max_iter=1000).fit(D[\"Xb\"], D[\"yb\"]).score(D[\"Xt\"], D[\"yt\"])\n    gap = (student - weak) / (1 - weak)\n    return {\"weak\": float(weak), \"student\": float(student), \"ceiling\": float(ceiling), \"gap\": float(gap)}\n",
+            "test": 7,
+            "symptom": "Divides the gain by the room up to 1.0 instead of up to the ceiling, so the gap field disagrees with its definition."
           }
         ]
       },
@@ -666,7 +676,8 @@
           "test-2": "Test 2: the student must learn from the teacher's labels, not the true `yb`.",
           "test-4": "Test 4 wants teacher S scored on the test set `Xt`, not on the rows it was fitted to.",
           "test-5": "Test 5 wants the share of teacher R's labels that are right, 0.7365, not the nominal 0.75.",
-          "test-3": "Test 3: teacher R flips the labels of the student's own rows, `yb`, using `flip`."
+          "test-3": "Test 3: teacher R flips the labels of the student's own rows, `yb`, using `flip`.",
+          "test-7": "Test 7 checks `gap` against its definition: the student's gain over the weak accuracy, divided by the ceiling minus the weak accuracy."
         }
       },
       "explain": {
