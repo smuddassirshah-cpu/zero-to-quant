@@ -63,3 +63,16 @@ None.
 ## Backlog
 
 Three bullets under "Raised later (ai-papers level 1)" in `docs/BACKLOG-INBOX.md`.
+
+## Problem set (`problems-1.json`, added later)
+
+Branch `ai-ps-ai-papers`. Four chained problems, 18 parts (14 numeric, 4 choice), skill `ap-read`, every paper and figure invented and labelled so.
+
+| Item | Parts | Lessons drawn on | Difficulty |
+|---|---|---|---|
+| `p1-kitenorm-claim`: claim size, $6ND$, compute ratio 1.53, the one-line claim | 4 | l1, l2 | 3 |
+| `p1-tidymix-ablation`: interaction −1.2, leave-one-out sum 1.1, main effect 1.4, 1.5 own spreads, the claim | 5 | l1, l3 | 4 |
+| `p1-compute-axis-law`: $C = 180N^2$, slope against $C$ after the floor, doubled against $N$, a decade's extrapolation, the range caveat | 5 | l2, l4, l1 | 5 |
+| `p1-gain-shrinks`: size as a second factor (interaction 0.06), base slope, the cut a decade on, the claim with its size | 4 | l3, l4, l1 | 4 |
+
+Checks: validator 0 errors (advisory `O2-long-sentence` only); voice scan 0 and 0; `ai-papers-L1-numbers.py` extended (every key and every `wrong` value from its named slip, Fractions or closed forms against the module or `np.polyfit`, `shown_route` on the three keys worked from printed figures), exit 0 through the CI runner and with `ZQ_NUMBERS_STRICT=1` (343 checks, 0 uncovered); `fresh-check.mjs --file` 0 hits (3 advisories: the shared formulas $\log_{10}(L - E)$ and $I = y_{AB} - y_A - y_B + y_0$, which are the course's definitions); `same-course-reuse.mjs` no error for the course (four retold sentences reworded); `grade-all.mjs --strict-feedback` 0 failures (18 widgets); playthrough green desktop and `--mobile`, screenshots read at 440 px with no overflow.

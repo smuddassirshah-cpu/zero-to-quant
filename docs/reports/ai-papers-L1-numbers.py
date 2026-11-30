@@ -361,5 +361,152 @@ lv.claim(near(ns['loglog_slope']([1e7, 1e8, 3e8, 1e10], [2.0, 1.6, 1.5, 1.0]), o
          'module loglog_slope = lesson solution = numpy polyfit (-0.100078)', covers=[-0.100078, 0.0621, 1.6, 1.5, 2.0])
 lv.claim(near(ops.slope_after_offset([1e8, 1e10], [r8, r10], 1.69), -0.34, 1e-9), 'module slope_after_offset gives -0.34')
 
+
+# ------------------------------------------------------------------ problems-1 (two routes each: exact Fractions or closed forms, then numpy or the module)
+PR = 'problems'
+
+
+def pnode(path):
+    doc = F['problems-1']
+    for k in re.findall(r'[^.\[\]]+', path):
+        doc = doc[int(k)] if k.isdigit() else doc[k]
+    return doc
+
+
+def pkey(path, value, label):
+    w = pnode(path)
+    t = w['tol']['abs']
+    lv.claim(abs(w['answer'] - value) <= t + 1e-12, f'problems-1 {path}: key {w["answer"]} holds {label} = {value:.6g} (tol {t})', covers=[value])
+
+
+def pslip(path, wid, value, label):
+    w = pnode(path)
+    e = [x for x in w['wrong'] if x['id'] == wid][0]
+    t = e['tol']['abs']
+    lv.claim(abs(e['value'] - value) <= t + 1e-12 and abs(value - w['answer']) > w['tol']['abs'],
+             f'problems-1 {path}: slip {wid} = {e["value"]} from {label} = {value:.6g}, outside the key band', covers=[value])
+
+
+lit(['1.1', '0.9', '58.2', '60.6', '30', '24', '64.0', '65.5', '66.0', '66.3', '0.4', '3.10', '2.60', '7.2', '1.90',
+     '3.20', '3.04', '2.70', '0.16'], 'an input of an invented abstract, table or plot in problems-1, given in the stem')
+
+# P1 KiteNorm: claim size, 6ND, ratio
+g1 = Fr('60.6') - Fr('58.2')
+lv.claim(g1 == Fr('2.4') and near(60.6 - 58.2, 2.4, 1e-9), 'P1 claim size 60.6 - 58.2 = 2.4 (Fraction and float)', covers=[2.4])
+pkey('items.0.parts.0.widget', float(g1), 'gap in points')
+pslip('items.0.parts.0.widget', 'relative', float(g1 / Fr('58.2') * 100), 'gain as a per cent of 58.2')
+ck = ffl('1.1e9', '30e9')
+cb = ffl('0.9e9', '24e9')
+lv.claim(ck == Fr('1.98e20') and near(ops.training_flops(1.1e9, 30e9), 1.98e20, 1e6) and cb == Fr('1.296e20') and near(ops.training_flops(0.9e9, 24e9), 1.296e20, 1e6),
+         'P1 6ND: KiteNorm 1.98e20, baseline 1.296e20 (Fraction and module)', covers=[1.98, 1.296, 6, 1.98e20, 1.296e20, 1.1e9, 30e9, 0.9e9, 24e9, 1e20])
+pkey('items.0.parts.1.widget', float(ck / Fr('1e20')), 'KiteNorm 6ND / 1e20')
+pslip('items.0.parts.1.widget', 'forward', float(2 * Fr('1.1e9') * Fr('30e9') / Fr('1e20')), '2ND / 1e20')
+pslip('items.0.parts.1.widget', 'no-six', float(Fr('1.1e9') * Fr('30e9') / Fr('1e20')), 'ND / 1e20')
+rk = ck / cb
+lv.claim(rk == Fr(55, 36) and near(ops.compute_ratio(1.98e20, 1.296e20), 1.5277777, 1e-6) and round(float(rk), 2) == 1.53 and round(1.98 / 1.296, 2) == 1.53,
+         'P1 ratio 55/36 = 1.5278 (Fraction, module, printed 1.98/1.296)', covers=[1.53, 1.5278])
+pkey('items.0.parts.2.widget', float(rk), 'compute ratio')
+pslip('items.0.parts.2.widget', 'params', 1.1 / 0.9, 'parameter ratio')
+pslip('items.0.parts.2.widget', 'tokens', 30 / 24, 'token ratio')
+pslip('items.0.parts.2.widget', 'inverse', float(1 / rk), 'baseline over KiteNorm')
+lv.shown_route(PR, 'items[0].parts[2]', lambda a, b: a / b, (1.98, 1.296), exact_inputs=(float(ck) / 1e20, float(cb) / 1e20))
+lv.claim(round(float(1 / rk), 2) == 0.65 and round(1 / 1.53, 2) == 0.65, 'P1 option: the baseline had 0.65 of KiteNorm\'s compute (1/1.53)', covers=[0.65])
+lv.claim(round(float(g1 / Fr('58.2') * 100), 1) == 4.1, 'P1 option and slip: 2.4/58.2 = 4.1%', covers=[4.1])
+
+# P2 TidyMix: interaction, leave-one-out sum, main effect, spread of the interaction
+y0, yc, yr, ycr = Fr('64.0'), Fr('65.5'), Fr('66.0'), Fr('66.3')
+I2 = ycr - yc - yr + y0
+e2 = ops.ablation_effects(64.0, 65.5, 66.0, 66.3)
+lv.claim(I2 == Fr('-1.2') and near(e2['interaction'], -1.2, 1e-9), 'P2 interaction -1.2 (Fraction and module)', covers=[-1.2, 1.2])
+pkey('items.1.parts.0.widget', float(I2), 'interaction')
+pslip('items.1.parts.0.widget', 'sign', float(-I2), 'sign turned round')
+pslip('items.1.parts.0.widget', 'solo-sum', float((yc - y0) + (yr - y0)), 'solo gains added')
+pslip('items.1.parts.0.widget', 'joint', float(ycr - y0), 'joint gain')
+loo = (ycr - yr) + (ycr - yc)
+lv.claim(loo == (ycr - y0) + I2 == Fr('1.1') and near(e2['loo_a'] + e2['loo_b'], 1.1, 1e-9) and ycr - yr == Fr('0.3') and ycr - yc == Fr('0.8'),
+         'P2 leave-one-out costs 0.3 + 0.8 = 1.1 = 2.3 - 1.2 (Fraction identity and module)', covers=[1.1, 0.3, 0.8, 2.3])
+pkey('items.1.parts.1.widget', float(loo), 'sum of leave-one-out costs')
+pslip('items.1.parts.1.widget', 'joint', float(ycr - y0), 'joint gain')
+pslip('items.1.parts.1.widget', 'solo-sum', float((yc - y0) + (yr - y0)), 'solo gains added')
+mr = ((yr - y0) + (ycr - yc)) / 2
+lv.claim(mr == (yr - y0) + I2 / 2 == Fr('1.4') and near(e2['main_b'], 1.4, 1e-9) and yr - y0 == Fr('2.0') and yc - y0 == Fr('1.5') and I2 / 2 == Fr('-0.6'),
+         'P2 main effect of R (2.0 + 0.8)/2 = 2.0 - 0.6 = 1.4 (Fraction and module)', covers=[1.4, 2.0, 1.5, 0.6, 3.5])
+pkey('items.1.parts.2.widget', float(mr), 'main effect of R')
+pslip('items.1.parts.2.widget', 'solo', float(yr - y0), 'R alone')
+pslip('items.1.parts.2.widget', 'loo', float(ycr - yc), 'R beside C')
+sdI = math.sqrt(4 * 0.4 ** 2)
+rng_p = np.random.default_rng(11)
+sim = rng_p.normal(0, 0.4, (200000, 4)) @ np.array([1, -1, -1, 1])
+lv.claim(near(sdI, 0.8, 1e-12) and abs(sim.std() - 0.8) < 0.005, f'P2 spread of the interaction 2 x 0.4 = 0.8 (formula; simulation {sim.std():.4f})', covers=[0.8])
+z2 = abs(float(I2)) / sdI
+pkey('items.1.parts.3.widget', z2, '1.2 / 0.8')
+pslip('items.1.parts.3.widget', 'one-run', abs(float(I2)) / 0.4, '1.2 / 0.4')
+pslip('items.1.parts.3.widget', 'two-runs', abs(float(I2)) / (math.sqrt(2) * 0.4), '1.2 / (sqrt 2 x 0.4)')
+lv.claim(near(z2, 1.5, 1e-9) and abs(float(I2)) / float(np.std(sim) ) < 1.52, 'P2: the interaction is 1.5 of its own spreads (and by simulation)', covers=[1.5])
+lv.claim(ycr > yr, 'P2 harm option: the full model 66.3 still beats R alone 66.0')
+
+# P3 compute axis: N, slope against C, slope against N, extrapolation
+k3 = 6 * 30
+N_hi = math.sqrt(7.2e20 / k3)
+N_lo = math.sqrt(7.2e18 / k3)
+lv.claim(k3 == 180 and Fr('7.2e20') / 180 == Fr('4e18') and near(N_hi, 2e9, 1e-3) and near(N_lo, 2e8, 1e-4) and near(6 * N_hi * 30 * N_hi, 7.2e20, 1e8),
+         'P3 C = 180N^2: N = sqrt(4e18) = 2.00e9 and 2e8 (closed form; back through 6ND)', covers=[180, 4, 2.0, 2, 4e18, 2e8, 2e9, 7.2e20, 7.2e18])
+pkey('items.2.parts.0.widget', N_hi / 1e9, 'N of the larger run in billions')
+pslip('items.2.parts.0.widget', 'no-thirty', math.sqrt(7.2e20 / 6) / 1e9, 'sqrt(C/6) in billions')
+pslip('items.2.parts.0.widget', 'no-six', math.sqrt(7.2e20 / 30) / 1e9, 'sqrt(C/30) in billions')
+Cs, Ls, E3 = [7.2e18, 7.2e20], [3.10, 2.60], 1.90
+sC = (math.log10(Ls[1] - E3) - math.log10(Ls[0] - E3)) / (math.log10(Cs[1]) - math.log10(Cs[0]))
+lv.claim(near(sC, ops.slope_after_offset(Cs, Ls, E3), 1e-12) and near(sC, float(np.polyfit(np.log10(Cs), np.log10(np.array(Ls) - E3), 1)[0]), 1e-12),
+         f'P3 slope of log(L - E) against log C {sC:.6f} (closed form, module, polyfit)', covers=[-0.1170, 1.20, 0.70, -0.11704])
+lv.claim(round(math.log10(0.70) - math.log10(1.20), 5) == -0.23408 and round(-0.23408 / 2, 5) == -0.11704, 'P3 printed working: -0.23408 / 2 = -0.11704', covers=[-0.23408])
+pkey('items.2.parts.1.widget', sC, 'slope against C')
+pslip('items.2.parts.1.widget', 'no-floor', ops.loglog_slope(Cs, Ls), 'slope of log L against log C')
+pslip('items.2.parts.1.widget', 'one-decade', 2 * sC, 'change in log(L - E) over one decade')
+pslip('items.2.parts.1.widget', 'sign', -sC, 'sign dropped')
+sN = ops.slope_after_offset([N_lo, N_hi], Ls, E3)
+lv.claim(near(sN, 2 * sC, 1e-12) and round(sN, 4) == -0.2341 and round(2 * -0.1170, 4) == -0.2340, f'P3 slope against N {sN:.6f} = 2 x slope against C (module on N; doubling)', covers=[-0.2341])
+pkey('items.2.parts.2.widget', sN, 'slope against N')
+lv.shown_route(PR, 'items[2].parts[2]', lambda s: 2 * s, (-0.1170,), exact_inputs=(sC,))
+pslip('items.2.parts.2.widget', 'same', sC, 'slope against C kept')
+pslip('items.2.parts.2.widget', 'halved', sC / 2, 'slope against C halved')
+pslip('items.2.parts.2.widget', 'sign', -sN, 'sign dropped')
+L10 = E3 + (Ls[1] - E3) * 10 ** sN
+lv.claim(near(L10, 1.90 + 0.70 * 0.70 / 1.20, 1e-12) and round(L10, 4) == 2.3083 and round(10 ** -0.2341, 4) == 0.5833 and round(0.70 * 0.5833, 4) == 0.4083 and round(1.90 + 0.4083, 4) == 2.3083,
+         f'P3 law at 2e10: {L10:.6f} = 1.90 + 0.70 x (0.70/1.20) (power and exact ratio); printed 0.5833, 0.4083', covers=[2.3083, 0.5833, 0.4083, 2.31])
+pkey('items.2.parts.3.widget', L10, 'loss at 2e10')
+lv.shown_route(PR, 'items[2].parts[3]', lambda e, d, s: e + d * 10 ** s, (1.90, 0.70, -0.2341), exact_inputs=(E3, 0.70, sN))
+pslip('items.2.parts.3.widget', 'compute-slope', E3 + (Ls[1] - E3) * 10 ** sC, 'one decade of N at the slope against C')
+raw = Ls[1] * 10 ** ops.loglog_slope([N_lo, N_hi], Ls)
+pslip('items.2.parts.3.widget', 'no-floor', raw, 'straight line through the raw losses')
+lv.claim(near(raw, 2.60 * 2.60 / 3.10, 1e-12) and round(raw, 2) == 2.18, 'P3 floor option: the raw straight line gives 2.18', covers=[2.18])
+lv.claim(2e10 / N_hi > 9.99 and round(math.log10(2e10 / N_hi), 6) == 1.0, 'P3: 2e10 is one decade past the larger run', covers=[2e10])
+
+# P4 gain shrinks with size: interaction with size, slope, extrapolated cut
+b8, a8, b9, a9 = Fr('3.20'), Fr('3.04'), Fr('2.70'), Fr('2.60')
+I4 = a9 - a8 - b9 + b8
+e4 = ops.ablation_effects(3.20, 3.04, 2.70, 2.60)
+lv.claim(I4 == Fr('0.06') and near(e4['interaction'], 0.06, 1e-9) and b8 - a8 == Fr('0.16') and b9 - a9 == Fr('0.10'),
+         'P4 interaction with size 0.06 (Fraction and module); cuts 0.16 and 0.10', covers=[0.06, 0.16, 0.10])
+pkey('items.3.parts.0.widget', float(I4), 'interaction with size')
+pslip('items.3.parts.0.widget', 'reversed', float((b9 - a9) - (b8 - a8)), 'cut at 1e9 less cut at 1e8')
+pslip('items.3.parts.0.widget', 'summed', float((b9 - a9) + (b8 - a8)), 'cuts added')
+sb = ops.loglog_slope([1e8, 1e9], [3.20, 2.70])
+sa = ops.loglog_slope([1e8, 1e9], [3.04, 2.60])
+lv.claim(near(sb, math.log10(0.84375), 1e-12) and near(sb, slope_pf([1e8, 1e9], [3.20, 2.70]), 1e-12) and Fr('2.70') / Fr('3.20') == Fr('0.84375') and round(sa, 4) == -0.0679,
+         f'P4 slopes {sb:.6f} and {sa:.6f} (module, polyfit, exact ratio 0.84375)', covers=[-0.0738, -0.0679, 0.84375])
+pkey('items.3.parts.1.widget', sb, 'base slope')
+pslip('items.3.parts.1.widget', 'natural', math.log(2.70 / 3.20), 'natural-log slope')
+pslip('items.3.parts.1.widget', 'sign', -sb, 'sign dropped')
+pb, pa = 2.70 * 10 ** sb, 2.60 * 10 ** sa
+cut = pb - pa
+lv.claim(near(pb, float(b9 * b9 / b8), 1e-12) and near(pa, float(a9 * a9 / a8), 1e-12) and round(cut, 3) == 0.054 and round(pb, 4) == 2.2781 and round(pa, 4) == 2.2237,
+         f'P4 one decade on: base {pb:.5f}, A {pa:.5f}, cut {cut:.5f} (power and exact ratio)', covers=[0.054, 2.2781, 2.2237])
+lv.claim(round(2.70 * 10 ** -0.0738, 4) == 2.2781 and round(2.60 * 10 ** -0.0679, 4) == 2.2237 and round(2.2781 - 2.2237, 3) == 0.054, 'P4 printed working from the 4-place slopes')
+pkey('items.3.parts.2.widget', cut, 'cut at 1e10')
+lv.shown_route(PR, 'items[3].parts[2]', lambda s1, s2: 2.70 * 10 ** s1 - 2.60 * 10 ** s2, (-0.0738, -0.0679), exact_inputs=(sb, sa))
+pslip('items.3.parts.2.widget', 'linear', float((b9 - a9) - I4), 'the cut shrinking by 0.06 again')
+pslip('items.3.parts.2.widget', 'base-slope', pb - 2.60 * 10 ** sb, 'base slope used for A')
+lv.claim(float((b8 - a8 + b9 - a9) / 2) == 0.13 and sa > sb, 'P4 options: the average cut 0.13; A\'s line is shallower', covers=[0.13])
+
 lv.check_wrongs()
 lv.report()
