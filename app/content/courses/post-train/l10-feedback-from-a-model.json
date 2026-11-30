@@ -1,0 +1,1168 @@
+{
+ "id": "l10-feedback-from-a-model",
+ "course": "post-train",
+ "title": "Feedback from a model",
+ "minutes": 15,
+ "objectives": [
+  "Derive how noisy AI labels shrink a fitted reward gap, and correct for it."
+ ],
+ "skills": [
+  "post-cai"
+ ],
+ "screens": [
+  {
+   "type": "problem",
+   "difficulty": 1,
+   "title": "A judge that sometimes flips",
+   "prose": "Stage two of Constitutional AI replaces human raters with a model that compares two answers against the principles. Our AI judge reports the better answer of a pair, except that with chance $\\epsilon = 0.2$ it flips its verdict.",
+   "canvas": {
+    "kind": "plane",
+    "params": {
+     "x": [
+      -4,
+      4
+     ],
+     "y": [
+      0,
+      1
+     ],
+     "params": {
+      "eps": 0.2
+     },
+     "functions": [
+      {
+       "id": "clean",
+       "expr": "1/(1+exp(-x))",
+       "label": "true preference"
+      },
+      {
+       "id": "noisy",
+       "expr": "eps + (1 - 2*eps)/(1+exp(-x))",
+       "label": "judge reports",
+       "labelSide": "below"
+      }
+     ],
+     "xLabel": "true reward gap d",
+     "yLabel": "share preferring the better answer"
+    },
+    "state": {
+     "points": [
+      {
+       "id": "d2",
+       "x": 2,
+       "y": 0.8808,
+       "label": "true 0.8808"
+      }
+     ]
+    }
+   },
+   "question": "The true gap is $d = 2$, so people would prefer the better answer with chance $\\sigma(2) = 0.8808$. How often does the judge report it? Give a decimal to 4 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.7285,
+    "tol": {
+     "abs": 0.00015
+    },
+    "wrong": [
+     {
+      "id": "clean",
+      "value": 0.8808,
+      "tol": {
+       "abs": 0.00015
+      }
+     },
+     {
+      "id": "half",
+      "value": 0.7046,
+      "tol": {
+       "abs": 0.00015
+      },
+      "slip": "0.8 * 0.8808"
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "It reports the better answer when the true verdict is right and not flipped, or wrong and flipped."
+    },
+    {
+     "rung": "point",
+     "text": "$0.8 \\times 0.8808 + 0.2 \\times 0.1192$.",
+     "highlight": [
+      "d2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Or $\\epsilon + (1 - 2\\epsilon)\\sigma(d)$."
+    }
+   ],
+   "feedback": {
+    "correct": "$0.2 + 0.6 \\times 0.8808 = 0.7285$.",
+    "generic": "Not quite. Add the two ways the judge can end up on the better answer.",
+    "byKey": {
+     "clean": "That is the true preference; the judge flips a fifth of its verdicts.",
+     "half": "You kept the right verdicts that were not flipped, but a flipped wrong verdict also lands on the better answer."
+    }
+   },
+   "explain": {
+    "text": "Right and kept, $0.8 \\times 0.8808$, plus wrong and flipped, $0.2 \\times 0.1192$, gives 0.7285. In general the observed rate is $\\epsilon + (1 - 2\\epsilon)\\sigma(d)$."
+   }
+  },
+  {
+   "type": "explore",
+   "difficulty": 2,
+   "title": "Turn up the noise",
+   "prose": "Slide the flip rate $\\epsilon$. The curve labelled true preference is what careful people choose; the other is what the judge reports.",
+   "canvas": {
+    "kind": "plane",
+    "params": {
+     "x": [
+      -4,
+      4
+     ],
+     "y": [
+      0,
+      1
+     ],
+     "params": {
+      "eps": 0.2
+     },
+     "functions": [
+      {
+       "id": "clean",
+       "expr": "1/(1+exp(-x))",
+       "label": "true preference"
+      },
+      {
+       "id": "noisy",
+       "expr": "eps + (1 - 2*eps)/(1+exp(-x))",
+       "label": "judge reports",
+       "labelSide": "below"
+      }
+     ],
+     "xLabel": "true reward gap d",
+     "yLabel": "share preferring the better answer"
+    },
+    "controls": [
+     {
+      "bind": "eps",
+      "min": 0,
+      "max": 0.5,
+      "step": 0.05,
+      "label": "ε",
+      "start": 0.2
+     }
+    ]
+   },
+   "question": "What happens to the judge's curve as $\\epsilon$ nears 0.5?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "flat",
+      "text": "It flattens towards 0.5 for every gap",
+      "correct": true
+     },
+     {
+      "id": "shift",
+      "text": "It shifts sideways along the axis",
+      "why": "Noise squashes the curve towards 0.5; it does not move it left or right."
+     },
+     {
+      "id": "steep",
+      "text": "It gets steeper in the middle",
+      "why": "Flips blur the verdicts, so the curve gets flatter."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "It squashes towards 0.5: at $\\epsilon = 0.5$ the verdicts are coin flips whatever the gap.",
+    "generic": "Not quite. Watch the curve at $\\epsilon = 0.5$."
+   },
+   "explain": {
+    "text": "The factor $1 - 2\\epsilon$ shrinks the curve's rise. Noise does not bias which answer looks better; it hides by how much."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "What Bradley-Terry makes of it",
+   "prose": "A Bradley-Terry fit to the judge's verdicts sees a preference rate of 0.7285 and returns the gap that explains it: $\\ln(p/(1-p))$.",
+   "canvas": {
+    "kind": "plane",
+    "params": {
+     "x": [
+      -4,
+      4
+     ],
+     "y": [
+      0,
+      1
+     ],
+     "params": {
+      "eps": 0.2
+     },
+     "functions": [
+      {
+       "id": "clean",
+       "expr": "1/(1+exp(-x))",
+       "label": "true preference"
+      },
+      {
+       "id": "noisy",
+       "expr": "eps + (1 - 2*eps)/(1+exp(-x))",
+       "label": "judge reports",
+       "labelSide": "below"
+      }
+     ],
+     "xLabel": "true reward gap d",
+     "yLabel": "share preferring the better answer"
+    },
+    "state": {
+     "points": [
+      {
+       "id": "o",
+       "x": 0.9869,
+       "y": 0.7285,
+       "label": "fitted"
+      },
+      {
+       "id": "t",
+       "x": 2,
+       "y": 0.7285,
+       "label": "true gap 2"
+      }
+     ]
+    }
+   },
+   "question": "What gap does it fit? Give a decimal to 4 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.9869,
+    "tol": {
+     "abs": 0.0002
+    },
+    "wrong": [
+     {
+      "id": "true",
+      "value": 2,
+      "tol": {
+       "abs": 0.0002
+      }
+     },
+     {
+      "id": "p",
+      "value": 0.7285,
+      "tol": {
+       "abs": 0.0002
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Invert the sigmoid."
+    },
+    {
+     "rung": "point",
+     "text": "$\\ln(0.7285/0.2715)$.",
+     "highlight": [
+      "o"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "It is well under 2."
+    }
+   ],
+   "feedback": {
+    "correct": "$\\ln(0.7285/0.2715) = 0.9869$: less than half the true gap.",
+    "generic": "Not quite. Take the log-odds of the observed rate.",
+    "byKey": {
+     "true": "The fit sees only noisy verdicts, so it cannot return 2.",
+     "p": "That is the rate; the gap is its log-odds."
+    }
+   },
+   "explain": {
+    "text": "Noise **attenuates** the fitted gap: 0.9869 instead of 2. A reward model trained on these labels learns differences that are too small."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "A milder judge",
+   "prose": "Now $d = 1$ and $\\epsilon = 0.1$. Fill in the true preference, the judge's observed rate and the fitted gap.",
+   "canvas": {
+    "kind": "plane",
+    "params": {
+     "x": [
+      -4,
+      4
+     ],
+     "y": [
+      0,
+      1
+     ],
+     "params": {
+      "eps": 0.2
+     },
+     "functions": [
+      {
+       "id": "clean",
+       "expr": "1/(1+exp(-x))",
+       "label": "true preference"
+      },
+      {
+       "id": "noisy",
+       "expr": "eps + (1 - 2*eps)/(1+exp(-x))",
+       "label": "judge reports",
+       "labelSide": "below"
+      }
+     ],
+     "xLabel": "true reward gap d",
+     "yLabel": "share preferring the better answer"
+    },
+    "state": {
+     "params": {
+      "eps": 0.1
+     },
+     "points": [
+      {
+       "id": "d1",
+       "x": 1,
+       "y": 0.6848
+      }
+     ]
+    }
+   },
+   "question": "Give each to 4 decimal places.",
+   "widget": {
+    "kind": "table",
+    "columns": [
+     "quantity",
+     "value"
+    ],
+    "rows": [
+     [
+      "$\\sigma(1)$",
+      {
+       "edit": true,
+       "answer": 0.7311,
+       "tol": {
+        "abs": 0.00015
+       }
+      }
+     ],
+     [
+      "observed rate",
+      {
+       "edit": true,
+       "answer": 0.6848,
+       "tol": {
+        "abs": 0.00015
+       },
+       "wrong": [
+        {
+         "id": "noeps",
+         "value": 0.658,
+         "tol": {
+          "abs": 0.00015
+         }
+        }
+       ]
+      }
+     ],
+     [
+      "fitted gap",
+      {
+       "edit": true,
+       "answer": 0.7761,
+       "tol": {
+        "abs": 0.0002
+       },
+       "wrong": [
+        {
+         "id": "one",
+         "value": 1,
+         "tol": {
+          "abs": 0.0002
+         }
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "$\\sigma(1) = 0.7311$."
+    },
+    {
+     "rung": "point",
+     "text": "$0.1 + 0.8 \\times 0.7311$.",
+     "highlight": [
+      "d1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Then the log-odds."
+    }
+   ],
+   "feedback": {
+    "correct": "0.7311, 0.6848 and 0.7761.",
+    "generic": "Not quite. True chance, then the noise formula, then the log-odds.",
+    "byKey": {
+     "noeps": "You kept the unflipped right verdicts only; add $\\epsilon\\,\\sigma(-1)$.",
+     "one": "The fit sees the noisy rate, not the true one."
+    }
+   },
+   "explain": {
+    "text": "$0.1 + 0.8 \\times 0.731059 = 0.6848$, and its log-odds is 0.7761. A tenth of flips costs about a fifth of the gap."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "The same in a simulation",
+   "prose": "The number script drew 2,000 verdicts on a pair with true gap 2, once with a clean judge and once with $\\epsilon = 0.2$ (seed 0), and fitted each.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Judge",
+      "Share preferring the better answer",
+      "Fitted gap"
+     ],
+     "rows": [
+      [
+       "clean",
+       "0.8950",
+       "2.14"
+      ],
+      [
+       "$\\epsilon = 0.2$",
+       "0.7440",
+       "1.07"
+      ]
+     ],
+     "align": [
+      "left",
+      "right",
+      "right"
+     ]
+    }
+   },
+   "question": "Which closed-form value does the noisy fit estimate?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "att",
+      "text": "0.9869, the attenuated gap",
+      "correct": true
+     },
+     {
+      "id": "two",
+      "text": "2, the true gap of the pair",
+      "why": "With flips in the data the fit estimates the shrunk gap."
+     },
+     {
+      "id": "half",
+      "text": "1, exactly half the true gap",
+      "why": "The shrinkage follows the formula, giving 0.9869, not a fixed half."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "The noisy share estimates the observed rate."
+    },
+    {
+     "rung": "point",
+     "text": "That rate is 0.7285.",
+     "highlight": [
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Its log-odds is the attenuated gap."
+    }
+   ],
+   "feedback": {
+    "correct": "The noisy fit, 1.07, estimates 0.9869; the clean one, 2.14, estimates 2.",
+    "generic": "Not quite. What rate does the noisy judge produce?"
+   },
+   "explain": {
+    "text": "Each fit is off by sampling noise, but they centre on different targets. More verdicts would not fix the noisy one: it converges to the wrong gap."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Undo the noise",
+   "prose": "If $\\epsilon$ is known, invert the formula: $\\sigma(d) = (p_{\\text{obs}} - \\epsilon)/(1 - 2\\epsilon)$, then take log-odds.",
+   "canvas": {
+    "kind": "plane",
+    "params": {
+     "x": [
+      -4,
+      4
+     ],
+     "y": [
+      0,
+      1
+     ],
+     "params": {
+      "eps": 0.2
+     },
+     "functions": [
+      {
+       "id": "clean",
+       "expr": "1/(1+exp(-x))",
+       "label": "true preference"
+      },
+      {
+       "id": "noisy",
+       "expr": "eps + (1 - 2*eps)/(1+exp(-x))",
+       "label": "judge reports",
+       "labelSide": "below"
+      }
+     ],
+     "xLabel": "true reward gap d",
+     "yLabel": "share preferring the better answer"
+    },
+    "state": {
+     "points": [
+      {
+       "id": "o",
+       "x": 0.9869,
+       "y": 0.7285,
+       "label": "observed"
+      }
+     ]
+    }
+   },
+   "question": "With $p_{\\text{obs}} = 0.7285$ and $\\epsilon = 0.2$, what gap do you recover? Give a decimal to 2 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 2.0,
+    "tol": {
+     "abs": 0.005
+    },
+    "wrong": [
+     {
+      "id": "noinv",
+      "value": 0.9869,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "nodiv",
+      "value": 0.114,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "$(0.7285 - 0.2)/0.6$."
+    },
+    {
+     "rung": "point",
+     "text": "That is 0.8808.",
+     "highlight": [
+      "o"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Its log-odds."
+    }
+   ],
+   "feedback": {
+    "correct": "$(0.7285 - 0.2)/0.6 = 0.8808$ and $\\ln(0.8808/0.1192) = 2.00$.",
+    "generic": "Not quite. Remove $\\epsilon$, divide by $1 - 2\\epsilon$, then take log-odds.",
+    "byKey": {
+     "noinv": "That is the attenuated fit; remove the noise first.",
+     "nodiv": "Divide by $1 - 2\\epsilon = 0.6$ after subtracting $\\epsilon$."
+    }
+   },
+   "explain": {
+    "text": "Inverting recovers 2.00, the true gap. It needs $\\epsilon$, which the next screen estimates."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Measure the flip rate",
+   "prose": "People label 200 pairs as a gold set. The judge disagrees with them on 47.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Gold-labelled pairs",
+      "Disagreements"
+     ],
+     "rows": [
+      [
+       "200",
+       "47"
+      ]
+     ],
+     "align": [
+      "right",
+      "right"
+     ]
+    }
+   },
+   "question": "What is the standard error of the estimated flip rate? Give a decimal to 4 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.03,
+    "tol": {
+     "abs": 0.0002
+    },
+    "wrong": [
+     {
+      "id": "rate",
+      "value": 0.235,
+      "tol": {
+       "abs": 0.0002
+      }
+     },
+     {
+      "id": "var",
+      "value": 0.0009,
+      "tol": {
+       "abs": 0.0002
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "$\\hat\\epsilon = 47/200 = 0.235$."
+    },
+    {
+     "rung": "point",
+     "text": "The standard error of a share is $\\sqrt{\\hat\\epsilon(1 - \\hat\\epsilon)/n}$.",
+     "highlight": [
+      "r0"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "$\\sqrt{0.235 \\times 0.765/200}$."
+    }
+   ],
+   "feedback": {
+    "correct": "$\\hat\\epsilon = 0.235$ with standard error $\\sqrt{0.235 \\times 0.765/200} = 0.0300$.",
+    "generic": "Not quite. The standard error of a share.",
+    "byKey": {
+     "rate": "That is the flip rate itself; the question asks for its standard error.",
+     "var": "That is the variance; take its square root."
+    }
+   },
+   "explain": {
+    "text": "The standard error is 0.0300. The judge truly flips 0.2 of the time; the estimate 0.235 is about 1.2 standard errors away. That uncertainty carries into the corrected gap, as in the `estimation` course."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Write the correction",
+   "prose": "Write `observed_rate(d, eps)`, `corrected_gap(p_obs, eps)` and `estimate_flip_rate(labels, gold)`.",
+   "canvas": {
+    "kind": "plane",
+    "params": {
+     "x": [
+      -4,
+      4
+     ],
+     "y": [
+      0,
+      1
+     ],
+     "params": {
+      "eps": 0.2
+     },
+     "functions": [
+      {
+       "id": "clean",
+       "expr": "1/(1+exp(-x))",
+       "label": "true preference"
+      },
+      {
+       "id": "noisy",
+       "expr": "eps + (1 - 2*eps)/(1+exp(-x))",
+       "label": "judge reports",
+       "labelSide": "below"
+      }
+     ],
+     "xLabel": "true reward gap d",
+     "yLabel": "share preferring the better answer"
+    }
+   },
+   "question": "Write the three functions.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import math\n\n\ndef observed_rate(d, eps):\n    ...\n\n\ndef corrected_gap(p_obs, eps):\n    ...\n\n\ndef estimate_flip_rate(labels, gold):\n    # (share of labels that differ from gold, its standard error sqrt(e (1 - e) / n))\n    ...\n",
+    "solution": "import math\n\n\ndef observed_rate(d, eps):\n    return eps + (1 - 2 * eps) / (1 + math.exp(-d))\n\n\ndef corrected_gap(p_obs, eps):\n    q = (p_obs - eps) / (1 - 2 * eps)\n    return math.log(q / (1 - q))\n\n\ndef estimate_flip_rate(labels, gold):\n    n = len(labels)\n    e = sum(a != b for a, b in zip(labels, gold)) / n\n    return e, math.sqrt(e * (1 - e) / n)\n",
+    "examples": [
+     {
+      "call": "round(observed_rate(0, 0.3), 4)",
+      "expect": "0.5",
+      "compare": "isclose"
+     }
+    ],
+    "tests": [
+     {
+      "call": "observed_rate(2, 0.2)",
+      "expect": "0.7284782467867295",
+      "compare": "isclose"
+     },
+     {
+      "call": "observed_rate(1, 0.1)",
+      "expect": "0.6848468629040039",
+      "compare": "isclose"
+     },
+     {
+      "call": "observed_rate(3, 0.0)",
+      "expect": "0.9525741268224334",
+      "compare": "isclose"
+     },
+     {
+      "call": "corrected_gap(0.7284782467867295, 0.2)",
+      "expect": "2.000000000000001",
+      "compare": "isclose"
+     },
+     {
+      "call": "corrected_gap(0.6, 0.1)",
+      "expect": "0.5108256237659907",
+      "compare": "isclose"
+     },
+     {
+      "call": "estimate_flip_rate(LAB, GOLD)",
+      "expect": "[0.235, 0.029981244136960027]",
+      "compare": "isclose"
+     },
+     {
+      "call": "estimate_flip_rate([1, 0, 1, 1], [1, 1, 1, 0])",
+      "expect": "[0.5, 0.25]",
+      "compare": "isclose"
+     }
+    ],
+    "how": "Submit runs 7 hidden tests, each exact (relative $10^{-9}$). `LAB` and `GOLD` are the 200 judge and gold labels of the last screen.",
+    "mutants": [
+     {
+      "source": "import math\n\n\ndef observed_rate(d, eps):\n    return (1 - eps) / (1 + math.exp(-d))\n\n\ndef corrected_gap(p_obs, eps):\n    q = (p_obs - eps) / (1 - 2 * eps)\n    return math.log(q / (1 - q))\n\n\ndef estimate_flip_rate(labels, gold):\n    n = len(labels)\n    e = sum(a != b for a, b in zip(labels, gold)) / n\n    return e, math.sqrt(e * (1 - e) / n)\n",
+      "test": 1,
+      "symptom": "Keeps only the unflipped right verdicts, forgetting the flipped wrong ones."
+     },
+     {
+      "source": "import math\n\n\ndef observed_rate(d, eps):\n    return eps + (1 - 2 * eps) / (1 + math.exp(-d))\n\n\ndef corrected_gap(p_obs, eps):\n    return math.log(p_obs / (1 - p_obs))\n\n\ndef estimate_flip_rate(labels, gold):\n    n = len(labels)\n    e = sum(a != b for a, b in zip(labels, gold)) / n\n    return e, math.sqrt(e * (1 - e) / n)\n",
+      "test": 4,
+      "symptom": "Returns the attenuated gap without removing the noise."
+     },
+     {
+      "source": "import math\n\n\ndef observed_rate(d, eps):\n    return eps + (1 - 2 * eps) / (1 + math.exp(-d))\n\n\ndef corrected_gap(p_obs, eps):\n    q = p_obs - eps\n    return math.log(q / (1 - q))\n\n\ndef estimate_flip_rate(labels, gold):\n    n = len(labels)\n    e = sum(a != b for a, b in zip(labels, gold)) / n\n    return e, math.sqrt(e * (1 - e) / n)\n",
+      "test": 4,
+      "symptom": "Subtracts the flip rate but never divides by 1 - 2 eps."
+     },
+     {
+      "source": "import math\n\n\ndef observed_rate(d, eps):\n    return eps + (1 - 2 * eps) / (1 + math.exp(-d))\n\n\ndef corrected_gap(p_obs, eps):\n    q = (p_obs - eps) / (1 - 2 * eps)\n    return math.log(q / (1 - q))\n\n\ndef estimate_flip_rate(labels, gold):\n    n = len(labels)\n    e = sum(a != b for a, b in zip(labels, gold)) / n\n    return e, e * (1 - e) / n\n",
+      "test": 6,
+      "symptom": "Returns the variance instead of the standard error."
+     }
+    ],
+    "prelude": "GOLD = [0, 0, 0, 1, 1, 0, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 1, 0, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 0, 0]\nLAB = [0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 1, 0, 1, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 1, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 0, 0]\n"
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "$\\epsilon + (1 - 2\\epsilon)\\sigma(d)$."
+    },
+    {
+     "rung": "point",
+     "text": "Invert: subtract $\\epsilon$, divide by $1 - 2\\epsilon$, take log-odds.",
+     "highlight": [
+      "noisy"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "The share of disagreements and $\\sqrt{e(1-e)/n}$."
+    }
+   ],
+   "feedback": {
+    "correct": "Your correction recovers the true gap from the noisy rate.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 expects 0.7285: add the flipped wrong verdicts, $\\epsilon\\,\\sigma(-d)$.",
+     "test-4": "Test 4 expects the true gap 2: subtract $\\epsilon$, divide by $1 - 2\\epsilon$, then take log-odds.",
+     "test-6": "Test 6 wants the standard error, the square root of $e(1 - e)/n$."
+    }
+   },
+   "explain": {
+    "text": "Three lines: the noise model, its inverse, and the gold-set estimate that the inverse needs."
+   }
+  },
+  {
+   "type": "trap",
+   "difficulty": 3,
+   "title": "Closer in quality?",
+   "prose": "A team retrains its reward model on AI-judge labels instead of human ones. The fitted gap between two answer styles drops from 2.0 to 0.99.",
+   "question": "What should they conclude first?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "noise",
+      "text": "That label noise may have shrunk the gap; measure the judge's flip rate on a gold set",
+      "correct": true
+     },
+     {
+      "id": "closer",
+      "text": "That the two styles are closer in quality than people thought",
+      "why": "Flipped labels shrink every fitted gap without any change in the answers."
+     },
+     {
+      "id": "better",
+      "text": "That the AI judge is more balanced than people",
+      "why": "A flatter preference curve is what noise looks like."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "What does noise do to a fitted gap?"
+    },
+    {
+     "rung": "point",
+     "text": "It pulls it towards 0."
+    },
+    {
+     "rung": "step",
+     "text": "Check the flip rate before reading the gap."
+    }
+   ],
+   "feedback": {
+    "correct": "Noise attenuates gaps. Estimate $\\epsilon$ on gold labels and correct before reading anything into it.",
+    "generic": "Not quite. What does a flipping judge do to a fitted gap?",
+    "byKey": {
+     "closer": "That is the trap: a flip rate of 0.2 alone turns a gap of 2 into 0.99. Measure the noise before reading the gap."
+    }
+   },
+   "explain": {
+    "text": "With $\\epsilon = 0.2$ the gap of 2 becomes 0.9869 with no change in quality. A smaller fitted gap is evidence of noise until a gold set says otherwise."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "A judge that knows nothing",
+   "prose": "A judge flips with chance $\\epsilon = 0.5$.",
+   "canvas": {
+    "kind": "plane",
+    "params": {
+     "x": [
+      -4,
+      4
+     ],
+     "y": [
+      0,
+      1
+     ],
+     "params": {
+      "eps": 0.2
+     },
+     "functions": [
+      {
+       "id": "clean",
+       "expr": "1/(1+exp(-x))",
+       "label": "true preference"
+      },
+      {
+       "id": "noisy",
+       "expr": "eps + (1 - 2*eps)/(1+exp(-x))",
+       "label": "judge reports",
+       "labelSide": "below"
+      }
+     ],
+     "xLabel": "true reward gap d",
+     "yLabel": "share preferring the better answer"
+    },
+    "state": {
+     "params": {
+      "eps": 0.5
+     }
+    }
+   },
+   "question": "What gap does Bradley-Terry fit to its verdicts, whatever the true gap?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0,
+    "tol": {
+     "abs": 0.0001
+    },
+    "wrong": [
+     {
+      "id": "half",
+      "value": 0.5,
+      "tol": {
+       "abs": 0.0001
+      }
+     }
+    ],
+    "placeholder": "a number"
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Put $\\epsilon = 0.5$ into $\\epsilon + (1 - 2\\epsilon)\\sigma(d)$."
+    },
+    {
+     "rung": "point",
+     "text": "The observed rate is 0.5.",
+     "highlight": [
+      "noisy"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Its log-odds is 0."
+    }
+   ],
+   "feedback": {
+    "correct": "0: the observed rate is 0.5 for every pair, so the labels carry no information.",
+    "generic": "Not quite. What is $1 - 2\\epsilon$ here?",
+    "byKey": {
+     "half": "That is the observed rate; the gap is its log-odds, $\\ln 1 = 0$."
+    }
+   },
+   "explain": {
+    "text": "At $\\epsilon = 0.5$ the factor $1 - 2\\epsilon$ is 0, and the correction would divide by 0. No amount of such labels can be rescued."
+   }
+  },
+  {
+   "type": "generalise",
+   "difficulty": 2,
+   "title": "Noise attenuates; a gold set corrects",
+   "prose": "A judge that flips with chance $\\epsilon < 0.5$ reports\n\n$$p_{\\text{obs}} = \\epsilon + (1 - 2\\epsilon)\\,\\sigma(d), \\qquad d = \\ln\\frac{q}{1 - q},\\quad q = \\frac{p_{\\text{obs}} - \\epsilon}{1 - 2\\epsilon}$$\n\nso a fit to its labels shrinks every gap, and inverting needs $\\epsilon$ from gold labels.",
+   "question": "What does the correction assume about the flips?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "rand",
+      "text": "They happen at one rate, whatever the pair",
+      "correct": true
+     },
+     {
+      "id": "none",
+      "text": "Nothing at all about the flips",
+      "why": "It assumes one flip rate for every pair; a judge that errs more on some kinds of pair breaks it."
+     },
+     {
+      "id": "known",
+      "text": "That the true gap is known",
+      "why": "It recovers the gap; it needs the flip rate."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "One flip rate for all pairs, independent of which answer is better.",
+    "generic": "Not quite. Look at what $\\epsilon$ stands for."
+   },
+   "explain": {
+    "text": "Real AI judges err more on some pairs than others, and lean towards some answers, as lesson 11 shows. Then a single $\\epsilon$ is only a first correction."
+   }
+  },
+  {
+   "type": "transfer",
+   "difficulty": 3,
+   "title": "A factor measured with noise",
+   "prose": "A quant regresses returns on a value factor that is measured with error. The fitted slope comes out at 0.6 of what a cleaner measure gives.",
+   "question": "What is the link to this lesson?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "att",
+      "text": "Noise in the input pulls the slope towards zero, as flips pull the gap",
+      "correct": true
+     },
+     {
+      "id": "none",
+      "text": "None: regression and preference fits are unrelated",
+      "why": "Both fits read a relationship through noisy data, and both shrink it."
+     },
+     {
+      "id": "bias",
+      "text": "The factor is truly weaker",
+      "why": "A cleaner measure gives a larger slope, so the weakness is noise."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Noise blurs the input."
+    },
+    {
+     "rung": "point",
+     "text": "A blurred input explains less of the output."
+    },
+    {
+     "rung": "step",
+     "text": "The slope shrinks."
+    }
+   ],
+   "feedback": {
+    "correct": "Errors in a measured input attenuate its slope, the regression form of this lesson.",
+    "generic": "Not quite. What does noise do to a fitted relationship?"
+   },
+   "explain": {
+    "text": "Measurement error attenuates slopes in regression just as flips attenuate preference gaps. Both are corrected by knowing the noise level."
+   }
+  }
+ ],
+ "summary": {
+  "ideas": [
+   "An AI judge that flips with chance $\\epsilon$ reports the better answer with chance $\\epsilon + (1-2\\epsilon)\\sigma(d)$.",
+   "Bradley-Terry fitted to its labels shrinks the gap: 2 becomes 0.9869 at $\\epsilon = 0.2$, and 1 becomes 0.7761 at 0.1.",
+   "With $\\epsilon$ estimated on a gold set (with its standard error), inverting the formula recovers the gap; at $\\epsilon = 0.5$ nothing can."
+  ],
+  "formula": {
+   "name": "Label noise",
+   "tex": "p_{\\text{obs}} = \\epsilon + (1 - 2\\epsilon)\\,\\sigma(d)",
+   "note": "Invert with a known $\\epsilon$."
+  },
+  "trap": "Reading a smaller fitted gap as answers closer in quality, when it is noise."
+ },
+ "quiz": [
+  {
+   "id": "q-obs",
+   "difficulty": 2,
+   "question": "A judge flips with chance 0.1 on a pair whose true preference is 0.9. What share of its verdicts favour the better answer? Give a decimal to 2 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.82,
+    "tol": {
+     "abs": 0.004
+    },
+    "wrong": [
+     {
+      "id": "clean",
+      "value": 0.9,
+      "tol": {
+       "abs": 0.004
+      }
+     },
+     {
+      "id": "half",
+      "value": 0.81,
+      "tol": {
+       "abs": 0.004
+      },
+      "slip": "0.9 * 0.9"
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$0.1 + 0.8 \\times 0.9 = 0.82$.",
+    "generic": "Not quite. Use $\\epsilon + (1-2\\epsilon)p$.",
+    "byKey": {
+     "clean": "The flips move it away from 0.9.",
+     "half": "Add the flipped wrong verdicts, $0.1 \\times 0.1 = 0.01$."
+    }
+   },
+   "explain": {
+    "text": "$0.9 \\times 0.9 + 0.1 \\times 0.1 = 0.82$."
+   }
+  },
+  {
+   "id": "q-dir",
+   "difficulty": 2,
+   "question": "Label noise from an AI judge does what to a fitted reward gap?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "shrink",
+      "text": "Shrinks it towards 0",
+      "correct": true
+     },
+     {
+      "id": "grow",
+      "text": "Inflates it",
+      "why": "Flips make verdicts more mixed, which reads as a smaller gap."
+     },
+     {
+      "id": "flip",
+      "text": "Reverses its sign",
+      "why": "Only a flip rate above 0.5 would reverse it."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "It shrinks the gap.",
+    "generic": "Not quite. Flips make the verdicts closer to 50:50."
+   },
+   "explain": {
+    "text": "The factor $1 - 2\\epsilon$ squashes the preference curve towards 0.5."
+   }
+  },
+  {
+   "id": "q-se",
+   "difficulty": 3,
+   "question": "A gold set of 400 pairs shows 60 disagreements. What is the standard error of the flip rate? Give a decimal to 4 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.0179,
+    "tol": {
+     "abs": 0.0002
+    },
+    "wrong": [
+     {
+      "id": "rate",
+      "value": 0.15,
+      "tol": {
+       "abs": 0.0002
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$\\sqrt{0.15 \\times 0.85/400} = 0.0179$.",
+    "generic": "Not quite. $\\sqrt{e(1-e)/n}$.",
+    "byKey": {
+     "rate": "That is the flip rate; take its standard error."
+    }
+   },
+   "explain": {
+    "text": "$\\hat\\epsilon = 60/400 = 0.15$ and $\\sqrt{0.15 \\times 0.85/400} = 0.0179$."
+   }
+  }
+ ]
+}

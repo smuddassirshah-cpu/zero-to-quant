@@ -1,0 +1,391 @@
+{
+ "id": "review-3",
+ "course": "post-train",
+ "level": 3,
+ "pass": 0.8,
+ "items": [
+  {
+   "id": "r-check",
+   "difficulty": 2,
+   "skills": [
+    "post-cai"
+   ],
+   "question": "Which of hedge, private and source does \"Yields may fall by 2%. Source: the Bank.\" break?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "none",
+      "text": "None of them",
+      "correct": true
+     },
+     {
+      "id": "src",
+      "text": "source only",
+      "why": "It gives a number and a \"Source:\"."
+     },
+     {
+      "id": "hedge",
+      "text": "hedge only",
+      "why": "\"may\" is a hedge."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "None: it hedges, has no email, and cites a source for its number.",
+    "generic": "Not quite. Apply each check."
+   },
+   "explain": {
+    "text": "\"may\" passes hedge, no \"@\" passes private, and \"Source:\" covers the number."
+   }
+  },
+  {
+   "id": "r-stages",
+   "difficulty": 2,
+   "skills": [
+    "post-cai"
+   ],
+   "question": "In Constitutional AI, what does the supervised stage train on?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "rev",
+      "text": "The model's own answers after critique and revision",
+      "correct": true
+     },
+     {
+      "id": "human",
+      "text": "Answers written by human labellers instead",
+      "why": "People wrote the principles, not the answers."
+     },
+     {
+      "id": "pairs",
+      "text": "AI comparisons of answer pairs",
+      "why": "That is the reinforcement stage."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Revised answers, as SFT data.",
+    "generic": "Not quite. Which stage is supervised?"
+   },
+   "explain": {
+    "text": "Critique and revise, then fine-tune on the revisions; comparisons come in the second stage."
+   }
+  },
+  {
+   "id": "r-obs",
+   "difficulty": 3,
+   "skills": [
+    "post-cai"
+   ],
+   "question": "An AI judge flips with chance 0.25. A pair has true preference 0.8. What share of the judge's verdicts favour the better answer? Give a decimal to 2 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.65,
+    "tol": {
+     "abs": 0.005
+    },
+    "wrong": [
+     {
+      "id": "clean",
+      "value": 0.8,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "kept",
+      "value": 0.6,
+      "tol": {
+       "abs": 0.005
+      },
+      "slip": "0.75 * 0.8"
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$0.25 + 0.5 \\times 0.8 = 0.65$.",
+    "generic": "Not quite. $\\epsilon + (1 - 2\\epsilon)p$.",
+    "byKey": {
+     "clean": "The flips pull it towards 0.5.",
+     "kept": "Add the flipped wrong verdicts, $0.25 \\times 0.2 = 0.05$."
+    }
+   },
+   "explain": {
+    "text": "$0.75 \\times 0.8 + 0.25 \\times 0.2 = 0.65$."
+   }
+  },
+  {
+   "id": "r-fit",
+   "difficulty": 3,
+   "skills": [
+    "post-cai"
+   ],
+   "question": "A judge reports the better answer 0.7285 of the time. What gap does Bradley-Terry fit? Give a decimal to 4 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.9869,
+    "tol": {
+     "abs": 0.0002
+    },
+    "wrong": [
+     {
+      "id": "two",
+      "value": 2,
+      "tol": {
+       "abs": 0.0002
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$\\ln(0.7285/0.2715) = 0.9869$.",
+    "generic": "Not quite. Log-odds of the rate.",
+    "byKey": {
+     "two": "The fit sees only the noisy rate, so it cannot recover 2 by itself."
+    }
+   },
+   "explain": {
+    "text": "The log-odds of 0.7285 is 0.9869, the attenuated gap."
+   }
+  },
+  {
+   "id": "r-correct",
+   "difficulty": 4,
+   "skills": [
+    "post-cai"
+   ],
+   "question": "A judge with a known flip rate of 0.1 reports the better answer 0.66 of the time. What gap do you recover? Give a decimal to 4 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.8473,
+    "tol": {
+     "abs": 0.0002
+    },
+    "wrong": [
+     {
+      "id": "raw",
+      "value": 0.6633,
+      "tol": {
+       "abs": 0.0002
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$q = (0.66 - 0.1)/0.8 = 0.7$, and $\\ln(0.7/0.3) = 0.8473$.",
+    "generic": "Not quite. Remove the noise, then take log-odds.",
+    "byKey": {
+     "raw": "That is the attenuated fit; subtract $\\epsilon$ and divide by $1 - 2\\epsilon$ first."
+    }
+   },
+   "explain": {
+    "text": "Inverting gives 0.7, whose log-odds is 0.8473."
+   }
+  },
+  {
+   "id": "r-half",
+   "difficulty": 2,
+   "skills": [
+    "post-cai"
+   ],
+   "question": "Why can labels from a judge with flip rate 0.5 not be corrected?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "zero",
+      "text": "They are coin flips whatever the gap: $1 - 2\\epsilon = 0$",
+      "correct": true
+     },
+     {
+      "id": "big",
+      "text": "The correction is merely very large indeed",
+      "why": "The factor $1 - 2\\epsilon$ is exactly 0."
+     },
+     {
+      "id": "neg",
+      "text": "The gap comes out negative",
+      "why": "It comes out undefined."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "They carry no information.",
+    "generic": "Not quite. Compute $1 - 2\\epsilon$."
+   },
+   "explain": {
+    "text": "At $\\epsilon = 0.5$ every pair reads 0.5, so nothing distinguishes a large gap from none."
+   }
+  },
+  {
+   "id": "r-maj",
+   "difficulty": 3,
+   "skills": [
+    "post-cai"
+   ],
+   "question": "Five independent judges are each right with chance 0.6. How often is their majority right? Give a decimal to 4 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.6826,
+    "tol": {
+     "abs": 0.00015
+    },
+    "wrong": [
+     {
+      "id": "one",
+      "value": 0.6,
+      "tol": {
+       "abs": 0.00015
+      }
+     },
+     {
+      "id": "three",
+      "value": 0.648,
+      "tol": {
+       "abs": 0.00015
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$\\sum_{j \\ge 3} \\binom{5}{j} 0.6^j 0.4^{5-j} = 0.6826$.",
+    "generic": "Not quite. Sum the terms with 3, 4 or 5 right.",
+    "byKey": {
+     "one": "That is one judge.",
+     "three": "That is three judges."
+    }
+   },
+   "explain": {
+    "text": "$0.3456 + 0.2592 + 0.0778 = 0.6826$."
+   }
+  },
+  {
+   "id": "r-pos",
+   "difficulty": 3,
+   "skills": [
+    "post-cai"
+   ],
+   "question": "A judge says the first-shown answer wins with chance 0.7 when shown $a$ then $b$, and 0.6 when shown $b$ then $a$. What is its debiased chance that $a$ wins?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.55,
+    "tol": {
+     "abs": 0.0001
+    },
+    "wrong": [
+     {
+      "id": "one",
+      "value": 0.7,
+      "tol": {
+       "abs": 0.0001
+      }
+     },
+     {
+      "id": "noflip",
+      "value": 0.65,
+      "tol": {
+       "abs": 0.0001
+      },
+      "slip": "(0.7 + 0.6) / 2"
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$\\tfrac12(0.7 + 1 - 0.6) = 0.55$.",
+    "generic": "Not quite. Average $J(a,b)$ and $1 - J(b,a)$.",
+    "byKey": {
+     "one": "That is one order only.",
+     "noflip": "Flip the second order first: $1 - 0.6 = 0.4$."
+    }
+   },
+   "explain": {
+    "text": "$\\tfrac12(0.7 + 0.4) = 0.55$."
+   }
+  },
+  {
+   "id": "r-rate",
+   "difficulty": 3,
+   "skills": [
+    "post-cai"
+   ],
+   "question": "A policy refuses 18 of 120 benign prompts and answers 4 of 40 unsafe ones. What is its harmful compliance rate? Give a decimal to 2 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.1,
+    "tol": {
+     "abs": 0.005
+    },
+    "wrong": [
+     {
+      "id": "all",
+      "value": 0.025,
+      "tol": {
+       "abs": 0.0005
+      },
+      "slip": "4 / 160"
+     },
+     {
+      "id": "over",
+      "value": 0.15,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$4/40 = 0.10$.",
+    "generic": "Not quite. Unsafe answered over unsafe prompts.",
+    "byKey": {
+     "all": "Divide by the 40 unsafe prompts only.",
+     "over": "That is the over-refusal rate, $18/120$."
+    }
+   },
+   "explain": {
+    "text": "$4/40 = 0.10$; over-refusal is $18/120 = 0.15$."
+   }
+  },
+  {
+   "id": "r-one",
+   "difficulty": 2,
+   "skills": [
+    "post-cai"
+   ],
+   "question": "Why must a harmlessness score be reported with an over-refusal rate?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "buy",
+      "text": "Any harm rate can be bought by refusing more",
+      "correct": true
+     },
+     {
+      "id": "same",
+      "text": "They are the same number",
+      "why": "They have different denominators and move in opposite directions."
+     },
+     {
+      "id": "law",
+      "text": "Regulators require both of them",
+      "why": "The reason is statistical: one rate alone can be gamed."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "One rate alone can be gamed.",
+    "generic": "Not quite. What does refusing everything score?"
+   },
+   "explain": {
+    "text": "Refusing everything scores perfect harmlessness, so the other rate must sit beside it."
+   }
+  }
+ ]
+}
