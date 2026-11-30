@@ -19,7 +19,7 @@ DESC = ("The format follows one published guide, Susan Shu Chang's Machine Learn
         "It describes technical rounds on machine learning algorithms, on model training and evaluation, and on coding. "
         "The research discussion paper is this app's own addition, not a reported round. "
         "Real rounds are spoken, so say each answer aloud before you type it. "
-        "Six quickfire questions and one coding task are drawn afresh each time you sit. "
+        "Six of the eight quickfire questions are drawn afresh each time you sit. "
         "No calculator and no search engine. "
         "The 70% pass mark on each paper is the exit line of the Frontier AI topic, not a published cut-off.")
 SCORING = {'right': 1, 'wrong': 0, 'blank': 0}
@@ -62,8 +62,7 @@ def mock(mid, name, quick, worked, code, talk, version_of=None):
                     {'kind': 'paper', 'id': 'quick', 'name': 'Quickfire', 'minutes': 25, 'scoring': SCORING, 'pass': 0.7, 'items': quick,
                      'draw': [{'from': 'bank/ml', 'tags': QUICK_TAGS, 'n': 6}]},
                     {'kind': 'paper', 'id': 'worked', 'name': 'Worked problems', 'minutes': 40, 'scoring': SCORING, 'pass': 0.7, 'items': worked},
-                    {'kind': 'paper', 'id': 'code', 'name': 'Coding', 'minutes': 35, 'scoring': SCORING, 'pass': 0.7, 'items': [code],
-                     'draw': [{'from': 'bank/ml', 'tags': ['mi-code'], 'n': 1}]},
+                    {'kind': 'paper', 'id': 'code', 'name': 'Coding', 'minutes': 25, 'scoring': SCORING, 'pass': 0.7, 'items': [code]},
                     {'kind': 'paper', 'id': 'talk', 'name': 'Research discussion', 'minutes': 20, 'scoring': SCORING, 'pass': 0.7, 'items': [talk]},
                     {'kind': 'check', 'id': 'aloud', 'name': 'I said each answer aloud before I typed it',
                      'detail': 'Tick this only if you spoke every answer, as a real round asks.'},
