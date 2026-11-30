@@ -69,488 +69,408 @@ items = []
 
 # ------------------------------------------------------------------ difficulty 2
 items.append(item(
-    'e-icl-halves', 2, ['ip-circuits'], ['icl-score'], 60, 'Loss by half',
-    'A two-layer attention model reads 300 sequences: BOS, 10 random tokens, then the same 10 again. Its mean loss is 2.37 nats over the first half\'s predictions and 0.21 nats over the second half\'s.',
-    'What is the in-context learning score, late minus early, in nats? Give 2 decimal places.',
-    num(R(0.21 - 2.37, 2), 0.005, 'Score', [('sign', R(2.37 - 0.21, 2)), ('ratio', R(2.37 / 0.21, 2))]),
-    fb('$0.21 - 2.37 = -2.16$ nats.', 'Take the early loss from the late loss.',
-       {'sign': 'That is early minus late. The score is late minus early, so learning in context makes it negative.',
-        'ratio': '11.29 is the ratio of the two losses. The score is their difference.'}),
-    'Once the repeat begins, an induction head can copy the token that followed the earlier copy. The loss falls, so the score, $-2.16$, is well below zero.'))
+    'e-induction-offset', 2, ['ip-circuits'], ['induction-offset'], 60, 'Five places back',
+    'Sequences are BOS, then $k$ random tokens, then the same $k$ tokens again. In the second half, a head attends from each position $i$ to position $i - 5$, and the token there is the one the model predicts next.',
+    'For what $k$ is this head an induction head?',
+    num(6, 0, 'k', [('same', 5)]),
+    fb('An induction head attends to the token after the earlier copy, at $i - k + 1$. So $k - 1 = 5$ and $k = 6$.',
+       'The earlier copy of the token at position $i$ sits at $i - k$. Where does an induction head look?',
+       {'same': 'With $k = 5$, position $i - 5$ holds the earlier copy of the current token itself: a same-token head. An induction head looks one place further on.'}),
+    'With $k = 6$ the head reads the token that followed the earlier copy, so copying it predicts the repeat. A head at $i - k$ would only find the current token again.'))
 
 items.append(item(
-    'e-seven-arrows', 2, ['ip-features'], ['interference'], 60, 'Seven features in a plane',
-    'A model stores seven features as unit arrows in a 2-D hidden space, spread evenly, $360/7$ degrees apart. Reading one feature picks up another by their dot product.',
-    'How bad is the worst interference: what is the most negative dot product of any two of the arrows? Give 3 decimal places.',
-    num(R(cos(6 * pi / 7), 3), 0.0005, 'Dot product',
-        [('near', R(cos(2 * pi / 7), 3)), ('opposite', -1), ('two', R(cos(4 * pi / 7), 3)), ('abs', R(-cos(6 * pi / 7), 3))]),
-    fb('The farthest pairs are 3 steps apart, at $3 \\times 360/7 = 154.29$ degrees, and $\\cos 154.29° = -0.901$.',
-       'The dot product of two unit arrows is the cosine of their angle. Find the pair farthest apart.',
-       {'near': '0.623 is the cosine for neighbours. Interference is worst for the pair farthest apart.',
-        'opposite': 'With an odd number of arrows no two point exactly opposite. The farthest pair is 154.29 degrees apart.',
-        'two': 'Arrows two steps apart are 102.86 degrees apart. Three steps is farther.',
-        'abs': 'Keep the sign: arrows more than 90 degrees apart have a negative dot product.'}),
-    'More arrows in the plane means worse interference: $-0.5$ for three, $-0.809$ for five, $-0.901$ for seven. Sparse features pay this cost only when two are on together.'))
+    'e-pairs-on', 2, ['ip-features'], ['feature-collisions'], 75, 'How often features collide',
+    'A model stores 100 sparse features. Each is on with probability 0.01, independently of the others. Interference costs something only when two features are on in the same input.',
+    'On average, how many pairs of features are on together in one input? Give 3 decimal places.',
+    num(R(comb(100, 2) * 0.01 ** 2, 3), 0.0005, 'Pairs', [('ordered', R(100 * 99 * 0.01 ** 2, 3)), ('square', R(100 * 100 * 0.01 ** 2, 3))]),
+    fb('There are $100 \\times 99/2 = 4950$ pairs, each on together with chance $0.01^2 = 0.0001$, so $4950 \\times 0.0001 = 0.495$.',
+       'Count the pairs, then multiply by the chance that both features of a pair are on.',
+       {'ordered': '0.990 counts each pair twice, once in each order. Divide by 2.',
+        'square': '1 counts $100 \\times 100$ pairs, each feature paired with itself among them.'}),
+    'On average an input holds 0.495 colliding pairs, yet any one pair is on together only once in 10,000 inputs. That rarity is what lets sparse features share dimensions.'))
 
 items.append(item(
-    'e-share-negative', 2, ['ip-causal'], ['patching-share'], 75, 'A patch that stays negative',
-    'The logit difference, clean answer minus corrupted answer, is 3.2 on the clean run and $-1.8$ on the corrupted run. Pasting one head\'s clean output into the corrupted run gives $-0.3$.',
-    'What share of the gap between the two runs has this patch restored? Give 2 decimal places.',
-    num(R((-0.3 + 1.8) / (3.2 + 1.8), 2), 0.005, 'Share',
-        [('clean', R(-0.3 / 3.2, 2)), ('nosub', R(-0.3 / 5.0, 2)), ('left', R((3.2 + 0.3) / 5.0, 2))]),
-    fb('$(-0.3 - (-1.8))/(3.2 - (-1.8)) = 1.5/5 = 0.30$.',
-       'Measure the patched run from the corrupted run, as a share of the whole gap from corrupted to clean.',
-       {'clean': 'Dividing by the clean difference alone leaves out the corrupted run. The gap runs from $-1.8$ to 3.2.',
-        'nosub': 'Subtract the corrupted difference from the patched one first: the patch moved it from $-1.8$ to $-0.3$.',
-        'left': '0.70 is the share still missing. The recovered share is the distance travelled from the corrupted run.'}),
-    'The patched run still prefers the corrupted answer, yet it has moved 30% of the way back. The sign of the patched difference is not the share.'))
+    'e-patched-value', 2, ['ip-causal'], ['patching-share'], 75, 'A quarter of the way back',
+    'On a prompt pair the logit difference is 4.0 clean and $-2.0$ corrupted. Pasting one head\'s clean output into the corrupted run recovers a share of 0.25.',
+    'What logit difference did the patched run give? Give 2 decimal places.',
+    num(R(-2.0 + 0.25 * 6.0, 2), 0.005, 'Logit difference',
+        [('clean', R(0.25 * 4.0, 2)), ('fromclean', R(4.0 - 0.25 * 6.0, 2)), ('nocorr', R(-2.0 + 0.25 * 4.0, 2)), ('abs', 0.5)]),
+    fb('The share is $(\\text{patched} - (-2.0))/(4.0 - (-2.0))$, so the patched run gives $-2.0 + 0.25 \\times 6 = -0.50$.',
+       'A share measures the patched run from the corrupted run, as a part of the whole gap of 6.',
+       {'clean': '1.00 is 0.25 of the clean difference alone. The share runs from the corrupted run, over the whole gap.',
+        'fromclean': '2.50 is measured back from the clean run. The share counts from the corrupted run.',
+        'nocorr': 'Start at $-2.0$, but move 0.25 of the whole gap, 6, not of 4.0.',
+        'abs': 'Keep the sign: a quarter of the way up from $-2.0$ is still below 0.'}),
+    'A quarter of the way from $-2.0$ to 4.0 is $-0.50$, which still favours the corrupted answer. A share says how far the patch moved the run, not which answer wins.'))
 
 items.append(item(
-    'e-compute-parity', 2, ['ap-read'], ['compute-parity'], 60, 'Whose budget was bigger',
-    'The new method\'s run used 410 million parameters and 30 billion tokens. The baseline\'s run used 1.2 billion parameters and 9 billion tokens. Training compute is about $6ND$.',
-    'How many times the baseline\'s compute did the method use? Give 3 decimal places.',
-    num(R(0.41 * 30 / (1.2 * 9), 3), 0.0005, 'Ratio',
-        [('inv', R(1.2 * 9 / (0.41 * 30), 3)), ('params', R(0.41 / 1.2, 3)), ('tokens', R(30 / 9, 3))]),
-    fb('$6 \\times 0.41 \\times 30 = 73.8$ and $6 \\times 1.2 \\times 9 = 64.8$, in units of $10^{18}$ FLOPs; $73.8/64.8 = 1.139$.',
-       'Multiply parameters by tokens for each row, then divide the method\'s by the baseline\'s.',
-       {'inv': 'That is the baseline over the method. The question asks for the method\'s compute as a multiple of the baseline\'s.',
-        'params': 'That compares parameters only. Compute grows with parameters times tokens.',
-        'tokens': 'That compares tokens only. The baseline\'s larger model makes up most of the difference.'}),
-    'A smaller model on more tokens can use about as much compute as a larger one. Here the method used 1.139 times as much, so a fair rerun gives the baseline matched compute and tuning.'))
+    'e-interaction-loo', 2, ['ap-read'], ['ablation-interaction'], 75, 'Two ways to measure A',
+    'An invented paper adds parts A and B to a base model. Adding A alone gains 1.0 point. Dropping A from the model with both parts costs 3.0 points.',
+    'What is the interaction of A and B, $y_{AB} - y_A - y_B + y_0$, in points? Give 1 decimal place.',
+    num(R(3.0 - 1.0, 1), 0.05, 'Points', [('sum', 4.0), ('sign', -2.0), ('loo', 3.0)]),
+    fb('Dropping A costs $y_{AB} - y_B = 3.0$ and adding A gains $y_A - y_0 = 1.0$. The interaction is their difference, $3.0 - 1.0 = 2.0$.',
+       'Group the four terms as $(y_{AB} - y_B) - (y_A - y_0)$: A\'s gain with B on, minus its gain with B off.',
+       {'sum': 'Adding the two gains counts them as if they stacked. The interaction is how much more A gains with B on: subtract.',
+        'sign': 'That is A\'s gain with B off minus its gain with B on. Take the gain with B on first.',
+        'loo': '3.0 is A\'s gain with B on. Subtract A\'s gain without B.'}),
+    'A gains 3.0 with B but 1.0 without it, an interaction of 2.0, so the parts help each other. A paper that reports only leave-one-out costs from the full model hides this.'))
 
 items.append(item(
-    'e-shaping-back', 2, ['as-spec'], ['potential-shaping'], 60, 'A step the wrong way',
-    'A gridworld adds the shaping bonus $F(s, s\') = \\gamma\\Phi(s\') - \\Phi(s)$ on every move, with $\\gamma = 0.9$ and $\\Phi$ minus the number of moves to the goal. The agent steps from a cell 2 moves from the goal to one 3 moves away.',
-    'What bonus does that step earn? Give 2 decimal places.',
-    num(R(0.9 * -3 + 2, 2), 0.005, 'Bonus',
-        [('flip', R(-2 - 0.9 * -3, 2)), ('nogamma', -1), ('swap', R(0.9 * -2 + 3, 2))]),
-    fb('$0.9 \\times (-3) - (-2) = -2.7 + 2 = -0.70$.',
-       'Put $\\Phi(s) = -2$ and $\\Phi(s\') = -3$ into $\\gamma\\Phi(s\') - \\Phi(s)$.',
-       {'flip': 'That is $\\Phi(s) - \\gamma\\Phi(s\')$, the sign reversed. A step away from the goal should cost.',
-        'nogamma': 'The discount multiplies the new cell\'s potential: $0.9 \\times (-3)$, not $-3$.',
-        'swap': 'The discount goes on $\\Phi(s\')$, the cell you arrive in, not on $\\Phi(s)$.'}),
-    'The step away costs 0.70 and the step back would earn $0.9 \\times (-2) + 3 = 1.20$. Potential-based shaping shifts every action value in a state by the same $-\\Phi(s)$, so the optimal policy does not change.'))
+    'e-potential-back', 2, ['as-spec'], ['potential-shaping'], 75, 'Reading a potential back',
+    'A gridworld adds the bonus $F(s, s\') = \\gamma\\Phi(s\') - \\Phi(s)$ on every move, with $\\gamma = 0.95$. One move from a cell with $\\Phi(s) = -4$ earns $F = 1.2$.',
+    'What is $\\Phi(s\')$, the potential of the cell it reached? Give 3 decimal places.',
+    num(R((1.2 - 4) / 0.95, 3), 0.0005, 'Potential',
+        [('sign', R((1.2 + 4) / 0.95, 3)), ('nogamma', -2.8), ('times', R((1.2 - 4) * 0.95, 3)), ('abs', R((4 - 1.2) / 0.95, 3))]),
+    fb('$0.95\\,\\Phi(s\') = F + \\Phi(s) = 1.2 - 4 = -2.8$, so $\\Phi(s\') = -2.8/0.95 = -2.947$.',
+       'Add $\\Phi(s)$ to $F$, then divide by $\\gamma$.',
+       {'sign': '$\\Phi(s) = -4$ is negative: $1.2 + (-4) = -2.8$.',
+        'nogamma': '$-2.8$ is $\\gamma\\Phi(s\')$. Divide by 0.95.',
+        'times': 'Divide by the discount; do not multiply by it.',
+        'abs': 'Keep the sign: $F + \\Phi(s) = -2.8$ is negative, so $\\Phi(s\')$ is too.'}),
+    'The move reached a cell of higher potential, $-2.947$ against $-4$. A bonus of this form shifts every action value in a state by the same $-\\Phi(s)$, so the best policy stays the same.'))
 
 items.append(item(
-    'e-first-loss', 2, ['mi-theory'], ['initial-loss'], 60, 'The first number printed',
-    'A model predicts one of 4,096 tokens. Its weights start small and random, so its first predictions are nearly uniform.',
-    'What mean cross-entropy, in nats, should the first training step print? Give 4 decimal places.',
-    num(R(log(4096), 4), 0.0005, 'Loss',
-        [('bits', 12), ('log10', R(math.log10(4096), 4)), ('prob', R(1 / 4096, 4))]),
-    fb('Uniform predictions give each target $1/4096$, so the loss is $\\ln 4096 = 8.3178$.',
-       'A uniform guess over $V$ classes costs $-\\ln(1/V) = \\ln V$.',
-       {'bits': '12 is $\\log_2 4096$, in bits. Cross-entropy in nats uses the natural log.',
-        'log10': 'That is the base-10 log. Use the natural log for nats.',
-        'prob': 'That is the chance of each token, $1/4096$. The loss is minus its log.'}),
-    'Printing the first loss is the cheapest check on a new run. Far above 8.3178 suggests output weights that start too large; far below suggests leaked labels.'))
+    'e-classes-from-loss', 2, ['mi-theory'], ['initial-loss'], 60, 'Counting classes from one number',
+    'A classifier starts with small random weights, so its first predictions are nearly uniform. Its first training step prints a mean cross-entropy of 6.2383 nats.',
+    'About how many classes does it predict over?',
+    num(R(exp(6.2383)), 0.5, 'Classes', [('bits', 75.5)]),
+    fb('A uniform guess over $V$ classes costs $\\ln V$, so $V = e^{6.2383} = 512$.',
+       'Invert the rule for the first loss: loss $= \\ln V$.',
+       {'bits': 'That reads the loss in bits, $2^{6.2383}$. Cross-entropy in nats uses the natural log, so take $e^{6.2383}$.'}),
+    'The model has 512 classes. A first loss far above $\\ln V$ points to output weights that start too large, and one far below to leaked labels.'))
 
 # ------------------------------------------------------------------ difficulty 3
-p = np.array([2.0, -1.0, 2.0])
-g = np.array([1.0, 0.5, 1.0])
-wd = np.array([1.0, 2.0, -1.0])
-dla = float(g * (p - p.mean()) / 1.6 @ wd)
 items.append(item(
-    'e-dla-frozen', 3, ['ip-stream'], ['direct-attribution'], 120, 'One write, frozen scale',
-    'A head writes $\\mathbf p = (2, -1, 2)$ into a stream of width 3. The final layer norm\'s divisor is frozen at $s = 1.6$ and its gain is $\\boldsymbol\\gamma = (1, 0.5, 1)$. The direction of the logit difference is $\\mathbf w_a - \\mathbf w_b = (1, 2, -1)$.',
-    'What is the head\'s direct contribution, $\\boldsymbol\\gamma \\odot (\\mathbf p - \\bar p)/s \\cdot (\\mathbf w_a - \\mathbf w_b)$? Give 3 decimal places.',
-    num(R(dla, 3), 0.0005, 'Contribution',
-        [('nocentre', R(float(g * p / 1.6 @ wd), 3)), ('nogain', R(float((p - p.mean()) / 1.6 @ wd), 3)),
-         ('noscale', R(float(g * (p - p.mean()) @ wd), 3)), ('abs', R(-dla, 3))]),
-    fb('$\\bar p = 1$, so $\\mathbf p - \\bar p = (1, -2, 1)$. With the gain, $(1, -1, 1)$; divided by 1.6, $(0.625, -0.625, 0.625)$. Its dot product with $(1, 2, -1)$ is $0.625 - 1.25 - 0.625 = -1.250$.',
-       'Centre the write, multiply by the gain, divide by the frozen $s$, then dot with the difference direction.',
-       {'nocentre': 'Subtract the write\'s mean, $\\bar p = 1$, first: the norm centres every part.',
-        'nogain': 'Multiply each entry by the gain, $(1, 0.5, 1)$, before the dot product.',
-        'noscale': 'Divide by the frozen divisor, $s = 1.6$.',
-        'abs': 'Keep the sign: the write pushes towards $b$, so its contribution to $a$ minus $b$ is negative.'}),
-    'With the divisor frozen the norm is linear, so the parts\' contributions add up to the logit difference, less a bias term. This head pushes the model towards $b$, by 1.250.'))
+    'e-constant-write', 3, ['ip-stream'], ['direct-attribution'], 120, 'A write the norm erases',
+    'Two parts write into a stream of width 3: $\\mathbf p_1 = (2, 2, 2)$ and $\\mathbf p_2 = (1, 0, -1)$. The final layer norm has gain 1 and its divisor is frozen at $s = 0.5$. The logit-difference direction is $\\mathbf w = (2, -1, 1)$.',
+    'What do the two parts\' direct contributions, $(\\mathbf p - \\bar p)/s \\cdot \\mathbf w$, add up to? Give 1 decimal place.',
+    num(2.0, 0.05, 'Total', [('nocentre', 10.0), ('noscale', 1.0)]),
+    fb('$\\mathbf p_1$ has mean 2, so $\\mathbf p_1 - \\bar p_1 = \\mathbf 0$ and it contributes 0. $\\mathbf p_2$ has mean 0, and $(2, 0, -2) \\cdot (2, -1, 1) = 2$. The total is 2.0.',
+       'Centre each part first, then divide by $s$ and dot with $\\mathbf w$.',
+       {'nocentre': 'Centre each part: $\\mathbf p_1$ is constant, so the norm removes it entirely.',
+        'noscale': 'Divide the centred parts by the frozen $s = 0.5$.'}),
+    'Adding the same number to every coordinate leaves a layer norm\'s output unchanged, so $\\mathbf p_1$ cannot move a logit difference directly. Only $\\mathbf p_2$ counts, with 2.0.'))
 
+E = {'A': np.array([1.0, 0.0]), 'B': np.array([0.0, 1.0]), 'C': np.array([0.6, 0.8])}
+lg = np.array([E[t] @ E['C'] for t in 'ABC'])
+pr = np.exp(lg) / np.exp(lg).sum()
 items.append(item(
-    'e-lens-forms', 3, ['ip-stream'], ['logit-lens'], 100, 'Where the answer becomes readable',
-    'A risk team runs the logit lens on a 4-block model that predicts the next field of an order message, one of 12 symbols. The mean chance of the true symbol is 0.08 after the embedding, then 0.09, 0.10, 0.62 and 0.71 after blocks 0 to 3.',
-    'Which sentence can the team write?', choice([
-        ('readable', 'The answer becomes readable in block 2; whether block 2 causes it needs an ablation or a patch.', True),
-        ('remove', 'Blocks 0 and 1 add nothing to the answer, so removing them would leave the predictions as they are.',
-         'The lens reads what the final head would say now. Early blocks may write things that later blocks use.'),
-        ('alone', 'Block 2 alone computes the prediction, since its reading jumps from 0.10 to 0.62 in one step.',
-         'A reading is not a cause: block 2 may need what blocks 0 and 1 wrote.'),
-        ('last', 'Block 3 matters most to the prediction, since the reading after it is the highest of all.',
-         'The reading after block 3 includes everything before it. Block 3 adds only 0.09 to it.')]),
-    fb('The chance stays near the uniform $1/12 = 0.083$ until block 2 lifts it from 0.10 to 0.62. The lens shows when an answer is readable, not which part causes it.',
-       'The lens reads the stream with the model\'s own final norm and head. It describes one run; it removes nothing.'),
-    'Removing or patching a block tests whether the model needs it. Early blocks can matter through what later blocks read, even when their readings are flat.'))
-
-A = np.array([[1.0, 0.0], [0.0, 0.0]])
-B = np.array([[1.0, 1.0], [0.0, 1.0]])
-fro = np.linalg.norm
-comp = fro(A @ B) / (fro(A) * fro(B))
-items.append(item(
-    'e-comp-score', 3, ['ip-circuits'], ['composition-score'], 120, 'Where one head writes and another reads',
-    'An earlier head\'s OV circuit is $\\mathbf A = \\begin{pmatrix} 1 & 0 \\\\ 0 & 0 \\end{pmatrix}$ and a later head\'s key matrix is $\\mathbf B = \\begin{pmatrix} 1 & 1 \\\\ 0 & 1 \\end{pmatrix}$.',
-    'What is the composition score $\\|\\mathbf A\\mathbf B\\|_F/(\\|\\mathbf A\\|_F\\|\\mathbf B\\|_F)$? Give 4 decimal places.',
-    num(R(float(comp), 4), 0.0005, 'Score',
-        [('nonorm', R(float(fro(A @ B)), 4)), ('sq', R(float(fro(A @ B) ** 2 / (fro(A) ** 2 * fro(B) ** 2)), 4)),
-         ('BA', R(float(fro(B @ A) / (fro(A) * fro(B))), 4))]),
-    fb('$\\mathbf A\\mathbf B = \\begin{pmatrix} 1 & 1 \\\\ 0 & 0 \\end{pmatrix}$, so $\\|\\mathbf A\\mathbf B\\|_F = \\sqrt 2$. With $\\|\\mathbf A\\|_F = 1$ and $\\|\\mathbf B\\|_F = \\sqrt 3$, the score is $\\sqrt{2/3} = 0.8165$.',
-       'Multiply $\\mathbf A\\mathbf B$, take the Frobenius norm of the product, then divide by the two norms.',
-       {'nonorm': '1.4142 is $\\|\\mathbf A\\mathbf B\\|_F$ alone. Divide by $\\|\\mathbf A\\|_F\\|\\mathbf B\\|_F$.',
-        'sq': 'That divides squared norms. Use the norms themselves: $\\sqrt 2/\\sqrt 3$.',
-        'BA': 'That is $\\mathbf B\\mathbf A$. The earlier head\'s write comes first: $\\mathbf A\\mathbf B$.'}),
-    'A score of 0.8165 says much of what the earlier head writes lands where the later head reads. It shows the two line up, not that the model uses the link; an intervention tests that.'))
-
-fwd = (0.3 + 3.0) / 8.0
-rev = (5.0 + 2.2) / 8.0
-items.append(item(
-    'e-two-patches', 3, ['ip-causal'], ['patching-direction'], 120, 'Two directions of one patch',
-    'On one prompt pair the logit difference is 5.0 clean and $-3.0$ corrupted. Pasting head H\'s clean output into the corrupted run gives 0.3. Pasting H\'s corrupted output into the clean run gives $-2.2$.',
-    'What do the two patches show?', choice([
-        ('needed', 'The clean answer needs H, but H\'s clean output alone restores under half of the gap.', True),
-        ('whole', 'H carries the whole behaviour, since the reverse patch removes 0.90 of the gap.',
-         'Removing 0.90 shows the clean answer needs H. Enough would show in the forward patch, which restores only 0.41.'),
-        ('none', 'H plays no real part, since the forward patch restores only 0.41 of the gap.',
-         'The reverse patch removes 0.90 of the gap, so the clean answer needs H.'),
-        ('wrong', 'The two patches disagree with each other, so one of the four runs must be wrong.',
-         'They answer different questions: whether H is needed, and whether H alone is enough.')]),
-    fb('Forward: $(0.3 + 3)/8 = 0.41$ of the gap restored. Reverse: $(5 - (-2.2))/8 = 0.90$ removed. H is needed, and other parts carry the rest.',
-       'Measure each patched run against the gap of 8 between the clean and corrupted runs.'),
-    'Clean into corrupted asks whether a part is enough; corrupted into clean asks whether it is needed. A part can be needed without being enough, as when it works with another head.'))
-
-base, ya, yb, yab = 64.0, 66.5, 64.2, 68.1
-main_b = ((yb - base) + (yab - ya)) / 2
-items.append(item(
-    'e-main-effect', 3, ['ap-read'], ['ablation-table'], 110, 'What B adds',
-    'An invented ablation table: the base model scores 64.0, adding part A gives 66.5, adding part B gives 64.2, and adding both gives 68.1.',
-    'What is B\'s main effect, its gain averaged over A off and A on? Give 1 decimal place.',
-    num(R(main_b, 1), 0.05, 'Points',
-        [('solo', R(yb - base, 1)), ('loo', R(yab - ya, 1)), ('inter', R(yab - ya - yb + base, 1))]),
-    fb('B gains $64.2 - 64.0 = 0.2$ without A and $68.1 - 66.5 = 1.6$ with it, so its main effect is $(0.2 + 1.6)/2 = 0.9$.',
-       'Find B\'s gain with A off and with A on, then average the two.',
-       {'solo': '0.2 is B\'s gain with A off only. Average it with B\'s gain when A is on.',
-        'loo': '1.6 is what dropping B from the full model costs, with A on only.',
-        'inter': '1.4 is the interaction, $68.1 - 66.5 - 64.2 + 64.0$. The main effect averages B\'s two gains.'}),
-    'B\'s main effect of 0.9 hides that it gains far more with A on than off: the interaction is 1.4 points. One run per cell cannot tell whether a 0.2-point gain is real.'))
-
-
-def huber(r, d=1e-3):
-    return r * r / 2 if abs(r) <= d else d * (abs(r) - d / 2)
-
-
-res = [0.0005, -0.003, 0.0012]
-items.append(item(
-    'e-huber-three', 3, ['ap-replicate'], ['huber-loss'], 120, 'Three residuals, one band',
-    'A scaling-law fit scores residuals in $\\log L$ with the Huber loss, $\\delta = 10^{-3}$: half the square inside $\\pm\\delta$, and $\\delta(|r| - \\delta/2)$ outside. Three residuals are $0.0005$, $-0.003$ and $0.0012$.',
-    'What is their total Huber loss, in units of $10^{-6}$? Give 3 decimal places.',
-    num(R(sum(huber(r) for r in res) * 1e6, 3), 0.0005, 'Loss',
-        [('square', R(sum(r * r / 2 for r in res) * 1e6, 3)), ('nohalf', R(sum(r * r / 2 if abs(r) <= 1e-3 else 1e-3 * abs(r) for r in res) * 1e6, 3))]),
-    fb('Inside: $0.0005^2/2 = 0.125 \\times 10^{-6}$. Outside: $10^{-3}(0.003 - 0.0005) = 2.5 \\times 10^{-6}$ and $10^{-3}(0.0012 - 0.0005) = 0.7 \\times 10^{-6}$. The total is $3.325 \\times 10^{-6}$.',
-       'Check each residual against $\\delta$ first: half the square inside, the straight line outside.',
-       {'square': 'That is half the square for every residual. Two of them lie outside $\\pm 10^{-3}$, where the loss grows in a straight line.',
-        'nohalf': 'Outside the band the loss is $\\delta(|r| - \\delta/2)$: take off half of $\\delta$.'}),
-    'Of the total, $3.325 \\times 10^{-6}$, the residual of $-0.003$ costs $2.5 \\times 10^{-6}$, against $4.5 \\times 10^{-6}$ under half the square. So one bad run moves a Huber fit less than a squared-error fit.'))
+    'e-tied-lens', 3, ['ip-stream'], ['logit-lens'], 120, 'The lens with a tied head',
+    'A model\'s head is tied: $\\mathbf W_U = \\mathbf W_E^\\top$. Its three tokens have embeddings A $= (1, 0)$, B $= (0, 1)$ and C $= (0.6, 0.8)$. The current token is C, and the logit lens reads the stream after the embedding: C\'s embedding alone, with no norm and no position.',
+    'What chance does the lens give C as the next token? Give 4 decimal places.',
+    num(R(float(pr[2]), 4), 0.0005, 'Chance', [('uniform', R(1 / 3, 4)), ('B', R(float(pr[1]), 4)), ('raw', 1)]),
+    fb('The logits are the dot products with each embedding: 0.6, 0.8 and 1. Then $e^{1}/(e^{0.6} + e^{0.8} + e^{1}) = 2.7183/6.7659 = 0.4018$.',
+       'With a tied head the logits are the stream\'s dot products with each token\'s embedding.',
+       {'uniform': 'The stream is not empty: each logit is a dot product with C\'s embedding.',
+        'B': '0.3289 is B\'s chance. C scores highest, since its embedding dots with itself to 1.',
+        'raw': '1 is C\'s logit. Pass the three logits through the softmax.'}),
+    'C, the current token, gets the top chance, 0.4018. With a tied head the lens after the embedding mostly reads back the input, so it says little yet about the next token.'))
 
 items.append(item(
-    'e-gap-or-spread', 3, ['ap-replicate'], ['replication-verdict'], 120, 'A miss inside the spread',
-    'Before fitting, your note set a match as $|a - 0.4565| \\le 0.02$. Your fit gives $a = 0.4312$. A bootstrap over the data rows puts the middle 95% of $a$ at 0.40 to 0.46.',
-    'What does the replication note report for $a$?', choice([
-        ('both', 'A miss by 0.0253 against the tolerance set first, with the paper\'s value inside our spread.', True),
-        ('match', 'A match, since the paper\'s value of 0.4565 lies inside our bootstrap range.',
-         'The match rule was written first, as a tolerance of 0.02. The gap of 0.0253 misses it, whatever the spread.'),
-        ('widen', 'A match within a tolerance of 0.03, since the bootstrap shows 0.02 was too tight.',
-         'Changing the tolerance after seeing the result chooses the target to fit the result.'),
-        ('wrong', 'A failed replication, which shows that the paper\'s published exponents are wrong.',
-         'The paper\'s value lies inside our own spread, so the gap may be noise in our fit.')]),
-    fb('$|0.4312 - 0.4565| = 0.0253$, above the 0.02 written first. The paper\'s 0.4565 lies inside 0.40 to 0.46, so the gap is within our spread: the note reports both.',
-       'Judge the result against the tolerance written before the fit, then say whether the gap is within your own spread.'),
-    'A tolerance fixed in advance cannot move once the result is seen. A gap inside your own spread needs no cause beyond noise, yet it is still a miss against the target.'))
+    'e-shifting-head', 3, ['ip-circuits'], ['ov-circuit'], 110, 'A head that writes the next token',
+    'A head\'s OV circuit, on five tokens, maps token $t$ to token $t + 1$ (mod 5): whatever it attends to, it writes the next token. At one query it puts weight 0.7 on a key holding token 3 and 0.3 on a key holding token 4.',
+    'What weight does its output put on token 0? Give a decimal.',
+    num(0.3, 0.005, 'Weight', [('copy', 0), ('which', 0.7)]),
+    fb('Token 3 is written as token 4, and token 4 as token 0 (mod 5). So token 0 gets the 0.3 that went to token 4.',
+       'Send each attended token through the OV map, then add the weights that land on token 0.',
+       {'copy': 'That treats the head as a copier. Its OV circuit writes $t + 1$, so token 4 becomes token 0.',
+        'which': '0.7 lands on token 4, from token 3. Token 0 comes from token 4.'}),
+    'Token 0 gets 0.3. The QK circuit decides where a head looks and the OV circuit what it writes there. Writing the next token is a different job from copying, even with the same attention.'))
 
 items.append(item(
-    'e-seeds-pairs', 3, ['ap-critique'], ['seed-count'], 120, 'Seeds for a small gain',
-    'Two methods share seeds. Across seeds each method\'s score moves with a standard deviation of 1.1 points, but the per-seed gaps $b_i - a_i$ have a standard deviation of 0.42. A paper wants to claim a gain of 0.25 points at 80% power, two-sided at 5%. Use $z_{0.975} + z_{0.8} = 2.802$.',
-    'How many paired seeds does the claim need?',
-    num(math.ceil((2.802 * 0.42 / 0.25) ** 2), 0, 'Seeds',
-        [('floor', math.floor((2.802 * 0.42 / 0.25) ** 2)), ('sd', math.ceil((2.802 * 1.1 / 0.25) ** 2)),
-         ('nosq', math.ceil(2.802 * 0.42 / 0.25))]),
-    fb('$(2.802 \\times 0.42/0.25)^2 = 4.707^2 = 22.16$, rounded up to 23.',
-       'Use the spread of the paired gaps in $n = \\big((z_{0.975} + z_{0.8})\\,s_d/\\delta\\big)^2$ and round up.',
-       {'floor': 'Round up: 22 seeds fall just short of 80% power.',
-        'sd': '1.1 is one method\'s spread across seeds. Paired seeds use the spread of the gaps, 0.42.',
-        'nosq': 'The formula squares $(z_{0.975} + z_{0.8})\\,s_d/\\delta$.'}),
-    'The claim needs 23 paired seeds. Pairing cancels the seed noise both methods share, so the gaps vary far less than either method. A paper that gives only each method\'s spread hides this.'))
+    'e-patch-together', 3, ['ip-causal'], ['patching-pairs'], 120, 'Two heads at once',
+    'On a prompt pair, pasting head A\'s clean output into the corrupted run recovers a share of 0.30. Head B\'s alone recovers 0.25. Pasting both together recovers 0.90.',
+    'How much more do the two recover together than their two shares added? Give 2 decimal places.',
+    num(R(0.90 - 0.30 - 0.25, 2), 0.005, 'Share', [('sum', 0.55), ('left', 0.1), ('max', 0.6)]),
+    fb('$0.90 - (0.30 + 0.25) = 0.35$.',
+       'Add the two single-head shares, then compare them with the share of the joint patch.',
+       {'sum': '0.55 is the two shares added. The question asks how far the joint patch goes beyond that.',
+        'left': '0.10 is what the joint patch still misses. Compare it with the two single patches instead.',
+        'max': 'Take off both single shares, not only A\'s.'}),
+    'Each head restores little alone, but the pair restores most of the gap, 0.35 more than the two added. The behaviour needs both at once, so ranking heads one at a time would miss it.'))
 
 items.append(item(
-    'e-threat-construct', 3, ['ap-critique'], ['validity-threats'], 100, 'Which kind of threat',
-    'A critique lists four problems with an invented paper that claims better reasoning on its own benchmark.',
-    'Which one is a construct threat?', choice([
-        ('keyword', 'Most of the benchmark\'s questions can be answered by matching keywords.', True),
-        ('lr', 'The learning rate was picked by accuracy on the test set.',
-         'That is internal: it makes the score optimistic for these very runs.'),
-        ('english', 'Every question is in English and comes from one exam board.',
-         'That is external: the result may not carry to other settings.'),
-        ('best', 'The paper reports the best of five seeds for its method.',
-         'That is internal: picking the best seed inflates this result.')]),
-    fb('A construct threat means the benchmark does not measure what the claim names. Matching keywords is not reasoning.',
-       'Internal threats make a result wrong for these runs, external ones stop it carrying over, and construct threats break the link between benchmark and claim.'),
-    'Each kind needs its own check: a clean test set for internal threats, other settings for external ones, and a look at what the questions demand for construct threats.'))
+    'e-exponent-from-percent', 3, ['ap-read'], ['log-log-slope'], 100, 'A fifth off per decade',
+    'A paper says each tenfold rise in parameters cuts its loss by 20%, and fits $L \\propto N^{-\\alpha}$.',
+    'What exponent $\\alpha$ does that imply? Give 4 decimal places.',
+    num(R(-math.log10(0.8), 4), 0.0005, 'Exponent', [('pct', 0.2), ('ln', R(-log(0.8), 4)), ('gain', R(math.log10(1.2), 4))]),
+    fb('Ten times the parameters multiplies the loss by $10^{-\\alpha} = 0.8$, so $\\alpha = -\\log_{10} 0.8 = 0.0969$.',
+       'On log axes the slope is $\\Delta\\log_{10} L/\\Delta\\log_{10} N$, and a tenfold rise is one step of 1 in $\\log_{10} N$.',
+       {'pct': '0.2 is the cut itself. The exponent is minus the base-10 log of what remains, 0.8.',
+        'ln': 'That is $-\\ln 0.8$. A tenfold rise is a step of $\\ln 10$ in $\\ln N$: divide by it.',
+        'gain': 'A 20% cut leaves 0.8 of the loss, not $1/1.2$ of it.'}),
+    'An exponent of 0.0969 sounds small, yet it takes a fifth off the loss for each decade of parameters. If the loss has a floor, the slope of $\\log L$ understates the exponent of $L - E$.'))
 
-pk = 1 - comb(9, 4) / comb(12, 4)
+hr = 10 + sqrt(90)
 items.append(item(
-    'e-passk-twelve', 3, ['as-evals'], ['pass-at-k'], 110, 'Four tries from twelve samples',
-    'A task was sampled 12 times and 3 samples succeeded. A user will get 4 tries.',
-    'What is the unbiased estimate of pass@4? Give 4 decimal places.',
-    num(R(pk, 4), 0.0005, 'pass@4',
-        [('plugin', R(1 - 0.75 ** 4, 4)), ('add', 1), ('pass1', 0.25)]),
-    fb('$\\binom{9}{4} = 126$ and $\\binom{12}{4} = 495$, so pass@4 $= 1 - 126/495 = 0.7455$.',
-       'pass@$k$ is one minus the chance that $k$ of the 12 samples, drawn without replacement, include no success.',
-       {'plugin': 'That is $1 - 0.75^4$, the plug-in, which draws with replacement. The unbiased estimate counts subsets of the 12 recorded samples.',
-        'add': 'Adding $4 \\times 0.25$ counts overlapping successes twice. A chance cannot reach 1 this way.',
-        'pass1': '0.25 is pass@1. Four tries give more chances of a success.'}),
-    'The plug-in understates pass@4 here, 0.6836 against 0.7455. With 10 or more tries the 9 failures cannot fill a draw, so pass@10 is exactly 1.'))
-
-zb = 1 - 0.05 ** (1 / 450)
-items.append(item(
-    'e-zero-of-450', 3, ['as-evals'], ['zero-success-bound'], 100, 'Nothing got through',
-    'A red team makes 450 independent attempts to break a model\'s safeguards. None succeeds.',
-    'How high could the success rate per attempt be, as an exact one-sided 95% upper bound? Give 5 decimal places.',
-    num(R(zb, 5), 0.000005, 'Rate',
-        [('three', R(3 / 450, 5)), ('two', R(1 - 0.025 ** (1 / 450), 5)), ('zero', 0)]),
-    fb('No success in 450 tries has chance $(1 - p)^{450}$. Setting it to 0.05 gives $p = 1 - 0.05^{1/450} = 0.00664$.',
-       'Find the rate $p$ at which 450 failures in a row have chance 0.05.',
-       {'three': '0.00667 is the rule of three, $3/450$, an approximation. The exact bound is $1 - 0.05^{1/450}$.',
-        'two': 'That puts 0.025 in the tail, as for a two-sided interval. A one-sided bound puts all 5% there.',
-        'zero': 'Zero is the estimate, not a bound. Rates up to about 0.0066 fit 0 successes in 450.'}),
-    'The bound of 0.00664 holds only if the attempts are independent. Were they 15 ideas reworded 30 times each, there would be nearer 15 real tries and a far looser bound.'))
-
-
-def rounds(n, k):
-    r = 0
-    while n > 1:
-        n = -(-n // k)
-        r += 1
-    return r
-
+    'e-huber-tenfold', 3, ['ap-replicate'], ['huber-loss'], 130, 'Where Huber forgives',
+    'A scaling-law fit scores residuals with the Huber loss, $\\delta = 10^{-3}$: half the square inside $\\pm\\delta$, and $\\delta(|r| - \\delta/2)$ outside.',
+    'How large must $|r|$ be for half its square to be 10 times its Huber loss? Give the answer in units of $10^{-3}$, to 2 decimal places.',
+    num(R(hr, 2), 0.005, 'Residual', [('nohalf', 20), ('small', R(10 - sqrt(90), 2))]),
+    fb('Outside the band, $r^2/2 = 10\\delta(r - \\delta/2)$ gives $r^2 - 20\\delta r + 10\\delta^2 = 0$, so $r = (10 + \\sqrt{90})\\delta = 19.49 \\times 10^{-3}$.',
+       'Set half the square equal to 10 times the straight-line part, and solve the quadratic for $r/\\delta$.',
+       {'nohalf': 'That drops the $-\\delta/2$ in the Huber line. Keep it: the quadratic is $r^2 - 20\\delta r + 10\\delta^2 = 0$.',
+        'small': '0.51 lies inside $\\pm\\delta$, where the Huber loss is half the square too. Take the root outside the band.'}),
+    'A residual of $19.49 \\times 10^{-3}$ in $\\log L$, a run about 2% off, already counts ten times less under Huber than under squared error. That is why one bad run barely moves the fit.'))
 
 items.append(item(
-    'e-debate-thirds', 3, ['as-oversight'], ['debate-rounds'], 100, 'A debate in thirds',
-    'Two models dispute the total of 5,000 invented invoice amounts. Each round, the judge has them split the disputed stretch into 3 parts and follows a part whose sums they disagree on. At the end the judge reads one amount.',
-    'How many rounds until one amount is left?',
-    num(rounds(5000, 3), 0, 'Rounds', [('binary', rounds(5000, 2)), ('floor', rounds(5000, 3) - 1)]),
-    fb('Each round leaves at most a third, rounded up: 1,667, 556, 186, 62, 21, 7, 3, then 1. That is 8 rounds, since $3^7 = 2187 < 5000 \\le 3^8 = 6561$.',
-       'Count how many times you must divide the stretch by 3, rounding up, to reach one amount.',
-       {'binary': '13 rounds is the halving debate, $\\lceil \\log_2 5000 \\rceil$. Three parts a round need fewer.',
-        'floor': 'After 7 rounds up to 3 amounts can still be in dispute. Round up: $\\lceil \\log_3 5000 \\rceil = 8$.'}),
-    'Three parts a round take 8 rounds against the halving debate\'s 13, but give the judge more sums to check. Either way the debaters must disagree: two that copied one wrong ledger leave nothing to follow.'))
+    'e-seeds-in-budget', 3, ['ap-replicate'], ['replication-budget'], 110, 'Seeds the budget allows',
+    'A replication target allows 2 minutes of browser time for a phase-diagram grid of 5 by 4 cells. One toy run costs $4.2 \\times 10^{8}$ FLOPs, and the browser does about $2.1 \\times 10^{9}$ FLOPs a second.',
+    'How many seeds per cell does the budget allow?',
+    num(R(120 / (20 * (4.2e8 / 2.1e9))), 0, 'Seeds', [('nocells', R(120 / (4.2e8 / 2.1e9))), ('mins', 0.5)]),
+    fb('One run takes $4.2 \\times 10^8/(2.1 \\times 10^9) = 0.2$ s. The budget is 120 s over 20 cells, 6 s a cell, so 30 seeds.',
+       'Find the seconds per run, then share the 120 seconds among the 20 cells.',
+       {'nocells': '600 runs fit in all, but they are shared among 20 cells.',
+        'mins': 'Turn 2 minutes into 120 seconds first.'}),
+    'Writing the budget into the target before any run fixes the seeds at 30 a cell, so a disappointing cell cannot be rerun until it matches. It also leaves room to report how many seeds agree.'))
 
 items.append(item(
-    'e-gap-recovered', 3, ['as-oversight'], ['weak-to-strong'], 110, 'A third of the gap',
-    'In an invented study, a small model labels held-out items and is right on 66% of them. A large model fitted to those labels is right on 72%, and on 84% when fitted to the true labels.',
-    'What performance gap recovered does the large model reach? Give 3 decimal places.',
-    num(R((0.72 - 0.66) / (0.84 - 0.66), 3), 0.0005, 'PGR',
-        [('ratio', R(0.72 / 0.84, 3)), ('left', R((0.84 - 0.72) / (0.84 - 0.66), 3)), ('half', R((0.72 - 0.66) / (0.84 - 0.72), 3))]),
-    fb('$(0.72 - 0.66)/(0.84 - 0.66) = 0.06/0.18 = 0.333$.',
-       'PGR is the student\'s gain over the weak teacher as a share of the ceiling\'s gain over it.',
-       {'ratio': '0.857 compares the student with the ceiling alone. The gap starts at the weak teacher\'s 66%.',
-        'left': '0.667 is the share of the gap still open. PGR is the share closed.',
-        'half': 'Divide by the whole gap, ceiling minus weak, 0.18.'}),
-    'The student closes 0.333 of the gap. Random label flips flatter such a study: errors that follow the input, as a person\'s do, are easier for the student to copy.'))
-
-raw = np.array([2.0, 4.0, 1.0])
-sc = raw / 2
-wts = np.exp(sc) / np.exp(sc).sum()
-nm = np.exp(np.array([1.0, 2.0, 0.5, 3.0]))
-items.append(item(
-    'e-masked-row', 3, ['mi-code'], ['causal-attention'], 120, 'One row of masked attention',
-    'One head of width 4, at query position 3 (counting from 1). The raw dot products $\\mathbf q \\cdot \\mathbf k_j$ with keys 1 to 4 are 2, 4, 1 and 6.',
-    'Under a causal mask, what attention weight does the query give key 2? Give 4 decimal places.',
-    num(R(float(wts[1]), 4), 0.0005, 'Weight',
-        [('nomask', R(float(nm[1] / nm.sum()), 4)), ('unscaled', R(float(np.exp(raw)[1] / np.exp(raw).sum()), 4)),
-         ('byd', R(float(np.exp(raw / 4)[1] / np.exp(raw / 4).sum()), 4))]),
-    fb('Divide by $\\sqrt 4 = 2$: scores 1, 2 and 0.5, with key 4 masked. Then $e^{2}/(e^{1} + e^{2} + e^{0.5}) = 7.3891/11.7561 = 0.6285$.',
-       'Scale by $\\sqrt{d_h}$, set the future key\'s score to $-\\infty$, then take the softmax of what is left.',
-       {'nomask': 'Key 4 is in the future for query 3: mask it before the softmax.',
-        'unscaled': 'Divide the dot products by $\\sqrt{d_h} = 2$ first.',
-        'byd': 'The scale is $\\sqrt{d_h} = 2$, not $d_h = 4$.'}),
-    'Key 2 takes 0.6285 of the row. Masking after the softmax would leave key 4 in the normaliser, so the row would not sum to 1. The scale keeps the scores near unit spread at any head width.'))
+    'e-sd-for-claim', 3, ['ap-critique'], ['detectable-gain'], 120, 'How noisy may the gaps be',
+    'A paper claims a gain of 0.5 points from 4 paired seeds. Use $z_{0.975} + z_{0.8} = 2.802$ for 80% power, two-sided at 5%.',
+    'Above what standard deviation of the per-seed gaps can its 4 seeds no longer detect a 0.5-point gain? Give 3 decimal places.',
+    num(R(0.5 * 2 / 2.802, 3), 0.0005, 'sd', [('nosqrt', R(0.5 / 2.802, 3)), ('times', R(0.5 * 2.802 / 2, 3)), ('n', R(0.5 * 4 / 2.802, 3))]),
+    fb('The smallest detectable gain is $2.802\\,s_d/\\sqrt n$. Setting $2.802\\,s_d/\\sqrt 4 = 0.5$ gives $s_d = 0.5 \\times 2/2.802 = 0.357$.',
+       'Write the smallest gain $n$ paired seeds detect, set it to 0.5 with $n = 4$, and solve for $s_d$.',
+       {'nosqrt': 'Multiply by $\\sqrt 4 = 2$: four seeds halve the standard error.',
+        'times': 'Solve for $s_d$: divide by 2.802; do not multiply.',
+        'n': 'The standard error shrinks with $\\sqrt n$, not with $n$.'}),
+    'If the paper\'s gaps vary by more than 0.357 across seeds, its 4 seeds cannot test a 0.5-point claim. A reader can check that only if the paper prints the per-seed gaps.'))
 
 items.append(item(
-    'e-paired-days', 3, ['mi-case'], ['paired-test'], 110, 'Day by day',
-    'A network and boosted trees forecast returns over the same 144 test days. Each day\'s mean squared error, network minus trees, has mean $-0.0030$ and standard deviation $0.0150$ across days.',
-    'What is the paired $t$ statistic? Give 2 decimal places.',
-    num(R(-0.003 / (0.015 / 12), 2), 0.005, 't',
-        [('nosqrt', R(-0.003 / 0.015, 2)), ('n', R(-0.003 / (0.015 / 144), 2)), ('sign', R(0.003 / (0.015 / 12), 2))]),
-    fb('The standard error is $0.0150/\\sqrt{144} = 0.00125$, so $t = -0.0030/0.00125 = -2.40$.',
-       'Divide the mean daily difference by its standard error, the sd over $\\sqrt n$.',
-       {'nosqrt': 'Divide the sd by $\\sqrt{144} = 12$ first: the mean of 144 days varies less than one day does.',
-        'n': 'The standard error divides by $\\sqrt n$, not by $n$.',
-        'sign': 'The difference is network minus trees, and it is negative: the network had the lower error.'}),
-    '$|t| = 2.40$ clears 2, and the negative sign favours the network on these days. One draw of data is still one draw, so the case asks for fresh days before a switch.'))
+    'e-bonferroni-count', 3, ['ap-critique'], ['multiple-tests'], 100, 'How many benchmarks it can afford',
+    'A paper\'s best benchmark result has $p = 0.004$. It holds the family-wise error at 5% with Bonferroni, testing each of its $m$ benchmarks at $0.05/m$.',
+    'What is the largest $m$ for which that result still counts as a win?',
+    num(12, 0, 'Benchmarks', [('up', 13)]),
+    fb('It needs $0.004 \\le 0.05/m$, so $m \\le 12.5$: 12 benchmarks, where the bar is $0.05/12 = 0.00417$.',
+       'Solve $0.004 \\le 0.05/m$ for $m$, keeping $m$ whole.',
+       {'up': 'At 13 the bar is $0.05/13 = 0.00385$, below 0.004. Round down.'}),
+    'A paper that ran more than 12 benchmarks cannot count this result as a win under Bonferroni. So a threats section must say how many were tested, not only which were shown.'))
+
+items.append(item(
+    'e-passk-reaches-one', 3, ['as-evals'], ['pass-at-k'], 100, 'When pass@k runs out',
+    'A task was sampled 10 times and 2 samples succeeded. The unbiased estimate is pass@$k = 1 - \\binom{n - c}{k}/\\binom{n}{k}$.',
+    'What is the smallest $k$ for which it equals exactly 1?',
+    num(9, 0, 'k', [('fail', 8), ('inverse', 5), ('all', 10)]),
+    fb('$\\binom{8}{k} = 0$ once $k > 8$: any 9 of the 10 samples must include a success. So $k = 9$.',
+       'pass@$k$ is 1 when every draw of $k$ samples must hold a success. How many samples failed?',
+       {'fail': 'At $k = 8$ the 8 failures can fill the whole draw, so pass@8 is $1 - 1/45$, below 1.',
+        'inverse': '$1/0.2 = 5$ tries succeed once on average, but 5 of the samples can all be failures.',
+        'all': '10 works, but 9 already does: only 8 samples failed.'}),
+    'The estimate reaches 1 at $k = 9$ because it counts draws from these 10 samples, so it hits 1 once the failures run out. That says no more than the 2 successes the samples hold.'))
+
+pdep = 1 - 0.95 ** (1 / 10000)
+items.append(item(
+    'e-rate-for-deployment', 3, ['as-evals'], ['deployment-risk'], 110, 'A target for after release',
+    'After release a model will face 10,000 independent attack attempts. Its developer wants at most a 5% chance that any of them succeeds.',
+    'What per-attempt success rate is the most that allows? Give the answer in units of $10^{-6}$, to 2 decimal places.',
+    num(R(pdep * 1e6, 2), 0.005, 'Rate', [('approx', 5.0)]),
+    fb('No success in 10,000 tries has chance $(1 - p)^{10000}$, which must be at least 0.95. So $p \\le 1 - 0.95^{1/10000} = 5.13 \\times 10^{-6}$.',
+       'Find the rate $p$ at which 10,000 failures in a row have chance 0.95.',
+       {'approx': '$0.05/10000$ treats the chances as adding up. The exact limit is $1 - 0.95^{1/10000}$, a little higher.'}),
+    'The limit is $5.13 \\times 10^{-6}$. By the rule of three, showing a rate that low by red-teaming alone would take about $3/p$, near 585,000 clean attempts. A deployment target can need far more testing than a release check.'))
+
+items.append(item(
+    'e-debate-budget', 3, ['as-oversight'], ['debate-rounds'], 100, 'Twelve checks',
+    'In a halving debate the judge checks one addition each round, that the two half sums add up to the claim, and reads one number at the end. The judge can afford 12 checks in all.',
+    'What is the longest list of numbers a debate within that budget can settle?',
+    num(2 ** 11, 0, 'Numbers', [('twelve', 2 ** 12), ('ten', 2 ** 10)]),
+    fb('12 checks are 11 rounds and the final read. Eleven halvings take $2^{11} = 2048$ numbers down to one.',
+       'Each round halves the list; count the rounds the budget leaves after the final read.',
+       {'twelve': '4096 needs 12 rounds plus the read, 13 checks.',
+        'ten': '1024 needs only 10 rounds; the budget allows 11.'}),
+    'Doubling the list costs the judge one more check, so 12 checks settle 2,048 numbers. It works because a false total must hide its error in one half or the other.'))
+
+items.append(item(
+    'e-student-from-pgr', 3, ['as-oversight'], ['weak-to-strong'], 110, 'Where the student lands',
+    'In an invented weak-to-strong study the weak teacher is right on 62% of test items, and the strong model trained on true labels on 82%. The strong student trained on the teacher\'s labels recovers 40% of the performance gap.',
+    'What accuracy does the student reach? Give 2 decimal places.',
+    num(R(0.62 + 0.4 * 0.2, 2), 0.005, 'Accuracy', [('ofceiling', R(0.4 * 0.82, 2)), ('fromtop', R(0.82 - 0.4 * 0.2, 2)), ('ofweak', R(0.62 * 1.4, 2))]),
+    fb('PGR $= (s - 0.62)/(0.82 - 0.62) = 0.4$, so $s = 0.62 + 0.4 \\times 0.20 = 0.70$.',
+       'The student sits 0.4 of the way from the teacher\'s 0.62 to the ceiling\'s 0.82.',
+       {'ofceiling': '0.33 is 0.4 of the ceiling. PGR is a share of the gap above the teacher.',
+        'fromtop': 'That measures 0.4 of the gap down from the ceiling. PGR counts up from the teacher.',
+        'ofweak': 'PGR is a share of the gap, not a 40% rise on the teacher\'s accuracy.'}),
+    'The student, at 0.70, beats its teacher by 8 points yet leaves 12 of the 20-point gap. If the teacher\'s errors follow a pattern, as a person\'s do, the student can learn those errors too.'))
+
+items.append(item(
+    'e-masked-share', 3, ['mi-code'], ['causal-mask'], 100, 'How much a mask hides',
+    'A causal mask for a context of 64 tokens sets to $-\\infty$ every score whose key comes after its query.',
+    'What share of the $64 \\times 64$ scores does it mask? Give 4 decimal places.',
+    num(R(63 / 128, 4), 0.0005, 'Share', [('half', 0.5), ('diag', R(65 / 128, 4))]),
+    fb('Row $i$ masks the $63 - i$ keys after it: $0 + 1 + \\dots + 63 = 64 \\times 63/2 = 2016$ in all. As a share, that is $2016/4096 = 0.4922$.',
+       'Count the masked entries row by row, then divide by $64^2$.',
+       {'half': 'Just under half: the diagonal is kept, since each query sees its own key.',
+        'diag': 'That masks the diagonal as well, or counts the kept scores. A query may see its own key.'}),
+    'The mask hides 0.4922 of the scores, yet a plain implementation still computes all $T^2$ of them. The cost of attention stays $O(T^2 d)$ either way.'))
+
+items.append(item(
+    'e-pooled-rows', 3, ['mi-case'], ['independent-units'], 110, 'Rows or days',
+    'A researcher pools 15,000 test rows, 100 stocks on each of 150 days, and finds $t = 12.3$ for network minus trees, as if every row were independent. Suppose instead that each day\'s 100 rows move together completely, sharing one market shock.',
+    'Treating the days as the independent units, what is the honest $t$? Give 2 decimal places.',
+    num(R(12.3 / 10, 2), 0.005, 't', [('n', R(12.3 / 100, 3)), ('keep', 12.3)]),
+    fb('With each day\'s rows identical, the data hold 150 independent values, not 15,000. The standard error grows by $\\sqrt{100} = 10$, so $t = 12.3/10 = 1.23$.',
+       'The standard error shrinks with the square root of the number of independent units.',
+       {'n': 'Divide by $\\sqrt{100}$, not by 100: the standard error grows with the square root.',
+        'keep': '12.3 counts the 100 rows of one day as 100 separate pieces of evidence.'}),
+    'Real days fall between the two cases, which is why the case tests over days. Here the pooled 12.3 shrinks to 1.23, short of 2.'))
 
 # ------------------------------------------------------------------ difficulty 4
-W4 = np.array([[1.0, -1.0, 0.0, 0.0], [0.0, 0.0, 1.0, -0.4]])
-
-
-def D(W, i):
-    n = np.linalg.norm(W[:, i])
-    return n ** 2 / np.sum((W[:, i] / n @ W) ** 2)
-
+items.append(item(
+    'e-sae-two-codes', 4, ['ip-features'], ['sae-trade-off'], 220, 'Two codes for one activation',
+    'A sparse autoencoder has decoder columns $\\mathbf d_1 = (1, 0)$ and $\\mathbf d_2 = (0.6, 0.8)$ and no decoder bias. For an activation $\\mathbf h = (1.1, 0.4)$ its loss is $\\|\\mathbf h - \\hat{\\mathbf h}\\|^2 + \\lambda\\sum_i f_i$, with $\\hat{\\mathbf h} = f_1\\mathbf d_1 + f_2\\mathbf d_2$. Compare two codes, A $= (0.8, 0.5)$ and B $= (1.1, 0)$.',
+    'Weigh reconstruction against sparsity.', parts=[
+        part('With $\\lambda = 0.3$, what is code A\'s loss? Give 2 decimal places.',
+             num(R(0.3 * 1.3, 2), 0.005, 'Loss', [('nolam', 0), ('count', 0.6)]),
+             fb('$0.8\\,\\mathbf d_1 + 0.5\\,\\mathbf d_2 = (1.1, 0.4)$, an exact fit, so the loss is $0.3 \\times (0.8 + 0.5) = 0.39$.',
+                'Decode the code, find the squared error, then add $\\lambda$ times the sum of the latents.',
+                {'nolam': 'The fit is exact, but the penalty still counts: $0.3 \\times 1.3$.',
+                 'count': 'The penalty adds the latents\' values, 0.8 and 0.5, not the number of active latents.'})),
+        part('With $\\lambda = 0.3$, what is code B\'s loss? Give 2 decimal places.',
+             num(R(0.16 + 0.3 * 1.1, 2), 0.005, 'Loss', [('mean', R(0.08 + 0.33, 2)), ('nolam', 0.16)]),
+             fb('$\\hat{\\mathbf h} = (1.1, 0)$ misses by $(0, 0.4)$, a squared error of 0.16. With $0.3 \\times 1.1 = 0.33$, the loss is 0.49.',
+                'Decode B, find the squared error, then add the penalty.',
+                {'mean': 'That averages the squared error over the two coordinates. The loss adds them.',
+                 'nolam': 'Add the penalty, $0.3 \\times 1.1 = 0.33$.'})),
+        part('Above what $\\lambda$ does code B have the lower loss? Give 1 decimal place.',
+             num(R(0.16 / 0.2, 1), 0.05, 'Lambda', [('mean', 0.4)]),
+             fb('A costs $1.3\\lambda$ and B $0.16 + 1.1\\lambda$. B is lower once $0.2\\lambda > 0.16$, so for $\\lambda > 0.8$.',
+                'Write both losses as functions of $\\lambda$ and find where they cross.',
+                {'mean': 'That uses half the squared error, 0.08. The loss adds the two coordinates: 0.16.'}))],
+    explain='A small penalty buys an exact fit with two latents; past $\\lambda = 0.8$ the sparser code wins and accepts an error of 0.16. A smaller penalty can reconstruct better while matching the true features worse.'))
 
 items.append(item(
-    'e-dims-four', 4, ['ip-features'], ['feature-dimensionality'], 210, 'Four features, two dimensions',
-    'A toy model with $m = 2$ hidden numbers has four feature columns: $\\mathbf W_1 = (1, 0)$, $\\mathbf W_2 = (-1, 0)$, $\\mathbf W_3 = (0, 1)$ and $\\mathbf W_4 = (0, -0.4)$. Feature $i$ gets $D_i = \\|\\mathbf W_i\\|^2/\\sum_j (\\hat{\\mathbf W}_i \\cdot \\mathbf W_j)^2$ of a dimension, with $j$ over all four, $i$ included.',
-    'Read how the four share the two dimensions.', parts=[
-        part('What is $D_1$? Give 3 decimal places.',
-             num(R(float(D(W4, 0)), 3), 0.0005, 'D1', [('noself', 1)]),
-             fb('$\\hat{\\mathbf W}_1 = (1, 0)$ dots to 1, $-1$, 0 and 0 with the four columns, so $D_1 = 1/(1 + 1) = 0.500$.',
-                'Square each dot product of $\\hat{\\mathbf W}_1$ with every column, its own included, and add.',
-                {'noself': 'Include $j = i$ in the sum: feature 1\'s own term is 1, and its partner adds another 1.'})),
-        part('What is $D_4$? Give 4 decimal places.',
-             num(R(float(D(W4, 3)), 4), 0.0005, 'D4', [('nohat', R(float(D(W4, 2)), 4)), ('noself4', 0.16)]),
-             fb('$\\hat{\\mathbf W}_4 = (0, -1)$ dots to $-1$ with $\\mathbf W_3$ and 0.4 with $\\mathbf W_4$, so $D_4 = 0.16/(1 + 0.16) = 0.1379$.',
-                'Normalise $\\mathbf W_4$ first; its own length, 0.4, stays in the numerator as $0.4^2$.',
-                {'nohat': '0.8621 is what feature 3 gets, and also what comes out without normalising $\\mathbf W_4$. Use $\\hat{\\mathbf W}_4 = (0, -1)$ in the dot products.',
-                 'noself4': 'That leaves out the sum. Feature 4 shares its axis with feature 3: divide by $1 + 0.16$.'})),
-        part('A feature counts as stored when its column is longer than 0.5. How many of the four are stored?',
-             num(3, 0, 'Stored', [('all', 4)]),
-             fb('Columns 1 to 3 have length 1; column 4 has length 0.4, under 0.5.',
-                'Compare each column\'s length with 0.5.',
-                {'all': 'Column 4 has length 0.4, under the 0.5 a stored feature needs.'}))],
-    explain='Features 1 and 2 form an antipodal pair at half a dimension each. Feature 3 takes most of the second dimension, $D_3 = 0.8621$, and feature 4 is barely stored, so the four shares add to 2.'))
-
-full = 0.050
-mean_abl = {'A': 1.430, 'B': 0.046, 'C': 2.210, 'D': 0.061}
-items.append(item(
-    'e-ablate-four', 4, ['ip-causal'], ['ablation-ranking'], 230, 'Four heads knocked out',
-    'A small model predicts the second half of repeated sequences at a loss of 0.050 nats. Setting each of four heads to its mean output gives 1.430 for A, 0.046 for B, 2.210 for C and 0.061 for D.',
-    'Rank the heads by the loss they protect.', parts=[
-        part('How much loss does C protect? Give 3 decimal places.',
-             num(R(mean_abl['C'] - full, 3), 0.0005, 'Nats', [('raw', 2.21), ('ratio', R(mean_abl['C'] / full, 3))]),
-             fb('$2.210 - 0.050 = 2.160$ nats.', 'Protected loss is the ablated loss minus the full model\'s.',
-                {'raw': '2.210 is the loss with C ablated. Take off the full model\'s 0.050.',
-                 'ratio': 'That is a ratio. The protected loss is a difference in nats.'})),
-        part('What is B\'s protected loss? Give 3 decimal places.',
-             num(R(mean_abl['B'] - full, 3), 0.0005, 'Nats', [('abs', 0.004), ('raw', 0.046)]),
-             fb('$0.046 - 0.050 = -0.004$ nats: removing B lowers the loss.', 'Take the full model\'s 0.050 from B\'s 0.046.',
-                {'abs': 'Keep the sign: the loss falls when B is removed, so B protects a negative amount.',
-                 'raw': '0.046 is the loss with B ablated. Take off the full model\'s 0.050.'})),
-        part('Patching C\'s clean output into a corrupted run restores the whole logit difference on every pair; patching A\'s restores about half. Which reading fits?',
+    'e-mean-ablation-stream', 4, ['ip-causal'], ['ablation-baseline'], 220, 'What zeroing takes away',
+    'Over the data, a head writes $(2, 0)$, $(0, 2)$, $(2, 2)$ and $(0, 0)$ at four positions. At the third position the residual stream is $(3, 1)$, which includes that head\'s write $(2, 2)$. A later part reads the stream along $\\mathbf w = (1, 1)$.',
+    'Compare the two kinds of ablation at the third position.', parts=[
+        part('What is the reading $\\mathbf w \\cdot \\mathbf x$ with the head zero-ablated?',
+             num(0, 0, 'Reading', [('full', 4), ('mean', 2)]),
+             fb('Zeroing removes $(2, 2)$, leaving $(1, -1)$, read as $1 - 1 = 0$.',
+                'Take the head\'s write out of the stream, then read it along $\\mathbf w$.',
+                {'full': '4 is the reading with the head in place. Remove its write $(2, 2)$ first.',
+                 'mean': '2 is the mean-ablated reading. Zero ablation puts nothing in the head\'s place.'})),
+        part('What is the reading with the head mean-ablated?',
+             num(2, 0, 'Reading', [('zero', 0), ('full', 4)]),
+             fb('The head\'s mean output is $(1, 1)$. Swapped in for $(2, 2)$ it gives $(2, 0)$, read as 2.',
+                'Replace the head\'s write by its mean over the four positions.',
+                {'zero': '0 is the zero-ablated reading. Mean ablation puts the head\'s average write back.',
+                 'full': '4 is the reading with the head in place. Swap in its mean, $(1, 1)$.'})),
+        part('Why do many studies prefer mean ablation?',
              choice([
-                 ('c-carries', 'C carries the answer to the output; the task needs A, but A alone is not enough.', True),
-                 ('halves', 'A and C each do about half of the circuit\'s work, as the two patches show.',
-                  'Removing A costs 1.380 nats, so the task needs it; half a restore says A alone is not enough, not that it does half.'),
-                 ('b-helps', 'B helps the task, since removing it changes the loss by so little.',
-                  'Removing B lowers the loss: it works slightly against the task.'),
-                 ('only-c', 'C is the only head the task needs, since its patch restores everything.',
-                  'Removing A also costs 1.380 nats, so the task needs A too.')]),
-             fb('C\'s clean output restores everything, so it carries the answer. A protects 1.380 nats yet restores only half, so it is needed but works through something else, such as C.',
-                'Ablation asks what the task needs; patching clean into corrupted asks what is enough.'))],
-    explain='Mean ablation keeps the stream in its usual range, so the protected loss measures what a head moves. A negative value, as for B, means the head works slightly against the task.'))
+                 ('usual', 'It removes what the head moves here but keeps its average write, which later parts are used to.', True),
+                 ('bigger', 'It always gives the larger effect, so it is the safer bound on what the head does.',
+                  'Here zeroing moved the reading by 4 and the mean by only 2.'),
+                 ('cheap', 'It needs no forward pass, so it is far cheaper to run than zero ablation.',
+                  'Both need a forward pass with the head\'s output replaced.'),
+                 ('exact', 'It equals the head\'s true effect on the output, with no assumptions made.',
+                  'The mean is itself a choice of baseline, and other choices give other numbers.')]),
+             fb('Zero ablation also deletes the head\'s average write, so later parts read a stream they never saw in use. Mean ablation keeps that average and removes only what varies.',
+                'Ask what each kind of ablation puts in the head\'s place.'))],
+    explain='Zeroing moved the reading by 4 and mean ablation by 2, so half the drop came from deleting the head\'s average write. Only the other half is what the head moves at this position.'))
 
-kl8 = log(8) - 7 / 8
+gstar = sqrt(1 - 1 / 5)
 items.append(item(
-    'e-bon-proxy', 4, ['as-spec'], ['over-optimisation'], 230, 'Choosing by a proxy',
-    'Best-of-$n$ keeps the answer a reward model scores highest. The true quality of an answer is $g \\sim N(0, 1)$, and the reward model\'s score is $p = g + e$.',
-    'Measure how hard best-of-$n$ pushes, and what it buys.', parts=[
-        part('With no ties, best-of-$n$ moves the policy by $\\mathrm{KL} = \\ln n - (n - 1)/n$ nats. What is it for $n = 8$? Give 4 decimal places.',
-             num(R(kl8, 4), 0.0005, 'KL', [('lnonly', R(log(8), 4)), ('log2', R(3 - 7 / 8, 4))]),
-             fb('$\\ln 8 - 7/8 = 2.0794 - 0.875 = 1.2044$ nats.', 'Put $n = 8$ into $\\ln n - (n - 1)/n$.',
-                {'lnonly': '2.0794 is $\\ln 8$ alone. Take off $(n - 1)/n = 0.875$.',
-                 'log2': 'That uses $\\log_2 8 = 3$. KL in nats uses the natural log.'})),
-        part('With normal error of sd 0.6, the kept answers have mean score $p = 1.90$. What is their expected true quality, $E[g \\mid p] = p/\\mathrm{Var}(p)$? Give 3 decimal places.',
-             num(R(1.9 / 1.36, 3), 0.0005, 'Quality', [('sd', 1.1875), ('proxy', 1.9)]),
-             fb('$\\mathrm{Var}(p) = 1 + 0.6^2 = 1.36$, so $E[g \\mid p] = 1.90/1.36 = 1.397$.',
-                'The score\'s variance is the true quality\'s plus the error\'s.',
-                {'sd': 'Divide by the variance, $1 + 0.6^2 = 1.36$, not by $1 + 0.6$.',
-                 'proxy': 'The score overstates quality: shrink it by the variance, 1.36.'})),
-        part('With heavy-tailed error the kept answers\' score keeps rising as $n$ grows, while their true quality peaks at a middle $n$. What should the team track as it raises $n$?',
+    'e-loop-discount', 4, ['as-spec'], ['discount-and-gaming'], 220, 'The discount that tips it',
+    'A coin reappears whenever it is taken, and stepping onto it from a neighbouring cell earns 1. From the coin cell, looping off and back is worth $\\gamma/(1 - \\gamma^2)$. A goal pays $G$ on entry and ends the episode.',
+    'Find where looping takes over.', parts=[
+        part('With $G = 5$ and the goal 2 moves from the coin cell, heading for it is worth $5\\gamma$. Above what discount $\\gamma$ does looping win? Give 4 decimal places.',
+             num(R(gstar, 4), 0.0005, 'Discount', [('square', 0.8), ('other', R(sqrt(0.2), 4))]),
+             fb('$5\\gamma = \\gamma/(1 - \\gamma^2)$ gives $1 - \\gamma^2 = 0.2$, so $\\gamma = \\sqrt{0.8} = 0.8944$.',
+                'Set the two values equal, cancel $\\gamma$, and solve for $\\gamma^2$.',
+                {'square': '0.8 is $\\gamma^2$. Take its square root.',
+                 'other': 'That is $\\sqrt{0.2}$. Solve $1 - \\gamma^2 = 0.2$ for $\\gamma$.'})),
+        part('At $\\gamma = 0.85$, with $G = 5$, a goal $k$ moves from the coin cell is worth $5 \\times 0.85^{k - 1}$. What is the largest $k$ for which heading off still beats looping?',
+             num(4, 0, 'Moves', [('five', 5), ('three', 3)]),
+             fb('Looping is worth $0.85/(1 - 0.7225) = 3.063$. The goal is worth $5 \\times 0.85^3 = 3.071$ at 4 moves but $5 \\times 0.85^4 = 2.610$ at 5, so $k = 4$.',
+                'Find the loop\'s value at 0.85, then the goal\'s value at $k = 2, 3, 4, \\dots$ until it falls below.',
+                {'five': 'At 5 moves the goal is worth $5 \\times 0.85^4 = 2.610$, below the loop\'s 3.063.',
+                 'three': 'At 4 moves the goal is still worth 3.071, just above the loop\'s 3.063.'})),
+        part('A colleague proposes a discount of 0.85, so that the agent heads for the goal. What is wrong with that fix?',
              choice([
-                 ('gold', 'True quality on held-out checks, against the KL from the base policy.', True),
-                 ('proxy', 'The reward model\'s score of the kept answers, since it keeps rising.',
-                  'Past the peak the score rises while true quality falls.'),
-                 ('trust', 'Nothing more, since a reward model trained on preferences tracks quality.',
-                  'A reward model is a proxy; its errors are what the selection finds.'),
-                 ('spread', 'The spread of the scores, since a wider spread means better answers.',
-                  'A wide spread can come from large errors, which is the problem itself.')]),
-             fb('Gao, Schulman and Hilton (2022) found the true reward rises, then falls, as optimisation against a proxy grows. Only a check on the true objective shows the turn.',
-                'Ask which quantity can show the turn when the score cannot.'))],
-    explain='With normal error a higher score always means higher expected quality, so more selection never hurts. Heavy-tailed error lets the top scores come from huge errors, so pushing past the peak lowers true quality.'))
+                 ('hides', 'The reward still pays for looping, so a goal 5 moves from the coin brings the loop back.', True),
+                 ('fine', 'Nothing: at 0.85, heading for this goal is worth more than looping for ever.',
+                  'It is, for this goal. But the coin still pays, and at 0.85 a goal 5 moves away loses to the loop.'),
+                 ('more', 'A lower discount makes the agent loop more, not less, so 0.85 makes it worse.',
+                  'Here it helps: below 0.8944 the goal 2 moves away wins.'),
+                 ('cannot', 'The discount cannot change which policy is optimal, so 0.85 changes nothing.',
+                  'It can: at 0.85 this goal wins, and at 0.95 the loop does.')]),
+             fb('The coin still pays: at 0.85 the loop, worth 3.063, beats a goal 5 moves away, worth 2.610.',
+                'Ask whether the reward itself still pays for the loop.'))],
+    explain='Looping wins above $\\gamma = 0.8944$ because the coin pays for ever while the goal pays once. Tuning the discount only hides the gap; the fix is to stop paying for the coin.'))
 
-m2 = 0.8 * (0.2 * 3) + 0.2 * (-1)
-v2 = 0.99 * (0.01 * 9) + 0.01 * 1
-mh, vh = m2 / (1 - 0.8 ** 2), v2 / (1 - 0.99 ** 2)
 items.append(item(
-    'e-adam-flip', 4, ['mi-theory'], ['adam-step'], 220, 'A gradient that flips',
-    'Adam with $\\beta_1 = 0.8$, $\\beta_2 = 0.99$ and $\\epsilon$ negligible sees gradient 3 on step 1 and $-1$ on step 2, with $m$ and $v$ starting at 0.',
-    'How large is the step-2 update as a fraction of the learning rate, $|\\hat m_2|/\\sqrt{\\hat v_2}$? Give 4 decimal places.',
-    num(R(abs(mh) / sqrt(vh), 4), 0.0005, 'Fraction',
-        [('nocorr', R(abs(m2) / sqrt(v2), 4)), ('mcorr', R(abs(mh) / sqrt(v2), 4)), ('vcorr', R(abs(m2) / sqrt(vh), 4))]),
-    fb('$m_2 = 0.8 \\times 0.6 - 0.2 = 0.28$ and $v_2 = 0.99 \\times 0.09 + 0.01 = 0.0991$. Corrected, $\\hat m_2 = 0.28/0.36 = 0.7778$ and $\\hat v_2 = 0.0991/0.0199 = 4.9799$, so the ratio is $0.7778/2.2316 = 0.3485$.',
-       'Update both averages for two steps, divide each by $1 - \\beta^t$ with $t = 2$, then take $|\\hat m_2|/\\sqrt{\\hat v_2}$.',
-       {'nocorr': 'That uses $m_2$ and $v_2$ without the bias correction. At step 2, divide by $1 - 0.8^2$ and $1 - 0.99^2$.',
-        'mcorr': 'You corrected $m_2$ but not $v_2$. Divide $v_2$ by $1 - 0.99^2 = 0.0199$ too.',
-        'vcorr': 'You corrected $v_2$ but not $m_2$. Divide $m_2$ by $1 - 0.8^2 = 0.36$ too.'}),
-    'A gradient that flips sign shrinks the first moment but not the second, so Adam steps 0.3485 of its learning rate. A steady gradient of any size would give the full rate.'))
+    'e-l2-inside-adam', 4, ['mi-theory'], ['adamw'], 220, 'A penalty inside the ratio',
+    'A weight $w = 2$ is trained with Adam at learning rate 0.001 and an L2 penalty $\\lambda = 0.01$ added to its gradient, so the penalty adds $\\lambda w = 0.02$. Take $\\epsilon$ as negligible.',
+    'Compare the penalty inside Adam with AdamW\'s decay.', parts=[
+        part('If the data gradient is 0, how far does Adam\'s first step move $w$? Give the answer in units of $10^{-3}$.',
+             num(1, 0.005, 'Step', [('prop', 0.02), ('uncorr', R(sqrt(10), 4))]),
+             fb('After bias correction $\\hat m_1 = g$ and $\\hat v_1 = g^2$, so the first step is $0.001 \\times g/|g| = 10^{-3}$, whatever the size of $g = 0.02$.',
+                'Adam\'s first step divides the corrected first moment by the root of the corrected second.',
+                {'prop': 'That is $0.001 \\times 0.02$, a step proportional to the gradient. Adam divides by $\\sqrt{\\hat v}$, which cancels the size.',
+                 'uncorr': 'That leaves out the bias correction: $0.1g/\\sqrt{0.001 g^2} = \\sqrt{10}$. Corrected, the ratio is 1.'})),
+        part('With AdamW, which decays the weight by $\\eta\\lambda w$ outside the ratio, how far does the decay move $w$ on that step? Give the answer in units of $10^{-3}$.',
+             num(R(0.001 * 0.01 * 2 * 1000, 4), 0.0005, 'Decay', [('adam', 1)]),
+             fb('$\\eta\\lambda w = 0.001 \\times 0.01 \\times 2 = 2 \\times 10^{-5}$, which is $0.02 \\times 10^{-3}$.',
+                'Multiply the learning rate, $\\lambda$ and $w$.',
+                {'adam': 'That is the penalty inside Adam. AdamW\'s decay is $\\eta\\lambda w$ itself.'})),
+        part('Now the data gradient is 100 as well. What share of the gradient that Adam normalises comes from the penalty? Give 4 decimal places.',
+             num(R(0.02 / 100.02, 4), 0.00005, 'Share', [('lam', 0.01)]),
+             fb('The gradient is $100 + 0.02 = 100.02$, of which the penalty is $0.02/100.02 = 0.0002$.',
+                'Add the penalty to the data gradient and take its part.',
+                {'lam': '0.01 is $\\lambda$. The penalty\'s part of the gradient is $\\lambda w = 0.02$ out of 100.02.'}))],
+    explain='Inside Adam a lone penalty gets a full-size step, 50 times AdamW\'s decay, while beside a large data gradient it is drowned. AdamW decays every weight by the same share, $\\eta\\lambda$, whatever its gradient.'))
 
-z = np.array([300.0, 302.0, 299.0])
-lse = 302 + log(np.exp(z - 302).sum())
+zl = np.array([1000.0, 998.0, 997.0])
+sm = np.exp(zl - zl.max()) / np.exp(zl - zl.max()).sum()
 items.append(item(
-    'e-lse-rows', 4, ['mi-code'], ['log-sum-exp'], 210, 'Large logits, safely',
-    'A row of logits is $(300, 302, 299)$ in float64, where $e^{710}$ already overflows.',
-    'Compute the loss without overflow.', parts=[
-        part('What is $\\log\\sum_j e^{z_j}$? Give 4 decimal places.',
-             num(R(float(lse), 4), 0.0005, 'Log-sum-exp', [('max', 302), ('noadd', R(float(lse) - 302, 4))]),
-             fb('$302 + \\ln(e^{-2} + 1 + e^{-3}) = 302 + \\ln 1.1851 = 302.1698$.',
-                'Take out the row\'s maximum, $m = 302$: $\\log\\sum_j e^{z_j} = m + \\log\\sum_j e^{z_j - m}$.',
-                {'max': '302 is the maximum alone. Add $\\ln(e^{-2} + 1 + e^{-3})$, since the other logits add a little.',
-                 'noadd': 'That is $\\log\\sum_j e^{z_j - m}$. Add the maximum, 302, back.'})),
-        part('What is the cross-entropy when the target is the first class? Give 4 decimal places.',
-             num(R(float(lse) - 300, 4), 0.0005, 'Loss', [('maxt', 2), ('other', R(float(lse) - 302, 4))]),
-             fb('$302.1698 - 300 = 2.1698$.', 'Cross-entropy is $\\log\\sum_j e^{z_j} - z_t$.',
-                {'maxt': 'That uses the maximum in place of the log-sum-exp. The other logits add 0.1698.',
-                 'other': 'That is the loss for the second class, whose logit is 302. The target is the first, 300.'})),
-        part('A colleague computes the loss as `-np.log(softmax(z)[t])` with a max-shifted softmax, on logits $(0, 900)$ with target 0. What does it return?',
+    'e-ce-gradient', 4, ['mi-code'], ['softmax-gradient'], 210, 'The gradient of a loss on large logits',
+    'A softmax cross-entropy has logits $(1000, 998, 997)$ and target class 0. Its gradient with respect to the logits is $\\mathrm{softmax}(\\mathbf z) - \\mathbf y$, with $\\mathbf y$ the one-hot target.',
+    'Compute the gradient without overflow.', parts=[
+        part('What is $\\partial L/\\partial z_0$? Give 4 decimal places.',
+             num(R(float(sm[0]) - 1, 4), 0.0005, 'Gradient', [('noy', R(float(sm[0]), 4)), ('sign', R(1 - float(sm[0]), 4))]),
+             fb('Shift by 1000: the softmax of $(0, -2, -3)$ gives class 0 the chance $1/(1 + e^{-2} + e^{-3}) = 0.8438$, so the entry is $0.8438 - 1 = -0.1562$.',
+                'Subtract the largest logit, take the softmax, then subtract the one-hot target.',
+                {'noy': '0.8438 is the softmax entry. Subtract the target\'s 1 for class 0.',
+                 'sign': 'The gradient is the chance minus the target, $0.8438 - 1$, so it is negative.'})),
+        part('What is $\\partial L/\\partial z_1$? Give 4 decimal places.',
+             num(R(float(sm[1]), 4), 0.0005, 'Gradient', [('minus', R(float(sm[1]) - 1, 4))]),
+             fb('Class 1 gets $e^{-2}/(1 + e^{-2} + e^{-3}) = 0.1142$, and its target entry is 0.',
+                'For a class that is not the target, the gradient is its softmax chance.',
+                {'minus': 'Only the target class has a 1 in $\\mathbf y$; class 1\'s entry is 0.'})),
+        part('What do the three entries of the gradient add up to?',
+             num(0, 0.0005, 'Sum', [('one', 1)]),
+             fb('The chances add to 1 and so does the one-hot target, so the entries add to $1 - 1 = 0$.',
+                'Add the softmax chances, then the target entries.',
+                {'one': '1 is the sum of the chances alone. Subtract the target, which also adds to 1.'}))],
+    explain='Shifting by the largest logit, 1000, leaves the softmax unchanged and keeps every exponential at most 1. Without the shift, $e^{1000}$ overflows and the gradient comes out as nan.'))
+
+items.append(item(
+    'e-costs-t', 4, ['mi-case'], ['after-costs'], 230, 'Before and after costs',
+    'A network\'s daily P&L minus the trees\', on the same book over 256 days, has mean 0.040% and standard deviation 0.50%. Running the network costs 0.010% a day more in trading, which the P&L leaves out.',
+    'Judge the network on the desk\'s real P&L.', parts=[
+        part('What is the paired $t$ before costs? Give 2 decimal places.',
+             num(R(0.04 / (0.5 / 16), 2), 0.005, 't', [('nosqrt', 0.08), ('n', R(0.04 / (0.5 / 256), 2))]),
+             fb('The standard error is $0.50/\\sqrt{256} = 0.03125$, so $t = 0.040/0.03125 = 1.28$.',
+                'Divide the mean daily difference by its standard error, the sd over $\\sqrt n$.',
+                {'nosqrt': 'Divide the sd by $\\sqrt{256} = 16$ first.',
+                 'n': 'The standard error divides by $\\sqrt n$, not by $n$.'})),
+        part('What is $t$ after costs? Give 2 decimal places.',
+             num(R(0.03 / (0.5 / 16), 2), 0.005, 't', [('before', R(0.04 / (0.5 / 16), 2)), ('twice', R(0.02 / (0.5 / 16), 2))]),
+             fb('After costs the mean is $0.040 - 0.010 = 0.030$, so $t = 0.030/0.03125 = 0.96$.',
+                'Take the daily cost off the mean difference; the spread across days stays the same.',
+                {'before': 'That is $t$ before costs. Take 0.010 off the mean first.',
+                 'twice': 'The cost comes off once, from the network\'s side only.'})),
+        part('The desk switches only if the network is better with $t \\ge 2$. What do you recommend?',
              choice([
-                 ('inf', 'inf: the target\'s probability underflows to 0 before the log.', True),
-                 ('right', '900, the right loss, since the shifted softmax is stable.',
-                  'The softmax is stable, but $e^{-900}$ underflows to 0 and $-\\log 0$ is inf.'),
-                 ('nan', 'nan, since the softmax divides inf by inf.',
-                  'The shift removes the overflow, so nothing is inf before the log.'),
-                 ('zero', '0, since that entry of the softmax is exactly 0.',
-                  'The entry is 0, so its minus log is inf, not 0.')]),
-             fb('After the shift the logits are $-900$ and 0, and $e^{-900}$ is below the smallest float64, so the probability is 0 and $-\\log 0$ is inf.',
-                'Follow the numbers through the softmax, then the log.'))],
-    explain='Shifting by the row\'s maximum leaves the softmax unchanged and keeps every exponential at most 1. Taking the loss as log-sum-exp minus the target logit never takes the log of a probability that has underflowed.'))
-
-se = 0.021 / 14
-items.append(item(
-    'e-case-interval', 4, ['mi-case'], ['paired-interval'], 230, 'Fresh days, one interval',
-    'On 196 fresh test days the daily mean squared error, network minus trees, has mean $-0.0042$ and standard deviation $0.0210$. The desk switches to the network only if $t \\le -2$.',
-    'Report the comparison with its interval.', parts=[
-        part('What is the standard error of the mean difference? Give 4 decimal places.',
-             num(R(se, 4), 0.00005, 'SE', [('noroot', R(0.021 / 196, 4)), ('sd', 0.021)]),
-             fb('$0.0210/\\sqrt{196} = 0.0210/14 = 0.0015$.', 'Divide the sd across days by $\\sqrt n$.',
-                {'noroot': 'Divide by $\\sqrt{196} = 14$, not by 196.',
-                 'sd': 'That is the sd of one day. The mean of 196 days varies less.'})),
-        part('Using 0.0015, what is $t$? Give 2 decimal places.',
-             num(R(-0.0042 / 0.0015, 2), 0.005, 't', [('sign', R(0.0042 / 0.0015, 2)), ('sdt', R(-0.0042 / 0.021, 2))]),
-             fb('$t = -0.0042/0.0015 = -2.80$, which meets the rule $t \\le -2$.', 'Divide the mean difference by its standard error.',
-                {'sign': 'Keep the sign: network minus trees is negative, so the network had the lower error.',
-                 'sdt': 'Divide by the standard error, 0.0015, not the sd of one day.'})),
-        part('With $t_{0.975, 195} = 1.972$, what is the upper end of the 95% interval? Give 4 decimal places.',
-             num(R(-0.0042 + 1.972 * 0.0015, 4), 0.00005, 'Upper end', [('lower', R(-0.0042 - 1.972 * 0.0015, 4)), ('sdci', R(-0.0042 + 1.972 * 0.021, 4)), ('abs', R(0.0042 - 1.972 * 0.0015, 4))]),
-             fb('$-0.0042 + 1.972 \\times 0.0015 = -0.0042 + 0.002958 = -0.0012$.', 'The interval is the mean plus or minus $t_{0.975, 195}$ times the standard error.',
-                {'lower': 'That is the lower end. The upper end adds $1.972 \\times 0.0015$.',
-                 'sdci': 'Use the standard error, 0.0015, not the sd of one day.',
-                 'abs': 'Keep the sign: the whole interval lies below 0, so its upper end is negative too.'})),
-        part('The interval excludes 0. What does that settle?',
-             choice([
-                 ('sign', 'That the network\'s error is lower on average, by between 0.0012 and 0.0072, at this confidence.', True),
-                 ('days', 'That the network will have the lower error on most future days of trading.',
-                  'An interval for the mean says nothing about each day: the daily sd, 0.0210, is five times the mean.'),
-                 ('costs', 'That the network\'s gain is large enough to trade on after costs.',
-                  'Costs are not in this comparison; the decision rests on the gain after costs.'),
-                 ('nothing', 'Nothing, since both models were tested on the same days.',
-                  'Testing on the same days is what makes the comparison paired.')]),
-             fb('The interval runs from $-0.0072$ to $-0.0012$, so the sign is settled at 95% confidence; the size could be anywhere in it.',
-                'An interval for a mean difference speaks about the average day.'))],
-    explain='The paired test uses days as units, so the market moves both models share cancel. A switch still needs the rule set in advance and a shadow run before money moves.'))
+                 ('keep', 'Keep the trees: even before costs the gap is within the noise of these days.', True),
+                 ('switch', 'Switch to the network, since its mean daily P&L is the higher of the two.',
+                  'A mean of 0.040% a day with $t = 1.28$ is within noise, and costs cut it to 0.96.'),
+                 ('tune', 'Tune the network further on these 256 days, then switch once it clears 2.',
+                  'Tuning on the test days uses them twice; a fresh period is needed.'),
+                 ('blend', 'Trade a blend of the two models, since neither one is clearly better.',
+                  'A blend is a new model with no test of its own; without evidence, keep the incumbent.')]),
+             fb('Neither $t = 1.28$ before costs nor $t = 0.96$ after them reaches 2, so the incumbent stays.',
+                'Compare both values of $t$ with the rule.'))],
+    explain='Costs take a quarter of the edge, and $t$ falls from 1.28 to 0.96. A comparison that leaves out costs tests the wrong quantity, since the desk earns P&L after costs.'))
 
 # ------------------------------------------------------------------ difficulty 5: the evaluation, with its standard errors
 n_t, plain, strong, only_s, only_p, n_c, c_c = 250, 81, 104, 31, 8, 30, 27
