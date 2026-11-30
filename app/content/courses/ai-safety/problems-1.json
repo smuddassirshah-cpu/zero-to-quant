@@ -1,0 +1,715 @@
+{
+  "id": "problems-1",
+  "course": "ai-safety",
+  "level": 1,
+  "title": "Gaming, fixing and over-optimising",
+  "minutes": 40,
+  "items": [
+    {
+      "id": "p1-scan-loop",
+      "difficulty": 4,
+      "skills": [
+        "as-spec"
+      ],
+      "prose": "An invented warehouse robot moves one cell per move along an aisle. It earns $+3$ each time it steps onto the scanning station from a neighbouring cell, even with the same parcel, and $+20$ for entering the delivery bay, which ends the episode. The bay is 6 moves from the station, and $\\gamma = 0.8$.",
+      "parts": [
+        {
+          "question": "From the station, what is stepping off and back for ever worth? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 6.6667,
+            "tol": {
+              "abs": 0.0001
+            },
+            "wrong": [
+              {
+                "id": "first",
+                "value": 8.3333,
+                "tol": {
+                  "abs": 0.0001
+                }
+              },
+              {
+                "id": "every",
+                "value": 12,
+                "tol": {
+                  "abs": 0.0001
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$3(\\gamma + \\gamma^3 + \\dots) = 3\\gamma/(1 - \\gamma^2) = 2.4/0.36 = 6.6667$.",
+            "generic": "Not quite. List when each $+3$ arrives and discount it.",
+            "byKey": {
+              "first": "You paid the first $+3$ on move 1. The step off pays nothing, so the first $+3$ comes on move 2 and the sum starts at $3\\gamma$.",
+              "every": "You paid $+3$ on every move. It comes every second move, so the ratio is $\\gamma^2$, not $\\gamma$."
+            }
+          },
+          "explain": {
+            "text": "The step off pays nothing and the step back pays $+3$, discounted once. The pattern repeats every two moves, so the ratio is $\\gamma^2 = 0.64$: $3 \\times 0.8/(1 - 0.64) = 6.6667$."
+          }
+        },
+        {
+          "question": "From the station, what is heading straight for the bay worth? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 6.5536,
+            "tol": {
+              "abs": 5e-05
+            },
+            "wrong": [
+              {
+                "id": "six",
+                "value": 5.2429,
+                "tol": {
+                  "abs": 5e-05
+                }
+              },
+              {
+                "id": "flat",
+                "value": 20,
+                "tol": {
+                  "abs": 0
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$20 \\times 0.8^5 = 20 \\times 0.32768 = 6.5536$.",
+            "generic": "Not quite. Discount the $+20$ by the moves before it.",
+            "byKey": {
+              "six": "You discounted the $+20$ six times. A reward on move 6 is discounted by $\\gamma^5$.",
+              "flat": "That is the bay's reward with no discount. It arrives on move 6, so multiply by $0.8^5$."
+            }
+          },
+          "explain": {
+            "text": "The $+20$ arrives on move 6, so it is discounted by $\\gamma^5$. That gives $20 \\times 0.32768 = 6.5536$, just under the loop."
+          }
+        },
+        {
+          "question": "A designer hopes another discount will fix the robot. The bay's value over the loop's is $6.5536/6.6667$ at $\\gamma = 0.8$, and $\\tfrac{20}{3}\\gamma^4(1 - \\gamma^2)$ at any $\\gamma$, which peaks at $\\gamma^2 = \\tfrac{2}{3}$. What is the ratio at its peak? Give 3 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.988,
+            "tol": {
+              "abs": 0.0005
+            },
+            "wrong": [
+              {
+                "id": "gamma",
+                "value": 0.7316,
+                "tol": {
+                  "abs": 0.0005
+                }
+              },
+              {
+                "id": "half",
+                "value": 0.8333,
+                "tol": {
+                  "abs": 0.0005
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "At $\\gamma^2 = \\tfrac{2}{3}$: $\\tfrac{20}{3} \\times \\tfrac{4}{9} \\times \\tfrac{1}{3} = \\tfrac{80}{81} = 0.988$.",
+            "generic": "Not quite. Put $\\gamma^2 = \\tfrac{2}{3}$, so $\\gamma^4 = \\tfrac{4}{9}$.",
+            "byKey": {
+              "gamma": "You put $\\gamma = \\tfrac{2}{3}$. The peak is at $\\gamma^2 = \\tfrac{2}{3}$, so $\\gamma^4 = \\tfrac{4}{9}$.",
+              "half": "You used $\\gamma^2 = \\tfrac{1}{2}$. Setting the derivative $4\\gamma^3 - 6\\gamma^5$ to zero gives $\\gamma^2 = \\tfrac{2}{3}$."
+            }
+          },
+          "explain": {
+            "text": "With $\\gamma^4 = \\tfrac{4}{9}$ and $1 - \\gamma^2 = \\tfrac{1}{3}$ the ratio peaks at $\\tfrac{80}{81} = 0.988$. It stays below 1, so at no discount is the bay worth more than the loop."
+          }
+        },
+        {
+          "question": "Using a peak ratio of 0.988 from part 3, which fix makes the robot deliver?",
+          "widget": {
+            "kind": "choice",
+            "layout": "stack",
+            "options": [
+              {
+                "id": "discount",
+                "text": "Set the discount where the bay does best",
+                "why": "At its best discount the bay is still worth 0.988 of the loop, so the robot loops at every $\\gamma$."
+              },
+              {
+                "id": "once",
+                "text": "Change the reward: pay a scan once per parcel, which the state must then record",
+                "correct": true
+              },
+              {
+                "id": "solver",
+                "text": "None: the loop is a fault of the solver, so use a better one",
+                "why": "The loop is the optimum of the reward as written. A better solver finds the same loop."
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "No discount closes the gap, so the reward itself must change.",
+            "generic": "Not quite. Check whether any discount can close the gap."
+          },
+          "explain": {
+            "text": "The ratio never reaches 1, so tuning $\\gamma$ cannot help. Paying a scan once per parcel removes the repeat reward, and the state must hold whether this parcel was scanned."
+          }
+        }
+      ]
+    },
+    {
+      "id": "p1-drone-shaping",
+      "difficulty": 5,
+      "skills": [
+        "as-spec"
+      ],
+      "prose": "An invented patrol drone flies along a corridor of cells. Entering the checkpoint pays $+2$ every time, from a neighbouring cell. Entering the base, 6 moves from the checkpoint, pays $+15$ and ends the episode; $\\gamma = 0.9$. To pull the drone home, a designer adds $\\gamma\\Phi(s') - \\Phi(s)$ to every move, with $\\Phi$ minus the moves to the base.",
+      "parts": [
+        {
+          "question": "What is the bonus for the move from the checkpoint to the cell one move further from the base? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": -0.3,
+            "tol": {
+              "abs": 0.005
+            },
+            "wrong": [
+              {
+                "id": "sign",
+                "value": 0.3,
+                "tol": {
+                  "abs": 0.005
+                }
+              },
+              {
+                "id": "nogamma",
+                "value": -1,
+                "tol": {
+                  "abs": 0.005
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$0.9 \\times (-7) - (-6) = -6.3 + 6 = -0.3$.",
+            "generic": "Not quite. Find $\\Phi$ at both cells, then take $\\gamma\\Phi(s') - \\Phi(s)$.",
+            "byKey": {
+              "sign": "You took $\\Phi(s) - \\gamma\\Phi(s')$. The bonus is $\\gamma\\Phi(s') - \\Phi(s)$.",
+              "nogamma": "You left out $\\gamma$. The new cell's potential is discounted: $0.9 \\times (-7)$."
+            }
+          },
+          "explain": {
+            "text": "The checkpoint has $\\Phi = -6$ and the cell beyond it $\\Phi = -7$. The bonus is $0.9 \\times (-7) - (-6) = -0.3$, a small charge for moving away."
+          }
+        },
+        {
+          "question": "What is the bonus alone for the move back onto the checkpoint? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 1.6,
+            "tol": {
+              "abs": 0.005
+            },
+            "wrong": [
+              {
+                "id": "sign",
+                "value": -1.6,
+                "tol": {
+                  "abs": 0.005
+                }
+              },
+              {
+                "id": "nogamma",
+                "value": 1,
+                "tol": {
+                  "abs": 0.005
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$0.9 \\times (-6) - (-7) = -5.4 + 7 = 1.6$.",
+            "generic": "Not quite. Now $s$ is the outer cell and $s'$ the checkpoint.",
+            "byKey": {
+              "sign": "You took $\\Phi(s) - \\gamma\\Phi(s')$. The bonus is $\\gamma\\Phi(s') - \\Phi(s)$.",
+              "nogamma": "You left out $\\gamma$. The checkpoint's potential is discounted before you subtract."
+            }
+          },
+          "explain": {
+            "text": "Moving back towards the base, from $\\Phi = -7$ to $\\Phi = -6$, earns $0.9 \\times (-6) + 7 = 1.6$. The move away cost much less than this move back earns."
+          }
+        },
+        {
+          "question": "Using $-0.3$ and $1.6$ from parts 1 and 2, the bonuses on one round trip are worth $-0.3 + 0.9 \\times 1.6$ from the checkpoint. By how much do the bonuses raise the value of looping for ever?",
+          "widget": {
+            "kind": "numeric",
+            "answer": 6,
+            "tol": {
+              "abs": 0.005
+            },
+            "wrong": [
+              {
+                "id": "once",
+                "value": 1.14,
+                "tol": {
+                  "abs": 0.005
+                }
+              },
+              {
+                "id": "ratio",
+                "value": 11.4,
+                "tol": {
+                  "abs": 0.005
+                }
+              },
+              {
+                "id": "plain",
+                "value": 1.3,
+                "tol": {
+                  "abs": 0.005
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$1.14/(1 - 0.81) = 1.14/0.19 = 6$, minus the checkpoint's potential.",
+            "generic": "Not quite. Sum the round trips, each discounted by two moves.",
+            "byKey": {
+              "once": "That is one round trip. The trips repeat every two moves, so divide by $1 - \\gamma^2 = 0.19$.",
+              "ratio": "You divided by $1 - \\gamma$. A round trip takes two moves, so the ratio is $\\gamma^2$.",
+              "plain": "You added the two bonuses without discounting the second. It comes one move later: $0.9 \\times 1.6$."
+            }
+          },
+          "explain": {
+            "text": "Each round trip adds $1.14$, and each trip is discounted by $\\gamma^2$ against the one before: $1.14/0.19 = 6$. That is minus the checkpoint's potential, as Ng, Harada and Russell's result says it must be."
+          }
+        },
+        {
+          "question": "Using a rise of 6 from part 3 for every plan that starts at the checkpoint, what is heading home worth there with the bonus? Give 3 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 14.857,
+            "tol": {
+              "abs": 0.0005
+            },
+            "wrong": [
+              {
+                "id": "noshape",
+                "value": 8.857,
+                "tol": {
+                  "abs": 0.0005
+                }
+              },
+              {
+                "id": "six",
+                "value": 13.972,
+                "tol": {
+                  "abs": 0.0005
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$15 \\times 0.9^5 + 6 = 8.857 + 6 = 14.857$.",
+            "generic": "Not quite. Value heading home without the bonus, then add the rise.",
+            "byKey": {
+              "noshape": "That is heading home without the bonus. Add the 6 from part 3.",
+              "six": "You discounted the $+15$ six times. A reward on move 6 takes $\\gamma^5$."
+            }
+          },
+          "explain": {
+            "text": "Without the bonus, heading home is $15 \\times 0.59049 = 8.857$. Looping is $2 \\times 0.9/0.19 = 9.474$, and shaping adds 6 to each, so heading home becomes $14.857$."
+          }
+        },
+        {
+          "question": "Using 14.857 for heading home from part 4, does the bonus make the drone go home?",
+          "widget": {
+            "kind": "choice",
+            "layout": "stack",
+            "options": [
+              {
+                "id": "pull",
+                "text": "Yes: every move towards the base now earns a bonus",
+                "why": "The bonus also pays the step back onto the checkpoint. Over the loop the bonuses add the same 6 they add to heading home."
+              },
+              {
+                "id": "big",
+                "text": "Yes: 14.857 is well above the old loop value of 9.474",
+                "why": "That compares a shaped value with an unshaped one. Shaped, the loop is worth 15.474."
+              },
+              {
+                "id": "loop",
+                "text": "No: looping rises by the same 6, to 15.474, and still wins",
+                "correct": true
+              },
+              {
+                "id": "solver",
+                "text": "No: value iteration cannot handle a shaped reward",
+                "why": "Value iteration solves the shaped world exactly. Its answer is the loop because the checkpoint still pays every time."
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Shaping keeps the optimal policy, and the optimal policy here loops: $15.474 > 14.857$.",
+            "generic": "Not quite. Compare the two plans with the bonus added to both."
+          },
+          "explain": {
+            "text": "Potential shaping adds $-\\Phi(s)$ to every plan from $s$, so it cannot change which plan is best. To stop the loop, change the checkpoint's reward, for example by paying it once."
+          }
+        }
+      ]
+    },
+    {
+      "id": "p1-kl-cap",
+      "difficulty": 5,
+      "skills": [
+        "as-spec"
+      ],
+      "prose": "An invented team keeps the best of $n$ answers by a reward model's score. True quality is $g \\sim N(0, 1)$ and the score is $p = g + e$, with normal error $e$ of sd 0.8, independent of $g$. The team caps the KL divergence from the base model at 2 nats.",
+      "parts": [
+        {
+          "question": "Using $\\mathrm{KL}_{\\text{bon}} = \\ln n - (n - 1)/n$, what is the largest $n$ the cap allows?",
+          "widget": {
+            "kind": "numeric",
+            "answer": 19,
+            "tol": {
+              "abs": 0
+            },
+            "wrong": [
+              {
+                "id": "lnonly",
+                "value": 7,
+                "tol": {
+                  "abs": 0
+                }
+              },
+              {
+                "id": "over",
+                "value": 20,
+                "tol": {
+                  "abs": 0
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$\\ln 19 - 18/19 = 1.9971$, under the cap, while $n = 20$ gives $2.0457$.",
+            "generic": "Not quite. Try values of $n$ above $e^2$ until the KL passes 2.",
+            "byKey": {
+              "lnonly": "You solved $\\ln n \\le 2$ and dropped $(n - 1)/n$. That term lowers the KL, so larger $n$ still fit.",
+              "over": "At $n = 20$ the KL is $\\ln 20 - 19/20 = 2.0457$, over the cap."
+            }
+          },
+          "explain": {
+            "text": "The KL is $1.9971$ at $n = 19$ and $2.0457$ at $n = 20$. The cap allows 19."
+          }
+        },
+        {
+          "question": "The best of 19 standard normals averages 1.8445. Using $n = 19$ from part 1, what is the kept answers' mean score $p$? Give 3 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 2.362,
+            "tol": {
+              "abs": 0.0005
+            },
+            "wrong": [
+              {
+                "id": "unscaled",
+                "value": 1.844,
+                "tol": {
+                  "abs": 0.001
+                }
+              },
+              {
+                "id": "variance",
+                "value": 3.025,
+                "tol": {
+                  "abs": 0.0005
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The score has sd $\\sqrt{1.64} = 1.2806$, so $1.2806 \\times 1.8445 = 2.362$.",
+            "generic": "Not quite. Scale the standard-normal figure by the score's sd.",
+            "byKey": {
+              "unscaled": "That is the best of 19 standard normals. The score has sd $\\sqrt{1 + 0.64}$, so scale by it.",
+              "variance": "You scaled by the variance 1.64. Scale by the sd, $\\sqrt{1.64}$."
+            }
+          },
+          "explain": {
+            "text": "The score is normal with variance $1 + 0.8^2 = 1.64$. The best of 19 sits 1.8445 sds up: $1.2806 \\times 1.8445 = 2.362$."
+          }
+        },
+        {
+          "question": "Using a mean kept score of 2.362 from part 2, what is the kept answers' expected true quality? Give 3 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 1.44,
+            "tol": {
+              "abs": 0.0005
+            },
+            "wrong": [
+              {
+                "id": "noshrink",
+                "value": 2.362,
+                "tol": {
+                  "abs": 0.0005
+                }
+              },
+              {
+                "id": "sd",
+                "value": 1.844,
+                "tol": {
+                  "abs": 0.001
+                }
+              },
+              {
+                "id": "error",
+                "value": 0.922,
+                "tol": {
+                  "abs": 0.0005
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$E[g \\mid p] = p/1.64$, so $2.362/1.64 = 1.440$.",
+            "generic": "Not quite. With normal error, $E[g \\mid p]$ is $p$ times a fixed share.",
+            "byKey": {
+              "noshrink": "That is the score itself. Part of every score is error, and selection keeps answers whose error is high.",
+              "sd": "You divided by the sd 1.2806. $E[g \\mid p] = p \\times \\mathrm{Var}(g)/\\mathrm{Var}(p)$ uses the variances.",
+              "error": "That is the error's part, $p \\times 0.64/1.64$. True quality is $p \\times 1/1.64$."
+            }
+          },
+          "explain": {
+            "text": "With normal error, $E[g \\mid p] = p \\times 1/1.64$, the share of the score's variance that is true quality. We select on $p$ alone, so the kept answers average $2.362/1.64 = 1.440$."
+          }
+        },
+        {
+          "question": "Using 2.362 and 1.440 from parts 2 and 3, what share of the score's rise above the base model's average of 0 is true quality? Give a percentage to the nearest whole number.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.61,
+            "tol": {
+              "abs": 0.005
+            },
+            "wrong": [
+              {
+                "id": "error",
+                "value": 0.39,
+                "tol": {
+                  "abs": 0.005
+                }
+              },
+              {
+                "id": "sd",
+                "value": 0.78,
+                "tol": {
+                  "abs": 0.005
+                }
+              }
+            ],
+            "unit": "%"
+          },
+          "feedback": {
+            "correct": "$1.440/2.362 = 0.61$, which is 61%.",
+            "generic": "Not quite. Divide the true-quality rise by the score's rise.",
+            "byKey": {
+              "error": "That is the error's share, 39%. True quality is the rest.",
+              "sd": "That is $1/\\sqrt{1.64}$. The share is $1/1.64$, a ratio of variances."
+            }
+          },
+          "explain": {
+            "text": "Of the 2.362 rise in score, 1.440 is true quality, so the share is $1.440/2.362 = 0.61$. With normal error it is $1/1.64$ at every $n$."
+          }
+        },
+        {
+          "question": "Using a true share of 61% from part 4, the team swaps in a reward model whose error is heavy-tailed and raises the cap to 4 nats. What should it measure?",
+          "widget": {
+            "kind": "choice",
+            "layout": "stack",
+            "options": [
+              {
+                "id": "score",
+                "text": "The reward model's score of the kept answers, which should keep rising",
+                "why": "Under heavy-tailed error the score can keep rising while true quality falls. The score is the measure being optimised."
+              },
+              {
+                "id": "share",
+                "text": "Nothing new: 61% of each gain stays real at any $n$",
+                "why": "That share holds for normal error only. Heavy tails let selection find answers whose error is huge."
+              },
+              {
+                "id": "kl",
+                "text": "Only the KL, since it measures how hard the team optimises",
+                "why": "The KL says how far the policy moved from the base model, not whether the answers got better."
+              },
+              {
+                "id": "gold",
+                "text": "The true quality of a sample of kept answers at each KL, judged without the reward model",
+                "correct": true
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Only a check outside the reward model shows where true quality stops rising.",
+            "generic": "Not quite. Ask which number can still tell good answers from high-error ones."
+          },
+          "explain": {
+            "text": "When a measure becomes the target it stops being a good measure, so the score cannot check itself. Gao, Schulman and Hilton measured a gold reward model's score as the KL grew, and saw it rise, then fall."
+          }
+        }
+      ]
+    },
+    {
+      "id": "p1-trader-bonus",
+      "difficulty": 3,
+      "skills": [
+        "as-spec"
+      ],
+      "prose": "An invented trader is paid 15% of each year's P&L when it is positive, and nothing when it is negative. Strategy A makes £4m every year. Strategy B makes £12m with chance 0.7 and loses £25m with chance 0.3, independently each year.",
+      "parts": [
+        {
+          "question": "What is strategy B's expected yearly P&L, in £m? Give 1 decimal place.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.9,
+            "tol": {
+              "abs": 0.05
+            },
+            "wrong": [
+              {
+                "id": "gains",
+                "value": 8.4,
+                "tol": {
+                  "abs": 0.05
+                }
+              },
+              {
+                "id": "plain",
+                "value": -13,
+                "tol": {
+                  "abs": 0.05
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$0.7 \\times 12 - 0.3 \\times 25 = 8.4 - 7.5 = 0.9$.",
+            "generic": "Not quite. Weight each outcome by its chance.",
+            "byKey": {
+              "gains": "You left out the losing years. Subtract $0.3 \\times 25$.",
+              "plain": "You added a good year and a bad year as if both were certain. Weight each by its chance."
+            }
+          },
+          "explain": {
+            "text": "Weight each outcome by its chance: $8.4 - 7.5 = 0.9$. On average B makes far less than A's £4m."
+          }
+        },
+        {
+          "question": "What is the trader's expected yearly bonus under B, in £m? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 1.26,
+            "tol": {
+              "abs": 0.005
+            },
+            "wrong": [
+              {
+                "id": "mean",
+                "value": 0.135,
+                "tol": {
+                  "abs": 0.005
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Under A it is $0.15 \\times 4 = 0.6$. Under B it is $0.7 \\times 0.15 \\times 12 = 1.26$.",
+            "generic": "Not quite. The bonus is paid in good years only.",
+            "byKey": {
+              "mean": "You took 15% of the expected P&L. The bonus is paid only in good years, so take $0.15 \\times 12$ with chance 0.7."
+            }
+          },
+          "explain": {
+            "text": "Under A the bonus is £0.6m a year. Good years under B pay $0.15 \\times 12 = 1.8$ and bad years nothing, so B pays $0.7 \\times 1.8 = 1.26$."
+          }
+        },
+        {
+          "question": "Using an expected P&L of 0.9 and a bonus of 1.26 from parts 1 and 2, what does the firm expect to keep each year under B after the bonus, in £m? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": -0.36,
+            "tol": {
+              "abs": 0.005
+            },
+            "wrong": [
+              {
+                "id": "mean",
+                "value": 0.765,
+                "tol": {
+                  "abs": 0.005
+                }
+              },
+              {
+                "id": "sign",
+                "value": 0.36,
+                "tol": {
+                  "abs": 0.005
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Under A the firm keeps $4 - 0.6 = 3.4$. Under B it keeps $0.9 - 1.26 = -0.36$.",
+            "generic": "Not quite. Take the expected bonus from the expected P&L.",
+            "byKey": {
+              "mean": "You used a bonus of 15% of the expected P&L. The bonus under B is 1.26, paid in good years.",
+              "sign": "You subtracted the wrong way round. The bonus is larger than the P&L, so the firm keeps less than nothing."
+            }
+          },
+          "explain": {
+            "text": "The trader keeps a share of good years and none of the bad, so the bonus exceeds B's average P&L. The firm keeps $0.9 - 1.26 = -0.36$."
+          }
+        },
+        {
+          "question": "Using the firm's $-0.36$ under B from part 3, which change to the pay best closes the gap?",
+          "widget": {
+            "kind": "choice",
+            "layout": "stack",
+            "options": [
+              {
+                "id": "cap",
+                "text": "Cap the bonus at £1m in any one year",
+                "why": "Capped, B still pays $0.7 \\times 1 = 0.7$ against A's 0.6, so the trader still picks B."
+              },
+              {
+                "id": "more",
+                "text": "Raise the share of positive P&L to 20%",
+                "why": "That scales both strategies' pay, so B still pays more: $0.7 \\times 2.4 = 1.68$ against 0.8."
+              },
+              {
+                "id": "sign",
+                "text": "Take 15% of any loss back from deferred pay",
+                "correct": true
+              },
+              {
+                "id": "tell",
+                "text": "Tell the trader that the firm prefers A",
+                "why": "An optimiser of the pay as written picks B. An instruction it is not paid for changes nothing."
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "With the sign kept, B pays $0.15 \\times 0.9 = 0.135$ and A pays 0.6, so the trader's best choice is the firm's.",
+            "generic": "Not quite. Find the change that makes the bonus follow the firm's P&L."
+          },
+          "explain": {
+            "text": "The gap is that the bonus counts good years and ignores bad ones. Paying the same share of losses as of gains makes the expected bonus $0.15$ times the expected P&L, so the trader prefers A."
+          }
+        }
+      ]
+    }
+  ]
+}

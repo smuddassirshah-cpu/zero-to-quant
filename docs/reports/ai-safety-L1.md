@@ -54,3 +54,19 @@ Also: `grade-all.mjs --file <each> --code --strict-feedback --local-cdn`: 0 fail
 ## Proposed course.json change
 
 None.
+
+## Problem set
+
+`problems-1.json`, "Gaming, fixing and over-optimising", 40 minutes, 4 problems, 18 parts (14 numeric, 4 choice), skill `as-spec`. Added after the fix pass (the 3.6 briefs omitted problem sets; `docs/briefs/ai-strand-curriculum.md` asks for one per level). No code parts (refused in problem sets), so no mutants.
+
+| Item | Parts | Lessons | Difficulty | Chain |
+|---|---|---|---|---|
+| `p1-scan-loop` | 4 | l1, l2, l3 | 4 | warehouse robot, $\gamma = 0.8$: loop 6.6667, bay 6.5536, the ratio's peak over all discounts $80/81 = 0.988$, so the fix is a reward change |
+| `p1-drone-shaping` | 5 | l2, l3 | 5 | a respawning +2 kept under potential shaping, $\gamma = 0.9$: bonuses $-0.3$ and 1.6, loop raised by $1.14/0.19 = 6$, home 14.857 against loop 15.474, so shaping cannot stop the loop |
+| `p1-kl-cap` | 5 | l4, l1 | 5 | best-of-$n$ under a 2-nat KL cap: $n = 19$, mean score 2.362, true quality 1.440, real share 61%, then what to measure under heavy tails |
+| `p1-trader-bonus` | 4 | l1, l3 | 3 | bonus on positive P&L only: E[B] 0.9, bonus 1.26, firm keeps $-0.36$, fix by keeping the sign |
+
+Numbers: `docs/reports/ai-safety-L1-numbers.py`, section "problems-1". Route A closed forms (geometric series, telescoping, $E[g \mid p] = p/1.64$, quadrature for the best of 19 normals, 1.8445); route B value iteration on a corridor (NumPy), seeded best-of-19 simulations (200,000 rows) within 0.005, a grid search over $\gamma$ for the peak, quadrature for the KL, exact fractions and a seeded simulation of years for the trader. Every `wrong` value is recomputed from its named slip; three keys reached from rounded inputs go through `shown_route`. Strict, 0 uncovered, no typed-operand claims. No stochastic figure is stated exactly: 1.8445 is a quadrature value.
+
+Checks: validator 0 errors (no warning on the file but advisory sentence length); voice scan 0 and 0; `run-number-scripts.mjs --only ai-safety-L1` with `ZQ_NUMBERS_STRICT=1` passed; `grade-all.mjs --file ... --code --strict-feedback` 0 failures (18 widgets); `fresh-check.mjs --file` 0 hits; `same-course-reuse.mjs` 0 errors and 0 warnings; playthrough `--problems ai-safety/problems-1` green with and without `--mobile` (shots at 440 px read: no overflow).
+

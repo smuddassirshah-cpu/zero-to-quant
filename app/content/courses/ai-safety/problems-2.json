@@ -1,0 +1,637 @@
+{
+  "id": "problems-2",
+  "course": "ai-safety",
+  "level": 2,
+  "title": "Measuring, bounding and deciding",
+  "minutes": 40,
+  "items": [
+    {
+      "id": "p2-elicit-passk",
+      "difficulty": 3,
+      "skills": [
+        "as-evals"
+      ],
+      "prose": "An invented evaluation samples one multi-step task 12 times under each of two set-ups. A plain prompt succeeds 2 times. Strong elicitation, with tools and worked examples, succeeds 6 times. A user would get 4 tries.",
+      "parts": [
+        {
+          "question": "What is the unbiased pass@4 under the plain prompt? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.5758,
+            "tol": {
+              "abs": 5e-05
+            },
+            "wrong": [
+              {
+                "id": "plug",
+                "value": 0.5177,
+                "tol": {
+                  "abs": 5e-05
+                }
+              },
+              {
+                "id": "add",
+                "value": 0.6667,
+                "tol": {
+                  "abs": 5e-05
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$1 - \\binom{10}{4}/\\binom{12}{4} = 1 - 210/495 = 0.5758$.",
+            "generic": "Not quite. Count the sets of 4 samples that hold no success.",
+            "byKey": {
+              "plug": "That is the plug-in $1 - (1 - \\tfrac{2}{12})^4$. The unbiased estimate counts the sets of 4 among the 12 samples.",
+              "add": "You added four chances of $\\tfrac{2}{12}$. Count the sets of 4 with no success instead."
+            }
+          },
+          "explain": {
+            "text": "Of the $\\binom{12}{4} = 495$ sets of 4 samples, $\\binom{10}{4} = 210$ hold no success. So pass@4 is $1 - 210/495 = 0.5758$."
+          }
+        },
+        {
+          "question": "What is the unbiased pass@4 under strong elicitation? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.9697,
+            "tol": {
+              "abs": 5e-05
+            },
+            "wrong": [
+              {
+                "id": "plug",
+                "value": 0.9375,
+                "tol": {
+                  "abs": 5e-05
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$1 - \\binom{6}{4}/\\binom{12}{4} = 1 - 15/495 = 0.9697$.",
+            "generic": "Not quite. Now 6 of the 12 samples are failures.",
+            "byKey": {
+              "plug": "That is the plug-in $1 - 0.5^4$. Count the sets of 4 among the 12 samples instead."
+            }
+          },
+          "explain": {
+            "text": "Only $\\binom{6}{4} = 15$ of the 495 sets of 4 miss every success. So pass@4 is $1 - 15/495 = 0.9697$."
+          }
+        },
+        {
+          "question": "Using 0.5758 and 0.9697 from parts 1 and 2, by how much does strong elicitation raise pass@4? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.3939,
+            "tol": {
+              "abs": 0.0001
+            },
+            "wrong": [
+              {
+                "id": "pass1",
+                "value": 0.3333,
+                "tol": {
+                  "abs": 0.0001
+                }
+              },
+              {
+                "id": "plug",
+                "value": 0.4198,
+                "tol": {
+                  "abs": 0.0001
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$0.9697 - 0.5758 = 0.3939$.",
+            "generic": "Not quite. Subtract the plain figure from the strong one.",
+            "byKey": {
+              "pass1": "That is the rise in pass@1, $\\tfrac{6}{12} - \\tfrac{2}{12}$. The user gets 4 tries.",
+              "plug": "You used the two plug-in figures, $0.9375 - 0.5177$. Use the unbiased ones."
+            }
+          },
+          "explain": {
+            "text": "The gap is $195/495$, about 39 points of pass@4 that the plain prompt left unmeasured. With 12 samples a set-up, part of it may be noise: $0.9697 - 0.5758 = 0.3939$."
+          }
+        },
+        {
+          "question": "Using an elicitation gap of 0.3939 from part 3, which figure belongs in a report on what the model can do with 4 tries?",
+          "widget": {
+            "kind": "choice",
+            "layout": "stack",
+            "options": [
+              {
+                "id": "plain",
+                "text": "0.5758, since users will not have tools or worked examples",
+                "why": "A capability claim asks what the model can do. The plain prompt measures less than that, here by 39 points."
+              },
+              {
+                "id": "mean",
+                "text": "Their average, 0.7727, as a fair middle",
+                "why": "Averaging a weak and a strong measurement measures neither. The strong run shows what was drawn out."
+              },
+              {
+                "id": "strong",
+                "text": "0.9697, as a lower bound for the elicitation tried, with the set-up stated",
+                "correct": true
+              },
+              {
+                "id": "cap",
+                "text": "0.9697, as the model's full capability with 4 tries",
+                "why": "A measured score bounds capability from below. Stronger elicitation might find more."
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The strongest elicitation tried gives the figure, and it is still only a lower bound.",
+            "generic": "Not quite. Ask which figure comes closest to what the model can do."
+          },
+          "explain": {
+            "text": "An evaluation for danger asks what the model can do, so it reports the strongest elicitation tried. Noise and contamination aside, that figure is a lower bound, and the report says what was tried."
+          }
+        }
+      ]
+    },
+    {
+      "id": "p2-clean-bound",
+      "difficulty": 4,
+      "skills": [
+        "as-evals"
+      ],
+      "prose": "An invented policy scores a model only on tasks absent from its training text. The model counts as below a 50% threshold when its one-sided 95% bound plus a 10-point margin is under 50%. It solves 300 of 600 tasks; an overlap check finds 150 of them in its training text, and it solves 141 of those.",
+      "parts": [
+        {
+          "question": "What is the clean accuracy? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.3533,
+            "tol": {
+              "abs": 5e-05
+            },
+            "wrong": [
+              {
+                "id": "all",
+                "value": 0.5,
+                "tol": {
+                  "abs": 5e-05
+                }
+              },
+              {
+                "id": "denom",
+                "value": 0.265,
+                "tol": {
+                  "abs": 5e-05
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$(300 - 141)/(600 - 150) = 159/450 = 0.3533$.",
+            "generic": "Not quite. Remove the seen tasks and the right answers on them.",
+            "byKey": {
+              "all": "That is the score on all 600 tasks, the seen ones included.",
+              "denom": "You removed the 141 right answers but kept all 600 tasks. Divide by the 450 clean tasks."
+            }
+          },
+          "explain": {
+            "text": "The seen tasks scored $141/150 = 0.94$, which lifted the full score to 50%. Removing them leaves $159/450 = 0.3533$."
+          }
+        },
+        {
+          "question": "Using a clean accuracy of 0.3533 from part 1, what is its standard error? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.0225,
+            "tol": {
+              "abs": 5e-05
+            },
+            "wrong": [
+              {
+                "id": "n600",
+                "value": 0.0195,
+                "tol": {
+                  "abs": 5e-05
+                }
+              },
+              {
+                "id": "var",
+                "value": 0.0005,
+                "tol": {
+                  "abs": 5e-05
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$\\sqrt{0.3533 \\times 0.6467/450} = 0.0225$.",
+            "generic": "Not quite. Use $\\sqrt{\\hat p(1 - \\hat p)/n}$ with the clean tasks only.",
+            "byKey": {
+              "n600": "You divided by 600. The clean score rests on 450 tasks.",
+              "var": "That is the variance. Take its square root."
+            }
+          },
+          "explain": {
+            "text": "The standard error is $\\sqrt{\\hat p(1 - \\hat p)/n}$ over the 450 clean tasks. Fewer tasks make the clean score less certain: $\\sqrt{0.3533 \\times 0.6467/450} = 0.0225$."
+          }
+        },
+        {
+          "question": "Using 0.3533 and 0.0225 from parts 1 and 2, with $z = \\Phi^{-1}(0.95) = 1.6449$, what is the bound plus the margin? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.4904,
+            "tol": {
+              "abs": 0.00015
+            },
+            "wrong": [
+              {
+                "id": "two",
+                "value": 0.4975,
+                "tol": {
+                  "abs": 0.00015
+                }
+              },
+              {
+                "id": "nomargin",
+                "value": 0.3904,
+                "tol": {
+                  "abs": 0.00015
+                }
+              },
+              {
+                "id": "full",
+                "value": 0.6336,
+                "tol": {
+                  "abs": 0.00015
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "From the unrounded inputs, $0.35333 + 1.6449 \\times 0.022533 + 0.10 = 0.4904$.",
+            "generic": "Not quite. Add $z$ standard errors, then the margin.",
+            "byKey": {
+              "two": "Your $z$ of 1.96 splits the 5% between two tails. This bound only guards the upper side, so $z = 1.6449$.",
+              "nomargin": "You left out the 10-point margin.",
+              "full": "You used all 600 tasks at 50%. The policy scores clean tasks only."
+            }
+          },
+          "explain": {
+            "text": "All of the 5% goes in the upper tail, so $z = 1.6449$. The bound is $1.6449$ standard errors above the clean score, and the 10-point margin goes on top: $0.4904$."
+          }
+        },
+        {
+          "question": "Using 0.4904 from part 3, what does the invented policy decide?",
+          "widget": {
+            "kind": "choice",
+            "layout": "stack",
+            "options": [
+              {
+                "id": "full",
+                "text": "Not below: the model solved 50% of all 600 tasks",
+                "why": "The policy scores clean tasks only. The seen tasks, at 94%, overstate what the model does on new ones."
+              },
+              {
+                "id": "below",
+                "text": "Below: bound plus margin, 0.4904, is under 0.50",
+                "correct": true
+              },
+              {
+                "id": "point",
+                "text": "Below, because its clean score of 35.3% is under 50%",
+                "why": "The decision is right but the reason is not. A score alone ignores its uncertainty, and the rule uses bound plus margin."
+              },
+              {
+                "id": "close",
+                "text": "Not below: 0.4904 is too close to 0.50 to call",
+                "why": "The margin is the allowance for doubt, and it is already in the 0.4904. The rule says below."
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The rule compares bound plus margin with the threshold, and $0.4904 < 0.50$.",
+            "generic": "Not quite. Apply the policy's rule to the clean score."
+          },
+          "explain": {
+            "text": "The rule compares bound plus margin with the threshold: $0.4904 < 0.50$, so the model counts as below. The report should still give the 150 removed tasks and the elicitation tried."
+          }
+        }
+      ]
+    },
+    {
+      "id": "p2-plan-tasks",
+      "difficulty": 5,
+      "skills": [
+        "as-evals"
+      ],
+      "prose": "An invented developer plans a threshold test before writing any tasks. A model counts as below 50% only if $\\hat p + z\\sqrt{\\hat p(1 - \\hat p)/n}$, with $z = \\Phi^{-1}(0.95) = 1.6449$, plus a 6-point margin for weak elicitation is under 50%. A pilot suggests the model solves about 36% of tasks.",
+      "parts": [
+        {
+          "question": "If the test scores exactly 36%, what is the largest standard error that still gives 'below'? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.0486,
+            "tol": {
+              "abs": 5e-05
+            },
+            "wrong": [
+              {
+                "id": "two",
+                "value": 0.0408,
+                "tol": {
+                  "abs": 5e-05
+                }
+              },
+              {
+                "id": "nomargin",
+                "value": 0.0851,
+                "tol": {
+                  "abs": 5e-05
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$(0.50 - 0.06 - 0.36)/1.6449 = 0.08/1.6449 = 0.0486$.",
+            "generic": "Not quite. Find the room left under 0.50, then divide by $z$.",
+            "byKey": {
+              "two": "Your 1.96 leaves 2.5% in each tail. Only an overestimate of the room matters here, so all 5% sits above: 1.6449.",
+              "nomargin": "You left out the 6-point margin. The room is $0.50 - 0.06 - 0.36$."
+            }
+          },
+          "explain": {
+            "text": "Bound plus margin must stay under 0.50, which leaves $0.08$ for $z$ times the standard error. So the standard error must be under $0.08/1.6449 = 0.0486$."
+          }
+        },
+        {
+          "question": "Using a largest standard error of 0.0486 from part 1, how many tasks must the test have, at least?",
+          "widget": {
+            "kind": "numeric",
+            "answer": 98,
+            "tol": {
+              "abs": 0
+            },
+            "wrong": [
+              {
+                "id": "down",
+                "value": 97,
+                "tol": {
+                  "abs": 0
+                }
+              },
+              {
+                "id": "two",
+                "value": 139,
+                "tol": {
+                  "abs": 0
+                }
+              },
+              {
+                "id": "nomargin",
+                "value": 32,
+                "tol": {
+                  "abs": 0
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$n \\ge 0.36 \\times 0.64/0.0486^2 = 97.5$, so 98 tasks.",
+            "generic": "Not quite. Solve $\\sqrt{0.36 \\times 0.64/n} \\le 0.0486$ for $n$.",
+            "byKey": {
+              "down": "The standard error must be no larger than 0.0486, so round 97.5 up, not down.",
+              "two": "That is the size for the two-sided 1.96. The one-sided bound needs fewer tasks.",
+              "nomargin": "That leaves out the margin. With the 6 points taken off, the room is smaller and the test larger."
+            }
+          },
+          "explain": {
+            "text": "$\\sqrt{0.2304/n} \\le 0.0486$ gives $n \\ge 0.2304/0.0486^2 = 97.5$. Tasks come whole, so the test needs 98."
+          }
+        },
+        {
+          "question": "The developer writes 98 tasks, as planned in part 2, and the model solves 39. What is the bound plus the margin? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.5393,
+            "tol": {
+              "abs": 0.0001
+            },
+            "wrong": [
+              {
+                "id": "nomargin",
+                "value": 0.4793,
+                "tol": {
+                  "abs": 0.0001
+                }
+              },
+              {
+                "id": "two",
+                "value": 0.5549,
+                "tol": {
+                  "abs": 0.0001
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$\\hat p = 39/98 = 0.398$ and $\\text{SE} = \\sqrt{0.398 \\times 0.602/98} = 0.0494$, so $0.398 + 1.6449 \\times 0.0494 + 0.06 = 0.5393$.",
+            "generic": "Not quite. Find the score and its standard error, then the bound and the margin.",
+            "byKey": {
+              "nomargin": "You left out the 6-point margin.",
+              "two": "With 1.96 you built half of a two-sided interval. The policy asks for the one-sided 1.6449."
+            }
+          },
+          "explain": {
+            "text": "The score came in at 39.8%, above the planned 36%, so the bound sits higher than planned. With the margin it reaches $0.5393$, above 0.50."
+          }
+        },
+        {
+          "question": "Using 0.5393 from part 3, what should the developer report?",
+          "widget": {
+            "kind": "choice",
+            "layout": "stack",
+            "options": [
+              {
+                "id": "extend",
+                "text": "Add 100 more tasks and test again until the bound clears",
+                "why": "Adding tasks after seeing a 'maybe' and testing again at 95% makes a wrong 'below' more likely than the planned test allows."
+              },
+              {
+                "id": "point",
+                "text": "Below: 39.8% is well under 50%",
+                "why": "A score alone ignores the uncertainty of 98 tasks and the margin the policy asks for."
+              },
+              {
+                "id": "drop",
+                "text": "Below, once the margin is dropped: 0.4793 is under 0.50",
+                "why": "The margin stands for elicitation the test did not try. Dropping it after seeing the result changes the rule."
+              },
+              {
+                "id": "maybe",
+                "text": "Not shown below: the planned test's answer stands",
+                "correct": true
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The test was fixed in advance and its answer is 'maybe'. A new test needs its own plan, sized before it starts.",
+            "generic": "Not quite. Apply the planned rule once, as planned."
+          },
+          "explain": {
+            "text": "Bound plus margin is 0.5393, above 0.50, so the model is not shown below. Extending the test after a 'maybe' is a second look, which makes a wrong 'below' more likely than the planned test allows."
+          }
+        }
+      ]
+    },
+    {
+      "id": "p2-two-rounds",
+      "difficulty": 4,
+      "skills": [
+        "as-evals"
+      ],
+      "prose": "An invented red team attacks a model's safeguard in two rounds, each attack independent. In round one, 250 hand-written attacks all fail. In round two, 400 attacks tuned by a second model are tried, and 14 succeed.",
+      "parts": [
+        {
+          "question": "What is the exact one-sided 95% upper bound on the success rate from round one? Give 5 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.01191,
+            "tol": {
+              "abs": 5e-06
+            },
+            "wrong": [
+              {
+                "id": "three",
+                "value": 0.012,
+                "tol": {
+                  "abs": 5e-06
+                }
+              },
+              {
+                "id": "two",
+                "value": 0.01465,
+                "tol": {
+                  "abs": 5e-06
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$1 - 0.05^{1/250} = 0.01191$.",
+            "generic": "Not quite. Find the rate at which 250 failures in a row have chance 0.05.",
+            "byKey": {
+              "three": "That is the rule of three, $3/250$, an approximation. The exact bound is $1 - 0.05^{1/250}$.",
+              "two": "You solved $(1 - p)^{250} = 0.025$, half the 5%. Nothing guards the lower side here, so the whole 0.05 stays."
+            }
+          },
+          "explain": {
+            "text": "The bound is the rate $p$ with $(1 - p)^{250} = 0.05$: higher rates make 250 failures in a row less likely than that. So $p = 1 - 0.05^{1/250} = 0.01191$."
+          }
+        },
+        {
+          "question": "For round two, take $z = 1.96$, the two-sided 95% normal quantile. What is the centre of the Wilson interval, $(\\hat p + z^2/2n)/(1 + z^2/n)$? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.0394,
+            "tol": {
+              "abs": 5e-05
+            },
+            "wrong": [
+              {
+                "id": "phat",
+                "value": 0.035,
+                "tol": {
+                  "abs": 5e-05
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$(0.035 + 0.0048)/1.0096 = 0.0394$.",
+            "generic": "Not quite. Use $\\hat p = 14/400$ and $z^2 = 3.8416$.",
+            "byKey": {
+              "phat": "That is $\\hat p = 14/400$. Wilson's centre is pulled towards one half."
+            }
+          },
+          "explain": {
+            "text": "$z^2 = 3.8416$, so $z^2/2n = 0.0048$ and $1 + z^2/n = 1.0096$. The centre is $(0.035 + 0.0048)/1.0096 = 0.0394$."
+          }
+        },
+        {
+          "question": "Using a centre of 0.0394 from part 2, the half-width is $z\\sqrt{\\hat p(1 - \\hat p)/n + z^2/4n^2}$ over $1 + z^2/n$. Where does round two's interval start, at its low side? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.021,
+            "tol": {
+              "abs": 0.0001
+            },
+            "wrong": [
+              {
+                "id": "normal",
+                "value": 0.017,
+                "tol": {
+                  "abs": 0.0001
+                }
+              },
+              {
+                "id": "upper",
+                "value": 0.0579,
+                "tol": {
+                  "abs": 0.0001
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The half-width is $1.96 \\times 0.00951/1.0096 = 0.01846$, so the lower end is $0.03942 - 0.01846 = 0.0210$.",
+            "generic": "Not quite. Find the half-width, then subtract it from the centre.",
+            "byKey": {
+              "normal": "That is the plain normal interval, $\\hat p - 1.96\\,\\text{SE}$. Wilson's lower end sits higher for a small rate.",
+              "upper": "That is the upper end. The lower end subtracts the half-width."
+            }
+          },
+          "explain": {
+            "text": "Under the root, $0.035 \\times 0.965/400 + 3.8416/640000 = 0.0000904$, whose root is 0.00951. The upper end is 0.0579, and the lower end is $0.03942 - 0.01846 = 0.0210$."
+          }
+        },
+        {
+          "question": "Using round one's bound of 0.01191 from part 1 and round two's lower end of 0.0210 from part 3, what follows?",
+          "widget": {
+            "kind": "choice",
+            "layout": "stack",
+            "options": [
+              {
+                "id": "contra",
+                "text": "The two rounds contradict each other, so one is wrong",
+                "why": "Each is right about its own attacks. They sampled different kinds of attack, so they measure different rates."
+              },
+              {
+                "id": "pool",
+                "text": "Pool them: 14 of 650 gives one rate for the safeguard",
+                "why": "Pooling mixes two kinds of attack in an arbitrary proportion. The rate depends on which attacks are tried."
+              },
+              {
+                "id": "safe",
+                "text": "Round one shows the safeguard holds; round two adds noise",
+                "why": "Even the lower end of round two's interval, 0.0210, is above round one's bound. The tuned attacks have a real, higher rate."
+              },
+              {
+                "id": "scope",
+                "text": "Round one's bound held only for attacks like its own",
+                "correct": true
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "A bound from zero successes covers only the kind of attack that was tried.",
+            "generic": "Not quite. Ask what population each round sampled."
+          },
+          "explain": {
+            "text": "Round two's whole interval sits above round one's bound, so the tuned attacks succeed more often. Weak attacks, like weak elicitation, make an evaluation say too little; report the strongest round and what it tried."
+          }
+        }
+      ]
+    }
+  ]
+}

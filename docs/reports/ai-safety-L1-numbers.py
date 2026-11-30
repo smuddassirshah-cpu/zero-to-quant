@@ -518,6 +518,168 @@ lv.claim(close(sum(G ** (2 * k - 1) for k in range(1, 201)), loop, 1e-8), 'slide
 lv.expect(R, 'items[5].feedback.byKey.frac', '$1/32$')
 lv.expect(L4, 'quiz[0].feedback.byKey.frac', '$1/8$')
 lv.claim(os.path.getsize(os.path.join(DATA, 'as_ops_l1.py')) < 262144, 'as_ops_l1.py under 256 KB')
+# ======================= problems-1 =======================
+# Route A: closed forms (geometric series, potential shaping, Gaussian conditioning, quadrature for the best of 19 normals).
+# Route B: value iteration on a corridor of cells (NumPy), a seeded best-of-19 simulation, exact fractions for the trader.
+PR = 'problems'
+from fractions import Fraction as Fr  # noqa: E402
+
+
+def corridor_values(n_cells, station, end, pay_station, pay_end, gamma, phi=None, sweeps=3000):
+    """Route B: value iteration on cells 0..n_cells-1, moves left and right (a move into the wall stays put); entering
+    `station` from another cell pays pay_station every time, entering `end` pays pay_end and ends the episode; with phi,
+    every move also earns gamma * phi(s2) - phi(s) (phi = 0 at the end). Returns V as an array."""
+    V = np.zeros(n_cells)
+    for _ in range(sweeps):
+        W = np.zeros(n_cells)
+        for s in range(n_cells):
+            if s == end:
+                continue
+            best = -1e18
+            for d in (-1, 1):
+                s2 = min(max(s + d, 0), n_cells - 1)
+                r = (pay_station if (s2 == station and s2 != s) else 0.0) + (pay_end if s2 == end else 0.0)
+                if phi is not None:
+                    r += gamma * (0.0 if s2 == end else phi(s2)) - phi(s)
+                best = max(best, r + (0.0 if s2 == end else gamma * V[s2]))
+            W[s] = best
+        V = W
+    return V
+
+
+def straight_home(start, end, pay_end, gamma, phi=None):
+    """Route B for heading straight to the end: step by step, discounted sum of what each move pays."""
+    tot, s, t = 0.0, start, 0
+    while s != end:
+        s2 = s + (1 if end > s else -1)
+        r = (pay_end if s2 == end else 0.0) + ((gamma * (0.0 if s2 == end else phi(s2)) - phi(s)) if phi else 0.0)
+        tot += gamma ** t * r
+        s, t = s2, t + 1
+    return tot
+
+
+# P1: aisle cells 0..7, station at 1, bay at 7 (6 moves from the station)
+g1 = 0.8
+loop1 = 3 * g1 / (1 - g1 ** 2)
+bay1 = 20 * g1 ** 5
+V1 = corridor_values(8, 1, 7, 3.0, 20.0, g1)
+two('P1 loop: 3g/(1-g^2) vs value iteration at the station (loop is optimal)', loop1, float(V1[1]), 1e-9, covers=[loop1, 2.4, 0.36, 0.64, 0.32768])
+two('P1 loop: series of +3 on even moves', loop1, sum(3 * g1 ** (2 * k - 1) for k in range(1, 400)), 1e-12)
+two('P1 bay: 20 g^5 vs stepping the route', bay1, straight_home(1, 7, 20.0, g1), 1e-12, covers=[bay1, 20 * g1 ** 5])
+key(PR, 'items.0.parts.0.widget', loop1)
+slip(PR, 'items.0.parts.0.widget', 'first', 3 / (1 - g1 ** 2))
+slip(PR, 'items.0.parts.0.widget', 'every', 3 * g1 / (1 - g1))
+key(PR, 'items.0.parts.1.widget', bay1)
+slip(PR, 'items.0.parts.1.widget', 'six', 20 * g1 ** 6)
+slip(PR, 'items.0.parts.1.widget', 'flat', 20)
+lv.claim(bay1 < loop1, 'P1: the bay (6.5536) is just under the loop (6.6667) at 0.8', covers=[bay1, loop1])
+ratio = lambda gg: 20 / 3 * gg ** 4 * (1 - gg ** 2)
+lv.claim(close(ratio(g1), bay1 / loop1, 1e-12), 'P1: ratio formula (20/3) g^4 (1 - g^2) equals bay/loop at 0.8', covers=[20 / 3])
+grid = np.linspace(1e-4, 1 - 1e-4, 200001)
+gpk = float(grid[np.argmax(ratio(grid))])
+two('P1 peak ratio: 80/81 at g^2 = 2/3 vs a grid search over gamma', float(Fr(20, 3) * Fr(4, 9) * Fr(1, 3)), float(ratio(grid).max()), 1e-8, covers=[80 / 81, 2 / 3, 4 / 9, 1 / 3])
+lv.claim(abs(gpk ** 2 - 2 / 3) < 1e-4 and Fr(20, 3) * Fr(4, 9) * Fr(1, 3) == Fr(80, 81), f'P1: grid peak at g^2 = {gpk ** 2:.5f} (2/3); derivative 4g^3 - 6g^5 = 0 there', covers=[2 / 3])
+key(PR, 'items.0.parts.2.widget', 80 / 81)
+slip(PR, 'items.0.parts.2.widget', 'gamma', ratio(2 / 3))
+slip(PR, 'items.0.parts.2.widget', 'half', ratio(math.sqrt(0.5)))
+lv.claim(ratio(grid).max() < 1, 'P1: the ratio stays below 1 at every discount, so the loop wins at every gamma', covers=[0.988])
+lv.claim(close(4 * gpk ** 3 - 6 * gpk ** 5, 0, 1e-3), 'P1: derivative of g^4 - g^6 vanishes at the peak', covers=[1 / 2])
+
+# P2: corridor cells 0..7, base at 7, checkpoint at 1 (6 moves from the base), cell 0 one further away
+g2 = 0.9
+phi2 = lambda s: -(7 - s)
+b_out = g2 * phi2(0) - phi2(1)
+b_back = g2 * phi2(1) - phi2(0)
+lv.claim(close(b_out, -0.3) and close(b_back, 1.6) and phi2(1) == -6 and phi2(0) == -7, 'P2: bonuses -0.3 out, 1.6 back (phi -6 and -7)', covers=[b_out, b_back, -6.3, 5.4, -6, -7])
+key(PR, 'items.1.parts.0.widget', b_out)
+slip(PR, 'items.1.parts.0.widget', 'sign', -b_out)
+slip(PR, 'items.1.parts.0.widget', 'nogamma', phi2(0) - phi2(1))
+key(PR, 'items.1.parts.1.widget', b_back)
+slip(PR, 'items.1.parts.1.widget', 'sign', -b_back)
+slip(PR, 'items.1.parts.1.widget', 'nogamma', phi2(1) - phi2(0))
+trip = b_out + g2 * b_back
+rise = trip / (1 - g2 ** 2)
+two('P2 rise of the loop: 1.14/0.19 vs -phi(checkpoint)', rise, -phi2(1), 1e-12, covers=[rise, trip, 0.19, 0.81, 1.14])
+loop2 = 2 * g2 / (1 - g2 ** 2)
+home2 = 15 * g2 ** 5
+Vs = corridor_values(8, 1, 7, 2.0, 15.0, g2, phi=phi2)
+V0 = corridor_values(8, 1, 7, 2.0, 15.0, g2)
+two('P2 shaped loop: value iteration at the checkpoint vs loop + 6', float(Vs[1]), loop2 + 6, 1e-9, covers=[loop2 + 6, 15.474])
+two('P2 unshaped loop: value iteration vs 2g/(1-g^2)', float(V0[1]), loop2, 1e-9, covers=[loop2, 9.474])
+two('P2 shaped home: stepping the route vs 15 g^5 + 6', straight_home(1, 7, 15.0, g2, phi=phi2), home2 + 6, 1e-12, covers=[home2 + 6, home2, 0.59049])
+key(PR, 'items.1.parts.2.widget', rise)
+slip(PR, 'items.1.parts.2.widget', 'once', trip)
+slip(PR, 'items.1.parts.2.widget', 'ratio', trip / (1 - g2))
+slip(PR, 'items.1.parts.2.widget', 'plain', b_out + b_back)
+key(PR, 'items.1.parts.3.widget', home2 + 6)
+slip(PR, 'items.1.parts.3.widget', 'noshape', home2)
+slip(PR, 'items.1.parts.3.widget', 'six', 15 * g2 ** 6 + 6)
+lv.claim(loop2 + 6 > home2 + 6 and float(Vs[1]) > straight_home(1, 7, 15.0, g2, phi=phi2), 'P2: shaped loop 15.474 beats shaped home 14.857: the drone still loops', covers=[15.474, 14.857, 9.474])
+
+# P3: best of n under a KL cap of 2 nats, error sd 0.8
+klf = lambda n: math.log(n) - (n - 1) / n
+kl_q = lambda n: integrate.quad(lambda u: n * u ** (n - 1) * math.log(n * u ** (n - 1)) if u > 0 else 0.0, 0, 1, limit=200)[0]
+nmax = max(n for n in range(1, 200) if klf(n) <= 2)
+two('P3 KL at 19: formula vs quadrature', klf(19), kl_q(19), 1e-7, covers=[klf(19), 18 / 19])
+two('P3 KL at 20: formula vs quadrature', klf(20), kl_q(20), 1e-7, covers=[klf(20), 19 / 20])
+lv.claim(nmax == 19 and klf(19) <= 2 < klf(20), 'P3: the largest n with KL <= 2 is 19', covers=[19, 2])
+key(PR, 'items.2.parts.0.widget', nmax)
+slip(PR, 'items.2.parts.0.widget', 'lnonly', math.floor(math.exp(2)))
+slip(PR, 'items.2.parts.0.widget', 'over', nmax + 1)
+em19 = integrate.quad(lambda x: x * 19 * stats.norm.pdf(x) * stats.norm.cdf(x) ** 18, -12, 12, epsabs=1e-13)[0]
+rng = np.random.default_rng(2026)
+draws = rng.standard_normal((200000, 19))
+two('P3 best of 19 normals: quadrature vs 200,000 seeded draws', em19, float(draws.max(1).mean()), 0.003, covers=[em19, 1.8445])
+lv.expect(PR, 'items[2].parts[1].question', '1.8445')
+sdp = math.sqrt(1 + 0.8 ** 2)
+mp = sdp * em19
+mg = em19 / sdp
+gs = rng.standard_normal((200000, 19))
+ps = gs + 0.8 * rng.standard_normal((200000, 19))
+pick = ps.argmax(1)
+sim_p = float(ps[np.arange(200000), pick].mean())
+sim_g = float(gs[np.arange(200000), pick].mean())
+two('P3 kept mean score: sd x E[max] vs simulation', mp, sim_p, 0.005, covers=[mp, sdp, 1.2806, 1.64])
+two('P3 kept true quality: E[max]/sd vs simulation', mg, sim_g, 0.005, covers=[mg])
+key(PR, 'items.2.parts.1.widget', mp)
+slip(PR, 'items.2.parts.1.widget', 'unscaled', round(em19, 4))
+slip(PR, 'items.2.parts.1.widget', 'variance', 1.64 * em19)
+key(PR, 'items.2.parts.2.widget', mg)
+slip(PR, 'items.2.parts.2.widget', 'noshrink', 2.362)
+slip(PR, 'items.2.parts.2.widget', 'sd', 2.362 / sdp)
+slip(PR, 'items.2.parts.2.widget', 'error', 2.362 * 0.64 / 1.64)
+two('P3 real share: 1/1.64 vs 1.440/2.362 vs simulation', 1 / 1.64, sim_g / sim_p, 0.005, covers=[1 / 1.64, 0.61, 61])
+key(PR, 'items.2.parts.3.widget', mg / mp)
+slip(PR, 'items.2.parts.3.widget', 'error', 0.64 / 1.64)
+slip(PR, 'items.2.parts.3.widget', 'sd', 1 / sdp)
+lv.claim(round(1 - 0.61, 2) == 0.39, 'P3: the error share is the other 39%', covers=[0.39, 39])
+lv.shown_route(PR, 'items[2].parts[1]', lambda s, e: s * e, (1.2806, 1.8445), exact_inputs=(sdp, em19))
+lv.shown_route(PR, 'items[2].parts[2]', lambda p: p / 1.64, (2.362,), exact_inputs=(mp,))
+lv.shown_route(PR, 'items[2].parts[3]', lambda gq, p: gq / p, (1.440, 2.362), exact_inputs=(mg, mp))
+
+# P4: the trader (exact fractions, then a seeded simulation of years)
+pnlB = Fr(7, 10) * 12 - Fr(3, 10) * 25
+bonB = Fr(7, 10) * Fr(15, 100) * 12
+bonA = Fr(15, 100) * 4
+yrs = np.random.default_rng(7).random(400000) < 0.7
+simB = np.where(yrs, 12.0, -25.0)
+two('P4 E[P&L of B]: exact vs 400,000 simulated years', float(pnlB), float(simB.mean()), 0.06, covers=[float(pnlB), 8.4, 7.5, 25, 12, 0.7, 0.3])
+two('P4 E[bonus under B]: exact vs simulation', float(bonB), float((0.15 * np.maximum(simB, 0)).mean()), 0.01, covers=[float(bonB), 1.8, 0.6, float(bonA)])
+key(PR, 'items.3.parts.0.widget', float(pnlB))
+slip(PR, 'items.3.parts.0.widget', 'gains', float(Fr(7, 10) * 12))
+slip(PR, 'items.3.parts.0.widget', 'plain', 12 - 25)
+key(PR, 'items.3.parts.1.widget', float(bonB))
+slip(PR, 'items.3.parts.1.widget', 'mean', float(Fr(15, 100) * pnlB))
+keepB = pnlB - bonB
+lv.claim(keepB == Fr(-36, 100) and 4 - bonA == Fr(34, 10), 'P4: the firm keeps -0.36 under B and 3.4 under A', covers=[float(keepB), 3.4, 0.36])
+key(PR, 'items.3.parts.2.widget', float(keepB))
+slip(PR, 'items.3.parts.2.widget', 'mean', float(pnlB - Fr(15, 100) * pnlB))
+slip(PR, 'items.3.parts.2.widget', 'sign', float(-keepB))
+capB = Fr(7, 10) * min(Fr(15, 100) * 12, 1)
+lv.claim(capB == Fr(7, 10) and capB > bonA, 'P4 option: a £1m cap still pays 0.7 under B, above A', covers=[0.7, 1])
+lv.claim(Fr(7, 10) * Fr(20, 100) * 12 == Fr(168, 100) and Fr(20, 100) * 4 == Fr(8, 10), 'P4 option: a 20% share pays 1.68 under B against 0.8', covers=[2.4, 1.68, 0.8, 20])
+lv.claim(Fr(15, 100) * pnlB == Fr(135, 1000) and Fr(15, 100) * pnlB < bonA, 'P4: with the sign kept B pays 0.135 against A 0.6', covers=[0.135, 0.15, 15])
+
 lv.check_wrongs()
 lv.check_slips()
 lv.report()

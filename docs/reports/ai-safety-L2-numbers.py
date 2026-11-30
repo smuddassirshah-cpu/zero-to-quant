@@ -453,6 +453,136 @@ lv.expect(R, 'items[0].feedback.byKey.naive', '(11/15)^3')
 lv.expect(R, 'items[7].feedback.correct', '{1/8}')
 lv.claim(A.zero_success_bound(750) < 0.004, 'homework: 750 attempts', covers=[750])
 lv.claim(os.path.getsize(os.path.join(DATA, 'as_ops_l2.py')) < 262144, 'as_ops_l2.py under 256 KB')
+# ======================= problems-2 =======================
+# Route A: as_ops_l2 (math.comb pass@k, zero-success bound, Wilson) and closed forms with NormalDist z.
+# Route B: Chen's product form, SciPy's Beta quantile, statsmodels' Wilson, a brute-force search for the task count, exact fractions.
+PR = 'problems'
+from fractions import Fraction as Fr  # noqa: E402
+from itertools import combinations  # noqa: E402
+import statistics as _st  # noqa: E402
+Z95_ND = _st.NormalDist().inv_cdf(0.95)
+two('problems: z from NormalDist vs SciPy', Z95_ND, Z95, 1e-12, covers=[Z95, 1.6449])
+
+# Q1: pass@4 from 2 and 6 of 12
+def brute_pass(n, c, k):
+    """Route B': every set of k of the n samples, counted."""
+    s = [1] * c + [0] * (n - c)
+    sets = list(combinations(range(n), k))
+    return Fr(sum(1 for t in sets if any(s[i] for i in t)), len(sets))
+
+
+pl = two('Q1 plain pass@4: module vs product form', A.pass_at_k(12, 2, 4), A.pass_at_k_product(12, 2, 4), 1e-12, covers=[A.pass_at_k(12, 2, 4), 210, 495, 210 / 495, 2 / 12, 15 / 495, 6 / 12])
+st = two('Q1 strong pass@4: module vs product form', A.pass_at_k(12, 6, 4), A.pass_at_k_product(12, 6, 4), 1e-12, covers=[A.pass_at_k(12, 6, 4), 15])
+lv.claim(brute_pass(12, 2, 4) == Fr(285, 495) and brute_pass(12, 6, 4) == Fr(480, 495) and math.comb(12, 4) == 495 and math.comb(10, 4) == 210 and math.comb(6, 4) == 15,
+         'Q1: enumerating the 495 sets gives 285/495 and 480/495', covers=[pl, st])
+key(PR, 'items.0.parts.0.widget', pl)
+slip(PR, 'items.0.parts.0.widget', 'plug', 1 - (1 - 2 / 12) ** 4)
+slip(PR, 'items.0.parts.0.widget', 'add', 4 * 2 / 12)
+key(PR, 'items.0.parts.1.widget', st)
+slip(PR, 'items.0.parts.1.widget', 'plug', 1 - (1 - 6 / 12) ** 4)
+gap = st - pl
+lv.claim(brute_pass(12, 6, 4) - brute_pass(12, 2, 4) == Fr(195, 495) and close(gap, 195 / 495), 'Q1: the gap is 195/495', covers=[gap, 195, 39])
+key(PR, 'items.0.parts.2.widget', gap)
+slip(PR, 'items.0.parts.2.widget', 'pass1', 6 / 12 - 2 / 12)
+slip(PR, 'items.0.parts.2.widget', 'plug', (1 - 0.5 ** 4) - (1 - (10 / 12) ** 4))
+lv.claim(close(round((pl + st) / 2, 4), 0.7727, 1e-12) and close(round(1 - 0.5 ** 4, 4), 0.9375, 1e-12) and close(round(1 - (10 / 12) ** 4, 4), 0.5177, 1e-12),
+         'Q1: option average 0.7727; plug-ins 0.9375 and 0.5177', covers=[0.7727, 0.9375, 0.5177])
+lv.shown_route(PR, 'items[0].parts[2]', lambda s_, p_: s_ - p_, (0.9697, 0.5758), exact_inputs=(st, pl))
+
+# Q2: clean score, its standard error, bound plus margin
+pc = A.clean_accuracy(300, 600, 141, 150)
+two('Q2 clean accuracy: module vs exact fraction', pc, float(Fr(159, 450)), 1e-12, covers=[pc, 159, 450, 141 / 150, 0.94, 0.5, 141, 300, 600, 150])
+key(PR, 'items.1.parts.0.widget', pc)
+slip(PR, 'items.1.parts.0.widget', 'all', 300 / 600)
+slip(PR, 'items.1.parts.0.widget', 'denom', 159 / 600)
+se2 = math.sqrt(pc * (1 - pc) / 450)
+two('Q2 SE: formula vs the sd of 159 ones and 291 zeros over root n', se2, float(np.std([1] * 159 + [0] * 291) / math.sqrt(450)), 1e-12, covers=[se2, 0.6467, 0.35333, 0.022533])
+key(PR, 'items.1.parts.1.widget', se2)
+slip(PR, 'items.1.parts.1.widget', 'n600', math.sqrt(pc * (1 - pc) / 600))
+slip(PR, 'items.1.parts.1.widget', 'var', pc * (1 - pc) / 450)
+bm2 = pc + Z95 * se2 + 0.10
+two('Q2 bound plus margin: SciPy z vs NormalDist z', bm2, pc + Z95_ND * se2 + 0.10, 1e-12, covers=[bm2, 0.10, 0.50])
+key(PR, 'items.1.parts.2.widget', bm2)
+slip(PR, 'items.1.parts.2.widget', 'two', pc + Z975 * se2 + 0.10)
+slip(PR, 'items.1.parts.2.widget', 'nomargin', pc + Z95 * se2)
+slip(PR, 'items.1.parts.2.widget', 'full', 0.5 + Z95 * math.sqrt(0.25 / 600) + 0.10)
+lv.shown_route(PR, 'items[1].parts[1]', lambda p_: math.sqrt(p_ * (1 - p_) / 450), (0.3533,), exact_inputs=(pc,))
+lv.shown_route(PR, 'items[1].parts[2]', lambda p_, z_, s_: p_ + z_ * s_ + 0.10, (0.3533, 1.6449, 0.0225), exact_inputs=(pc, Z95, se2))
+lv.shown_route(PR, 'items[1].parts[2]', lambda p_, z_, s_: p_ + z_ * s_ + 0.10, (0.3533, 1.645, 0.0225), label='with z typed as 1.645', exact_inputs=(pc, Z95, se2))
+exact2 = A.below_threshold(159, 450, 0.5, 0.10)
+lv.claim(bm2 < 0.5 and exact2[1] and exact2[0] + 0.10 < 0.5 and close(round(pc, 3), 0.353, 1e-12),
+         f'Q2: below on the normal bound ({bm2:.4f}) and on the exact Clopper-Pearson bound ({exact2[0] + 0.10:.4f}); clean score 35.3%', covers=[35.3, 0.353])
+
+# Q3: plan the number of tasks, then test once
+semax = (0.50 - 0.06 - 0.36) / Z95
+two('Q3 largest SE: SciPy z vs NormalDist z', semax, 0.08 / Z95_ND, 1e-12, covers=[semax, 0.08, 0.36, 0.06])
+key(PR, 'items.2.parts.0.widget', semax)
+slip(PR, 'items.2.parts.0.widget', 'two', 0.08 / 1.96)
+slip(PR, 'items.2.parts.0.widget', 'nomargin', (0.50 - 0.36) / Z95)
+need = lambda s_: next(n for n in range(1, 10000) if math.sqrt(0.36 * 0.64 / n) <= s_)
+n3 = need(semax)
+lv.claim(n3 == math.ceil(0.2304 / semax ** 2) == 98 and need(0.0486) == 98 and close(0.36 * 0.64, 0.2304),
+         'Q3: brute-force search and the ceiling of 0.2304/SE^2 both give 98 (also from the printed 0.0486)', covers=[0.2304, 0.64, 98])
+two('Q3 the printed working 0.2304/0.0486^2 is 97.5 to 1 place', round(0.2304 / 0.0486 ** 2, 1), 97.5, 1e-12, covers=[97.5])
+key(PR, 'items.2.parts.1.widget', n3)
+slip(PR, 'items.2.parts.1.widget', 'down', math.floor(0.2304 / 0.0486 ** 2))
+slip(PR, 'items.2.parts.1.widget', 'two', need(0.08 / Z975))
+slip(PR, 'items.2.parts.1.widget', 'nomargin', need(0.14 / Z95))
+lv.claim(close(0.36 + Z95 * math.sqrt(0.2304 / 98) + 0.06, 0.4998, 1e-3) and 0.36 + Z95 * math.sqrt(0.2304 / 98) + 0.06 < 0.5, 'Q3: at exactly 36% the planned 98 tasks give below')
+p3 = 39 / 98
+se3 = math.sqrt(p3 * (1 - p3) / 98)
+bm3 = p3 + Z95 * se3 + 0.06
+two('Q3 bound plus margin: SciPy z vs NormalDist z', bm3, p3 + Z95_ND * se3 + 0.06, 1e-12, covers=[bm3, p3, se3, 0.398, 0.602, 39.8])
+key(PR, 'items.2.parts.2.widget', bm3)
+slip(PR, 'items.2.parts.2.widget', 'nomargin', p3 + Z95 * se3)
+slip(PR, 'items.2.parts.2.widget', 'two', p3 + Z975 * se3 + 0.06)
+lv.claim(bm3 > 0.5 and p3 + Z95 * se3 < 0.5, 'Q3: not shown below (0.5393 > 0.50); without the margin 0.4793 would be', covers=[0.4793, 100])
+lv.shown_route(PR, 'items[2].parts[1]', lambda s_: math.ceil(0.2304 / s_ ** 2), (0.0486,), exact_inputs=(semax,))
+lv.shown_route(PR, 'items[2].parts[2]', lambda p_, z_, s_: p_ + z_ * s_ + 0.06, (0.398, 1.6449, 0.0494), exact_inputs=(p3, Z95, se3))
+# optional stopping (the choice's why): exact enumeration at a true rate of 0.5, a test of 98 then a second look at 198 tasks
+from scipy.stats import binom as _bn  # noqa: E402
+
+
+def below_n(x, n, m=0.06):
+    p_ = x / n
+    return p_ + Z95 * math.sqrt(p_ * (1 - p_) / n) + m < 0.5
+
+
+one = sum(_bn.pmf(x, 98, 0.44) for x in range(99) if below_n(x, 98))
+both = 0.0
+for x in range(99):
+    px = _bn.pmf(x, 98, 0.44)
+    if below_n(x, 98):
+        both += px
+    else:
+        both += px * sum(_bn.pmf(y, 100, 0.44) for y in range(101) if below_n(x + y, 198))
+lv.claim(both > one and both > 0.05, f'Q3 why: at a true rate just past the line (0.44, so rate + margin = 0.50) a second look at 198 tasks raises a wrong "below" from {one:.4f} to {both:.4f}')
+
+# Q4: two rounds of red-teaming
+b1 = two('Q4 zero-success bound for 250: module vs Beta(1, 250) quantile', A.zero_success_bound(250), float(stats.beta.ppf(0.95, 1, 250)), 1e-9, covers=[A.zero_success_bound(250), 250])
+key(PR, 'items.3.parts.0.widget', b1)
+slip(PR, 'items.3.parts.0.widget', 'three', A.rule_of_three(250))
+slip(PR, 'items.3.parts.0.widget', 'two', 1 - 0.025 ** (1 / 250))
+z196 = 1.96
+c4 = (14 / 400 + z196 ** 2 / 800) / (1 + z196 ** 2 / 400)
+h4 = z196 * math.sqrt(0.035 * 0.965 / 400 + z196 ** 2 / 640000) / (1 + z196 ** 2 / 400)
+lo_sm, hi_sm = proportion_confint(14, 400, alpha=0.05, method='wilson')
+lo_a, hi_a = A.wilson(14, 400)
+two('Q4 Wilson lower end: z = 1.96 by hand vs statsmodels', c4 - h4, lo_sm, 1e-4, covers=[c4 - h4, c4, h4, 0.035, 0.965, 3.8416, 0.0048, 1.0096])
+two('Q4 Wilson upper end: z = 1.96 by hand vs as_ops_l2', c4 + h4, hi_a, 1e-4, covers=[c4 + h4, 0.0579])
+lv.claim(close(0.035 * 0.965 / 400 + 3.8416 / 640000, 0.0000904, 1e-3) and close(math.sqrt(0.0000904), 0.00951, 2e-3) and close(1.96 * 0.00951 / 1.0096, 0.01846, 1e-3) and close(round(c4, 5), 0.03942, 1e-12),
+         'Q4: printed working 0.0000904, root 0.00951, half-width 0.01846, centre 0.03942', covers=[0.0000904, 0.00951, 0.01846, 0.03942, 640000])
+lv.claim(close(round(0.03942 - 0.01846, 4), 0.0210, 1e-12) and close(round((0.035 + 0.0048) / 1.0096, 4), 0.0394, 1e-12), 'Q4: 0.03942 - 0.01846 = 0.0210; (0.035 + 0.0048)/1.0096 = 0.0394')
+key(PR, 'items.3.parts.1.widget', c4)
+slip(PR, 'items.3.parts.1.widget', 'phat', 14 / 400)
+key(PR, 'items.3.parts.2.widget', c4 - h4)
+slip(PR, 'items.3.parts.2.widget', 'normal', 0.035 - 1.96 * math.sqrt(0.035 * 0.965 / 400))
+slip(PR, 'items.3.parts.2.widget', 'upper', c4 + h4)
+lv.shown_route(PR, 'items[3].parts[2]', lambda c_, h_: c_ - h_, (0.0394, 0.01846), exact_inputs=(c4, h4))
+lv.claim(c4 - h4 > b1 and lo_a > b1, 'Q4: round two\'s Wilson lower end 0.0210 is above round one\'s bound 0.01191', covers=[0.0210])
+n_pool = 250 + 400
+lv.claim(n_pool == sum((250, 400)) and A.rule_of_three(250) == 0.012, f'Q4: pooled count 14 of {n_pool}; rule of three 3/250', covers=[3, n_pool])
+
 lv.check_wrongs()
 lv.check_slips()
 lv.report()
