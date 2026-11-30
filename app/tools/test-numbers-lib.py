@@ -269,4 +269,15 @@ print(f"{'PASS' if ok_t else 'FAIL'} typed-operand listing: literal-only claims 
 if not ok_t:
     sys.exit(1)
 
+# ENGINE-BACKLOG 1274: a power of ten past float range is skipped, not an OverflowError
+import numbers_lib as _nl
+try:
+    _big = _nl._stated('So $10^{434}$ digits, $2 \\times 10^{-400}$ and 1e500, but $10^{3}$ stays.')
+    ok_o = any(abs(v - 1000) < 1e-6 for v, *_ in _big) and not any(v > 1e300 for v, *_ in _big)
+except OverflowError:
+    ok_o = False
+print(f"{'PASS' if ok_o else 'FAIL'} _stated survives 10^434 and keeps 10^3")
+if not ok_o:
+    sys.exit(1)
+
 sys.exit(0 if ok and ok_f else 1)

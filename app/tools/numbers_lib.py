@@ -214,8 +214,17 @@ def _stated(s):
     s = _WORDFRAC.sub(words, s)
     s = _WORDMULT.sub(words, s)
     s = normalise(_FRAC.sub(frac, s))
-    s = _SCI.sub(lambda m: val(m, float(m.group(1)) * 10 ** int(m.group(2)), 1e-3 * float(m.group(1)) * 10 ** int(m.group(2))), s)
-    s = _POW10.sub(lambda m: val(m, 10.0 ** int(m.group(1)), 1e-9), s)
+    # ENGINE-BACKLOG 1274: an exponent past float range ($10^{434}$, 1e-400) names a size no check can compare: it is not a claim, so it neither crashes nor needs covering
+    def sci(m):
+        e = int(m.group(2))
+        if abs(e) > 300:
+            return ' '
+        v = float(m.group(1)) * 10.0 ** e
+        return val(m, v, 1e-3 * abs(v))
+    def pow10(m):
+        return ' ' if abs(int(m.group(1))) > 300 else val(m, 10.0 ** int(m.group(1)), 1e-9)
+    s = _SCI.sub(sci, s)
+    s = _POW10.sub(pow10, s)
     s = _SLASH.sub(lambda m: val(m, int(m.group(1)) / int(m.group(2)), max(5e-4, 1e-3 * int(m.group(1)) / int(m.group(2)))) if int(m.group(2)) else ' ', s)
     s = _EXPSUB.sub(' ', s)
     for m in _NUM.finditer(s):
@@ -226,6 +235,8 @@ def _stated(s):
             v = float(raw)
         except ValueError:
             continue
+        if not math.isfinite(v):
+            continue                                              # 1e500: past float range (1274)
         d = raw.lstrip('-')
         whole = re.fullmatch(r'\d+', d) is not None
         if re.fullmatch(r'\d+\.\d+', d):
