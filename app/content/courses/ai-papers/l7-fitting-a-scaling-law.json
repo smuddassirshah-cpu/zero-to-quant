@@ -850,10 +850,10 @@
      },
      {
       "call": "R['E']",
-      "expect": "1.70",
+      "expect": "1.702",
       "compare": "isclose",
       "tol": {
-       "abs": 0.01
+       "abs": 0.003
       }
      },
      {
@@ -868,9 +868,18 @@
       "call": "sorted(R)",
       "expect": "['A', 'B', 'E', 'a', 'alpha', 'beta', 'fun']",
       "compare": "equal"
+     },
+     {
+      "setup": "S1 = [[0, 0, -1, 0.5, 0.5]]",
+      "call": "fit_law(df, S1)['fun']",
+      "expect": "0.00010648664",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-05
+      }
      }
     ],
-    "how": "Submit runs 7 hidden tests, under a second each. Test 1 checks that three starts give the lowest of their three single-start objectives. Tests 2 to 4 fit from 8 starts: $\\alpha$, $\\beta$ and $a$ within 0.02 of 0.3392, 0.2849 and 0.4565. Then $E$ near 1.70, $A$ within 1% of 476, and the keys.",
+    "how": "Submit runs 8 hidden tests, under a second each. Test 1 checks that three starts give the lowest of their three single-start objectives. Tests 2 to 4 fit from 8 starts: $\\alpha$, $\\beta$ and $a$ within 0.02 of 0.3392, 0.2849 and 0.4565. Then $E$ within 0.003 of 1.702, $A$ within 1% of 476 (the last digits of your run depend on the machine), and the keys. Test 8 fits from the single start $(0, 0, -1, 0.5, 0.5)$ and compares the objective with $1.0649 \\times 10^{-4}$ to $10^{-5}$ (relative).",
     "mutants": [
      {
       "source": "import numpy as np\nimport pandas as pd\nfrom scipy.optimize import minimize\nfrom ai_papers_ops_l2 import law_objective, TIGHT\n\n\ndef fit_law(df, starts):\n    lN = np.log(df['params'].to_numpy(float))\n    lD = np.log(df['tokens'].to_numpy(float))\n    lL = np.log(df['loss'].to_numpy(float))\n    best = None\n    for s in starts:\n        res = minimize(law_objective, np.array(s, float), args=(lN, lD, lL),\n                       method='L-BFGS-B', options=TIGHT)\n        best = res\n    a, b, e, alpha, beta = best.x\n    return {'E': float(np.exp(e)), 'A': float(np.exp(a)), 'B': float(np.exp(b)),\n            'alpha': float(alpha), 'beta': float(beta),\n            'a': float(beta / (alpha + beta)), 'fun': float(best.fun)}\n",
@@ -891,6 +900,11 @@
       "source": "import numpy as np\nimport pandas as pd\nfrom scipy.optimize import minimize\nfrom ai_papers_ops_l2 import law_objective, TIGHT\n\n\ndef fit_law(df, starts):\n    lN = np.log(df['params'].to_numpy(float))\n    lD = np.log(df['tokens'].to_numpy(float))\n    lL = np.log(df['loss'].to_numpy(float))\n    best = None\n    for s in starts:\n        res = minimize(law_objective, np.array(s, float), args=(lN, lD, lL),\n                       method='L-BFGS-B', options=TIGHT)\n        if best is None or res.fun < best.fun:\n            best = res\n    a, b, e, alpha, beta = best.x\n    return {'E': float(np.exp(e)), 'A': float(a), 'B': float(np.exp(b)),\n            'alpha': float(alpha), 'beta': float(beta),\n            'a': float(beta / (alpha + beta)), 'fun': float(best.fun)}\n",
       "test": 6,
       "symptom": "Returns a = log A instead of A."
+     },
+     {
+      "source": "import numpy as np\nimport pandas as pd\nfrom scipy.optimize import minimize\nfrom ai_papers_ops_l2 import law_objective, TIGHT\n\n\ndef fit_law(df, starts):\n    lN = np.log(df['params'].to_numpy(float))\n    lD = np.log(df['tokens'].to_numpy(float))\n    lL = np.log(df['loss'].to_numpy(float))\n    best = None\n    for s in starts:\n        res = minimize(law_objective, np.array(s, float), args=(lN, lD, lL),\n                       method='L-BFGS-B')\n        if best is None or res.fun < best.fun:\n            best = res\n    a, b, e, alpha, beta = best.x\n    return {'E': float(np.exp(e)), 'A': float(np.exp(a)), 'B': float(np.exp(b)),\n            'alpha': float(alpha), 'beta': float(beta),\n            'a': float(beta / (alpha + beta)), 'fun': float(best.fun)}\n",
+      "test": 8,
+      "symptom": "Leaves out options=TIGHT, so SciPy's default stopping rule halts the fit early."
      }
     ]
    },
@@ -918,7 +932,8 @@
      "test-1": "Test 1 runs three starts; two stop in poor minima. Keep the result with the lowest `res.fun`, not the last one.",
      "test-4": "Test 4 checks $a = \\beta/(\\alpha + \\beta)$, the data exponent's share, about 0.447.",
      "test-5": "Test 5 wants $E$ itself, about 1.70: the fit's third number is $e = \\log E$, so return `np.exp(e)`.",
-     "test-6": "Test 6 wants $A$, about 476: return `np.exp(a)`, since the fit works with $a = \\log A$."
+     "test-6": "Test 6 wants $A$, about 476: return `np.exp(a)`, since the fit works with $a = \\log A$.",
+     "test-8": "Test 8 fits from one start. SciPy's default stopping rule is absolute, near $2 \\times 10^{-9}$, so the fit stops early: pass `options=TIGHT`."
     }
    },
    "explain": {
@@ -933,7 +948,7 @@
     "scaling-law",
     "huber-fit"
    ],
-   "prose": "The paper uses the fit to split a budget between parameters and tokens. The split depends on one number, $a = \\beta/(\\alpha + \\beta)$. Our full 72-start fit gives $\\alpha = 0.34883$ and $\\beta = 0.28155$.",
+   "prose": "The paper uses the fit to split a budget between parameters and tokens. How the split grows with $C$ depends on one number, $a = \\beta/(\\alpha + \\beta)$; its level also depends on $A$ and $B$. Our 72-start fit gives $\\alpha = 0.3488$ and $\\beta = 0.282$, to the places any machine reproduces.",
    "canvas": {
     "kind": "table",
     "params": {
@@ -950,10 +965,10 @@
       [
        "Huber",
        "1.702",
-       "476.3",
-       "381.5",
-       "0.34883",
-       "0.28155",
+       "476",
+       "381 to 382",
+       "0.3488",
+       "0.282",
        "0.4466"
       ],
       [
@@ -982,7 +997,7 @@
     "kind": "numeric",
     "answer": 0.4466,
     "tol": {
-     "abs": 0.0001
+     "abs": 0.001
     },
     "label": "$a$",
     "wrong": [
@@ -990,14 +1005,14 @@
       "id": "alpha-share",
       "value": 0.5534,
       "tol": {
-       "abs": 0.0001
+       "abs": 0.001
       }
      },
      {
       "id": "ratio",
       "value": 0.8071,
       "tol": {
-       "abs": 0.0001
+       "abs": 0.002
       }
      }
     ]
@@ -1009,18 +1024,18 @@
     },
     {
      "rung": "point",
-     "text": "$\\alpha + \\beta = 0.63038$.",
+     "text": "$\\alpha + \\beta = 0.6308$.",
      "highlight": [
       "r0"
      ]
     },
     {
      "rung": "step",
-     "text": "$0.28155 / 0.63038$."
+     "text": "$0.282 / 0.6308$."
     }
    ],
    "feedback": {
-    "correct": "Correct. $0.28155/0.63038 \\approx 0.4466$, within 0.02 of 0.4565.",
+    "correct": "Correct. $0.282/0.6308 \\approx 0.447$ from these figures and 0.4466 from the unrounded fit, both within 0.02 of 0.4565.",
     "generic": "Not quite. Divide $\\beta$ by $\\alpha + \\beta$.",
     "byKey": {
      "alpha-share": "That is $\\alpha$'s share. The allocation exponent is $\\beta/(\\alpha + \\beta)$.",
@@ -1028,7 +1043,7 @@
     }
    },
    "explain": {
-    "text": "$a = 0.28155/0.63038 \\approx 0.4466$, 0.0099 below the truth's 0.4565. The optimal model size grows as $C^{a}$, so $a$ is the number the paper's advice rests on.",
+    "text": "From the unrounded fit $a \\approx 0.4466$ (the rounded figures above give 0.4471), 0.0099 below the truth's 0.4565. The optimal model size grows as $C^{a}$, so $a$ is the number the paper's advice rests on.",
     "canvas": {
      "highlight": [
       "r0",
@@ -1233,7 +1248,7 @@
      {
       "id": "more",
       "text": "The fit needed more iterations from the same start",
-      "why": "With $\\beta$ above 1 the data term is about $10^{-7}$ of the loss, so its gradients are near 0 and more steps barely move it."
+      "why": "With $\\beta$ above 1 the data term is below a millionth of the loss, so its gradients are near 0 and more steps barely move it."
      }
     ]
    },
@@ -1297,10 +1312,10 @@
       [
        "Huber",
        "1.702",
-       "476.3",
-       "381.5",
-       "0.34883",
-       "0.28155",
+       "476",
+       "381 to 382",
+       "0.3488",
+       "0.282",
        "0.4466"
       ],
       [
@@ -1353,11 +1368,11 @@
    "hints": [
     {
      "rung": "nudge",
-     "text": "Compare 476.3 with 424.0."
+     "text": "Compare 476 with 424.0."
     },
     {
      "rung": "point",
-     "text": "$476.3 / 424.0 = 1.123$.",
+     "text": "$476 / 424.0 = 1.123$.",
      "highlight": [
       "r0",
       "r1"
@@ -1369,7 +1384,7 @@
     }
    ],
    "feedback": {
-    "correct": "Correct. $476.3/424.0 = 1.12$: 12% apart, while $a$ differs by 0.001.",
+    "correct": "Correct. $476/424.0 = 1.12$: 12% apart, while $a$ differs by 0.001.",
     "generic": "Not quite. Divide the two values of $A$.",
     "byKey": {
      "truth": "That compares the Huber fit with the truth, 406.4. The question compares the two fits.",
@@ -1407,8 +1422,8 @@
      },
      {
       "id": "A",
-      "text": "We replicated $A = 476.3$, which is 17% above the paper",
-      "why": "Without the other method's 424.0, a reader takes 476.3 as firm. It is not."
+      "text": "We replicated $A = 476$, which is 17% above the paper",
+      "why": "Without the other method's 424.0, a reader takes 476 as firm. It is not."
      },
      {
       "id": "all",

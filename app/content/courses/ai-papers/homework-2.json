@@ -59,9 +59,14 @@
       "call": "sorted(R3)",
       "expect": "['cls', 'loss', 'r', 'seed']",
       "compare": "equal"
+     },
+     {
+      "call": "replicate_phase_row(0.9, [1.0], [1], 1000, 256)[0]['cls']",
+      "expect": "'2'",
+      "compare": "equal"
      }
     ],
-    "how": "Submit runs 4 hidden tests. Test 1 compares the kept seed and its loss after 5 steps ($S = 0.9$, $r = 1$, seeds 0 and 1) to $10^{-6}$ (relative). Tests 2 and 3 train 1,000 steps of 256, under a second each: $S = 0$ with $r$ of 0.1 and 1.5, and $r = 1$, $S = 0.9$ with seeds 1, 0 and 4. Test 4 checks the keys.",
+    "how": "Submit runs 5 hidden tests. Test 1 compares the kept seed and its loss after 5 steps ($S = 0.9$, $r = 1$, seeds 0 and 1) to $10^{-6}$ (relative). Tests 2 and 3 train 1,000 steps of 256, under a second each: $S = 0$ with $r$ of 0.1 and 1.5, and $r = 1$, $S = 0.9$ with seeds 1, 0 and 4. Test 4 checks the keys. Test 5 trains seed 1 alone at $r = 1$, $S = 0.9$: it stores only feature 2.",
     "mutants": [
      {
       "source": "import numpy as np\nfrom interp_ops_l3 import train_toy, toy_eval_loss\nfrom ai_papers_ops_l2 import classify_cell\n\n\ndef replicate_phase_row(S, rs, seeds, steps, batch):\n    row = []\n    for r in rs:\n        best = None\n        for seed in seeds:\n            W, b, _ = train_toy(2, 1, S, [r, 1.0], steps, batch, 0.01, seed)\n            loss = toy_eval_loss(W, b, S, [1.0, r], 99, 20000)\n            if best is None or loss < best['loss']:\n                best = {'r': r, 'cls': classify_cell(W[0]), 'seed': seed, 'loss': loss}\n        row.append(best)\n    return row\n",
@@ -82,6 +87,11 @@
       "source": "import numpy as np\nfrom interp_ops_l3 import train_toy, toy_eval_loss\nfrom ai_papers_ops_l2 import classify_cell\n\n\ndef replicate_phase_row(S, rs, seeds, steps, batch):\n    row = []\n    for r in rs:\n        best = None\n        for seed in seeds:\n            W, b, _ = train_toy(2, 1, S, [1.0, r], steps, batch, 0.01, seed)\n            loss = toy_eval_loss(W, b, S, [1.0, r])\n            if best is None or loss < best['loss']:\n                best = {'r': r, 'cls': classify_cell(W[0]), 'seed': seed, 'loss': loss}\n        row.append(best)\n    return row\n",
       "test": 1,
       "symptom": "Scores on the default 200,000-sample batch instead of 20,000."
+     },
+     {
+      "source": "import numpy as np\nfrom interp_ops_l3 import train_toy, toy_eval_loss\nfrom ai_papers_ops_l2 import classify_cell\n\n\ndef replicate_phase_row(S, rs, seeds, steps, batch):\n    row = []\n    for r in rs:\n        best = None\n        for seed in seeds:\n            W, b, _ = train_toy(2, 1, S, [1.0, r], steps, batch, 0.01, seed)\n            loss = toy_eval_loss(W, b, S, [1.0, r], 99, 20000)\n            if best is None or loss < best['loss']:\n                best = {'r': r, 'cls': 'S' if S >= 0.8 else ('1' if r < 1 else '2'), 'seed': seed, 'loss': loss}\n        row.append(best)\n    return row\n",
+      "test": 5,
+      "symptom": "Returns the class the paper's regions predict, not the class of the kept run's weights."
      }
     ]
    },
@@ -91,7 +101,8 @@
     "byKey": {
      "test-1": "Test 1 wants seed 1 with loss 0.0351 after 5 steps: score with `toy_eval_loss(W, b, S, [1.0, r], 99, 20000)`, and keep the lower loss.",
      "test-2": "Test 2 wants 1 at $r = 0.1$ and 2 at $r = 1.5$, with $S = 0$: the importance list is `[1.0, r]`, feature 1 first.",
-     "test-3": "Test 3 tries seeds 1, 0 and 4; seed 0 has the lowest loss, about 0.0037, and is superposed. Keep the lowest loss, not the last seed."
+     "test-3": "Test 3 tries seeds 1, 0 and 4; seed 0 has the lowest loss, about 0.0037, and is superposed. Keep the lowest loss, not the last seed.",
+     "test-5": "Test 5 has one seed that stores only feature 2: classify the kept run's weights, not the cell's expected region."
     }
    },
    "explain": {
@@ -109,7 +120,7 @@
    ],
    "pace": 1200,
    "title": "A bootstrap interval for the exponent",
-   "prose": "Write `bootstrap_exponent(df, n_boot, seed)`. Make one `np.random.default_rng(seed)`. For each of `n_boot` resamples, draw 25 row indices with `rng.integers(0, n, n)`, refit with `fit_law` from the two starts `S2`, and keep $a$. Return the 2.5% and 97.5% quantiles.",
+   "prose": "Write `bootstrap_exponent(df, n_boot, seed)`. Make one `np.random.default_rng(seed)`. For each of `n_boot` resamples, draw 25 row indices with `rng.integers(0, n, n)`, refit with `fit_law` from the two starts `S2`, and keep $a$. Return `np.quantile(a, 0.025)` and `np.quantile(a, 0.975)`, as floats.",
    "question": "Write `bootstrap_exponent`.",
    "widget": {
     "kind": "code",
@@ -178,6 +189,11 @@
       "source": "import numpy as np\nimport pandas as pd\nimport scipy.optimize  # loads SciPy for fit_law\nfrom ai_papers_ops_l2 import fit_law\n\nS2 = [[0, 0, 0.5, 0.5, 0.2], [5, 5, 0.5, 0.2, 0.5]]\n\n\ndef bootstrap_exponent(df, n_boot, seed):\n    N = df['params'].to_numpy(float)\n    D = df['tokens'].to_numpy(float)\n    L = df['loss'].to_numpy(float)\n    rng = np.random.default_rng(seed)\n    a = []\n    for _ in range(n_boot):\n        i = rng.integers(0, len(L), len(L))\n        a.append(fit_law(N[i], D[i], L[i], S2)['a'])\n    return float(np.quantile(a, 0.05)), float(np.quantile(a, 0.95))\n",
       "test": 1,
       "symptom": "Returns the 5% and 95% quantiles."
+     },
+     {
+      "source": "import numpy as np\nimport pandas as pd\nimport scipy.optimize  # loads SciPy for fit_law\nfrom ai_papers_ops_l2 import fit_law\n\nS2 = [[0, 0, 0.5, 0.5, 0.2], [5, 5, 0.5, 0.2, 0.5]]\n\n\ndef bootstrap_exponent(df, n_boot, seed):\n    N = df['params'].to_numpy(float)\n    D = df['tokens'].to_numpy(float)\n    L = df['loss'].to_numpy(float)\n    rng = np.random.default_rng(seed)\n    a = []\n    for _ in range(n_boot):\n        i = rng.integers(0, len(L), len(L))\n        a.append(fit_law(N, D, L[i], S2)['a'])\n    return float(np.quantile(a, 0.025)), float(np.quantile(a, 0.975))\n",
+      "test": 4,
+      "symptom": "Resamples the losses only, leaving N and D in place, so the interval is too narrow."
      }
     ]
    },
@@ -185,11 +201,12 @@
     "correct": "Correct. With seed 3 the 10 refits put $a$ between about 0.39 and 0.48, around both 0.4466 and 0.4565.",
     "generic": "Not quite. Check the first failing test.",
     "byKey": {
-     "test-1": "Test 1 replaces the fit by the mean loss and wants 3.3627 and 3.9373. Draw indices with replacement, `rng.integers(0, n, n)`, from one generator made once, and take the 2.5% and 97.5% quantiles."
+     "test-1": "Test 1 replaces the fit by the mean loss and wants 3.3627 and 3.9373. Draw indices with replacement, `rng.integers(0, n, n)`, from one generator made once, and take the 2.5% and 97.5% quantiles.",
+     "test-4": "Your interval has the wrong width: resample whole rows, $N$, $D$ and $L$ with the same indices."
     }
    },
    "explain": {
-    "text": "Resampling the runs and refitting shows how far $a$ moves on data like ours. With 200 resamples the middle 95% runs from 0.39 to 0.49, wider than the 0.02 tolerance."
+    "text": "Resampling the runs and refitting shows how far $a$ moves on data like ours. With 200 resamples the middle 95% runs from about 0.39 to about 0.5, wider than the 0.02 tolerance."
    }
   },
   {
@@ -251,11 +268,11 @@
       "compare": "equal"
      },
      {
-      "call": "R['E']",
-      "expect": "1.70",
+      "call": "[R['E'], R['A'] / 476.0]",
+      "expect": "[1.702, 1.0]",
       "compare": "isclose",
       "tol": {
-       "abs": 0.01
+       "abs": 0.003
       }
      },
      {
@@ -268,9 +285,18 @@
       "call": "sorted(R)",
       "expect": "['A', 'B', 'E', 'a', 'alpha', 'beta', 'fun']",
       "compare": "equal"
+     },
+     {
+      "setup": "S1 = [[0, 0, -1, 0.5, 0.5]]",
+      "call": "fit_third_approach(N, D, L, S1)['fun']",
+      "expect": "0.00010648664",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-05
+      }
      }
     ],
-    "how": "Submit runs 7 hidden tests, each under a few seconds. Test 1: three starts give the lowest of their single-start objectives. Tests 2 to 5 fit from 8 starts: the objective near $1.065 \\times 10^{-4}$, $\\alpha$ and $a$ within 0.02 of 0.3392 and 0.4565, $E$ near 1.70. Test 6 makes one run 30% too high; $\\alpha$ must stay within 0.02. Test 7 checks the keys.",
+    "how": "Submit runs 8 hidden tests, each under a few seconds. Test 1: three starts give the lowest of their single-start objectives. Tests 2 to 5 fit from 8 starts: the objective near $1.065 \\times 10^{-4}$, $\\alpha$ and $a$ within 0.02 of 0.3392 and 0.4565, $E$ and $A / 476$ within 0.003 of 1.702 and 1. Test 6 makes one run 30% too high; $\\alpha$ must stay within 0.02. Test 7 checks the keys. Test 8 fits from the single start $(0, 0, -1, 0.5, 0.5)$ and compares the objective with $1.0649 \\times 10^{-4}$ to $10^{-5}$ (relative).",
     "mutants": [
      {
       "source": "import numpy as np\nfrom scipy.optimize import minimize\n\n\ndef fit_third_approach(N, D, L, starts):\n    lN, lD, lL = np.log(N), np.log(D), np.log(L)\n    delta = 1e-3\n\n    def objective(p):\n        a, b, e, alpha, beta = p\n        pred = np.logaddexp(np.logaddexp(a - alpha * lN, b - beta * lD), e)\n        r = np.abs(pred - lL)\n        return float(np.sum(0.5 * r * r))\n\n    best = None\n    for s in starts:\n        res = minimize(objective, np.array(s, float), method='L-BFGS-B',\n                       options={'ftol': 1e-15, 'gtol': 1e-12, 'maxiter': 20000})\n        if best is None or res.fun < best.fun:\n            best = res\n    a, b, e, alpha, beta = best.x\n    return {'E': float(np.exp(e)), 'A': float(np.exp(a)), 'B': float(np.exp(b)),\n            'alpha': float(alpha), 'beta': float(beta),\n            'a': float(beta / (alpha + beta)), 'fun': float(best.fun)}\n",
@@ -296,6 +322,11 @@
       "source": "import numpy as np\nfrom scipy.optimize import minimize\n\n\ndef fit_third_approach(N, D, L, starts):\n    lN, lD, lL = np.log(N), np.log(D), np.log(L)\n    delta = 1e-3\n\n    def objective(p):\n        a, b, e, alpha, beta = p\n        pred = np.logaddexp(np.logaddexp(a - alpha * lN, b - beta * lD), e)\n        r = np.abs(pred - lL)\n        return float(np.sum(np.where(r <= delta, 0.5 * r * r, delta * (r - 0.5 * delta))))\n\n    best = None\n    for s in starts:\n        res = minimize(objective, np.array(s, float), method='L-BFGS-B',\n                       options={'ftol': 1e-15, 'gtol': 1e-12, 'maxiter': 20000})\n        if best is None or res.fun < best.fun:\n            best = res\n    a, b, e, alpha, beta = best.x\n    return {'E': float(e), 'A': float(np.exp(a)), 'B': float(np.exp(b)),\n            'alpha': float(alpha), 'beta': float(beta),\n            'a': float(beta / (alpha + beta)), 'fun': float(best.fun)}\n",
       "test": 5,
       "symptom": "Returns log E instead of E."
+     },
+     {
+      "source": "import numpy as np\nfrom scipy.optimize import minimize\n\n\ndef fit_third_approach(N, D, L, starts):\n    lN, lD, lL = np.log(N), np.log(D), np.log(L)\n    delta = 1e-3\n\n    def objective(p):\n        a, b, e, alpha, beta = p\n        pred = np.logaddexp(np.logaddexp(a - alpha * lN, b - beta * lD), e)\n        r = np.abs(pred - lL)\n        return float(np.sum(np.where(r <= delta, 0.5 * r * r, delta * (r - 0.5 * delta))))\n\n    best = None\n    for s in starts:\n        res = minimize(objective, np.array(s, float), method='L-BFGS-B')\n        if best is None or res.fun < best.fun:\n            best = res\n    a, b, e, alpha, beta = best.x\n    return {'E': float(np.exp(e)), 'A': float(np.exp(a)), 'B': float(np.exp(b)),\n            'alpha': float(alpha), 'beta': float(beta),\n            'a': float(beta / (alpha + beta)), 'fun': float(best.fun)}\n",
+      "test": 8,
+      "symptom": "Leaves out the stated options, so SciPy's default stopping rule halts the fit early."
      }
     ]
    },
@@ -306,7 +337,8 @@
      "test-1": "Test 1 runs three starts, two of which stop in poor minima. Keep the fit with the lowest objective, not the last.",
      "test-2": "Test 2 checks the objective at the best fit, about $1.065 \\times 10^{-4}$: the sum, over the 25 runs, of the Huber loss with $\\delta = 10^{-3}$ on the log residuals.",
      "test-4": "Test 4 checks $a = \\beta/(\\alpha + \\beta)$, about 0.447.",
-     "test-5": "Test 5 wants $E$, about 1.70: exponentiate the fitted $e$."
+     "test-5": "Test 5 wants $E$ near 1.702 and $A$ near 476, the fit's own values, not the paper's 1.69 and 406.4: exponentiate the fitted $e$ and $a$.",
+     "test-8": "Test 8 fits from one start. SciPy's default stopping rule halts it early: pass the options `{'ftol': 1e-15, 'gtol': 1e-12, 'maxiter': 20000}`."
     }
    },
    "explain": {
@@ -411,8 +443,8 @@
    "question": "Write the paragraph you would put in the replication note.",
    "widget": {
     "kind": "longform",
-    "prompt": "Your fit of the 25 synthetic losses gives $a = 0.447$; the paper's constants give 0.4565. Your target, written first, set a tolerance of 0.02. A bootstrap of 200 resamples puts the middle 95% of $a$ at 0.39 to 0.49, and least squares gives 0.4475. Is that a match?",
-    "model": "**Verdict.** Yes, it is a match against the target written before the fit. The gap is $|0.447 - 0.4565| = 0.0095$, within the tolerance of 0.02.\n\n**How strong a match.** It is a weak test. A bootstrap of 200 resamples puts the middle 95% of $a$ at 0.39 to 0.49, a range about 0.1 wide. The paper's 0.4565 lies well inside it, so our 25 runs cannot tell the two values apart, and a tolerance of 0.02 was tighter than this data can test. Least squares from the true constants gives 0.4475, so two fitting methods agree to 0.001.\n\n**What did not match.** The scales are weakly identified: our $A$ is 476, 17% above the paper's 406.4, and least squares gives 424. Since the optimal size depends on $A$ and $B$ as well as $a$, our constants give $N_{\\text{opt}} = 36.7$ billion at $5.76 \\times 10^{23}$ FLOPs, about 9% below the paper's 40.3 billion.\n\n**Limits.** The losses are synthetic, made from the published law with 1% noise, so this tests the fitting method, not the paper's runs. Our choices are assumptions: Huber $\\delta = 10^{-3}$ on $\\log L$, 72 starts, and a tight stopping rule for L-BFGS-B.\n\n**Next.** Set the tolerance from the spread (about $\\pm 0.05$ here), or fit more runs to narrow it, before calling a closer match meaningful.",
+    "prompt": "Your fit of the 25 synthetic losses gives $a = 0.447$; the paper's constants give 0.4565. Your target, written first, set a tolerance of 0.02. A bootstrap of 200 resamples puts the middle 95% of $a$ at about 0.39 to about 0.5, and least squares gives 0.4475. Is that a match?",
+    "model": "**Verdict.** Yes, it is a match against the target written before the fit. The gap is $|0.447 - 0.4565| = 0.0095$, within the tolerance of 0.02.\n\n**How strong a match.** It is a weak test. A bootstrap of 200 resamples puts the middle 95% of $a$ at about 0.39 to about 0.5, a range about 0.1 wide that holds both 0.4466 and 0.4565. The paper's 0.4565 lies well inside it, so our 25 runs cannot tell the two values apart, and a tolerance of 0.02 was tighter than this data can test. Least squares from the true constants gives 0.4475, so two fitting methods agree to 0.001.\n\n**What did not match.** The scales are weakly identified: our $A$ is 476, 17% above the paper's 406.4, and least squares gives 424. Since the optimal size depends on $A$ and $B$ as well as $a$, our constants give $N_{\\text{opt}} = 36.7$ billion at $5.76 \\times 10^{23}$ FLOPs, about 9% below the paper's 40.3 billion.\n\n**Limits.** The losses are synthetic, made from the published law with 1% noise, so this tests the fitting method, not the paper's runs. Our choices are assumptions: Huber $\\delta = 10^{-3}$ on $\\log L$, 72 starts, and a tight stopping rule for L-BFGS-B.\n\n**Next.** Set the tolerance from the spread (about $\\pm 0.05$ here), or fit more runs to narrow it, before calling a closer match meaningful.",
     "rubric": [
      {
       "points": 2,
@@ -420,7 +452,7 @@
      },
      {
       "points": 2,
-      "text": "Sets the gap against the bootstrap spread, 0.39 to 0.49, and says the data cannot tell the values apart"
+      "text": "Sets the gap against the bootstrap spread, about 0.1 wide and holding both 0.4466 and 0.4565, and says the data cannot tell the values apart"
      },
      {
       "points": 1,
@@ -463,7 +495,7 @@
    ],
    "pace": 360,
    "title": "Advice from our own fit",
-   "prose": "Our fit's constants, rounded: $A = 476.3$, $B = 381.5$, $\\alpha = 0.34883$, $\\beta = 0.28155$. Then $a = 0.446635$ and $G = (\\alpha A/(\\beta B))^{1/(\\alpha + \\beta)} = 1.99767$.",
+   "prose": "Take our fit's constants as given (a refit on another machine differs in the last digits): $A = 476.3$, $B = 381.5$, $\\alpha = 0.34883$, $\\beta = 0.28155$. Then $a = 0.446635$ and $G = (\\alpha A/(\\beta B))^{1/(\\alpha + \\beta)} = 1.99767$.",
    "question": "What $N_{\\text{opt}}$ do they give at $C = 5.76 \\times 10^{23}$ FLOPs, in billions? Give 2 decimal places.",
    "widget": {
     "kind": "numeric",
@@ -498,7 +530,7 @@
     }
    },
    "explain": {
-    "text": "$1.99767 \\times (9.6 \\times 10^{22})^{0.446635}$ gives 36.75 billion, about 9% below the paper's 40.31 billion. Our $a$ matched within 0.01, yet the advice moves, because $G$ carries the weakly pinned $A$ and $B$."
+    "text": "$1.99767 \\times (9.6 \\times 10^{22})^{0.446635}$ gives 36.75 billion, about 9% below the paper's 40.31 billion. Our $a$ matched within 0.01, yet the advice moves, because $N_{\\text{opt}}$ also depends on $G$, which carries the weakly pinned $A$ and $B$, and on both exponents."
    }
   }
  ]
