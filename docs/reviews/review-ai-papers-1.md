@@ -304,3 +304,24 @@ def fit_exponent(points, floor=0.0):
     s, c = np.polyfit(np.log10(n), np.log10(L - floor), 1)
     return {'alpha': float(-s), 'a': float(10 ** c), 'n_min': float(n.min()), 'n_max': float(n.max())}
 ```
+
+## Fix pass
+
+Branch `fix-ai-papers-1`. Checks: validator 0 errors, no `[ai-mutants]` or `[source-ban]` warning on ai-papers; voice scan 0 and 0; number script exit 0 through the CI runner and directly with `ZQ_NUMBERS_STRICT=1` (240 of 240 checks, 0 uncovered, 68 literals, no typed-operand claim listed); `grade-all.mjs --code --strict-feedback` 0 failures on each edited file alone; playthrough of l1, l3, l4 and homework-1, desktop and `--mobile`, all passed. Graded answers changed: none (no `answer`, `tol` or `wrong` value edited; two hidden tests and one test line added to homework-1 items 0 and 1, and a NumPy mutant to item 2).
+
+1. Fixed. l4 screens[7] option `twice` now reads "Extrapolation is safe to about 1,000 times the largest run, so $10^{12}$ is fine", why "$10^{12}$ is 1,000 times the largest run". Script: the exponents 7, 9 and 12 are read from the question, the ratio 1,000 and the three decades are computed from them, and both wordings are tied with `stated`.
+2. Fixed. l3 screens[3] explain now says the averages always add to the joint gain, 5.0, and that this makes them a fair split where leave-one-out costs are not.
+3. Fixed. l3 screens[0] option `avg` why now says averaged gains always add to the total and hide the 2.0 that appears only with both parts.
+4. Fixed. l3 screens[6]: option `spread` text, step hint and explain use the spread of a difference of two runs (1.41 x 1.22 = 1.72, "about 1.7"); option `interact` why says the interaction combines four runs, about 2.4, and 2.0 is inside it. Quiz q-seed explain says 0.4 is a difference of two runs, whose spread is larger still. Script: 1.7, 2.4 and 1.4 by formula and by simulation of four runs. Explain kept to three sentences.
+5. Fixed. homework-1 items[0]: test 8 (equal compute, trials 5 against 4, expects `[]`), byKey `test-8`, mutant for W4 (trials within 1.25), `how` updated to 8 tests. The mutant first fails test 8.
+6. Fixed. homework-1 items[1]: test 6 (`score = [70.0, 68.5, 71.0, 72.0]`, interaction 2.5; the sorted-score slip gives -0.5), byKey `test-6`, mutant for W1 (sorts the scores). `how` shortened to stay under 35 words a sentence.
+7. Fixed in part. l1 screens[7] now gives the `momentum-rep` level 1 order in words (abstract, data section, main table) for a learner who skipped it, and no longer ties it to Keshav's first pass: it tells the learner to check Keshav's list for the first pass before quoting it. Declined: the in-prose link, since the content format has no link syntax; the engine's diagnostic edge in `course.json` already shows the check-first card.
+8. Fixed. l4 screens[2] question: "as on the first screen".
+9. Fixed. l1 screens[5] option `hard` why: "Hardness does not change the question: how were 12 of the 40 chosen?"
+10. Kept as the review says. The Melis et al. (2018) sentence stays; a learner should check that paper's main comparison table before citing it (noted here, not in the report).
+11. Kept as the review says: no change on screen; the Chinchilla constants stay with the `KNOWN_ISSUES` entry and the on-screen check-the-paper line.
+12. Fixed. homework-1 items[2]: NumPy mutant with no floor check (logs with `np.log10`, NaN and no error), first fails test 7, byKey `test-7`.
+13. Fixed. l3 screens[8]: "Our cure is a full 2 by 2 table".
+14. Fixed. homework-1 items[4] model answer: "X points over a tuned AdamW at 1.3 billion parameters, equal compute".
+15. Deferred. `ai_papers_ops_l1.py` is frozen at v1.0 and the review marks no error in it; the guards are for a v1.1 if L2 or L3 imports it. File unchanged.
+16. Fixed. `docs/reports/ai-papers-L1-numbers.py`: the tautology is now the module's `training_flops` against the Fraction route on the N and D read from the question (2.028e20); 83.0 is computed from the base, A and B read from the question; 120, 20, 30 and 125 are `literal` inputs; the explore claim checks the log drops per decade at E = 1.00 (shrinking), 1.69 (constant -0.34) and 1.75 (growing); the four typed-operand claims the library listed (l1 trap, l1 quiz, l3 generalise, l3 quiz) now read their operands from the screens' data, so the end-of-run list is empty.
