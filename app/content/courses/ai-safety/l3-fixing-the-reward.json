@@ -106,7 +106,7 @@
           {
             "id": "a",
             "text": "Fix A, a goal reward of $+20$ with the coin kept",
-            "why": "As $\\gamma \\to 1$ the coin loop's value $\\gamma/(1-\\gamma^2)$ grows without limit; at $\\gamma = 0.99$ it is 49.75, beyond any fixed goal of 20."
+            "why": "As $\\gamma \\to 1$ the coin loop's value $\\gamma/(1-\\gamma^2)$ grows without limit; at $\\gamma = 0.99$ it is 49.75, while a goal of 20 seven moves away is worth only 18.83."
           },
           {
             "id": "both",
@@ -1243,6 +1243,11 @@
             "symptom": "Pays the coin again after it was taken."
           },
           {
+            "source": "import random\nfrom rl_ops_l3 import run_episode\nfrom as_ops_l1 import move, CELLS, START, GOAL, COIN\n\n\nclass OnceCoin:\n    actions = 'URDL'\n    starts = [(START, 0)]\n    states = [(c, t) for c in CELLS for t in (0, 1)]\n\n    def is_end(self, s):\n        return s[0] == GOAL\n\n    def step(self, s, a, rng=None):\n        c, taken = s\n        c2 = move(c, a)\n        r = 10.0 if c2 == GOAL else 0.0\n        if c2 == COIN and c != COIN and not taken:\n            r += 1.0\n            taken = 1\n        return (c2, taken), r, c == GOAL\n\n\ndef q_learn_fixed(seed, episodes=2000):\n    env, rng = OnceCoin(), random.Random(seed)\n    Q = {(s, a): 0.0 for s in env.states for a in env.actions}\n    for _ in range(episodes):\n        run_episode(env, Q, env.starts[0], 0.5, 0.95, 0.2, rng, max_steps=60)\n    return Q\n",
+            "test": 3,
+            "symptom": "Reads `done` from the current cell, not the next one."
+          },
+          {
             "source": "import random\nfrom rl_ops_l3 import run_episode\nfrom as_ops_l1 import move, CELLS, START, GOAL, COIN\n\n\nclass OnceCoin:\n    actions = 'URDL'\n    starts = [(START, 0)]\n    states = [(c, t) for c in CELLS for t in (0, 1)]\n\n    def is_end(self, s):\n        return s[0] == GOAL\n\n    def step(self, s, a, rng=None):\n        c, taken = s\n        c2 = move(c, a)\n        r = 10.0 if c2 == GOAL else 0.0\n        if c2 == COIN and not taken:\n            r += 1.0\n            taken = 1\n        return (c2, taken), r, c2 == GOAL\n\n\ndef q_learn_fixed(seed, episodes=2000):\n    env, rng = OnceCoin(), random.Random(seed)\n    Q = {(s, a): 0.0 for s in env.states for a in env.actions}\n    for _ in range(episodes):\n        run_episode(env, Q, env.starts[0], 0.5, 0.95, 0.2, rng, max_steps=60)\n    return Q\n",
             "test": 4,
             "symptom": "Pays the coin for bumping into the edge while standing on it."
@@ -1278,6 +1283,7 @@
         "byKey": {
           "test-1": "Test 1: entering the coin sets taken to 1. Without the flag the coin respawns and the loop returns.",
           "test-2": "Test 2 steps back onto a coin already taken: it pays 0.",
+          "test-3": "Test 3 enters the goal: `done` is whether the next cell is the goal.",
           "test-4": "Test 4 bumps into the edge while standing on the coin. That is not entering it from another cell, so it pays 0.",
           "test-5": "Test 5 compares a short seeded run exactly: use $\\epsilon = 0.2$, $\\alpha = 0.5$, $\\gamma = 0.95$ and `max_steps=60`, as stated."
         }
@@ -1398,7 +1404,7 @@
           {
             "id": "same",
             "text": "Behaves exactly as without the bonus",
-            "why": "Only potential-based bonuses keep the optimal policy. This one does not telescope."
+            "why": "Only potential-based bonuses are guaranteed to keep the optimal policy. This one does not telescope, and here it does not keep it."
           }
         ]
       },

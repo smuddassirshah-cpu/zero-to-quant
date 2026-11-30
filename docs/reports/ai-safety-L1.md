@@ -45,6 +45,7 @@ Also: `grade-all.mjs --file <each> --code --strict-feedback --local-cdn`: 0 fail
 - l3 code screens: the brief's `value_iteration_shaped(grid, gamma, phi)` is `shaped_values(gamma, phi, sweeps)` (the sweeps argument gives the exact 3-sweep test the learning-loop rule asks for), and `q_learn_fixed(seed)` comes with the learner writing the take-once `step`.
 - l2 Q-learning: shown as a `trainer` explore screen (not graded; 0.75 s in Pyodide on a desktop, 2 to 4 s on a phone), with the exact values checked in the number script.
 - Homework H1.1 signature: `audit_reward(reward_fn, gamma)` on the level's grid (returns `V(start)` as well, so a buggy value iteration cannot pass on the route alone).
+- Homework H1.1 tests only the shaped fix (`SHAPED_R`) besides the coin and goal worlds. The brief's take-once world is dropped there, because `reward_fn(s, a, s2)` on cells cannot hold the taken flag (the take-once world is tested in l3 instead).
 
 ## Shared code: `app/content/data/ai/as_ops_l1.py` v1.0 (imports `rl_ops_l3`)
 

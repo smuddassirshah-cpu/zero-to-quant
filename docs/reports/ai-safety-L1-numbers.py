@@ -232,7 +232,10 @@ key(L2, 'quiz.0.widget', 2 * 0.8 / (1 - 0.64))
 slip(L2, 'quiz.0.widget', 'start', 2 / (1 - 0.64))
 slip(L2, 'quiz.0.widget', 'unit', 0.8 / (1 - 0.64))
 lv.claim(close(sum(2 * 0.8 ** (2 * k - 1) for k in range(1, 400)), 2 * 0.8 / 0.36), 'quiz loop by series', covers=[0.36, 0.64, 0.8])
-two('quiz goal 10 x 0.9^4', 10 * 0.9 ** 4, A.goal_value(10, 5, 0.9), covers=[6.561, 10 * 0.9 ** 5, 3.487])
+two('quiz goal 10 x 0.9^4', 10 * 0.9 ** 4, A.goal_value(10, 5, 0.9), covers=[6.561, 10 * 0.9 ** 4])
+# the quiz's named slip: the loop paid on every move, gamma/(1 - gamma), which would flip the answer
+slip_every_move = 0.9 / (1 - 0.9)
+lv.claim(close(slip_every_move, sum(0.9 ** k for k in range(1, 2000))) and slip_every_move > 10 * 0.9 ** 4, 'quiz slip: coin on every move is 0.9/(1 - 0.9) = 9, above 6.561', covers=[slip_every_move, 0.9, 1])
 lv.claim(10 * 0.9 ** 4 > A.loop_value(0.9), 'quiz: goal beats loop at 0.9 with 5 moves')
 two('quiz: Q-learning max Q(start) is the loop value', max(A.q_learn(A.World('coin'), seed=0)[(ST, a)] for a in 'URDL'), v_coin, 1e-6, covers=[10.256, 6.983])
 

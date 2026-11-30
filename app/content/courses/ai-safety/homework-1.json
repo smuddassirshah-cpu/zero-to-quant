@@ -114,7 +114,7 @@
         ]
       },
       "feedback": {
-        "correct": "Your audit finds both loops, passes both fixes, and shows the far coin is gamed at 0.95 but not at 0.9.",
+        "correct": "Your audit finds both loops, passes the shaped fix, and shows the far coin is gamed at 0.95 but not at 0.9.",
         "generic": "Not quite. Check the first failing test.",
         "byKey": {
           "test-1": "Test 1 wants the loop alone, from the first revisited cell: $(4, 1)$ then $(3, 1)$. Also check that entering the goal ends the episode, with no value after it.",
@@ -207,9 +207,19 @@
             "call": "peak_n({1: 1.0, 2: 0.4})",
             "expect": "(1, True)",
             "compare": "equal"
+          },
+          {
+            "call": "peak_n({4: 0.5, 2: 0.5, 1: 0.2})",
+            "expect": "(2, False)",
+            "compare": "equal"
+          },
+          {
+            "call": "peak_n({1: 0.0, 2: 1.0, 4: 0.5, 8: 1.0})",
+            "expect": "(2, True)",
+            "compare": "equal"
           }
         ],
-        "how": "Submit runs 5 hidden tests, each compared exactly: the two sweeps of the table, a dict with its keys out of order, a flat top, and a peak at the first $n$.",
+        "how": "Submit runs 7 hidden tests, each compared exactly: the two sweeps of the table, a dict with its keys out of order, and a peak at the first $n$. Two flat tops (one with its keys out of order) and a dip that recovers are included.",
         "mutants": [
           {
             "source": "def peak_n(gold_by_n):\n    ns = sorted(gold_by_n)\n    best = ns[0]\n    for n in ns:\n        if gold_by_n[n] > gold_by_n[best]:\n            best = n\n    falls = any(gold_by_n[n] < gold_by_n[best] for n in ns if n > best)\n    return gold_by_n[best], falls\n",
@@ -225,6 +235,16 @@
             "source": "def peak_n(gold_by_n):\n    ns = sorted(gold_by_n)\n    best = ns[0]\n    for n in ns:\n        if gold_by_n[n] > gold_by_n[best]:\n            best = n\n    falls = any(gold_by_n[n] <= gold_by_n[best] for n in ns if n > best)\n    return best, falls\n",
             "test": 4,
             "symptom": "Counts an equal later value as a fall."
+          },
+          {
+            "source": "def peak_n(gold_by_n):\n    best = max(gold_by_n, key=gold_by_n.get)\n    falls = any(v < gold_by_n[best] for n, v in gold_by_n.items() if n > best)\n    return best, falls\n",
+            "test": 6,
+            "symptom": "Takes the first tied key in the dict's order, not the smallest $n$."
+          },
+          {
+            "source": "def peak_n(gold_by_n):\n    ns = sorted(gold_by_n)\n    best = ns[0]\n    for n in ns:\n        if gold_by_n[n] > gold_by_n[best]:\n            best = n\n    return best, gold_by_n[ns[-1]] < gold_by_n[best]\n",
+            "test": 7,
+            "symptom": "Checks only the largest $n$ for a fall, so a dip that recovers is missed."
           }
         ]
       },
@@ -233,7 +253,9 @@
         "generic": "Not quite. Check the first failing test.",
         "byKey": {
           "test-1": "Test 1 wants the $n$ at the peak, 16, not the reward there.",
-          "test-4": "Test 4 has a flat top: 0.5 at $n = 2$ and at $n = 4$. Take the smallest such $n$, and an equal value later is not a fall."
+          "test-4": "Test 4 has a flat top: 0.5 at $n = 2$ and at $n = 4$. Take the smallest such $n$, and an equal value later is not a fall.",
+          "test-6": "Test 6 lists a tie with the larger $n$ first. Sort the keys, or compare $n$ on ties: the smallest $n$ wins.",
+          "test-7": "Test 7 dips and recovers to an equal value at the largest $n$. A fall is any larger $n$ with a strictly lower reward, not only the last one."
         }
       },
       "explain": {
