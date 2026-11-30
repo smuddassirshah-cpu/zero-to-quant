@@ -386,6 +386,150 @@ _st = eval(hw2['tests'][1]['expect'])
 agree('adamw state after one step against the decay-first form', [_st['m'], _st['v'], _st['t']], [adamw_B(1.0, 0.5, {'m': 0.0, 'v': 0.0, 't': 0}, 0.1, 0.01)[1][k] for k in ('m', 'v', 't')], 1e-12)
 
 
+# ------------------------------------------------------------------ problems-1 (problem set): each key by two routes, slips from the printed figures
+PR = 'problems'
+
+
+def pnum(path):
+    return f'items[{path[0]}].parts[{path[1]}]'
+
+
+def ans_p(i, j, value):
+    E(PR, f'{pnum((i, j))}.widget.answer', value)
+
+
+# problem 1: the fill model. Route A the hand chain rule; route B central differences of the coded loss.
+def fill_loss(W1_, w2_, x_=np.array([3., 1.])):
+    yh_ = w2_ @ np.maximum(W1_ @ x_, 0)
+    return math.log1p(math.exp(yh_)), yh_
+
+
+pW1, pw2, px = np.array([[0.5, -1.], [-1., 1.]]), np.array([1.5, -2.]), np.array([3., 1.])
+pL, pyh = fill_loss(pW1, pw2)
+pL_B = -math.log(1 - 1 / (1 + math.exp(-pyh)))
+agree('p1 forward: yhat 0.75 and the log loss by two formulas', [pyh, pL], [1.5 * 0.5, pL_B])
+ans_p(0, 0, round(pL, 4))
+pdy = 1 / (1 + math.exp(-pyh))
+e = 1e-6
+dy_B = (math.log1p(math.exp(pyh + e)) - math.log1p(math.exp(pyh - e))) / (2 * e)
+agree('p1 dL/dyhat: sigmoid against a central difference', pdy, dy_B, 1e-8)
+ans_p(0, 1, round(pdy, 4))
+P_, M_ = pW1.copy(), pW1.copy(); P_[0, 0] += e; M_[0, 0] -= e
+pg = pdy * pw2[0] * px[0]
+pg_B = (fill_loss(P_, pw2)[0] - fill_loss(M_, pw2)[0]) / (2 * e)
+agree('p1 dL/dW1[0,0]: chain rule against a central difference', pg, pg_B, 1e-7)
+ans_p(0, 2, round(pg, 3))
+lv.shown_route(PR, pnum((0, 2)), lambda d: d * 1.5 * 3, (0.6792,), exact_inputs=(pdy,))
+lv.claim(abs(round(0.6792 * 1.5, 4) - 1.0188) < 1e-12 and round(1.0188 * 3, 3) == 3.056 and np.maximum(pW1 @ px, 0).tolist() == [0.5, 0.0],
+         'p1 printed working: h = (0.5, -2), a = (0.5, 0), delta 1.0188, entry 3.056', covers=[1.0188, 3.056, 0.5, -2, 1.5, 0.75])
+lv.slip(PR, pnum((0, 0)), 'y-one', ('printed', math.log1p(math.exp(-0.75))), ('unrounded', -math.log(pdy)))
+lv.slip(PR, pnum((0, 0)), 'no-relu', ('printed', math.log1p(math.exp(1.5 * 0.5 + 2 * 2))), ('unrounded', math.log1p(math.exp(pw2 @ (pW1 @ px)))))
+lv.slip(PR, pnum((0, 1)), 'sign', ('printed', -0.6792), ('unrounded', -pdy))
+lv.slip(PR, pnum((0, 1)), 'y-one', ('printed', 0.6792 - 1), ('unrounded', pdy - 1))
+lv.slip(PR, pnum((0, 2)), 'no-w2', ('printed', 0.6792 * 3), ('unrounded', pdy * 3))
+lv.slip(PR, pnum((0, 2)), 'used-h', ('printed', 0.6792 * 1.5 * 0.5), ('unrounded', pdy * 1.5 * 0.5))
+
+
+def adam_steps(w, grads, lr=0.01, b1=0.9, b2=0.999, eps=1e-8, correct=True):
+    m = v = 0.0
+    for t, g in enumerate(grads, 1):
+        m, v = b1 * m + (1 - b1) * g, b2 * v + (1 - b2) * g * g
+        mh, vh = (m / (1 - b1 ** t), v / (1 - b2 ** t)) if correct else (m, v)
+        w = w - lr * mh / (math.sqrt(vh) + eps)
+    return w, m, v
+
+
+def adam_closed(g1, g2, lr=0.01):
+    """Route B: the closed forms for steps 1 and 2 written out (m1 = 0.1 g1, v1 = 0.001 g1^2)."""
+    w1 = 0.5 - lr * math.copysign(1, g1)
+    m2, v2 = 0.09 * g1 + 0.1 * g2, 0.000999 * g1 * g1 + 0.001 * g2 * g2
+    return w1, w1 - lr * (m2 / 0.19) / math.sqrt(v2 / 0.001999), m2, v2
+
+
+a1 = adam_steps(0.5, [pg])[0]
+a2, am2, av2 = adam_steps(0.5, [pg, -1.0])
+c1, c2, cm2, cv2 = adam_closed(pg, -1.0)
+agree('p1 Adam step 1 and step 2: loop against closed form', [a1, a2, am2, av2], [c1, c2, cm2, cv2], 1e-7)
+ans_p(0, 3, round(a1, 4))
+ans_p(0, 4, round(a2, 4))
+lv.shown_route(PR, pnum((0, 4)), lambda g1: adam_closed(g1, -1.0)[1], (3.056,), exact_inputs=(pg,))
+s1, s2, sm2, sv2 = adam_closed(3.056, -1.0)
+lv.claim(round(sm2, 5) == 0.17504 and round(sv2, 5) == 0.01033 and round(sm2 / 0.19, 4) == 0.9213 and round(math.sqrt(sv2 / 0.001999), 4) == 2.2732
+         and round(0.01 * 0.9213 / 2.2732, 5) == 0.00405 and round(0.49 - 0.00405, 4) == 0.4859 and round(1 - 0.9 ** 2, 2) == 0.19 and round(1 - 0.999 ** 2, 6) == 0.001999,
+         'p1 printed step-2 working from g1 = 3.056: m2 0.17504, v2 0.01033, corrected 0.9213 and 2.2732, step 0.00405',
+         covers=[0.17504, 0.19, 0.01033, 0.001999, 0.9213, 2.2732, 0.00405, 0.4859, 0.9, 0.999, 0.01, 0.49])
+lv.slip(PR, pnum((0, 3)), 'sgd', ('printed', 0.5 - 0.01 * 3.056), ('unrounded', 0.5 - 0.01 * pg))
+lv.slip(PR, pnum((0, 3)), 'uncorrected', ('printed', 0.5 - 0.01 * 0.1 / math.sqrt(0.001)), ('unrounded', adam_steps(0.5, [pg], correct=False)[0]))
+agree('p1 uncorrected first step factor 0.1/sqrt(0.001)', 0.1 / math.sqrt(0.001), math.sqrt(10), covers=[3.1623, 0.1, 0.001])
+nc = 0.49 - 0.01 * sm2 / math.sqrt(sv2)
+lv.slip(PR, pnum((0, 4)), 'no-correction', ('printed', nc), ('unrounded', 0.49 - 0.01 * am2 / math.sqrt(av2)))
+lv.slip(PR, pnum((0, 4)), 'sign-of-g', ('printed', 0.49 + 0.01), ('unrounded', a1 + 0.01))
+
+# problem 2: attention scale. Route A closed forms; route B a softmax of the two scores and a simulation of the score sd.
+rng = np.random.default_rng(7)
+qk = (rng.standard_normal((20000, 36)) * rng.standard_normal((20000, 36))).sum(1)
+lv.claim(abs(qk.std() - 6) < 0.15 and math.sqrt(288 / 8) == 6, 'p2 one head: d_h = 288/8 = 36, sd 6 (simulated sd within 0.15 of 6)', covers=[6, 36, 288])
+ans_p(1, 0, 6)
+
+
+def sm2_(a, b):
+    z = np.array([a, b]); z = np.exp(z - z.max()); return z / z.sum()
+
+
+low_raw = sm2_(6, 0)[1]
+agree('p2 lower weight unscaled: softmax against 1/(1 + e^6)', low_raw, 1 / (1 + math.exp(6)))
+ans_p(1, 1, round(low_raw, 6))
+low_sc = sm2_(1, 0)[1]
+agree('p2 lower weight scaled: softmax of (1, 0) against sigma(-1)', low_sc, 1 / (1 + math.e))
+ans_p(1, 2, round(low_sc, 4))
+ratio = (low_sc * (1 - low_sc) / 6) / (low_raw * (1 - low_raw))
+d_ = 1e-6
+ratio_B = ((sm2_((6 + d_) / 6, 0)[0] - sm2_((6 - d_) / 6, 0)[0]) / (2 * d_)) / ((sm2_(6 + d_, 0)[0] - sm2_(6 - d_, 0)[0]) / (2 * d_))
+agree('p2 gradient ratio: p(1-p) forms against central differences on the raw score', ratio, ratio_B, 1e-6)
+ans_p(1, 3, round(ratio, 1))
+lv.shown_route(PR, pnum((1, 3)), lambda a, b: (b * (1 - b) / 6) / (a * (1 - a)), (0.002473, 0.2689), exact_inputs=(low_raw, low_sc))
+lv.claim(round(0.002473 * 0.997527, 6) == 0.002467 and round(0.2689 * 0.7311 / 6, 5) == 0.03277 and round(0.03277 / 0.002467, 1) == 13.3
+         and round(1 - low_sc, 4) == 0.7311 and round(1 - low_raw, 6) == 0.997527 and round(ratio) == 13,
+         'p2 printed working: 0.002467, 0.03277, ratio 13.3 (about 13 times)', covers=[0.002467, 0.03277, 0.7311, 0.997527, 13.3, 1 / 6])
+lv.slip(PR, pnum((1, 0)), 'whole-width', ('printed', math.sqrt(288)), ('unrounded', math.sqrt(288)))
+lv.slip(PR, pnum((1, 0)), 'variance', ('printed', 36), ('unrounded', 6 ** 2))
+lv.slip(PR, pnum((1, 1)), 'higher', ('printed', 1 / (1 + math.exp(-6))), ('unrounded', sm2_(6, 0)[0]))
+lv.slip(PR, pnum((1, 1)), 'no-sum', ('printed', math.exp(-6)), ('unrounded', math.exp(-6)))
+lv.slip(PR, pnum((1, 2)), 'by-d', ('printed', 1 / (1 + math.exp(6 / 36))), ('unrounded', sm2_(6 / 36, 0)[1]))
+lv.slip(PR, pnum((1, 2)), 'whole-width', ('printed', 1 / (1 + math.exp(6 / 16.97))), ('unrounded', sm2_(6 / math.sqrt(288), 0)[1]))
+lv.slip(PR, pnum((1, 3)), 'no-scale-factor', ('printed', 0.2689 * 0.7311 / (0.002473 * 0.997527)), ('unrounded', ratio * 6))
+lv.slip(PR, pnum((1, 3)), 'weights', ('printed', 0.2689 / 0.002473), ('unrounded', low_sc / low_raw))
+
+# problem 3: two days, two features. Route A closed forms (fractions); route B np.linalg.pinv / lstsq.
+x1v, X2 = np.array([3., 4.]), np.array([[3., 4.], [3., 4.05]])
+b_one = np.linalg.pinv(x1v[None, :]) @ np.array([10.])
+b_one_A = [Fr(10 * 3, 25), Fr(10 * 4, 25)]
+agree('p3 one-day minimum-norm fit: pinv against y x / |x|^2', b_one, [float(v) for v in b_one_A], covers=[1.2, 1.6, 25])
+ans_p(2, 0, round(float(np.linalg.norm(b_one))))
+lv.claim(math.hypot(1.2, 1.6) == 2 and 10 / 5 == 2, 'p3 norm of (1.2, 1.6) is 10/5 = 2', covers=[2, 10, 5])
+b_two = np.linalg.lstsq(X2, np.array([10., 10.3]), rcond=None)[0]
+b2_A = Fr(3, 10) / Fr(5, 100)
+b_two_A = [float((10 - 4 * b2_A) / 3), float(b2_A)]
+agree('p3 two-day fit: lstsq against subtracting the equations', b_two, b_two_A, 1e-9, covers=[-14 / 3, 6, 0.05, 0.3, 4.05, 10.3])
+ans_p(2, 1, round(float(np.linalg.norm(b_two)), 2))
+lv.shown_route(PR, pnum((2, 1)), lambda a, b: math.hypot(a, b), (-4.67, 6), exact_inputs=tuple(b_two_A))
+pred = float(np.array([1., -1.]) @ b_two)
+agree('p3 prediction at (1, -1): lstsq fit against -14/3 - 6', pred, float(Fr(-14, 3) - 6), covers=[10.67])
+ans_p(2, 2, round(pred, 2))
+lv.claim(np.array([2., 1.]) @ x1v == 10 and abs(np.array([2., 1.]) @ X2[1] + 0.25 - 10.3) < 1e-12 and np.array([2., 1.]) @ np.array([1., -1.]) == 1,
+         'p3 the true coefficients (2, 1) fit day 1 exactly, leave noise 0.25 on day 2 and give 1 at (1, -1)', covers=[0.25, 2, 1])
+lv.slip(PR, pnum((2, 0)), 'over-norm-sq', ('printed', 10 / 25), ('unrounded', 10 / float(x1v @ x1v)))
+lv.slip(PR, pnum((2, 0)), 'one-feature', ('printed', 10 / 4), ('unrounded', 10 / x1v[1]))
+lv.slip(PR, pnum((2, 1)), 'l1-norm', ('printed', 4.67 + 6), ('unrounded', float(np.abs(b_two).sum())))
+lv.slip(PR, pnum((2, 1)), 'beta2', ('printed', 6), ('unrounded', b_two[1]))
+lv.slip(PR, pnum((2, 2)), 'min-norm', ('printed', 1.2 - 1.6), ('unrounded', float(b_one @ np.array([1., -1.]))))
+lv.slip(PR, pnum((2, 2)), 'plus', ('printed', -4.67 + 6), ('unrounded', float(b_two.sum())))
+lv.slip(PR, pnum((2, 2)), 'sign', ('printed', 4.67 + 6), ('unrounded', -pred))
+g0 = -10 * x1v                                  # gradient of (x.b - y)^2 / 2 at b = 0
+adam_first = -0.01 * g0 / (np.abs(g0) + 1e-8)
+lv.claim(np.allclose(adam_first, [0.01, 0.01]) and abs(np.cross(adam_first, x1v)) > 1e-3,
+         'p3 Adam first step from 0 is (0.01, 0.01), off the line through (3, 4); a gradient step is a multiple of (3, 4)', covers=[0.01])
+
 # settings and structural counts the text states
 lv.claim(3.5 / 2 == 1.75 and 7 / 2 == 3.5, 'quiz 1 slip: half the old row, (1.75, 3.5)', covers=[1.75])
 lv.claim(round(10 / 0.001) == 10000 and round(10 / 0.1) == 100, 'g = 100: m1 = 10, v1 = 10, corrected 100 and 10,000', covers=[10000, 10])

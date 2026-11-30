@@ -1,0 +1,573 @@
+{
+  "id": "problems-1",
+  "course": "ml-int",
+  "level": 1,
+  "title": "Theory problems",
+  "minutes": 40,
+  "items": [
+    {
+      "id": "p1-fill-model",
+      "difficulty": 5,
+      "skills": [
+        "mi-theory"
+      ],
+      "prose": "A broker scores each limit order with a small fill model. The input is $\\mathbf{x} = (3, 1)$, $\\mathbf{W}_1 = [[0.5, -1], [-1, 1]]$ with ReLU, and $\\mathbf{w}_2 = (1.5, -2)$. The output $\\hat{y}$ is the logit that the order fills. This order did not fill, so $y = 0$, and the loss is log loss.",
+      "parts": [
+        {
+          "question": "What is the log loss for this order? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 1.1369,
+            "tol": {
+              "abs": 0.0001
+            },
+            "wrong": [
+              {
+                "id": "y-one",
+                "value": 0.3869,
+                "tol": {
+                  "abs": 0.0001
+                }
+              },
+              {
+                "id": "no-relu",
+                "value": 4.7586,
+                "tol": {
+                  "abs": 0.0001
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$\\mathbf{h} = (0.5, -2)$, so $\\mathbf{a} = (0.5, 0)$ and $\\hat{y} = 0.75$. Then $L = \\ln(1 + e^{0.75}) = 1.1369$.",
+            "generic": "Not quite. Run the forward pass first, then the log loss with $y = 0$.",
+            "byKey": {
+              "y-one": "You used the loss of a filled order, $-\\ln \\sigma(\\hat{y})$. This order did not fill, so the loss is $-\\ln(1 - \\sigma(\\hat{y}))$.",
+              "no-relu": "You let unit 2 through. Its pre-activation is $-2$, so the ReLU sends 0 and $\\hat{y}$ is $0.75$."
+            }
+          },
+          "explain": {
+            "text": "Only unit 1 is open, so $\\hat{y} = 1.5 \\times 0.5 = 0.75$. With $y = 0$ the loss is $-\\ln(1 - \\sigma(\\hat{y})) = \\ln(1 + e^{0.75}) = 1.1369$."
+          }
+        },
+        {
+          "question": "What is $\\partial L / \\partial \\hat{y}$? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.6792,
+            "tol": {
+              "abs": 0.0001
+            },
+            "wrong": [
+              {
+                "id": "sign",
+                "value": -0.6792,
+                "tol": {
+                  "abs": 0.0001
+                }
+              },
+              {
+                "id": "y-one",
+                "value": -0.3208,
+                "tol": {
+                  "abs": 0.0001
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "For log loss on a logit the gradient is $\\sigma(\\hat{y}) - y = \\sigma(0.75) = 0.6792$.",
+            "generic": "Not quite. For log loss on a logit the gradient is prediction minus target.",
+            "byKey": {
+              "sign": "You took $y - \\sigma(\\hat{y})$. The gradient of the loss is $\\sigma(\\hat{y}) - y$, positive here.",
+              "y-one": "You used $y = 1$, giving $\\sigma(\\hat{y}) - 1$. The order did not fill: $y = 0$."
+            }
+          },
+          "explain": {
+            "text": "The sigmoid and the log cancel to leave prediction minus target. Here that is $\\sigma(0.75) - 0 = 0.6792$, so lowering $\\hat{y}$ lowers the loss."
+          }
+        },
+        {
+          "question": "Using $\\partial L / \\partial \\hat{y} = 0.6792$ from part 2, what is the entry in row 1, column 1 of $\\partial L / \\partial \\mathbf{W}_1$? Give 3 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 3.056,
+            "tol": {
+              "abs": 0.0006
+            },
+            "wrong": [
+              {
+                "id": "no-w2",
+                "value": 2.0376,
+                "tol": {
+                  "abs": 0.0005
+                }
+              },
+              {
+                "id": "used-h",
+                "value": 0.5094,
+                "tol": {
+                  "abs": 0.0005
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Unit 1 is open, so $\\delta_1 = 0.6792 \\times 1.5 = 1.0188$, and the entry is $1.0188 \\times 3 = 3.056$.",
+            "generic": "Not quite. Go back through the output weight, the gate and the input.",
+            "byKey": {
+              "no-w2": "You skipped the output weight. The gradient reaches unit 1 through $w_{2,1} = 1.5$.",
+              "used-h": "You multiplied by the pre-activation $h_1 = 0.5$. A weight in $\\mathbf{W}_1$ meets the input $x_1 = 3$."
+            }
+          },
+          "explain": {
+            "text": "The gradient runs back through $w_{2,1} = 1.5$, through the open gate, and meets $x_1 = 3$. So the entry is $0.6792 \\times 1.5 \\times 3 = 3.056$."
+          }
+        },
+        {
+          "question": "Adam takes its first step on that weight, from $0.5$, with learning rate $0.01$ and the default betas. Using the gradient $3.056$ from part 3, what is the weight after the step? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.49,
+            "tol": {
+              "abs": 5e-05
+            },
+            "wrong": [
+              {
+                "id": "sgd",
+                "value": 0.4694,
+                "tol": {
+                  "abs": 5e-05
+                }
+              },
+              {
+                "id": "uncorrected",
+                "value": 0.4684,
+                "tol": {
+                  "abs": 5e-05
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Corrected, $\\hat{m}_1 = g$ and $\\sqrt{\\hat{v}_1} = |g|$, so the step is $0.01$ whatever the size of $g$: $0.5 - 0.01 = 0.49$.",
+            "generic": "Not quite. Work out $\\hat{m}_1$ and $\\hat{v}_1$ after the bias correction.",
+            "byKey": {
+              "sgd": "You took a plain gradient step, $0.01 \\times 3.056$. Adam divides by $\\sqrt{\\hat{v}_1}$, which cancels the size of $g$.",
+              "uncorrected": "You left out the bias correction, so the step came out $0.1/\\sqrt{0.001} = 3.1623$ times too large."
+            }
+          },
+          "explain": {
+            "text": "Adam's first corrected step is the learning rate times the sign of $g$, as $\\epsilon$ is tiny next to $|g|$. The gradient is positive, so the weight falls by $0.01$ to $0.49$."
+          }
+        },
+        {
+          "question": "The next batch gives this weight a gradient of $-1$. Using $g_1 = 3.056$ from part 3 and the weight $0.49$, what is the weight after Adam's second step? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.4859,
+            "tol": {
+              "abs": 6e-05
+            },
+            "wrong": [
+              {
+                "id": "no-correction",
+                "value": 0.4728,
+                "tol": {
+                  "abs": 5e-05
+                }
+              },
+              {
+                "id": "sign-of-g",
+                "value": 0.5,
+                "tol": {
+                  "abs": 5e-05
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$\\hat{m}_2 = 0.17504/0.19 = 0.9213$ and $\\sqrt{\\hat{v}_2} = \\sqrt{0.01033/0.001999} = 2.2732$, so the weight is $0.49 - 0.00405 = 0.4859$.",
+            "generic": "Not quite. Update both averages, correct them for step 2, then step.",
+            "byKey": {
+              "no-correction": "You divided the raw $m_2$ by $\\sqrt{v_2}$. At step 2 both still need their correction, $1 - 0.9^2$ and $1 - 0.999^2$.",
+              "sign-of-g": "You moved by the sign of the new gradient alone. Adam's $\\hat{m}_2$ still remembers the first, larger gradient."
+            }
+          },
+          "explain": {
+            "text": "Momentum keeps $\\hat{m}_2 = 0.9213$ positive although the new gradient is negative, while $\\sqrt{\\hat{v}_2} = 2.2732$. The step is $0.01 \\times 0.9213/2.2732 = 0.00405$, so the weight keeps falling, to $0.4859$."
+          }
+        }
+      ]
+    },
+    {
+      "id": "p2-score-scale",
+      "difficulty": 4,
+      "skills": [
+        "mi-theory"
+      ],
+      "prose": "An order-book transformer has width 288 split across 8 heads. At initialisation the query and key entries are independent standard normals. The interviewer asks what the $1/\\sqrt{d_h}$ in attention buys you.",
+      "parts": [
+        {
+          "question": "What is the standard deviation of one head's raw score $\\mathbf{q} \\cdot \\mathbf{k}$?",
+          "widget": {
+            "kind": "numeric",
+            "answer": 6,
+            "tol": {
+              "abs": 0
+            },
+            "wrong": [
+              {
+                "id": "whole-width",
+                "value": 16.97,
+                "tol": {
+                  "abs": 0.01
+                }
+              },
+              {
+                "id": "variance",
+                "value": 36,
+                "tol": {
+                  "abs": 0
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Each head has $d_h = 288/8 = 36$ columns, so the variance is 36 and the sd is 6.",
+            "generic": "Not quite. Count the terms in one head's dot product.",
+            "byKey": {
+              "whole-width": "You used the full width, 288. One head's dot product sums only its own $d_h = 36$ terms.",
+              "variance": "That is the variance. The standard deviation is its square root."
+            }
+          },
+          "explain": {
+            "text": "A sum of 36 independent products of unit-variance entries has variance 36. Its sd is $\\sqrt{36} = 6$."
+          }
+        },
+        {
+          "question": "A query sees two keys whose raw scores differ by one standard deviation, 6. Without any scaling, what softmax weight goes to the lower key? Give 6 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.002473,
+            "tol": {
+              "abs": 1e-06
+            },
+            "wrong": [
+              {
+                "id": "higher",
+                "value": 0.997527,
+                "tol": {
+                  "abs": 1e-06
+                }
+              },
+              {
+                "id": "no-sum",
+                "value": 0.002479,
+                "tol": {
+                  "abs": 5e-07
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The lower key gets $1/(1 + e^{6}) = 0.002473$.",
+            "generic": "Not quite. With two keys the softmax is a sigmoid of the gap.",
+            "byKey": {
+              "higher": "That is the weight on the higher key. The question asks for the lower one.",
+              "no-sum": "You took $e^{-6}$ without dividing by the row's sum, $1 + e^{-6}$."
+            }
+          },
+          "explain": {
+            "text": "Two keys make the softmax a sigmoid of the gap, so the lower key gets $\\sigma(-6) = 1/(1 + e^{6}) = 0.002473$. The row is almost one-hot before any training."
+          }
+        },
+        {
+          "question": "Now divide the scores by $\\sqrt{d_h}$. What weight does the lower key get? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.2689,
+            "tol": {
+              "abs": 6e-05
+            },
+            "wrong": [
+              {
+                "id": "by-d",
+                "value": 0.4584,
+                "tol": {
+                  "abs": 5e-05
+                }
+              },
+              {
+                "id": "whole-width",
+                "value": 0.4125,
+                "tol": {
+                  "abs": 5e-05
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Scaled, the gap is $6/6 = 1$, so the lower key gets $\\sigma(-1) = 0.2689$.",
+            "generic": "Not quite. Divide the gap of 6 by $\\sqrt{d_h}$ first.",
+            "byKey": {
+              "by-d": "You divided by $d_h = 36$ instead of its square root, so the gap shrank to $1/6$.",
+              "whole-width": "You divided by $\\sqrt{288}$, the full width. Each head scales by its own $\\sqrt{d_h} = 6$."
+            }
+          },
+          "explain": {
+            "text": "Scaling by $\\sqrt{d_h} = 6$ turns a one-sd gap into a gap of 1. The lower key keeps $\\sigma(-1) = 0.2689$, so the row stays soft."
+          }
+        },
+        {
+          "question": "A two-key weight $p$ moves with the score entering the softmax at rate $p(1 - p)$. The scale multiplies that by $1/\\sqrt{d_h}$ on the way back. Using $0.002473$ from part 2 and $0.2689$ from part 3, how many times larger is the raw score's gradient with the scale? Give 1 decimal place.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 13.3,
+            "tol": {
+              "abs": 0.06
+            },
+            "wrong": [
+              {
+                "id": "no-scale-factor",
+                "value": 79.7,
+                "tol": {
+                  "abs": 0.06
+                }
+              },
+              {
+                "id": "weights",
+                "value": 108.75,
+                "tol": {
+                  "abs": 0.06
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Unscaled, $0.002473 \\times 0.997527 = 0.002467$. Scaled, $0.2689 \\times 0.7311/6 = 0.03277$. The ratio is $13.3$.",
+            "generic": "Not quite. Compare $p(1 - p)$ in the two cases, with the factor $1/6$ on the scaled side.",
+            "byKey": {
+              "no-scale-factor": "You left out the factor $1/6$ that the scale puts on the way back to the raw score.",
+              "weights": "You compared the weights themselves. The gradient is $p(1 - p)$, not $p$."
+            }
+          },
+          "explain": {
+            "text": "Saturated, the weight hardly moves when its score moves: $p(1 - p) = 0.002467$. Even after the factor $1/6$ the scaled softmax passes $0.03277$, so the ratio is $13.3$."
+          }
+        },
+        {
+          "question": "What is your one-breath answer to \"why divide by $\\sqrt{d_h}$\"?",
+          "widget": {
+            "kind": "choice",
+            "layout": "stack",
+            "options": [
+              {
+                "id": "unit",
+                "text": "It keeps the scores at unit sd, so the softmax starts soft and passes gradient.",
+                "correct": true
+              },
+              {
+                "id": "overflow",
+                "text": "It stops $e^{s}$ from overflowing in float32, which would turn the weights to nan.",
+                "why": "The max shift already stops overflow, and scores with sd 6 are nowhere near it. The problem is saturation."
+              },
+              {
+                "id": "cost",
+                "text": "It cuts the cost of building the $T \\times T$ score matrix by a factor of $\\sqrt{d_h}$.",
+                "why": "The work is $T^2 d_h$ with or without the scale. It changes the values, not the cost."
+              },
+              {
+                "id": "by-d",
+                "text": "It brings the variance of every score down to exactly $1/d_h$, whatever the width.",
+                "why": "Dividing by $\\sqrt{d_h}$ gives variance 1. A variance of $1/d_h$ would need division by $d_h$ and flatten every row."
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Unit-sd scores keep the softmax away from saturation, where gradients die.",
+            "generic": "Not quite. Think of what parts 2 to 4 showed about saturation.",
+            "byKey": {
+              "overflow": "The max shift already stops overflow, and scores with sd 6 are nowhere near it. The problem is saturation.",
+              "cost": "The work is $T^2 d_h$ with or without the scale. It changes the values, not the cost.",
+              "by-d": "Dividing by $\\sqrt{d_h}$ gives variance 1. A variance of $1/d_h$ would need division by $d_h$ and flatten every row."
+            }
+          },
+          "explain": {
+            "text": "Without the scale the score gap is about 6, the softmax is nearly one-hot, and the gradient through it is about 13 times smaller. The full answer: variance $d_h$, so divide by its root, so the softmax stays trainable."
+          }
+        }
+      ]
+    },
+    {
+      "id": "p3-two-days",
+      "difficulty": 4,
+      "skills": [
+        "mi-theory"
+      ],
+      "prose": "A researcher fits a daily signal on two features by minimum-norm least squares. The first day gives $\\mathbf{x}_1 = (3, 4)$ and $y_1 = 10$.",
+      "parts": [
+        {
+          "question": "With two features and one day, many coefficient vectors fit exactly. What is the norm of the minimum-norm one?",
+          "widget": {
+            "kind": "numeric",
+            "answer": 2,
+            "tol": {
+              "abs": 0
+            },
+            "wrong": [
+              {
+                "id": "over-norm-sq",
+                "value": 0.4,
+                "tol": {
+                  "abs": 0
+                }
+              },
+              {
+                "id": "one-feature",
+                "value": 2.5,
+                "tol": {
+                  "abs": 0
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$\\boldsymbol\\beta = 10 \\times (3, 4)/25 = (1.2, 1.6)$, whose norm is 2.",
+            "generic": "Not quite. The smallest exact fit points along $\\mathbf{x}_1$.",
+            "byKey": {
+              "over-norm-sq": "You computed $y_1/\\|\\mathbf{x}_1\\|^2$, the multiple of $\\mathbf{x}_1$. Its length is that times $\\|\\mathbf{x}_1\\| = 5$.",
+              "one-feature": "You fitted with the second feature alone. That interpolates, but spreading the fit over both features is shorter."
+            }
+          },
+          "explain": {
+            "text": "The minimum-norm fit lies along $\\mathbf{x}_1$, the only direction the data can see. Its length is $|y_1|/\\|\\mathbf{x}_1\\| = 10/5 = 2$."
+          }
+        },
+        {
+          "question": "Day 2 adds $\\mathbf{x}_2 = (3, 4.05)$ and $y_2 = 10.3$. Now features equal days, so exactly one fit interpolates both. What is its norm? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 7.6,
+            "tol": {
+              "abs": 0.006
+            },
+            "wrong": [
+              {
+                "id": "l1-norm",
+                "value": 10.67,
+                "tol": {
+                  "abs": 0.006
+                }
+              },
+              {
+                "id": "beta2",
+                "value": 6,
+                "tol": {
+                  "abs": 0
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Subtracting the two equations gives $0.05\\,\\beta_2 = 0.3$, so $\\boldsymbol\\beta = (-\\tfrac{14}{3}, 6)$ and $\\|\\boldsymbol\\beta\\| = 7.60$.",
+            "generic": "Not quite. Subtract the two equations to find $\\beta_2$ first.",
+            "byKey": {
+              "l1-norm": "You added the sizes of the coefficients. The norm is $\\sqrt{\\beta_1^2 + \\beta_2^2}$.",
+              "beta2": "That is $\\beta_2$ alone. The norm also counts $\\beta_1 = -\\tfrac{14}{3}$."
+            }
+          },
+          "explain": {
+            "text": "The two days point almost the same way. A change of 0.3 in $y$ must come from a change of 0.05 in $\\mathbf{x}$, so the norm jumps from 2 to $7.60$."
+          }
+        },
+        {
+          "question": "Using $\\boldsymbol\\beta = (-\\tfrac{14}{3}, 6)$ from part 2, what does the fit predict for a new day with $\\mathbf{x} = (1, -1)$? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": -10.67,
+            "tol": {
+              "abs": 0.006
+            },
+            "wrong": [
+              {
+                "id": "min-norm",
+                "value": -0.4,
+                "tol": {
+                  "abs": 0.006
+                }
+              },
+              {
+                "id": "plus",
+                "value": 1.33,
+                "tol": {
+                  "abs": 0.006
+                }
+              },
+              {
+                "id": "sign",
+                "value": 10.67,
+                "tol": {
+                  "abs": 0.006
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$-\\tfrac{14}{3} \\times 1 + 6 \\times (-1) = -10.67$.",
+            "generic": "Not quite. Take the dot product of the new $\\mathbf{x}$ with the two-day fit.",
+            "byKey": {
+              "min-norm": "You used the one-day fit $(1.2, 1.6)$. Two days fix the coefficients at $(-\\tfrac{14}{3}, 6)$.",
+              "plus": "You added the coefficients. The new day has $x_2 = -1$, so $\\beta_2$ enters with a minus sign.",
+              "sign": "You dropped the sign. Both terms are negative: $-\\tfrac{14}{3}$ and $-6$."
+            }
+          },
+          "explain": {
+            "text": "The data were made with coefficients $(2, 1)$, so the true value is 1 and day 2 carried noise of 0.25. At $p = n$ the fit turns that noise into a prediction of $-10.67$."
+          }
+        },
+        {
+          "question": "Back to day 1 alone. The researcher starts from zero and runs Adam, learning rate $0.01$, instead of gradient descent. Which fit does Adam head for?",
+          "widget": {
+            "kind": "choice",
+            "layout": "stack",
+            "options": [
+              {
+                "id": "other",
+                "text": "Generally not the minimum-norm fit: its first step, $(0.01, 0.01)$, leaves the line through $\\mathbf{x}_1$.",
+                "correct": true
+              },
+              {
+                "id": "same",
+                "text": "The minimum-norm fit $(1.2, 1.6)$, the same point that gradient descent from zero reaches.",
+                "why": "Gradient descent stays on the line through $\\mathbf{x}_1$ because each gradient is a multiple of it. Adam rescales each coordinate, which breaks that."
+              },
+              {
+                "id": "none",
+                "text": "No exact fit at all, because Adam cannot solve a system with more features than days.",
+                "why": "Any method that drives this loss to 0 lands on an exact fit. The question is which one."
+              },
+              {
+                "id": "peak",
+                "text": "The two-day fit $(-\\tfrac{14}{3}, 6)$, since Adam finds the sharpest minimum of the loss.",
+                "why": "With day 1 alone the loss knows nothing about day 2. That fit came from adding a second equation."
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Adam's first step moves both coordinates by $0.01$, a direction the data never asked for.",
+            "generic": "Not quite. Compare Adam's first step with the direction $\\mathbf{x}_1 = (3, 4)$.",
+            "byKey": {
+              "same": "Gradient descent stays on the line through $\\mathbf{x}_1$ because each gradient is a multiple of it. Adam rescales each coordinate, which breaks that.",
+              "none": "Any method that drives this loss to 0 lands on an exact fit. The question is which one.",
+              "peak": "With day 1 alone the loss knows nothing about day 2. That fit came from adding a second equation."
+            }
+          },
+          "explain": {
+            "text": "Gradient descent from zero moves only along $\\mathbf{x}_1$, so it ends at the minimum-norm fit. That implicit regularisation is behind the second descent. Adam's fit can keep a part orthogonal to $\\mathbf{x}_1$, which adds norm and fits nothing."
+          }
+        }
+      ]
+    }
+  ]
+}
