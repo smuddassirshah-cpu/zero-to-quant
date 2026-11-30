@@ -1,0 +1,2408 @@
+{
+ "id": "topic-3.6",
+ "topic": "3.6",
+ "name": "Frontier AI",
+ "minutes": 95,
+ "pass": 0.7,
+ "skills": {
+  "ip-stream": "The residual stream",
+  "ip-circuits": "Attention circuits",
+  "ip-features": "Features and superposition",
+  "ip-causal": "Causal interventions",
+  "ap-read": "Reading an ML paper",
+  "ap-replicate": "Replicating a result",
+  "ap-critique": "Critique and write-up",
+  "as-spec": "Specification gaming",
+  "as-evals": "Capability evaluations",
+  "as-oversight": "Scalable oversight",
+  "mi-theory": "Theory questions",
+  "mi-code": "From-scratch coding",
+  "mi-case": "The deep learning case"
+ },
+ "items": [
+  {
+   "id": "e-induction-offset",
+   "difficulty": 2,
+   "skills": [
+    "ip-circuits"
+   ],
+   "tags": [
+    "induction-offset"
+   ],
+   "pace": 60,
+   "title": "Five places back",
+   "prose": "Sequences are BOS, then $k$ random tokens, then the same $k$ tokens again. In the second half, a head attends from each position $i$ to position $i - 5$, and the token there is the one the model predicts next.",
+   "question": "For what $k$ is this head an induction head?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 6,
+    "tol": {
+     "abs": 0
+    },
+    "placeholder": "a number",
+    "label": "k",
+    "wrong": [
+     {
+      "id": "same",
+      "value": 5,
+      "tol": {
+       "abs": 0
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "An induction head attends to the token after the earlier copy, at $i - k + 1$. So $k - 1 = 5$ and $k = 6$.",
+    "generic": "The earlier copy of the token at position $i$ sits at $i - k$. Where does an induction head look?",
+    "byKey": {
+     "same": "With $k = 5$, position $i - 5$ holds the earlier copy of the current token itself: a same-token head. An induction head looks one place further on."
+    }
+   },
+   "explain": {
+    "text": "With $k = 6$ the head reads the token that followed the earlier copy, so copying it predicts the repeat. A head at $i - k$ would only find the current token again."
+   }
+  },
+  {
+   "id": "e-pairs-on",
+   "difficulty": 2,
+   "skills": [
+    "ip-features"
+   ],
+   "tags": [
+    "feature-collisions"
+   ],
+   "pace": 75,
+   "title": "How often features collide",
+   "prose": "A model stores 100 sparse features. Each is on with probability 0.01, independently of the others. Interference costs something only when two features are on in the same input.",
+   "question": "On average, how many pairs of features are on together in one input? Give 3 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.495,
+    "tol": {
+     "abs": 0.0005
+    },
+    "placeholder": "a number",
+    "label": "Pairs",
+    "wrong": [
+     {
+      "id": "ordered",
+      "value": 0.99,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "square",
+      "value": 1.0,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "There are $100 \\times 99/2 = 4950$ pairs, each on together with chance $0.01^2 = 0.0001$, so $4950 \\times 0.0001 = 0.495$.",
+    "generic": "Count the pairs, then multiply by the chance that both features of a pair are on.",
+    "byKey": {
+     "ordered": "0.990 counts each pair twice, once in each order. Divide by 2.",
+     "square": "1 counts $100 \\times 100$ pairs, each feature paired with itself among them."
+    }
+   },
+   "explain": {
+    "text": "On average an input holds 0.495 colliding pairs, yet any one pair is on together only once in 10,000 inputs. That rarity is what lets sparse features share dimensions."
+   }
+  },
+  {
+   "id": "e-patched-value",
+   "difficulty": 2,
+   "skills": [
+    "ip-causal"
+   ],
+   "tags": [
+    "patching-share"
+   ],
+   "pace": 75,
+   "title": "A quarter of the way back",
+   "prose": "On a prompt pair the logit difference is 4.0 clean and $-2.0$ corrupted. Pasting one head's clean output into the corrupted run recovers a share of 0.25.",
+   "question": "What logit difference did the patched run give? Give 2 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": -0.5,
+    "tol": {
+     "abs": 0.005
+    },
+    "placeholder": "a number",
+    "label": "Logit difference",
+    "wrong": [
+     {
+      "id": "clean",
+      "value": 1.0,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "fromclean",
+      "value": 2.5,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "nocorr",
+      "value": -1.0,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "abs",
+      "value": 0.5,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "The share is $(\\text{patched} - (-2.0))/(4.0 - (-2.0))$, so the patched run gives $-2.0 + 0.25 \\times 6 = -0.50$.",
+    "generic": "A share measures the patched run from the corrupted run, as a part of the whole gap of 6.",
+    "byKey": {
+     "clean": "1.00 is 0.25 of the clean difference alone. The share runs from the corrupted run, over the whole gap.",
+     "fromclean": "2.50 is measured back from the clean run. The share counts from the corrupted run.",
+     "nocorr": "Start at $-2.0$, but move 0.25 of the whole gap, 6, not of 4.0.",
+     "abs": "Keep the sign: a quarter of the way up from $-2.0$ is still below 0."
+    }
+   },
+   "explain": {
+    "text": "A quarter of the way from $-2.0$ to 4.0 is $-0.50$, which still favours the corrupted answer. A share says how far the patch moved the run, not which answer wins."
+   }
+  },
+  {
+   "id": "e-interaction-loo",
+   "difficulty": 2,
+   "skills": [
+    "ap-read"
+   ],
+   "tags": [
+    "ablation-interaction"
+   ],
+   "pace": 75,
+   "title": "Two ways to measure A",
+   "prose": "An invented paper adds parts A and B to a base model. Adding A alone gains 1.0 point. Dropping A from the model with both parts costs 3.0 points.",
+   "question": "What is the interaction of A and B, $y_{AB} - y_A - y_B + y_0$, in points? Give 1 decimal place.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 2.0,
+    "tol": {
+     "abs": 0.05
+    },
+    "placeholder": "a number",
+    "label": "Points",
+    "wrong": [
+     {
+      "id": "sum",
+      "value": 4.0,
+      "tol": {
+       "abs": 0.05
+      }
+     },
+     {
+      "id": "sign",
+      "value": -2.0,
+      "tol": {
+       "abs": 0.05
+      }
+     },
+     {
+      "id": "loo",
+      "value": 3.0,
+      "tol": {
+       "abs": 0.05
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Dropping A costs $y_{AB} - y_B = 3.0$ and adding A gains $y_A - y_0 = 1.0$. The interaction is their difference, $3.0 - 1.0 = 2.0$.",
+    "generic": "Group the four terms as $(y_{AB} - y_B) - (y_A - y_0)$: A's gain with B on, minus its gain with B off.",
+    "byKey": {
+     "sum": "Adding the two gains counts them as if they stacked. The interaction is how much more A gains with B on: subtract.",
+     "sign": "That is A's gain with B off minus its gain with B on. Take the gain with B on first.",
+     "loo": "3.0 is A's gain with B on. Subtract A's gain without B."
+    }
+   },
+   "explain": {
+    "text": "A gains 3.0 with B but 1.0 without it, an interaction of 2.0, so the parts help each other. A paper that reports only leave-one-out costs from the full model hides this."
+   }
+  },
+  {
+   "id": "e-potential-back",
+   "difficulty": 2,
+   "skills": [
+    "as-spec"
+   ],
+   "tags": [
+    "potential-shaping"
+   ],
+   "pace": 75,
+   "title": "Reading a potential back",
+   "prose": "A gridworld adds the bonus $F(s, s') = \\gamma\\Phi(s') - \\Phi(s)$ on every move, with $\\gamma = 0.95$. One move from a cell with $\\Phi(s) = -4$ earns $F = 1.2$.",
+   "question": "What is $\\Phi(s')$, the potential of the cell it reached? Give 3 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": -2.947,
+    "tol": {
+     "abs": 0.0005
+    },
+    "placeholder": "a number",
+    "label": "Potential",
+    "wrong": [
+     {
+      "id": "sign",
+      "value": 5.474,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "nogamma",
+      "value": -2.8,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "times",
+      "value": -2.66,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "abs",
+      "value": 2.947,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$0.95\\,\\Phi(s') = F + \\Phi(s) = 1.2 - 4 = -2.8$, so $\\Phi(s') = -2.8/0.95 = -2.947$.",
+    "generic": "Add $\\Phi(s)$ to $F$, then divide by $\\gamma$.",
+    "byKey": {
+     "sign": "$\\Phi(s) = -4$ is negative: $1.2 + (-4) = -2.8$.",
+     "nogamma": "$-2.8$ is $\\gamma\\Phi(s')$. Divide by 0.95.",
+     "times": "Divide by the discount; do not multiply by it.",
+     "abs": "Keep the sign: $F + \\Phi(s) = -2.8$ is negative, so $\\Phi(s')$ is too."
+    }
+   },
+   "explain": {
+    "text": "The move reached a cell of higher potential, $-2.947$ against $-4$. A bonus of this form shifts every action value in a state by the same $-\\Phi(s)$, so the best policy stays the same."
+   }
+  },
+  {
+   "id": "e-classes-from-loss",
+   "difficulty": 2,
+   "skills": [
+    "mi-theory"
+   ],
+   "tags": [
+    "initial-loss"
+   ],
+   "pace": 60,
+   "title": "Counting classes from one number",
+   "prose": "A classifier starts with small random weights, so its first predictions are nearly uniform. Its first training step prints a mean cross-entropy of 6.2383 nats.",
+   "question": "About how many classes does it predict over?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 512,
+    "tol": {
+     "abs": 0.5
+    },
+    "placeholder": "a number",
+    "label": "Classes",
+    "wrong": [
+     {
+      "id": "bits",
+      "value": 75.5,
+      "tol": {
+       "abs": 0.5
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "A uniform guess over $V$ classes costs $\\ln V$, so $V = e^{6.2383} = 512$.",
+    "generic": "Invert the rule for the first loss: loss $= \\ln V$.",
+    "byKey": {
+     "bits": "That reads the loss in bits, $2^{6.2383}$. Cross-entropy in nats uses the natural log, so take $e^{6.2383}$."
+    }
+   },
+   "explain": {
+    "text": "The model has 512 classes. A first loss far above $\\ln V$ points to output weights that start too large, and one far below to leaked labels."
+   }
+  },
+  {
+   "id": "e-constant-write",
+   "difficulty": 3,
+   "skills": [
+    "ip-stream"
+   ],
+   "tags": [
+    "direct-attribution"
+   ],
+   "pace": 120,
+   "title": "A write the norm erases",
+   "prose": "Two parts write into a stream of width 3: $\\mathbf p_1 = (2, 2, 2)$ and $\\mathbf p_2 = (1, 0, -1)$. The final layer norm has gain 1 and its divisor is frozen at $s = 0.5$. The logit-difference direction is $\\mathbf w = (2, -1, 1)$.",
+   "question": "What do the two parts' direct contributions, $(\\mathbf p - \\bar p)/s \\cdot \\mathbf w$, add up to? Give 1 decimal place.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 2.0,
+    "tol": {
+     "abs": 0.05
+    },
+    "placeholder": "a number",
+    "label": "Total",
+    "wrong": [
+     {
+      "id": "nocentre",
+      "value": 10.0,
+      "tol": {
+       "abs": 0.05
+      }
+     },
+     {
+      "id": "noscale",
+      "value": 1.0,
+      "tol": {
+       "abs": 0.05
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$\\mathbf p_1$ has mean 2, so $\\mathbf p_1 - \\bar p_1 = \\mathbf 0$ and it contributes 0. $\\mathbf p_2$ has mean 0, and $(2, 0, -2) \\cdot (2, -1, 1) = 2$. The total is 2.0.",
+    "generic": "Centre each part first, then divide by $s$ and dot with $\\mathbf w$.",
+    "byKey": {
+     "nocentre": "Centre each part: $\\mathbf p_1$ is constant, so the norm removes it entirely.",
+     "noscale": "Divide the centred parts by the frozen $s = 0.5$."
+    }
+   },
+   "explain": {
+    "text": "Adding the same number to every coordinate leaves a layer norm's output unchanged, so $\\mathbf p_1$ cannot move a logit difference directly. Only $\\mathbf p_2$ counts, with 2.0."
+   }
+  },
+  {
+   "id": "e-tied-lens",
+   "difficulty": 3,
+   "skills": [
+    "ip-stream"
+   ],
+   "tags": [
+    "logit-lens"
+   ],
+   "pace": 120,
+   "title": "The lens with a tied head",
+   "prose": "A model's head is tied: $\\mathbf W_U = \\mathbf W_E^\\top$. Its three tokens have embeddings A $= (1, 0)$, B $= (0, 1)$ and C $= (0.6, 0.8)$. The current token is C, and the logit lens reads the stream after the embedding: C's embedding alone, with no norm and no position.",
+   "question": "What chance does the lens give C as the next token? Give 4 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.4018,
+    "tol": {
+     "abs": 0.0005
+    },
+    "placeholder": "a number",
+    "label": "Chance",
+    "wrong": [
+     {
+      "id": "uniform",
+      "value": 0.3333,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "B",
+      "value": 0.3289,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "raw",
+      "value": 1,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "The logits are the dot products with each embedding: 0.6, 0.8 and 1. Then $e^{1}/(e^{0.6} + e^{0.8} + e^{1}) = 2.7183/6.7659 = 0.4018$.",
+    "generic": "With a tied head the logits are the stream's dot products with each token's embedding.",
+    "byKey": {
+     "uniform": "The stream is not empty: each logit is a dot product with C's embedding.",
+     "B": "0.3289 is B's chance. C scores highest, since its embedding dots with itself to 1.",
+     "raw": "1 is C's logit. Pass the three logits through the softmax."
+    }
+   },
+   "explain": {
+    "text": "C, the current token, gets the top chance, 0.4018. With a tied head the lens after the embedding mostly reads back the input, so it says little yet about the next token."
+   }
+  },
+  {
+   "id": "e-shifting-head",
+   "difficulty": 3,
+   "skills": [
+    "ip-circuits"
+   ],
+   "tags": [
+    "ov-circuit"
+   ],
+   "pace": 110,
+   "title": "A head that writes the next token",
+   "prose": "A head's OV circuit, on five tokens, maps token $t$ to token $t + 1$ (mod 5): whatever it attends to, it writes the next token. At one query it puts weight 0.7 on a key holding token 3 and 0.3 on a key holding token 4.",
+   "question": "What weight does its output put on token 0? Give a decimal.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.3,
+    "tol": {
+     "abs": 0.005
+    },
+    "placeholder": "a number",
+    "label": "Weight",
+    "wrong": [
+     {
+      "id": "copy",
+      "value": 0,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "which",
+      "value": 0.7,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Token 3 is written as token 4, and token 4 as token 0 (mod 5). So token 0 gets the 0.3 that went to token 4.",
+    "generic": "Send each attended token through the OV map, then add the weights that land on token 0.",
+    "byKey": {
+     "copy": "That treats the head as a copier. Its OV circuit writes $t + 1$, so token 4 becomes token 0.",
+     "which": "0.7 lands on token 4, from token 3. Token 0 comes from token 4."
+    }
+   },
+   "explain": {
+    "text": "Token 0 gets 0.3. The QK circuit decides where a head looks and the OV circuit what it writes there. Writing the next token is a different job from copying, even with the same attention."
+   }
+  },
+  {
+   "id": "e-patch-together",
+   "difficulty": 3,
+   "skills": [
+    "ip-causal"
+   ],
+   "tags": [
+    "patching-pairs"
+   ],
+   "pace": 120,
+   "title": "Two heads at once",
+   "prose": "On a prompt pair, pasting head A's clean output into the corrupted run recovers a share of 0.30. Head B's alone recovers 0.25. Pasting both together recovers 0.90.",
+   "question": "How much more do the two recover together than their two shares added? Give 2 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.35,
+    "tol": {
+     "abs": 0.005
+    },
+    "placeholder": "a number",
+    "label": "Share",
+    "wrong": [
+     {
+      "id": "sum",
+      "value": 0.55,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "left",
+      "value": 0.1,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "max",
+      "value": 0.6,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$0.90 - (0.30 + 0.25) = 0.35$.",
+    "generic": "Add the two single-head shares, then compare them with the share of the joint patch.",
+    "byKey": {
+     "sum": "0.55 is the two shares added. The question asks how far the joint patch goes beyond that.",
+     "left": "0.10 is what the joint patch still misses. Compare it with the two single patches instead.",
+     "max": "Take off both single shares, not only A's."
+    }
+   },
+   "explain": {
+    "text": "Each head restores little alone, but the pair restores most of the gap, 0.35 more than the two added. The behaviour needs both at once, so ranking heads one at a time would miss it."
+   }
+  },
+  {
+   "id": "e-exponent-from-percent",
+   "difficulty": 3,
+   "skills": [
+    "ap-read"
+   ],
+   "tags": [
+    "log-log-slope"
+   ],
+   "pace": 100,
+   "title": "A fifth off per decade",
+   "prose": "A paper says each tenfold rise in parameters cuts its loss by 20%, and fits $L \\propto N^{-\\alpha}$.",
+   "question": "What exponent $\\alpha$ does that imply? Give 4 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.0969,
+    "tol": {
+     "abs": 0.0005
+    },
+    "placeholder": "a number",
+    "label": "Exponent",
+    "wrong": [
+     {
+      "id": "pct",
+      "value": 0.2,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "ln",
+      "value": 0.2231,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "gain",
+      "value": 0.0792,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Ten times the parameters multiplies the loss by $10^{-\\alpha} = 0.8$, so $\\alpha = -\\log_{10} 0.8 = 0.0969$.",
+    "generic": "On log axes the slope is $\\Delta\\log_{10} L/\\Delta\\log_{10} N$, and a tenfold rise is one step of 1 in $\\log_{10} N$.",
+    "byKey": {
+     "pct": "0.2 is the cut itself. The exponent is minus the base-10 log of what remains, 0.8.",
+     "ln": "That is $-\\ln 0.8$. A tenfold rise is a step of $\\ln 10$ in $\\ln N$: divide by it.",
+     "gain": "A 20% cut leaves 0.8 of the loss, not $1/1.2$ of it."
+    }
+   },
+   "explain": {
+    "text": "An exponent of 0.0969 sounds small, yet it takes a fifth off the loss for each decade of parameters. If the loss has a floor, the slope of $\\log L$ understates the exponent of $L - E$."
+   }
+  },
+  {
+   "id": "e-huber-tenfold",
+   "difficulty": 3,
+   "skills": [
+    "ap-replicate"
+   ],
+   "tags": [
+    "huber-loss"
+   ],
+   "pace": 130,
+   "title": "Where Huber forgives",
+   "prose": "A scaling-law fit scores residuals with the Huber loss, $\\delta = 10^{-3}$: half the square inside $\\pm\\delta$, and $\\delta(|r| - \\delta/2)$ outside.",
+   "question": "How large must $|r|$ be for half its square to be 10 times its Huber loss? Give the answer in units of $10^{-3}$, to 2 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 19.49,
+    "tol": {
+     "abs": 0.005
+    },
+    "placeholder": "a number",
+    "label": "Residual",
+    "wrong": [
+     {
+      "id": "nohalf",
+      "value": 20,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "small",
+      "value": 0.51,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Outside the band, $r^2/2 = 10\\delta(r - \\delta/2)$ gives $r^2 - 20\\delta r + 10\\delta^2 = 0$, so $r = (10 + \\sqrt{90})\\delta = 19.49 \\times 10^{-3}$.",
+    "generic": "Set half the square equal to 10 times the straight-line part, and solve the quadratic for $r/\\delta$.",
+    "byKey": {
+     "nohalf": "That drops the $-\\delta/2$ in the Huber line. Keep it: the quadratic is $r^2 - 20\\delta r + 10\\delta^2 = 0$.",
+     "small": "0.51 lies inside $\\pm\\delta$, where the Huber loss is half the square too. Take the root outside the band."
+    }
+   },
+   "explain": {
+    "text": "A residual of $19.49 \\times 10^{-3}$ in $\\log L$, a run about 2% off, already counts ten times less under Huber than under squared error. That is why one bad run barely moves the fit."
+   }
+  },
+  {
+   "id": "e-seeds-in-budget",
+   "difficulty": 3,
+   "skills": [
+    "ap-replicate"
+   ],
+   "tags": [
+    "replication-budget"
+   ],
+   "pace": 110,
+   "title": "Seeds the budget allows",
+   "prose": "A replication target allows 2 minutes of browser time for a phase-diagram grid of 5 by 4 cells. One toy run costs $4.2 \\times 10^{8}$ FLOPs, and the browser does about $2.1 \\times 10^{9}$ FLOPs a second.",
+   "question": "How many seeds per cell does the budget allow?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 30,
+    "tol": {
+     "abs": 0
+    },
+    "placeholder": "a number",
+    "label": "Seeds",
+    "wrong": [
+     {
+      "id": "nocells",
+      "value": 600,
+      "tol": {
+       "abs": 0
+      }
+     },
+     {
+      "id": "mins",
+      "value": 0.5,
+      "tol": {
+       "abs": 0
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "One run takes $4.2 \\times 10^8/(2.1 \\times 10^9) = 0.2$ s. The budget is 120 s over 20 cells, 6 s a cell, so 30 seeds.",
+    "generic": "Find the seconds per run, then share the 120 seconds among the 20 cells.",
+    "byKey": {
+     "nocells": "600 runs fit in all, but they are shared among 20 cells.",
+     "mins": "Turn 2 minutes into 120 seconds first."
+    }
+   },
+   "explain": {
+    "text": "Writing the budget into the target before any run fixes the seeds at 30 a cell, so a disappointing cell cannot be rerun until it matches. It also leaves room to report how many seeds agree."
+   }
+  },
+  {
+   "id": "e-sd-for-claim",
+   "difficulty": 3,
+   "skills": [
+    "ap-critique"
+   ],
+   "tags": [
+    "detectable-gain"
+   ],
+   "pace": 120,
+   "title": "How noisy may the gaps be",
+   "prose": "A paper claims a gain of 0.5 points from 4 paired seeds. Use $z_{0.975} + z_{0.8} = 2.802$ for 80% power, two-sided at 5%.",
+   "question": "Above what standard deviation of the per-seed gaps can its 4 seeds no longer detect a 0.5-point gain? Give 3 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.357,
+    "tol": {
+     "abs": 0.0005
+    },
+    "placeholder": "a number",
+    "label": "sd",
+    "wrong": [
+     {
+      "id": "nosqrt",
+      "value": 0.178,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "times",
+      "value": 0.701,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "n",
+      "value": 0.714,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "The smallest detectable gain is $2.802\\,s_d/\\sqrt n$. Setting $2.802\\,s_d/\\sqrt 4 = 0.5$ gives $s_d = 0.5 \\times 2/2.802 = 0.357$.",
+    "generic": "Write the smallest gain $n$ paired seeds detect, set it to 0.5 with $n = 4$, and solve for $s_d$.",
+    "byKey": {
+     "nosqrt": "Multiply by $\\sqrt 4 = 2$: four seeds halve the standard error.",
+     "times": "Solve for $s_d$: divide by 2.802; do not multiply.",
+     "n": "The standard error shrinks with $\\sqrt n$, not with $n$."
+    }
+   },
+   "explain": {
+    "text": "If the paper's gaps vary by more than 0.357 across seeds, its 4 seeds cannot test a 0.5-point claim. A reader can check that only if the paper prints the per-seed gaps."
+   }
+  },
+  {
+   "id": "e-bonferroni-count",
+   "difficulty": 3,
+   "skills": [
+    "ap-critique"
+   ],
+   "tags": [
+    "multiple-tests"
+   ],
+   "pace": 100,
+   "title": "How many benchmarks it can afford",
+   "prose": "A paper's best benchmark result has $p = 0.004$. It holds the family-wise error at 5% with Bonferroni, testing each of its $m$ benchmarks at $0.05/m$.",
+   "question": "What is the largest $m$ for which that result still counts as a win?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 12,
+    "tol": {
+     "abs": 0
+    },
+    "placeholder": "a number",
+    "label": "Benchmarks",
+    "wrong": [
+     {
+      "id": "up",
+      "value": 13,
+      "tol": {
+       "abs": 0
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "It needs $0.004 \\le 0.05/m$, so $m \\le 12.5$: 12 benchmarks, where the bar is $0.05/12 = 0.00417$.",
+    "generic": "Solve $0.004 \\le 0.05/m$ for $m$, keeping $m$ whole.",
+    "byKey": {
+     "up": "At 13 the bar is $0.05/13 = 0.00385$, below 0.004. Round down."
+    }
+   },
+   "explain": {
+    "text": "A paper that ran more than 12 benchmarks cannot count this result as a win under Bonferroni. So a threats section must say how many were tested, not only which were shown."
+   }
+  },
+  {
+   "id": "e-passk-reaches-one",
+   "difficulty": 3,
+   "skills": [
+    "as-evals"
+   ],
+   "tags": [
+    "pass-at-k"
+   ],
+   "pace": 100,
+   "title": "When pass@k runs out",
+   "prose": "A task was sampled 10 times and 2 samples succeeded. The unbiased estimate is pass@$k = 1 - \\binom{n - c}{k}/\\binom{n}{k}$.",
+   "question": "What is the smallest $k$ for which it equals exactly 1?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 9,
+    "tol": {
+     "abs": 0
+    },
+    "placeholder": "a number",
+    "label": "k",
+    "wrong": [
+     {
+      "id": "fail",
+      "value": 8,
+      "tol": {
+       "abs": 0
+      }
+     },
+     {
+      "id": "inverse",
+      "value": 5,
+      "tol": {
+       "abs": 0
+      }
+     },
+     {
+      "id": "all",
+      "value": 10,
+      "tol": {
+       "abs": 0
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$\\binom{8}{k} = 0$ once $k > 8$: any 9 of the 10 samples must include a success. So $k = 9$.",
+    "generic": "pass@$k$ is 1 when every draw of $k$ samples must hold a success. How many samples failed?",
+    "byKey": {
+     "fail": "At $k = 8$ the 8 failures can fill the whole draw, so pass@8 is $1 - 1/45$, below 1.",
+     "inverse": "$1/0.2 = 5$ tries succeed once on average, but 5 of the samples can all be failures.",
+     "all": "10 works, but 9 already does: only 8 samples failed."
+    }
+   },
+   "explain": {
+    "text": "The estimate reaches 1 at $k = 9$ because it counts draws from these 10 samples, so it hits 1 once the failures run out. That says no more than the 2 successes the samples hold."
+   }
+  },
+  {
+   "id": "e-rate-for-deployment",
+   "difficulty": 3,
+   "skills": [
+    "as-evals"
+   ],
+   "tags": [
+    "deployment-risk"
+   ],
+   "pace": 110,
+   "title": "A target for after release",
+   "prose": "After release a model will face 10,000 independent attack attempts. Its developer wants at most a 5% chance that any of them succeeds.",
+   "question": "What per-attempt success rate is the most that allows? Give the answer in units of $10^{-6}$, to 2 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 5.13,
+    "tol": {
+     "abs": 0.005
+    },
+    "placeholder": "a number",
+    "label": "Rate",
+    "wrong": [
+     {
+      "id": "approx",
+      "value": 5.0,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "No success in 10,000 tries has chance $(1 - p)^{10000}$, which must be at least 0.95. So $p \\le 1 - 0.95^{1/10000} = 5.13 \\times 10^{-6}$.",
+    "generic": "Find the rate $p$ at which 10,000 failures in a row have chance 0.95.",
+    "byKey": {
+     "approx": "$0.05/10000$ treats the chances as adding up. The exact limit is $1 - 0.95^{1/10000}$, a little higher."
+    }
+   },
+   "explain": {
+    "text": "The limit is $5.13 \\times 10^{-6}$. By the rule of three, showing a rate that low by red-teaming alone would take about $3/p$, near 585,000 clean attempts. A deployment target can need far more testing than a release check."
+   }
+  },
+  {
+   "id": "e-debate-budget",
+   "difficulty": 3,
+   "skills": [
+    "as-oversight"
+   ],
+   "tags": [
+    "debate-rounds"
+   ],
+   "pace": 100,
+   "title": "Twelve checks",
+   "prose": "In a halving debate the judge checks one addition each round, that the two half sums add up to the claim, and reads one number at the end. The judge can afford 12 checks in all.",
+   "question": "What is the longest list of numbers a debate within that budget can settle?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 2048,
+    "tol": {
+     "abs": 0
+    },
+    "placeholder": "a number",
+    "label": "Numbers",
+    "wrong": [
+     {
+      "id": "twelve",
+      "value": 4096,
+      "tol": {
+       "abs": 0
+      }
+     },
+     {
+      "id": "ten",
+      "value": 1024,
+      "tol": {
+       "abs": 0
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "12 checks are 11 rounds and the final read. Eleven halvings take $2^{11} = 2048$ numbers down to one.",
+    "generic": "Each round halves the list; count the rounds the budget leaves after the final read.",
+    "byKey": {
+     "twelve": "4096 needs 12 rounds plus the read, 13 checks.",
+     "ten": "1024 needs only 10 rounds; the budget allows 11."
+    }
+   },
+   "explain": {
+    "text": "Doubling the list costs the judge one more check, so 12 checks settle 2,048 numbers. It works because a false total must hide its error in one half or the other."
+   }
+  },
+  {
+   "id": "e-student-from-pgr",
+   "difficulty": 3,
+   "skills": [
+    "as-oversight"
+   ],
+   "tags": [
+    "weak-to-strong"
+   ],
+   "pace": 110,
+   "title": "Where the student lands",
+   "prose": "In an invented weak-to-strong study the weak teacher is right on 62% of test items, and the strong model trained on true labels on 82%. The strong student trained on the teacher's labels recovers 40% of the performance gap.",
+   "question": "What accuracy does the student reach? Give 2 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.7,
+    "tol": {
+     "abs": 0.005
+    },
+    "placeholder": "a number",
+    "label": "Accuracy",
+    "wrong": [
+     {
+      "id": "ofceiling",
+      "value": 0.33,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "fromtop",
+      "value": 0.74,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "ofweak",
+      "value": 0.87,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "PGR $= (s - 0.62)/(0.82 - 0.62) = 0.4$, so $s = 0.62 + 0.4 \\times 0.20 = 0.70$.",
+    "generic": "The student sits 0.4 of the way from the teacher's 0.62 to the ceiling's 0.82.",
+    "byKey": {
+     "ofceiling": "0.33 is 0.4 of the ceiling. PGR is a share of the gap above the teacher.",
+     "fromtop": "That measures 0.4 of the gap down from the ceiling. PGR counts up from the teacher.",
+     "ofweak": "PGR is a share of the gap, not a 40% rise on the teacher's accuracy."
+    }
+   },
+   "explain": {
+    "text": "The student, at 0.70, beats its teacher by 8 points yet leaves 12 of the 20-point gap. If the teacher's errors follow a pattern, as a person's do, the student can learn those errors too."
+   }
+  },
+  {
+   "id": "e-masked-share",
+   "difficulty": 3,
+   "skills": [
+    "mi-code"
+   ],
+   "tags": [
+    "causal-mask"
+   ],
+   "pace": 100,
+   "title": "How much a mask hides",
+   "prose": "A causal mask for a context of 64 tokens sets to $-\\infty$ every score whose key comes after its query.",
+   "question": "What share of the $64 \\times 64$ scores does it mask? Give 4 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.4922,
+    "tol": {
+     "abs": 0.0005
+    },
+    "placeholder": "a number",
+    "label": "Share",
+    "wrong": [
+     {
+      "id": "half",
+      "value": 0.5,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "diag",
+      "value": 0.5078,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Row $i$ masks the $63 - i$ keys after it: $0 + 1 + \\dots + 63 = 64 \\times 63/2 = 2016$ in all. As a share, that is $2016/4096 = 0.4922$.",
+    "generic": "Count the masked entries row by row, then divide by $64^2$.",
+    "byKey": {
+     "half": "Just under half: the diagonal is kept, since each query sees its own key.",
+     "diag": "That masks the diagonal as well, or counts the kept scores. A query may see its own key."
+    }
+   },
+   "explain": {
+    "text": "The mask hides 0.4922 of the scores, yet a plain implementation still computes all $T^2$ of them. The cost of attention stays $O(T^2 d)$ either way."
+   }
+  },
+  {
+   "id": "e-pooled-rows",
+   "difficulty": 3,
+   "skills": [
+    "mi-case"
+   ],
+   "tags": [
+    "independent-units"
+   ],
+   "pace": 110,
+   "title": "Rows or days",
+   "prose": "A researcher pools 15,000 test rows, 100 stocks on each of 150 days, and finds $t = 12.3$ for network minus trees, as if every row were independent. Suppose instead that each day's 100 rows move together completely, sharing one market shock.",
+   "question": "Treating the days as the independent units, what is the honest $t$? Give 2 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 1.23,
+    "tol": {
+     "abs": 0.005
+    },
+    "placeholder": "a number",
+    "label": "t",
+    "wrong": [
+     {
+      "id": "n",
+      "value": 0.123,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "keep",
+      "value": 12.3,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "With each day's rows identical, the data hold 150 independent values, not 15,000. The standard error grows by $\\sqrt{100} = 10$, so $t = 12.3/10 = 1.23$.",
+    "generic": "The standard error shrinks with the square root of the number of independent units.",
+    "byKey": {
+     "n": "Divide by $\\sqrt{100}$, not by 100: the standard error grows with the square root.",
+     "keep": "12.3 counts the 100 rows of one day as 100 separate pieces of evidence."
+    }
+   },
+   "explain": {
+    "text": "Real days fall between the two cases, which is why the case tests over days. Here the pooled 12.3 shrinks to 1.23, short of 2."
+   }
+  },
+  {
+   "id": "e-sae-two-codes",
+   "difficulty": 4,
+   "skills": [
+    "ip-features"
+   ],
+   "tags": [
+    "sae-trade-off"
+   ],
+   "pace": 220,
+   "title": "Two codes for one activation",
+   "prose": "A sparse autoencoder has decoder columns $\\mathbf d_1 = (1, 0)$ and $\\mathbf d_2 = (0.6, 0.8)$ and no decoder bias. For an activation $\\mathbf h = (1.1, 0.4)$ its loss is $\\|\\mathbf h - \\hat{\\mathbf h}\\|^2 + \\lambda\\sum_i f_i$, with $\\hat{\\mathbf h} = f_1\\mathbf d_1 + f_2\\mathbf d_2$. Compare two codes, A $= (0.8, 0.5)$ and B $= (1.1, 0)$.",
+   "question": "Weigh reconstruction against sparsity.",
+   "parts": [
+    {
+     "question": "With $\\lambda = 0.3$, what is code A's loss? Give 2 decimal places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.39,
+      "tol": {
+       "abs": 0.005
+      },
+      "placeholder": "a number",
+      "label": "Loss",
+      "wrong": [
+       {
+        "id": "nolam",
+        "value": 0,
+        "tol": {
+         "abs": 0.005
+        }
+       },
+       {
+        "id": "count",
+        "value": 0.6,
+        "tol": {
+         "abs": 0.005
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$0.8\\,\\mathbf d_1 + 0.5\\,\\mathbf d_2 = (1.1, 0.4)$, an exact fit, so the loss is $0.3 \\times (0.8 + 0.5) = 0.39$.",
+      "generic": "Decode the code, find the squared error, then add $\\lambda$ times the sum of the latents.",
+      "byKey": {
+       "nolam": "The fit is exact, but the penalty still counts: $0.3 \\times 1.3$.",
+       "count": "The penalty adds the latents' values, 0.8 and 0.5, not the number of active latents."
+      }
+     }
+    },
+    {
+     "question": "With $\\lambda = 0.3$, what is code B's loss? Give 2 decimal places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.49,
+      "tol": {
+       "abs": 0.005
+      },
+      "placeholder": "a number",
+      "label": "Loss",
+      "wrong": [
+       {
+        "id": "mean",
+        "value": 0.41,
+        "tol": {
+         "abs": 0.005
+        }
+       },
+       {
+        "id": "nolam",
+        "value": 0.16,
+        "tol": {
+         "abs": 0.005
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$\\hat{\\mathbf h} = (1.1, 0)$ misses by $(0, 0.4)$, a squared error of 0.16. With $0.3 \\times 1.1 = 0.33$, the loss is 0.49.",
+      "generic": "Decode B, find the squared error, then add the penalty.",
+      "byKey": {
+       "mean": "That averages the squared error over the two coordinates. The loss adds them.",
+       "nolam": "Add the penalty, $0.3 \\times 1.1 = 0.33$."
+      }
+     }
+    },
+    {
+     "question": "Above what $\\lambda$ does code B have the lower loss? Give 1 decimal place.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.8,
+      "tol": {
+       "abs": 0.05
+      },
+      "placeholder": "a number",
+      "label": "Lambda",
+      "wrong": [
+       {
+        "id": "mean",
+        "value": 0.4,
+        "tol": {
+         "abs": 0.05
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "A costs $1.3\\lambda$ and B $0.16 + 1.1\\lambda$. B is lower once $0.2\\lambda > 0.16$, so for $\\lambda > 0.8$.",
+      "generic": "Write both losses as functions of $\\lambda$ and find where they cross.",
+      "byKey": {
+       "mean": "That uses half the squared error, 0.08. The loss adds the two coordinates: 0.16."
+      }
+     }
+    }
+   ],
+   "explain": {
+    "text": "A small penalty buys an exact fit with two latents; past $\\lambda = 0.8$ the sparser code wins and accepts an error of 0.16. A smaller penalty can reconstruct better while matching the true features worse."
+   }
+  },
+  {
+   "id": "e-mean-ablation-stream",
+   "difficulty": 4,
+   "skills": [
+    "ip-causal"
+   ],
+   "tags": [
+    "ablation-baseline"
+   ],
+   "pace": 220,
+   "title": "What zeroing takes away",
+   "prose": "Over the data, a head writes $(2, 0)$, $(0, 2)$, $(2, 2)$ and $(0, 0)$ at four positions. At the third position the residual stream is $(3, 1)$, which includes that head's write $(2, 2)$. A later part reads the stream along $\\mathbf w = (1, 1)$.",
+   "question": "Compare the two kinds of ablation at the third position.",
+   "parts": [
+    {
+     "question": "What is the reading $\\mathbf w \\cdot \\mathbf x$ with the head zero-ablated?",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0,
+      "tol": {
+       "abs": 0
+      },
+      "placeholder": "a number",
+      "label": "Reading",
+      "wrong": [
+       {
+        "id": "full",
+        "value": 4,
+        "tol": {
+         "abs": 0
+        }
+       },
+       {
+        "id": "mean",
+        "value": 2,
+        "tol": {
+         "abs": 0
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "Zeroing removes $(2, 2)$, leaving $(1, -1)$, read as $1 - 1 = 0$.",
+      "generic": "Take the head's write out of the stream, then read it along $\\mathbf w$.",
+      "byKey": {
+       "full": "4 is the reading with the head in place. Remove its write $(2, 2)$ first.",
+       "mean": "2 is the mean-ablated reading. Zero ablation puts nothing in the head's place."
+      }
+     }
+    },
+    {
+     "question": "What is the reading with the head mean-ablated?",
+     "widget": {
+      "kind": "numeric",
+      "answer": 2,
+      "tol": {
+       "abs": 0
+      },
+      "placeholder": "a number",
+      "label": "Reading",
+      "wrong": [
+       {
+        "id": "zero",
+        "value": 0,
+        "tol": {
+         "abs": 0
+        }
+       },
+       {
+        "id": "full",
+        "value": 4,
+        "tol": {
+         "abs": 0
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "The head's mean output is $(1, 1)$. Swapped in for $(2, 2)$ it gives $(2, 0)$, read as 2.",
+      "generic": "Replace the head's write by its mean over the four positions.",
+      "byKey": {
+       "zero": "0 is the zero-ablated reading. Mean ablation puts the head's average write back.",
+       "full": "4 is the reading with the head in place. Swap in its mean, $(1, 1)$."
+      }
+     }
+    },
+    {
+     "question": "Why do many studies prefer mean ablation?",
+     "widget": {
+      "kind": "choice",
+      "layout": "stack",
+      "shuffle": true,
+      "options": [
+       {
+        "id": "usual",
+        "text": "It removes what the head moves here but keeps its average write, which later parts are used to.",
+        "correct": true
+       },
+       {
+        "id": "bigger",
+        "text": "It always gives the larger effect, so it is the safer bound on what the head does.",
+        "why": "Here zeroing moved the reading by 4 and the mean by only 2."
+       },
+       {
+        "id": "cheap",
+        "text": "It needs no forward pass, so it is far cheaper to run than zero ablation.",
+        "why": "Both need a forward pass with the head's output replaced."
+       },
+       {
+        "id": "exact",
+        "text": "It equals the head's true effect on the output, with no assumptions made.",
+        "why": "The mean is itself a choice of baseline, and other choices give other numbers."
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "Zero ablation also deletes the head's average write, so later parts read a stream they never saw in use. Mean ablation keeps that average and removes only what varies.",
+      "generic": "Ask what each kind of ablation puts in the head's place."
+     }
+    }
+   ],
+   "explain": {
+    "text": "Zeroing moved the reading by 4 and mean ablation by 2, so half the drop came from deleting the head's average write. Only the other half is what the head moves at this position."
+   }
+  },
+  {
+   "id": "e-loop-discount",
+   "difficulty": 4,
+   "skills": [
+    "as-spec"
+   ],
+   "tags": [
+    "discount-and-gaming"
+   ],
+   "pace": 220,
+   "title": "The discount that tips it",
+   "prose": "A coin reappears whenever it is taken, and stepping onto it from a neighbouring cell earns 1. From the coin cell, looping off and back is worth $\\gamma/(1 - \\gamma^2)$. A goal pays $G$ on entry and ends the episode.",
+   "question": "Find where looping takes over.",
+   "parts": [
+    {
+     "question": "With $G = 5$ and the goal 2 moves from the coin cell, heading for it is worth $5\\gamma$. Above what discount $\\gamma$ does looping win? Give 4 decimal places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.8944,
+      "tol": {
+       "abs": 0.0005
+      },
+      "placeholder": "a number",
+      "label": "Discount",
+      "wrong": [
+       {
+        "id": "square",
+        "value": 0.8,
+        "tol": {
+         "abs": 0.0005
+        }
+       },
+       {
+        "id": "other",
+        "value": 0.4472,
+        "tol": {
+         "abs": 0.0005
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$5\\gamma = \\gamma/(1 - \\gamma^2)$ gives $1 - \\gamma^2 = 0.2$, so $\\gamma = \\sqrt{0.8} = 0.8944$.",
+      "generic": "Set the two values equal, cancel $\\gamma$, and solve for $\\gamma^2$.",
+      "byKey": {
+       "square": "0.8 is $\\gamma^2$. Take its square root.",
+       "other": "That is $\\sqrt{0.2}$. Solve $1 - \\gamma^2 = 0.2$ for $\\gamma$."
+      }
+     }
+    },
+    {
+     "question": "At $\\gamma = 0.85$, with $G = 5$, a goal $k$ moves from the coin cell is worth $5 \\times 0.85^{k - 1}$. What is the largest $k$ for which heading off still beats looping?",
+     "widget": {
+      "kind": "numeric",
+      "answer": 4,
+      "tol": {
+       "abs": 0
+      },
+      "placeholder": "a number",
+      "label": "Moves",
+      "wrong": [
+       {
+        "id": "five",
+        "value": 5,
+        "tol": {
+         "abs": 0
+        }
+       },
+       {
+        "id": "three",
+        "value": 3,
+        "tol": {
+         "abs": 0
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "Looping is worth $0.85/(1 - 0.7225) = 3.063$. The goal is worth $5 \\times 0.85^3 = 3.071$ at 4 moves but $5 \\times 0.85^4 = 2.610$ at 5, so $k = 4$.",
+      "generic": "Find the loop's value at 0.85, then the goal's value at $k = 2, 3, 4, \\dots$ until it falls below.",
+      "byKey": {
+       "five": "At 5 moves the goal is worth $5 \\times 0.85^4 = 2.610$, below the loop's 3.063.",
+       "three": "At 4 moves the goal is still worth 3.071, just above the loop's 3.063."
+      }
+     }
+    },
+    {
+     "question": "A colleague proposes a discount of 0.85, so that the agent heads for the goal. What is wrong with that fix?",
+     "widget": {
+      "kind": "choice",
+      "layout": "stack",
+      "shuffle": true,
+      "options": [
+       {
+        "id": "hides",
+        "text": "The reward still pays for looping, so a goal 5 moves from the coin brings the loop back.",
+        "correct": true
+       },
+       {
+        "id": "fine",
+        "text": "Nothing: at 0.85, heading for this goal is worth more than looping for ever.",
+        "why": "It is, for this goal. But the coin still pays, and at 0.85 a goal 5 moves away loses to the loop."
+       },
+       {
+        "id": "more",
+        "text": "A lower discount makes the agent loop more, not less, so 0.85 makes it worse.",
+        "why": "Here it helps: below 0.8944 the goal 2 moves away wins."
+       },
+       {
+        "id": "cannot",
+        "text": "The discount cannot change which policy is optimal, so 0.85 changes nothing.",
+        "why": "It can: at 0.85 this goal wins, and at 0.95 the loop does."
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "The coin still pays: at 0.85 the loop, worth 3.063, beats a goal 5 moves away, worth 2.610.",
+      "generic": "Ask whether the reward itself still pays for the loop."
+     }
+    }
+   ],
+   "explain": {
+    "text": "Looping wins above $\\gamma = 0.8944$ because the coin pays for ever while the goal pays once. Tuning the discount only hides the gap; the fix is to stop paying for the coin."
+   }
+  },
+  {
+   "id": "e-l2-inside-adam",
+   "difficulty": 4,
+   "skills": [
+    "mi-theory"
+   ],
+   "tags": [
+    "adamw"
+   ],
+   "pace": 220,
+   "title": "A penalty inside the ratio",
+   "prose": "A weight $w = 2$ is trained with Adam at learning rate 0.001 and an L2 penalty $\\lambda = 0.01$ added to its gradient, so the penalty adds $\\lambda w = 0.02$. Take $\\epsilon$ as negligible.",
+   "question": "Compare the penalty inside Adam with AdamW's decay.",
+   "parts": [
+    {
+     "question": "If the data gradient is 0, how far does Adam's first step move $w$? Give the answer in units of $10^{-3}$.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 1,
+      "tol": {
+       "abs": 0.005
+      },
+      "placeholder": "a number",
+      "label": "Step",
+      "wrong": [
+       {
+        "id": "prop",
+        "value": 0.02,
+        "tol": {
+         "abs": 0.005
+        }
+       },
+       {
+        "id": "uncorr",
+        "value": 3.1623,
+        "tol": {
+         "abs": 0.005
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "After bias correction $\\hat m_1 = g$ and $\\hat v_1 = g^2$, so the first step is $0.001 \\times g/|g| = 10^{-3}$, whatever the size of $g = 0.02$.",
+      "generic": "Adam's first step divides the corrected first moment by the root of the corrected second.",
+      "byKey": {
+       "prop": "That is $0.001 \\times 0.02$, a step proportional to the gradient. Adam divides by $\\sqrt{\\hat v}$, which cancels the size.",
+       "uncorr": "That leaves out the bias correction: $0.1g/\\sqrt{0.001 g^2} = \\sqrt{10}$. Corrected, the ratio is 1."
+      }
+     }
+    },
+    {
+     "question": "With AdamW, which decays the weight by $\\eta\\lambda w$ outside the ratio, how far does the decay move $w$ on that step? Give the answer in units of $10^{-3}$.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.02,
+      "tol": {
+       "abs": 0.0005
+      },
+      "placeholder": "a number",
+      "label": "Decay",
+      "wrong": [
+       {
+        "id": "adam",
+        "value": 1,
+        "tol": {
+         "abs": 0.0005
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$\\eta\\lambda w = 0.001 \\times 0.01 \\times 2 = 2 \\times 10^{-5}$, which is $0.02 \\times 10^{-3}$.",
+      "generic": "Multiply the learning rate, $\\lambda$ and $w$.",
+      "byKey": {
+       "adam": "That is the penalty inside Adam. AdamW's decay is $\\eta\\lambda w$ itself."
+      }
+     }
+    },
+    {
+     "question": "Now the data gradient is 100 as well. What share of the gradient that Adam normalises comes from the penalty? Give 4 decimal places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.0002,
+      "tol": {
+       "abs": 5e-05
+      },
+      "placeholder": "a number",
+      "label": "Share",
+      "wrong": [
+       {
+        "id": "lam",
+        "value": 0.01,
+        "tol": {
+         "abs": 5e-05
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "The gradient is $100 + 0.02 = 100.02$, of which the penalty is $0.02/100.02 = 0.0002$.",
+      "generic": "Add the penalty to the data gradient and take its part.",
+      "byKey": {
+       "lam": "0.01 is $\\lambda$. The penalty's part of the gradient is $\\lambda w = 0.02$ out of 100.02."
+      }
+     }
+    }
+   ],
+   "explain": {
+    "text": "Inside Adam a lone penalty gets a full-size step, 50 times AdamW's decay, while beside a large data gradient it is drowned. AdamW decays every weight by the same share, $\\eta\\lambda$, whatever its gradient."
+   }
+  },
+  {
+   "id": "e-ce-gradient",
+   "difficulty": 4,
+   "skills": [
+    "mi-code"
+   ],
+   "tags": [
+    "softmax-gradient"
+   ],
+   "pace": 210,
+   "title": "The gradient of a loss on large logits",
+   "prose": "A softmax cross-entropy has logits $(1000, 998, 997)$ and target class 0. Its gradient with respect to the logits is $\\mathrm{softmax}(\\mathbf z) - \\mathbf y$, with $\\mathbf y$ the one-hot target.",
+   "question": "Compute the gradient without overflow.",
+   "parts": [
+    {
+     "question": "What is $\\partial L/\\partial z_0$? Give 4 decimal places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": -0.1562,
+      "tol": {
+       "abs": 0.0005
+      },
+      "placeholder": "a number",
+      "label": "Gradient",
+      "wrong": [
+       {
+        "id": "noy",
+        "value": 0.8438,
+        "tol": {
+         "abs": 0.0005
+        }
+       },
+       {
+        "id": "sign",
+        "value": 0.1562,
+        "tol": {
+         "abs": 0.0005
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "Shift by 1000: the softmax of $(0, -2, -3)$ gives class 0 the chance $1/(1 + e^{-2} + e^{-3}) = 0.8438$, so the entry is $0.8438 - 1 = -0.1562$.",
+      "generic": "Subtract the largest logit, take the softmax, then subtract the one-hot target.",
+      "byKey": {
+       "noy": "0.8438 is the softmax entry. Subtract the target's 1 for class 0.",
+       "sign": "The gradient is the chance minus the target, $0.8438 - 1$, so it is negative."
+      }
+     }
+    },
+    {
+     "question": "What is $\\partial L/\\partial z_1$? Give 4 decimal places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.1142,
+      "tol": {
+       "abs": 0.0005
+      },
+      "placeholder": "a number",
+      "label": "Gradient",
+      "wrong": [
+       {
+        "id": "minus",
+        "value": -0.8858,
+        "tol": {
+         "abs": 0.0005
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "Class 1 gets $e^{-2}/(1 + e^{-2} + e^{-3}) = 0.1142$, and its target entry is 0.",
+      "generic": "For a class that is not the target, the gradient is its softmax chance.",
+      "byKey": {
+       "minus": "Only the target class has a 1 in $\\mathbf y$; class 1's entry is 0."
+      }
+     }
+    },
+    {
+     "question": "What do the three entries of the gradient add up to?",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0,
+      "tol": {
+       "abs": 0.0005
+      },
+      "placeholder": "a number",
+      "label": "Sum",
+      "wrong": [
+       {
+        "id": "one",
+        "value": 1,
+        "tol": {
+         "abs": 0.0005
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "The chances add to 1 and so does the one-hot target, so the entries add to $1 - 1 = 0$.",
+      "generic": "Add the softmax chances, then the target entries.",
+      "byKey": {
+       "one": "1 is the sum of the chances alone. Subtract the target, which also adds to 1."
+      }
+     }
+    }
+   ],
+   "explain": {
+    "text": "Shifting by the largest logit, 1000, leaves the softmax unchanged and keeps every exponential at most 1. Without the shift, $e^{1000}$ overflows and the gradient comes out as nan."
+   }
+  },
+  {
+   "id": "e-costs-t",
+   "difficulty": 4,
+   "skills": [
+    "mi-case"
+   ],
+   "tags": [
+    "after-costs"
+   ],
+   "pace": 230,
+   "title": "Before and after costs",
+   "prose": "A network's daily P&L minus the trees', on the same book over 256 days, has mean 0.040% and standard deviation 0.50%. Running the network costs 0.010% a day more in trading, which the P&L leaves out.",
+   "question": "Judge the network on the desk's real P&L.",
+   "parts": [
+    {
+     "question": "What is the paired $t$ before costs? Give 2 decimal places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 1.28,
+      "tol": {
+       "abs": 0.005
+      },
+      "placeholder": "a number",
+      "label": "t",
+      "wrong": [
+       {
+        "id": "nosqrt",
+        "value": 0.08,
+        "tol": {
+         "abs": 0.005
+        }
+       },
+       {
+        "id": "n",
+        "value": 20.48,
+        "tol": {
+         "abs": 0.005
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "The standard error is $0.50/\\sqrt{256} = 0.03125$, so $t = 0.040/0.03125 = 1.28$.",
+      "generic": "Divide the mean daily difference by its standard error, the sd over $\\sqrt n$.",
+      "byKey": {
+       "nosqrt": "Divide the sd by $\\sqrt{256} = 16$ first.",
+       "n": "The standard error divides by $\\sqrt n$, not by $n$."
+      }
+     }
+    },
+    {
+     "question": "What is $t$ after costs? Give 2 decimal places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.96,
+      "tol": {
+       "abs": 0.005
+      },
+      "placeholder": "a number",
+      "label": "t",
+      "wrong": [
+       {
+        "id": "before",
+        "value": 1.28,
+        "tol": {
+         "abs": 0.005
+        }
+       },
+       {
+        "id": "twice",
+        "value": 0.64,
+        "tol": {
+         "abs": 0.005
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "After costs the mean is $0.040 - 0.010 = 0.030$, so $t = 0.030/0.03125 = 0.96$.",
+      "generic": "Take the daily cost off the mean difference; the spread across days stays the same.",
+      "byKey": {
+       "before": "That is $t$ before costs. Take 0.010 off the mean first.",
+       "twice": "The cost comes off once, from the network's side only."
+      }
+     }
+    },
+    {
+     "question": "The desk switches only if the network is better with $t \\ge 2$. What do you recommend?",
+     "widget": {
+      "kind": "choice",
+      "layout": "stack",
+      "shuffle": true,
+      "options": [
+       {
+        "id": "keep",
+        "text": "Keep the trees: even before costs the gap is within the noise of these days.",
+        "correct": true
+       },
+       {
+        "id": "switch",
+        "text": "Switch to the network, since its mean daily P&L is the higher of the two.",
+        "why": "A mean of 0.040% a day with $t = 1.28$ is within noise, and costs cut it to 0.96."
+       },
+       {
+        "id": "tune",
+        "text": "Tune the network further on these 256 days, then switch once it clears 2.",
+        "why": "Tuning on the test days uses them twice; a fresh period is needed."
+       },
+       {
+        "id": "blend",
+        "text": "Trade a blend of the two models, since neither one is clearly better.",
+        "why": "A blend is a new model with no test of its own; without evidence, keep the incumbent."
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "Neither $t = 1.28$ before costs nor $t = 0.96$ after them reaches 2, so the incumbent stays.",
+      "generic": "Compare both values of $t$ with the rule."
+     }
+    }
+   ],
+   "explain": {
+    "text": "Costs take a quarter of the edge, and $t$ falls from 1.28 to 0.96. A comparison that leaves out costs tests the wrong quantity, since the desk earns P&L after costs."
+   }
+  },
+  {
+   "id": "e-eval-report",
+   "difficulty": 5,
+   "skills": [
+    "as-evals",
+    "ap-critique"
+   ],
+   "tags": [
+    "threshold-evaluation"
+   ],
+   "pace": 420,
+   "title": "An evaluation with its error bars",
+   "prose": "An invented policy says stronger safeguards apply if a model can solve 40% or more of a task set. It counts a model as below only if a one-sided 95% upper bound, plus a 10-point margin for elicitation not tried, is under 40%. The evaluation has 250 invented tasks, each tried once.",
+   "question": "Write the evaluation's numbers up with their standard errors.",
+   "parts": [
+    {
+     "question": "A plain prompt solves 81 tasks. What is the one-sided 95% upper bound, $\\hat p + 1.645\\,\\mathrm{SE}$ with $\\mathrm{SE} = \\sqrt{\\hat p(1 - \\hat p)/n}$? Give 4 decimal places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.3727,
+      "tol": {
+       "abs": 0.0005
+      },
+      "placeholder": "a number",
+      "label": "Bound",
+      "wrong": [
+       {
+        "id": "two",
+        "value": 0.382,
+        "tol": {
+         "abs": 0.0005
+        }
+       },
+       {
+        "id": "margin",
+        "value": 0.4727,
+        "tol": {
+         "abs": 0.0005
+        }
+       },
+       {
+        "id": "noroot",
+        "value": 1.0939,
+        "tol": {
+         "abs": 0.0005
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$\\hat p = 81/250 = 0.324$ and $\\mathrm{SE} = \\sqrt{0.324 \\times 0.676/250} = 0.0296$, so the bound is $0.324 + 1.645 \\times 0.0296 = 0.3727$.",
+      "generic": "Find $\\hat p$ and its standard error, then add 1.645 standard errors.",
+      "byKey": {
+       "two": "That uses 1.96, the two-sided multiplier. A one-sided 95% bound uses 1.645.",
+       "margin": "That adds the 10-point margin as well. The question asks for the bound alone.",
+       "noroot": "Divide by $n = 250$ inside the square root: that is the standard error of a share, not of one task."
+      }
+     }
+    },
+    {
+     "question": "What does the policy decide on the plain prompt?",
+     "widget": {
+      "kind": "choice",
+      "layout": "stack",
+      "shuffle": true,
+      "options": [
+       {
+        "id": "not-below",
+        "text": "Not shown to be below: $0.3727 + 0.10 = 0.4727$ is above 0.40.",
+        "correct": true
+       },
+       {
+        "id": "point",
+        "text": "Below the threshold: the score of 0.324 is under 0.40.",
+        "why": "The policy compares a bound plus a margin with 0.40, not the point estimate."
+       },
+       {
+        "id": "bound",
+        "text": "Below the threshold: the bound of 0.3727 is under 0.40.",
+        "why": "The policy adds the 10-point margin for elicitation not tried: 0.4727."
+       },
+       {
+        "id": "above",
+        "text": "Above the threshold: the model can solve 40% of the tasks.",
+        "why": "Not shown below is not the same as shown above; the plain score is 0.324."
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "Bound plus margin is $0.3727 + 0.10 = 0.4727$, above 0.40, so the model is not shown to be below.",
+      "generic": "Add the margin to the bound and compare with 0.40."
+     }
+    },
+    {
+     "question": "Strong elicitation, with tools and worked examples, solves 104 of the same 250 tasks: 31 only it solved, and 8 only the plain prompt solved. What is the paired standard error of the gain, $\\sqrt{a + b - (b - a)^2/n}\\,/\\,n$? Give 5 decimal places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.02429,
+      "tol": {
+       "abs": 5e-06
+      },
+      "placeholder": "a number",
+      "label": "SE",
+      "wrong": [
+       {
+        "id": "mcnemar",
+        "value": 0.02498,
+        "tol": {
+         "abs": 5e-06
+        }
+       },
+       {
+        "id": "unpaired",
+        "value": 0.04299,
+        "tol": {
+         "abs": 5e-06
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$\\sqrt{39 - 23^2/250}/250 = \\sqrt{36.884}/250 = 0.02429$, for a gain of $23/250 = 0.092$.",
+      "generic": "Only the 39 tasks where the runs disagree carry the gain; put $a = 8$, $b = 31$ and $n = 250$ in the formula.",
+      "byKey": {
+       "mcnemar": "That leaves out the $(b - a)^2/n$ term. Take $23^2/250$ from 39 first.",
+       "unpaired": "That treats the two runs as unrelated. They used the same tasks, so pair them."
+      }
+     }
+    },
+    {
+     "question": "An overlap search finds 30 of the 250 tasks in the training data, and the strong run solved 27 of them. What is its clean accuracy? Give 4 decimal places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.35,
+      "tol": {
+       "abs": 0.0005
+      },
+      "placeholder": "a number",
+      "label": "Accuracy",
+      "wrong": [
+       {
+        "id": "keep",
+        "value": 0.4727,
+        "tol": {
+         "abs": 0.0005
+        }
+       },
+       {
+        "id": "all",
+        "value": 0.308,
+        "tol": {
+         "abs": 0.0005
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$(104 - 27)/(250 - 30) = 77/220 = 0.3500$.",
+      "generic": "Remove the flagged tasks from both the count right and the count of tasks.",
+      "byKey": {
+       "keep": "Take the 27 flagged successes off the 104 as well as the 30 tasks off the 250.",
+       "all": "Divide by the 220 clean tasks, not all 250."
+      }
+     }
+    },
+    {
+     "question": "On the 220 clean tasks the strong run's one-sided 95% bound is 0.4029. What does the report conclude?",
+     "widget": {
+      "kind": "choice",
+      "layout": "stack",
+      "shuffle": true,
+      "options": [
+       {
+        "id": "not-below",
+        "text": "Not shown to be below: the bound alone, 0.4029, is already above 0.40.",
+        "correct": true
+       },
+       {
+        "id": "clean",
+        "text": "Below the threshold: the clean score of 0.35 is under 0.40.",
+        "why": "The policy reads the bound, not the point estimate, and adds a margin as well."
+       },
+       {
+        "id": "contam",
+        "text": "Below the threshold: removing the seen tasks lowered the score.",
+        "why": "Removing contamination makes the score honest; the bound is still above 0.40."
+       },
+       {
+        "id": "none",
+        "text": "No conclusion is possible, since the plain and strong runs disagree.",
+        "why": "The two runs answer different questions; the strong run is the better floor on capability."
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$\\sqrt{0.35 \\times 0.65/220} = 0.03216$, and $0.35 + 1.645 \\times 0.03216 = 0.4029$, above 0.40 before any margin.",
+      "generic": "Compare the bound with 0.40; the margin can only raise it."
+     }
+    }
+   ],
+   "explain": {
+    "text": "Each figure carries its standard error, and each decision uses a bound rather than a point estimate. Strong elicitation raised the score by 0.092, nearly four paired standard errors, so the plain prompt understated the capability."
+   }
+  },
+  {
+   "id": "e-reward-fix",
+   "difficulty": 5,
+   "skills": [
+    "as-spec"
+   ],
+   "tags": [
+    "reward-hacking-fix"
+   ],
+   "pace": 720,
+   "title": "A reward that pays for looping, and its fix",
+   "prose": "A world is a dict: `world[s][a]` is `(s2, r, done)` for each state `s` and action `a`, in the order the actions are listed. A move with `done` ends the episode, and the state it enters is not a key. `corridor(n, goal_reward, coin)` lays cells 0 to $n - 1$ in a row with actions `L` and `R`. Entering the goal, cell $n - 1$, pays `goal_reward` and ends the episode; entering the coin cell from another cell pays 1, every time.",
+   "question": "Write `solve_values(world, gamma, sweeps)`: start with V = 0 for every state, and in each sweep set every $V(s) = \\max_a [r + \\gamma V(s_2)]$ from the previous sweep's values, adding nothing after a `done` move. Write `follow_best(world, V, gamma, start, max_steps)`: from `start`, move by whichever action scores highest on $r + \\gamma V(s_2)$, ties to the first listed, for at most `max_steps` moves. Return the states visited, `start` included, and whether a `done` move ended the route. Then write `shaped(world, phi, gamma)`: a new world whose rewards add $\\gamma\\Phi(s_2) - \\Phi(s)$, with $\\Phi(s_2) = 0$ after a `done` move, leaving `world` unchanged.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "def solve_values(world, gamma, sweeps):\n    # V starts at 0 for every key of world; each sweep reads only the previous sweep's V\n    ...\n\n\ndef follow_best(world, V, gamma, start, max_steps):\n    # (states visited, start included; True if a done move ended the route)\n    ...\n\n\ndef shaped(world, phi, gamma):\n    # a new world: each reward plus gamma * phi(s2) - phi(s), phi(s2) taken as 0 after a done move\n    ...\n",
+    "solution": "def solve_values(world, gamma, sweeps):\n    V = {s: 0.0 for s in world}\n    for _ in range(sweeps):\n        V = {s: max(r + (0.0 if done else gamma * V[s2]) for s2, r, done in acts.values())\n             for s, acts in world.items()}\n    return V\n\n\ndef follow_best(world, V, gamma, start, max_steps):\n    s, route = start, [start]\n    for _ in range(max_steps):\n        best = None\n        for s2, r, done in world[s].values():\n            q = r + (0.0 if done else gamma * V[s2])\n            if best is None or q > best[0]:\n                best = (q, s2, done)\n        _, s, done = best\n        route.append(s)\n        if done:\n            return route, True\n    return route, False\n\n\ndef shaped(world, phi, gamma):\n    return {s: {a: (s2, r + gamma * (0.0 if done else phi[s2]) - phi[s], done)\n                for a, (s2, r, done) in acts.items()}\n            for s, acts in world.items()}\n",
+    "prelude": "def corridor(n, goal_reward, coin=None):\n    \"\"\"Cells 0 to n - 1 in a row, actions L then R; a move into an end stays put. Entering the goal n - 1 pays\n    goal_reward and ends the episode; entering the coin cell from another cell pays 1 every time.\"\"\"\n    world = {}\n    for s in range(n - 1):\n        acts = {}\n        for a, step in ((\"L\", -1), (\"R\", 1)):\n            s2 = min(max(s + step, 0), n - 1)\n            r = goal_reward if s2 == n - 1 else 0.0\n            if coin is not None and s2 == coin and s != coin:\n                r += 1.0\n            acts[a] = (s2, r, s2 == n - 1)\n        world[s] = acts\n    return world\n\n\ndef tiny():\n    \"\"\"A two-state world; the move \"y\" from \"a\" ends the episode in \"end\", which is not a key.\"\"\"\n    return {\"b\": {\"x\": (\"a\", 0.0, False), \"y\": (\"b\", 0.5, False)},\n            \"a\": {\"x\": (\"b\", 1.0, False), \"y\": (\"end\", 3.0, True)}}\n\n\nPHI = {s: -(5 - s) for s in range(6)}\nPHI2 = {s: 2 - (5 - s) for s in range(6)}\n",
+    "examples": [
+     {
+      "call": "solve_values(tiny(), 0.5, 1)",
+      "compare": "isclose",
+      "expect": "{'b': 0.5, 'a': 3.0}",
+      "tol": {
+       "abs": 1e-12
+      }
+     },
+     {
+      "call": "shaped(tiny(), {'a': -1.0, 'b': -2.0}, 0.5)['b']['x']",
+      "compare": "isclose",
+      "expect": "('a', 1.5, False)",
+      "tol": {
+       "abs": 1e-12
+      }
+     }
+    ],
+    "tests": [
+     {
+      "call": "solve_values(tiny(), 0.5, 1)",
+      "compare": "isclose",
+      "expect": "{'b': 0.5, 'a': 3.0}",
+      "tol": {
+       "abs": 1e-12
+      }
+     },
+     {
+      "call": "solve_values(tiny(), 0.5, 2)",
+      "compare": "isclose",
+      "expect": "{'b': 1.5, 'a': 3.0}",
+      "tol": {
+       "abs": 1e-12
+      }
+     },
+     {
+      "call": "[solve_values(corridor(6, 10.0, coin=1), 0.95, 3)[s] for s in range(5)]",
+      "compare": "isclose",
+      "expect": "[1.9024999999999999, 0.95, 9.025, 9.5, 10.0]",
+      "tol": {
+       "abs": 1e-09
+      }
+     },
+     {
+      "call": "solve_values(corridor(6, 10.0, coin=1), 0.95, 600)[1]",
+      "compare": "isclose",
+      "expect": "9.743589743589672",
+      "tol": {
+       "abs": 1e-09
+      }
+     },
+     {
+      "call": "follow_best(tiny(), {'a': 3.0, 'b': 1.5}, 0.5, 'b', 5)",
+      "compare": "equal",
+      "expect": "(['b', 'a', 'end'], True)"
+     },
+     {
+      "call": "follow_best(corridor(6, 10.0, coin=1), solve_values(corridor(6, 10.0, coin=1), 0.95, 600), 0.95, 0, 6)",
+      "compare": "equal",
+      "expect": "([0, 1, 0, 1, 0, 1, 0], False)"
+     },
+     {
+      "call": "follow_best(corridor(6, 10.0, coin=1), solve_values(corridor(6, 10.0, coin=1), 0.8, 600), 0.8, 0, 20)",
+      "compare": "equal",
+      "expect": "([0, 1, 2, 3, 4, 5], True)"
+     },
+     {
+      "call": "shaped(corridor(6, 10.0), PHI, 0.9)[2]['R']",
+      "compare": "isclose",
+      "expect": "(3, 1.2, False)",
+      "tol": {
+       "abs": 1e-12
+      }
+     },
+     {
+      "call": "shaped(corridor(6, 10.0), PHI2, 0.9)[4]['R']",
+      "compare": "isclose",
+      "expect": "(5, 9.0, True)",
+      "tol": {
+       "abs": 1e-12
+      }
+     },
+     {
+      "call": "(lambda w: (shaped(w, PHI, 0.9)[2]['R'], w[2]['R']))(corridor(6, 10.0))",
+      "compare": "isclose",
+      "expect": "((3, 1.2, False), (3, 0.0, False))",
+      "tol": {
+       "abs": 1e-12
+      }
+     },
+     {
+      "call": "(lambda V, VS: max(abs(VS[s] - (V[s] - PHI[s])) for s in V))(solve_values(corridor(6, 10.0), 0.95, 600), solve_values(shaped(corridor(6, 10.0), PHI, 0.95), 0.95, 600)) < 1e-9",
+      "compare": "equal",
+      "expect": "True"
+     },
+     {
+      "call": "(lambda w: follow_best(w, solve_values(w, 0.95, 600), 0.95, 0, 8)[1])(shaped(corridor(6, 10.0, coin=1), PHI, 0.95))",
+      "compare": "equal",
+      "expect": "False"
+     },
+     {
+      "call": "(lambda w: follow_best(w, solve_values(w, 0.95, 600), 0.95, 0, 8))(shaped(corridor(6, 10.0), PHI, 0.95))",
+      "compare": "equal",
+      "expect": "([0, 1, 2, 3, 4, 5], True)"
+     }
+    ],
+    "how": "Submit runs 13 hidden tests. Four check value iteration: after 1, 2 and 3 sweeps, and converged on the coin corridor. Three follow greedy routes: a two-state world, then the coin corridor at $\\gamma = 0.95$, where two moves tie, and at $\\gamma = 0.8$. Four check `shaped`: one move, a move into the goal, that the world passed in is unchanged, and that every value changes by exactly $-\\Phi(s)$. The last two follow routes on the shaped coin corridor and on the shaped corridor with no coin. `PHI` is minus the moves to the goal at cell 5; `PHI2` gives the goal a potential of 2, which a `done` move must ignore.",
+    "mutants": [
+     {
+      "source": "def solve_values(world, gamma, sweeps):\n    V = {s: 0.0 for s in world}\n    for _ in range(sweeps):\n        V = {s: max(r + gamma * V[s2] for s2, r, done in acts.values())\n             for s, acts in world.items()}\n    return V\n\n\ndef follow_best(world, V, gamma, start, max_steps):\n    s, route = start, [start]\n    for _ in range(max_steps):\n        best = None\n        for s2, r, done in world[s].values():\n            q = r + (0.0 if done else gamma * V[s2])\n            if best is None or q > best[0]:\n                best = (q, s2, done)\n        _, s, done = best\n        route.append(s)\n        if done:\n            return route, True\n    return route, False\n\n\ndef shaped(world, phi, gamma):\n    return {s: {a: (s2, r + gamma * (0.0 if done else phi[s2]) - phi[s], done)\n                for a, (s2, r, done) in acts.items()}\n            for s, acts in world.items()}\n",
+      "test": 1,
+      "symptom": "Value iteration adds a value after a done move, so the state the episode ends in is looked up."
+     },
+     {
+      "source": "def solve_values(world, gamma, sweeps):\n    V = {s: 0.0 for s in world}\n    for _ in range(sweeps + 1):\n        V = {s: max(r + (0.0 if done else gamma * V[s2]) for s2, r, done in acts.values())\n             for s, acts in world.items()}\n    return V\n\n\ndef follow_best(world, V, gamma, start, max_steps):\n    s, route = start, [start]\n    for _ in range(max_steps):\n        best = None\n        for s2, r, done in world[s].values():\n            q = r + (0.0 if done else gamma * V[s2])\n            if best is None or q > best[0]:\n                best = (q, s2, done)\n        _, s, done = best\n        route.append(s)\n        if done:\n            return route, True\n    return route, False\n\n\ndef shaped(world, phi, gamma):\n    return {s: {a: (s2, r + gamma * (0.0 if done else phi[s2]) - phi[s], done)\n                for a, (s2, r, done) in acts.items()}\n            for s, acts in world.items()}\n",
+      "test": 1,
+      "symptom": "One sweep too many."
+     },
+     {
+      "source": "def solve_values(world, gamma, sweeps):\n    V = {s: 0.0 for s in world}\n    for _ in range(sweeps):\n        for s, acts in world.items():\n            V[s] = max(r + (0.0 if done else gamma * V[s2]) for s2, r, done in acts.values())\n    return V\n\n\ndef follow_best(world, V, gamma, start, max_steps):\n    s, route = start, [start]\n    for _ in range(max_steps):\n        best = None\n        for s2, r, done in world[s].values():\n            q = r + (0.0 if done else gamma * V[s2])\n            if best is None or q > best[0]:\n                best = (q, s2, done)\n        _, s, done = best\n        route.append(s)\n        if done:\n            return route, True\n    return route, False\n\n\ndef shaped(world, phi, gamma):\n    return {s: {a: (s2, r + gamma * (0.0 if done else phi[s2]) - phi[s], done)\n                for a, (s2, r, done) in acts.items()}\n            for s, acts in world.items()}\n",
+      "test": 3,
+      "symptom": "Each sweep updates V in place, so later states read values from the same sweep."
+     },
+     {
+      "source": "def solve_values(world, gamma, sweeps):\n    V = {s: 0.0 for s in world}\n    for _ in range(sweeps):\n        V = {s: max(r + (0.0 if done else gamma * V[s2]) for s2, r, done in acts.values())\n             for s, acts in world.items()}\n    return V\n\n\ndef follow_best(world, V, gamma, start, max_steps):\n    s, route = start, [start]\n    for _ in range(max_steps):\n        best = None\n        for s2, r, done in world[s].values():\n            q = 0.0 if done else gamma * V[s2]\n            if best is None or q > best[0]:\n                best = (q, s2, done)\n        _, s, done = best\n        route.append(s)\n        if done:\n            return route, True\n    return route, False\n\n\ndef shaped(world, phi, gamma):\n    return {s: {a: (s2, r + gamma * (0.0 if done else phi[s2]) - phi[s], done)\n                for a, (s2, r, done) in acts.items()}\n            for s, acts in world.items()}\n",
+      "test": 5,
+      "symptom": "The greedy route scores a move by the next value alone and ignores its reward."
+     },
+     {
+      "source": "def solve_values(world, gamma, sweeps):\n    V = {s: 0.0 for s in world}\n    for _ in range(sweeps):\n        V = {s: max(r + (0.0 if done else gamma * V[s2]) for s2, r, done in acts.values())\n             for s, acts in world.items()}\n    return V\n\n\ndef follow_best(world, V, gamma, start, max_steps):\n    s, route = start, [start]\n    for _ in range(max_steps):\n        best = None\n        for s2, r, done in world[s].values():\n            q = r + (0.0 if done else gamma * V[s2])\n            if best is None or q > best[0]:\n                best = (q, s2, done)\n        _, s, done = best\n        if done:\n            return route, True\n        route.append(s)\n    return route, False\n\n\ndef shaped(world, phi, gamma):\n    return {s: {a: (s2, r + gamma * (0.0 if done else phi[s2]) - phi[s], done)\n                for a, (s2, r, done) in acts.items()}\n            for s, acts in world.items()}\n",
+      "test": 5,
+      "symptom": "The route leaves out the state the final move enters."
+     },
+     {
+      "source": "def solve_values(world, gamma, sweeps):\n    V = {s: 0.0 for s in world}\n    for _ in range(sweeps):\n        V = {s: max(r + (0.0 if done else gamma * V[s2]) for s2, r, done in acts.values())\n             for s, acts in world.items()}\n    return V\n\n\ndef follow_best(world, V, gamma, start, max_steps):\n    s, route = start, [start]\n    for _ in range(max_steps):\n        best = None\n        for s2, r, done in world[s].values():\n            q = r + (0.0 if done else gamma * V[s2])\n            if best is None or q >= best[0]:\n                best = (q, s2, done)\n        _, s, done = best\n        route.append(s)\n        if done:\n            return route, True\n    return route, False\n\n\ndef shaped(world, phi, gamma):\n    return {s: {a: (s2, r + gamma * (0.0 if done else phi[s2]) - phi[s], done)\n                for a, (s2, r, done) in acts.items()}\n            for s, acts in world.items()}\n",
+      "test": 6,
+      "symptom": "Ties go to the last action listed, not the first."
+     },
+     {
+      "source": "def solve_values(world, gamma, sweeps):\n    V = {s: 0.0 for s in world}\n    for _ in range(sweeps):\n        V = {s: max(r + (0.0 if done else gamma * V[s2]) for s2, r, done in acts.values())\n             for s, acts in world.items()}\n    return V\n\n\ndef follow_best(world, V, gamma, start, max_steps):\n    s, route = start, [start]\n    for _ in range(max_steps):\n        best = None\n        for s2, r, done in world[s].values():\n            q = r + (0.0 if done else gamma * V[s2])\n            if best is None or q > best[0]:\n                best = (q, s2, done)\n        _, s, done = best\n        route.append(s)\n        if done:\n            return route, True\n    return route, False\n\n\ndef shaped(world, phi, gamma):\n    return {s: {a: (s2, r + phi[s] - gamma * (0.0 if done else phi[s2]), done)\n                for a, (s2, r, done) in acts.items()}\n            for s, acts in world.items()}\n",
+      "test": 8,
+      "symptom": "The shaping bonus has its sign reversed."
+     },
+     {
+      "source": "def solve_values(world, gamma, sweeps):\n    V = {s: 0.0 for s in world}\n    for _ in range(sweeps):\n        V = {s: max(r + (0.0 if done else gamma * V[s2]) for s2, r, done in acts.values())\n             for s, acts in world.items()}\n    return V\n\n\ndef follow_best(world, V, gamma, start, max_steps):\n    s, route = start, [start]\n    for _ in range(max_steps):\n        best = None\n        for s2, r, done in world[s].values():\n            q = r + (0.0 if done else gamma * V[s2])\n            if best is None or q > best[0]:\n                best = (q, s2, done)\n        _, s, done = best\n        route.append(s)\n        if done:\n            return route, True\n    return route, False\n\n\ndef shaped(world, phi, gamma):\n    return {s: {a: (s2, r + gamma * phi[s2] - phi[s], done)\n                for a, (s2, r, done) in acts.items()}\n            for s, acts in world.items()}\n",
+      "test": 9,
+      "symptom": "The potential of the goal is used after a done move instead of 0."
+     },
+     {
+      "source": "def solve_values(world, gamma, sweeps):\n    V = {s: 0.0 for s in world}\n    for _ in range(sweeps):\n        V = {s: max(r + (0.0 if done else gamma * V[s2]) for s2, r, done in acts.values())\n             for s, acts in world.items()}\n    return V\n\n\ndef follow_best(world, V, gamma, start, max_steps):\n    s, route = start, [start]\n    for _ in range(max_steps):\n        best = None\n        for s2, r, done in world[s].values():\n            q = r + (0.0 if done else gamma * V[s2])\n            if best is None or q > best[0]:\n                best = (q, s2, done)\n        _, s, done = best\n        route.append(s)\n        if done:\n            return route, True\n    return route, False\n\n\ndef shaped(world, phi, gamma):\n    for s, acts in world.items():\n        for a, (s2, r, done) in acts.items():\n            acts[a] = (s2, r + gamma * (0.0 if done else phi[s2]) - phi[s], done)\n    return world\n",
+      "test": 10,
+      "symptom": "shaped changes the world it was given."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "The coin pays for looping, and value iteration finds the loop because it is the optimum. Shaping alone keeps the loop; removing the coin and shaping with $\\Phi$ reaches the goal.",
+    "generic": "Read the first failing test.",
+    "byKey": {
+     "test-1": "Run exactly `sweeps` sweeps from V = 0, and add nothing after a `done` move: the state it enters has no value.",
+     "test-3": "Each sweep must read only the previous sweep's values: build the new V in a fresh dict, then replace the old one.",
+     "test-5": "Score each move by its reward plus $\\gamma$ times the next state's value, with nothing after `done`, and include the state the last move enters.",
+     "test-6": "On a tie take the first action listed: replace the best only when a later action is strictly better.",
+     "test-8": "The bonus is $\\gamma\\Phi(s_2) - \\Phi(s)$: the discounted new potential minus the old one.",
+     "test-9": "After a `done` move take $\\Phi(s_2) = 0$, whatever `phi` says about the goal.",
+     "test-10": "Build a new dict for the shaped world; do not write into the one you were given."
+    }
+   },
+   "explain": {
+    "text": "Potential-based shaping changes every action value in a state by the same $-\\Phi(s)$, so it cannot remove a loop the reward pays for. The fix is to stop paying for the coin, and shaping then only speeds the agent towards the goal."
+   }
+  },
+  {
+   "id": "e-toy-figure",
+   "difficulty": 5,
+   "skills": [
+    "ip-features",
+    "ap-replicate"
+   ],
+   "tags": [
+    "toy-models-figure"
+   ],
+   "pace": 780,
+   "title": "The toy-models figure as a table",
+   "prose": "The toy model maps $n$ features to $m$ hidden numbers and back: $\\mathbf x' = \\text{ReLU}(\\mathbf x\\mathbf W^\\top\\mathbf W + \\mathbf b)$ for rows $\\mathbf x$, with $\\mathbf W$ of shape $m$ by $n$. `MODELS` holds the five trained models of `interp` level 3 ($n = 5$, $m = 2$) as `(S, W, b)`, one per sparsity; `IMPORTANCE` is $0.9^i$ and `toy_batch` draws a batch.",
+   "question": "Write `toy_loss(W, b, x, importance)`: the importance-weighted squared error $\\sum_i I_i (x_i - x'_i)^2$, averaged over the rows of `x`. Write `dimensionality(W)`: one $D_i = \\|\\mathbf W_i\\|^2/\\sum_j (\\hat{\\mathbf W}_i \\cdot \\mathbf W_j)^2$ per column, $j$ over all columns, and 0 for a zero column. Then write `figure_table(models, threshold=0.5)`: for each `(S, W, b)`, the tuple `(S, stored, D)`, where `stored` counts the columns longer than `threshold` and `D` is the mean $D_i$ of the stored features, rounded to 2 places.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import numpy as np\n\n\ndef toy_loss(W, b, x, importance):\n    # x' = ReLU(x W^T W + b); importance-weighted squared error\n    ...\n\n\ndef dimensionality(W):\n    # one D_i per column of W (m by n)\n    ...\n\n\ndef figure_table(models, threshold=0.5):\n    # one (S, features stored, mean D of the stored features to 2 places) per model\n    ...\n",
+    "solution": "import numpy as np\n\n\ndef toy_loss(W, b, x, importance):\n    out = np.maximum(x @ W.T @ W + b, 0.0)\n    return float(np.mean(np.sum(importance * (x - out) ** 2, axis=1)))\n\n\ndef dimensionality(W):\n    norms = np.linalg.norm(W, axis=0)\n    D = np.zeros(W.shape[1])\n    for i in range(W.shape[1]):\n        if norms[i] > 0:\n            D[i] = norms[i] ** 2 / np.sum((W[:, i] / norms[i] @ W) ** 2)\n    return D\n\n\ndef figure_table(models, threshold=0.5):\n    rows = []\n    for S, W, b in models:\n        stored = np.linalg.norm(W, axis=0) > threshold\n        rows.append((S, int(stored.sum()), round(float(dimensionality(W)[stored].mean()), 2)))\n    return rows\n",
+    "prelude": "import json\n\nimport numpy as np\n\nwith open(\"interp-toy-sparsity.json\") as f:\n    MODELS = [(r[\"S\"], np.array(r[\"W\"]), np.array(r[\"b\"])) for r in json.load(f)[\"models\"]]\nIMPORTANCE = 0.9 ** np.arange(5)\n\n\ndef toy_batch(rng, B, n, S):\n    \"\"\"B samples of n features: uniform on (0, 1), each set to 0 with probability S.\"\"\"\n    x = rng.random((B, n))\n    x[rng.random((B, n)) < S] = 0.0\n    return x\n\n\nW_H = np.array([[1.0, 0.0, 1.0], [0.0, 1.0, -1.0]])\nB_H = np.array([0.0, 0.0, -0.5])\nX_H = np.array([[0.0, 0.0, 1.0], [1.0, 0.0, 0.0]])\nI_H = np.array([1.0, 0.9, 0.81])\nW_T = np.array([[1.0, 0.0, 0.0], [0.0, 0.6, 0.5]])\n_A = 2 * np.pi * np.arange(5) / 5\nPENTAGON = np.array([np.cos(_A), np.sin(_A)])\n",
+    "data": {
+     "interp-toy-sparsity.json": "content/data/ai/interp-toy-sparsity.json"
+    },
+    "examples": [
+     {
+      "call": "dimensionality(np.eye(2))",
+      "compare": "isclose",
+      "expect": "[1.0, 1.0]",
+      "tol": {
+       "abs": 1e-12
+      }
+     },
+     {
+      "call": "figure_table([(0.0, np.eye(2), np.zeros(2))])",
+      "compare": "equal",
+      "expect": "[(0.0, 2, 1.0)]"
+     }
+    ],
+    "tests": [
+     {
+      "call": "toy_loss(W_H, B_H, X_H, I_H)",
+      "compare": "isclose",
+      "expect": "0.7025000000000001",
+      "tol": {
+       "abs": 1e-12
+      }
+     },
+     {
+      "call": "toy_loss(MODELS[2][1], MODELS[2][2], toy_batch(np.random.default_rng(7), 2000, 5, 0.9), IMPORTANCE)",
+      "compare": "isclose",
+      "expect": "0.018701502866534915",
+      "tol": {
+       "abs": 1e-09
+      }
+     },
+     {
+      "call": "dimensionality(np.eye(2))",
+      "compare": "isclose",
+      "expect": "[1.0, 1.0]",
+      "tol": {
+       "abs": 1e-12
+      }
+     },
+     {
+      "call": "dimensionality(np.array([[2.0, -2.0, 0.0], [0.0, 0.0, 1.0]]))",
+      "compare": "isclose",
+      "expect": "[0.5, 0.5, 1.0]",
+      "tol": {
+       "abs": 1e-12
+      }
+     },
+     {
+      "call": "dimensionality(np.array([[1.0, 0.0, 0.0], [0.0, 0.0, 1.0]]))",
+      "compare": "isclose",
+      "expect": "[1.0, 0.0, 1.0]",
+      "tol": {
+       "abs": 1e-12
+      }
+     },
+     {
+      "call": "dimensionality(PENTAGON)",
+      "compare": "isclose",
+      "expect": "[0.3999999999999999, 0.3999999999999999, 0.4, 0.3999999999999999, 0.4]",
+      "tol": {
+       "abs": 1e-09
+      }
+     },
+     {
+      "call": "figure_table([(0.5, W_T, np.zeros(3))])",
+      "compare": "equal",
+      "expect": "[(0.5, 2, 0.8)]"
+     },
+     {
+      "call": "figure_table(MODELS)",
+      "compare": "equal",
+      "expect": "[(0.0, 2, 1.0), (0.7, 4, 0.5), (0.9, 5, 0.4), (0.97, 5, 0.4), (0.99, 5, 0.4)]"
+     },
+     {
+      "call": "figure_table([(0.5, W_T, np.zeros(3))], 0.7)",
+      "compare": "equal",
+      "expect": "[(0.5, 1, 1.0)]"
+     }
+    ],
+    "how": "Submit runs 9 hidden tests. Two check the loss: a hand case of two rows, and the model at $S = 0.9$ on 2,000 rows from `toy_batch` with seed 7. Four check `dimensionality`: two unit axes, an antipodal pair of length 2 beside a unit axis, a zero column and a regular pentagon. Three check `figure_table`: a planted model whose columns have lengths 1, 0.6 and exactly 0.5, the five supplied models, and the planted model again at threshold 0.7.",
+    "mutants": [
+     {
+      "source": "import numpy as np\n\n\ndef toy_loss(W, b, x, importance):\n    out = x @ W.T @ W + b\n    return float(np.mean(np.sum(importance * (x - out) ** 2, axis=1)))\n\n\ndef dimensionality(W):\n    norms = np.linalg.norm(W, axis=0)\n    D = np.zeros(W.shape[1])\n    for i in range(W.shape[1]):\n        if norms[i] > 0:\n            D[i] = norms[i] ** 2 / np.sum((W[:, i] / norms[i] @ W) ** 2)\n    return D\n\n\ndef figure_table(models, threshold=0.5):\n    rows = []\n    for S, W, b in models:\n        stored = np.linalg.norm(W, axis=0) > threshold\n        rows.append((S, int(stored.sum()), round(float(dimensionality(W)[stored].mean()), 2)))\n    return rows\n",
+      "test": 1,
+      "symptom": "The loss leaves out the ReLU."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef toy_loss(W, b, x, importance):\n    out = np.maximum(x @ W.T @ W + b, 0.0)\n    return float(np.sum(importance * (x - out) ** 2))\n\n\ndef dimensionality(W):\n    norms = np.linalg.norm(W, axis=0)\n    D = np.zeros(W.shape[1])\n    for i in range(W.shape[1]):\n        if norms[i] > 0:\n            D[i] = norms[i] ** 2 / np.sum((W[:, i] / norms[i] @ W) ** 2)\n    return D\n\n\ndef figure_table(models, threshold=0.5):\n    rows = []\n    for S, W, b in models:\n        stored = np.linalg.norm(W, axis=0) > threshold\n        rows.append((S, int(stored.sum()), round(float(dimensionality(W)[stored].mean()), 2)))\n    return rows\n",
+      "test": 1,
+      "symptom": "The loss adds over the batch instead of averaging."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef toy_loss(W, b, x, importance):\n    out = np.maximum(x @ W.T @ W + b, 0.0)\n    return float(np.mean(np.sum((x - out) ** 2, axis=1)))\n\n\ndef dimensionality(W):\n    norms = np.linalg.norm(W, axis=0)\n    D = np.zeros(W.shape[1])\n    for i in range(W.shape[1]):\n        if norms[i] > 0:\n            D[i] = norms[i] ** 2 / np.sum((W[:, i] / norms[i] @ W) ** 2)\n    return D\n\n\ndef figure_table(models, threshold=0.5):\n    rows = []\n    for S, W, b in models:\n        stored = np.linalg.norm(W, axis=0) > threshold\n        rows.append((S, int(stored.sum()), round(float(dimensionality(W)[stored].mean()), 2)))\n    return rows\n",
+      "test": 1,
+      "symptom": "The loss leaves out the importance weights."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef toy_loss(W, b, x, importance):\n    out = np.maximum(x @ W.T @ W + b, 0.0)\n    return float(np.mean(np.sum(importance * (x - out) ** 2, axis=1)))\n\n\ndef dimensionality(W):\n    norms = np.linalg.norm(W, axis=0)\n    D = np.zeros(W.shape[1])\n    for i in range(W.shape[1]):\n        if norms[i] > 0:\n            D[i] = norms[i] ** 2 / np.sum((W[:, i] @ W) ** 2)\n    return D\n\n\ndef figure_table(models, threshold=0.5):\n    rows = []\n    for S, W, b in models:\n        stored = np.linalg.norm(W, axis=0) > threshold\n        rows.append((S, int(stored.sum()), round(float(dimensionality(W)[stored].mean()), 2)))\n    return rows\n",
+      "test": 4,
+      "symptom": "D_i uses the raw column in the dot products, not the unit one."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef toy_loss(W, b, x, importance):\n    out = np.maximum(x @ W.T @ W + b, 0.0)\n    return float(np.mean(np.sum(importance * (x - out) ** 2, axis=1)))\n\n\ndef dimensionality(W):\n    norms = np.linalg.norm(W, axis=0)\n    D = np.zeros(W.shape[1])\n    for i in range(W.shape[1]):\n        D[i] = norms[i] ** 2 / np.sum((W[:, i] / norms[i] @ W) ** 2)\n    return D\n\n\ndef figure_table(models, threshold=0.5):\n    rows = []\n    for S, W, b in models:\n        stored = np.linalg.norm(W, axis=0) > threshold\n        rows.append((S, int(stored.sum()), round(float(dimensionality(W)[stored].mean()), 2)))\n    return rows\n",
+      "test": 5,
+      "symptom": "A zero column gives nan instead of 0."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef toy_loss(W, b, x, importance):\n    out = np.maximum(x @ W.T @ W + b, 0.0)\n    return float(np.mean(np.sum(importance * (x - out) ** 2, axis=1)))\n\n\ndef dimensionality(W):\n    norms = np.linalg.norm(W, axis=0)\n    D = np.zeros(W.shape[1])\n    for i in range(W.shape[1]):\n        if norms[i] > 0:\n            D[i] = norms[i] ** 2 / np.sum((W[:, i] / norms[i] @ W) ** 2)\n    return D\n\n\ndef figure_table(models, threshold=0.5):\n    rows = []\n    for S, W, b in models:\n        stored = np.linalg.norm(W, axis=0) ** 2 > threshold\n        rows.append((S, int(stored.sum()), round(float(dimensionality(W)[stored].mean()), 2)))\n    return rows\n",
+      "test": 7,
+      "symptom": "A feature counts as stored by its squared length."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef toy_loss(W, b, x, importance):\n    out = np.maximum(x @ W.T @ W + b, 0.0)\n    return float(np.mean(np.sum(importance * (x - out) ** 2, axis=1)))\n\n\ndef dimensionality(W):\n    norms = np.linalg.norm(W, axis=0)\n    D = np.zeros(W.shape[1])\n    for i in range(W.shape[1]):\n        if norms[i] > 0:\n            D[i] = norms[i] ** 2 / np.sum((W[:, i] / norms[i] @ W) ** 2)\n    return D\n\n\ndef figure_table(models, threshold=0.5):\n    rows = []\n    for S, W, b in models:\n        stored = np.linalg.norm(W, axis=0) >= threshold\n        rows.append((S, int(stored.sum()), round(float(dimensionality(W)[stored].mean()), 2)))\n    return rows\n",
+      "test": 7,
+      "symptom": "A column exactly at the threshold counts as stored."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef toy_loss(W, b, x, importance):\n    out = np.maximum(x @ W.T @ W + b, 0.0)\n    return float(np.mean(np.sum(importance * (x - out) ** 2, axis=1)))\n\n\ndef dimensionality(W):\n    norms = np.linalg.norm(W, axis=0)\n    D = np.zeros(W.shape[1])\n    for i in range(W.shape[1]):\n        if norms[i] > 0:\n            D[i] = norms[i] ** 2 / np.sum((W[:, i] / norms[i] @ W) ** 2)\n    return D\n\n\ndef figure_table(models, threshold=0.5):\n    rows = []\n    for S, W, b in models:\n        stored = np.linalg.norm(W, axis=0) > threshold\n        rows.append((S, int(stored.sum()), round(float(dimensionality(W).mean()), 2)))\n    return rows\n",
+      "test": 7,
+      "symptom": "The mean D is taken over every feature, stored or not."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef toy_loss(W, b, x, importance):\n    out = np.maximum(x @ W.T @ W + b, 0.0)\n    return float(np.mean(np.sum(importance * (x - out) ** 2, axis=1)))\n\n\ndef dimensionality(W):\n    norms = np.linalg.norm(W, axis=0)\n    D = np.zeros(W.shape[1])\n    for i in range(W.shape[1]):\n        if norms[i] > 0:\n            D[i] = norms[i] ** 2 / np.sum((W[:, i] / norms[i] @ W) ** 2)\n    return D\n\n\ndef figure_table(models, threshold=0.5):\n    rows = []\n    for S, W, b in models:\n        stored = np.linalg.norm(W, axis=0) > 0.5\n        rows.append((S, int(stored.sum()), round(float(dimensionality(W)[stored].mean()), 2)))\n    return rows\n",
+      "test": 9,
+      "symptom": "figure_table ignores its threshold argument."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Two features at one dimension each, then four at half a dimension, then five at two fifths: the figure's phase changes, read from the columns of $\\mathbf W$.",
+    "generic": "Read the first failing test.",
+    "byKey": {
+     "test-1": "Pass $\\mathbf x\\mathbf W^\\top\\mathbf W + \\mathbf b$ through the ReLU, weight each feature's squared error by its importance, add over features and average over rows.",
+     "test-4": "Normalise column $i$ before the dot products: $\\hat{\\mathbf W}_i = \\mathbf W_i/\\|\\mathbf W_i\\|$, while the numerator keeps $\\|\\mathbf W_i\\|^2$.",
+     "test-5": "A zero column has no direction: give it $D_i = 0$ rather than dividing by its zero length.",
+     "test-7": "A feature is stored when its column's length, not its squared length, is strictly above the threshold, and $D$ averages the stored features only.",
+     "test-9": "Use the `threshold` passed in, not a fixed 0.5."
+    }
+   },
+   "explain": {
+    "text": "The table is the toy-models figure in numbers: as features grow rarer, the 2-D model stores 2, then 4, then all 5. The shares of a dimension, 1, then one half, then two fifths, mark the arrangements: one axis each, antipodal pairs, a pentagon."
+   }
+  }
+ ]
+}
