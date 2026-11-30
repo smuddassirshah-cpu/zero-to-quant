@@ -1196,3 +1196,45 @@ def dead_latents(f):
 def l0_mean(f):
     return float(np.mean(np.asarray(f) > 0))
 ```
+
+## Fix pass
+
+Edits only to the level 2 and 3 files of `app/content/courses/interp/`, `docs/reports/interp-L2-numbers.py`, `interp-L3-numbers.py` and `docs/reports/interp-L2.md`. `interp_ops_l2.py`, `interp_ops_l3.py`, `course.json` and levels 1 and 4 untouched. Every figure below recomputed in the two number scripts (205 of 205 and 193 of 193 checks, strict, exit 0, also through the CI runner). `numbers_lib` has no `shown_route`, so the review-3 tie is removed by asking for 5 places instead.
+
+Errors
+- l7 ICL sign: fixed, with a change of direction from the review. The lesson now follows Olsson et al. as the brief of this pass says: late minus early, negative means in-context learning. Screen 2 answer -2.434 with 2.434 as the `sign` slip; screen 8 formula, options, hints and explain, summary idea and formula note, quiz q2 (answer -1.9, slip 1.9), and `homework-2` `in_context_score` (second minus first; three expected values, the example, the mutants and the prose) all use it. The review's proposed wording (keep early minus late and call it a flip) is declined for that reason.
+- l6 "under 0.04": fixed, "under 0.05" in all three places (largest token score 0.0436); the claim now checks 0.04 < max < 0.05.
+- l6 "under 0.07": fixed, "under 0.08" (largest off-diagonal 0.0732); the claim checks 0.07 < max < 0.08.
+- review-3 r2 tie: fixed with the review's route: 5 decimal places, answer 0.00725, tolerance 5e-6, wrongs unchanged, text and explain say 0.00725.
+
+Warnings
+- Number scripts, coverage wider than the comparison: fixed for the cases named. L2: widths claim now checks slot columns 28 and 38 and 16 predictions, and 19.5 is dropped; hand composition scores compute 0.04, 1/9, 25 and 0.4; quiz arithmetic computes 0.88 and 2.72; position 13 gets a claim. L3: lambda 0.03 runs compare error and cosine to their values and the 0.90, 0.94, 0.92 round-offs; short run seed 0 is compared to 0.8901; the S = 0.7 mean 3.75 is computed; the held-out loss second route is now a per-row loop. The detector widening (`close(<number expr>, <number>)` operands) is an engine item, deferred.
+- l7 screens[8] "bump": fixed as proposed (bump in the training loss, sharp change in the score; the score now falls).
+- l7 quiz[0] `prev`: fixed, "8 is the previous token. Induction copies the token after the earlier 3."
+- l6 screens[2] `root`: fixed by changing the value to 1.39 (c over root 17), keeping the line; computed in the script.
+- l8 780 pairs: fixed to 600 (6 x 10 x 10 earlier-to-later pairs, 4 layers of 10) in prose, options, canvas and explain; the claim uses `math.comb(4, 2) * 10 * 10`.
+- homework-2 item 0 scale: fixed. Test 6 reads the raw score one back at beta 2 and expects 2 (relative 1e-9), with byKey `test-6`; two mutants added ($c^2 = \beta T$, $c = \beta$), each first failing test 6.
+- l9 transfer: fixed as proposed: a small neural network with 20 hidden units, one unit, options and canvas header reworded.
+- l10 screens[8] title: fixed, "A bias with no gradient", with the Adam running-mean sentence.
+- l10 screens[9] options and hint: fixed as proposed.
+- l10 `toy_forward` extra ReLU: fixed. Test 4 is the row (0, 0, 1) with expected (0, 1, 1.5); mutant added; byKey `test-4`.
+- l11 screens[1]: fixed, "the ReLU zeroes a negative leak, so a pair costs little; the biases of the stored features are near 0."
+- l11 screens[8] mismatch: fixed. A canvas row "the features kept are the most important ones | S = 0.7 drops f4 (importance 0.729) and keeps f5 (0.656)", the option and explain say the dropped feature did not match. The paper's sparsities are not named: they cannot be confirmed from this session.
+- l11 `count_represented` squared length: fixed. Test 4 is `0.6 * np.eye(2)` at 0.5, expected 2; two mutants (`norm ** 2`, `np.diag(W.T @ W)`), first failing test 4; byKey `test-4`.
+- l12 quiz[0] `neg`: fixed, now `plus`, value 0.6, "You added 0.2 instead of the bias −0.2."
+- homework-3 `sparsity_sweep`: (a) fixed, the prose names `toy_eval_loss(W, b, S, IMP, 99, 20000)`. (b) declined: test 2 already carries `"budget": 10000` (the review's case-limit table shows 15000 ms for it). The 0.9 threshold (the review's note, and one of the seven survivors) is rejected by a new test 5, `sparsity_sweep([0.9], [1], 50, 256)[0]['count']` expecting 5 (threshold 0.5 gives 5, 0.9 gives 2; checked in the script), with a mutant first failing test 5 and byKey `test-5`; the prose also names the 0.5 threshold.
+
+Notes
+- `interp_ops_l2.py` read-only view: recorded in `docs/reports/interp-L2.md`; the module is unchanged.
+- l6 `ov_matrix` without W_E: fixed. Test 4 compares every entry with `W_E W_V W_O` over columns 28 to 38 to 1e-9; mutant added, byKey `test-4`.
+- l8 `fifty` 0.02: fixed, the byKey line says 0.02 is also the L0H0 to L1H1 bar.
+- l8 0.30 ceiling: fixed, one sentence added to screens[5] explain; the claim builds the clean 11-wide map and checks 1/sqrt 11.
+- homework-2 item 5: fixed, "which every layer-1 query reads (and L1H1's key)"; the rubric line follows.
+- l9 minus signs: fixed in the three places named.
+- l9 screens[6] bias: fixed, trained pentagon biases near −0.21 (mean −0.207, range −0.216 to −0.197, computed).
+- l11 screens[6] `avg`: fixed as proposed.
+- l12 screens[1] degrees: fixed, "within 9 degrees" (largest 8.2, computed).
+- l12 screens[10]: fixed, the Scaling Monosemanticity parenthesis added.
+- homework-3 threshold note: fixed with the sweep item above.
+
+Mutants: the seven survivors (W11, W25, W26, W35, W47, W50, W66) are each a recorded mutant failing its named new test; the four harmless alternatives (W6, W22, W33, W68) are unchanged and still pass.

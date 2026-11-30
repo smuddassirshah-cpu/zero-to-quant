@@ -407,9 +407,14 @@
       "call": "list(toy_forward(np.ones((2, 5)), np.zeros(5), np.ones((7, 5))).shape)",
       "expect": "[7, 5]",
       "compare": "equal"
+     },
+     {
+      "call": "toy_forward(WH, BH, np.array([[0., 0., 1.]])).tolist()",
+      "expect": "[[0.0, 1.0, 1.5]]",
+      "compare": "isclose"
      }
     ],
-    "how": "Submit runs 3 hidden tests: the hand case above, two more rows of it, and the shape for a batch of 7. Each must match exactly.",
+    "how": "Submit runs 4 hidden tests: a hand case, two more rows of it, the shape for a batch of 7, and the row $(0, 0, 1)$, whose hidden vector $\\mathbf h$ has a negative entry. Each must match exactly.",
     "mutants": [
      {
       "source": "import numpy as np\n\n\ndef toy_forward(W, b, x):\n    return x @ W.T @ W + b\n",
@@ -425,6 +430,11 @@
       "source": "import numpy as np\n\n\ndef toy_forward(W, b, x):\n    return np.maximum(x @ W @ W.T + b, 0.0)\n",
       "test": 1,
       "symptom": "Multiplies in the wrong order, which fails for a non-square W."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef toy_forward(W, b, x):\n    return np.maximum(np.maximum(x @ W.T, 0.0) @ W + b, 0.0)\n",
+      "test": 4,
+      "symptom": "Puts a ReLU on the hidden vector $\\mathbf h$ as well, which drops its negative entries."
      }
     ]
    },
@@ -450,7 +460,8 @@
     "generic": "Not quite. Check the first failing test.",
     "byKey": {
      "test-1": "Test 1 is the hand case: `x @ W.T @ W + b`, then the ReLU.",
-     "test-2": "Test 2 has a zero input: only the bias remains, so add `b`."
+     "test-2": "Test 2 has a zero input: only the bias remains, so add `b`.",
+     "test-4": "Test 4 has a negative hidden value: the toy model has no ReLU on $\\mathbf h$."
     }
    },
    "explain": {
@@ -858,7 +869,7 @@
   {
    "type": "ladder",
    "difficulty": 2,
-   "title": "A bias that never moves",
+   "title": "A bias with no gradient",
    "prose": "At one step, feature 3's pre-activation $z_3$ is negative for every row of the batch.",
    "canvas": {
     "kind": "table",
@@ -931,7 +942,7 @@
     "generic": "Look at the ReLU's indicator."
    },
    "explain": {
-    "text": "A dropped feature can sit at a constant output until some batch turns its ReLU on. Adam then has no gradient for its bias at that step."
+    "text": "A dropped feature can sit at a constant output until some batch turns its ReLU on. Adam then has no gradient for its bias at that step; its running mean still moves it a little, and the move decays."
    }
   },
   {
@@ -945,7 +956,7 @@
     "options": [
      {
       "id": "filter",
-      "text": "It removes small negative leaks, so more than $m$ sparse features can be stored",
+      "text": "With a negative bias it zeroes small positive leaks and all negative ones, so more than $m$ sparse features can be stored",
       "correct": true
      },
      {
@@ -976,7 +987,7 @@
     },
     {
      "rung": "step",
-     "text": "The ReLU zeroes small negative ones."
+     "text": "The ReLU zeroes negatives; a negative bias pushes small positive leaks below zero."
     }
    ],
    "feedback": {

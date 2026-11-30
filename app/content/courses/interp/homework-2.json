@@ -17,7 +17,7 @@
     "language": "python",
     "starter": "import numpy as np\n\n\ndef build_previous_token_head(T, beta):\n    # Return (W_Q, W_K), each T by d, for a head whose input at position i is the one-hot vector e_i.\n    # After dividing scores by sqrt(d), the query at i must score the key at i - 1 at beta and every other key at 0.\n    ...\n",
     "solution": "import numpy as np\n\n\ndef build_previous_token_head(T, beta):\n    c = np.sqrt(beta * np.sqrt(T))\n    return np.eye(T) * c, np.eye(T, k=1) * c\n",
-    "prelude": "import numpy as np\n\n\ndef prev_score(WQ, WK, T):\n    P = np.eye(T)\n    s = (P @ WQ) @ (P @ WK).T / np.sqrt(WQ.shape[1]) + np.triu(np.full((T, T), -np.inf), 1)\n    a = np.exp(s - s.max(1, keepdims=True))\n    a = a / a.sum(1, keepdims=True)\n    return float(np.mean([a[i, i - 1] for i in range(1, T)]))\n",
+    "prelude": "import numpy as np\n\n\ndef prev_score(WQ, WK, T):\n    P = np.eye(T)\n    s = (P @ WQ) @ (P @ WK).T / np.sqrt(WQ.shape[1]) + np.triu(np.full((T, T), -np.inf), 1)\n    a = np.exp(s - s.max(1, keepdims=True))\n    a = a / a.sum(1, keepdims=True)\n    return float(np.mean([a[i, i - 1] for i in range(1, T)]))\n\n\ndef raw_score(WQ, WK):\n    return (np.eye(WQ.shape[0]) @ WQ) @ (np.eye(WK.shape[0]) @ WK).T / np.sqrt(WQ.shape[1])\n",
     "examples": [
      {
       "call": "np.shape(build_previous_token_head(5, 8)[0])[0]",
@@ -50,9 +50,17 @@
       "call": "prev_score(*build_previous_token_head(17, 0), 17)",
       "expect": "0.15247203266504739",
       "compare": "isclose"
+     },
+     {
+      "call": "float(raw_score(*build_previous_token_head(17, 2))[5, 4])",
+      "expect": "2.0",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
      }
     ],
-    "how": "Submit runs 5 hidden tests with a hidden scorer that applies your weights to one-hot positions with the causal mask. They check the shapes, and a previous-token score of at least 0.95 at T = 17 and T = 9 with beta 8. Then a smaller beta must give a lower score, and beta 0 must give uniform attention.",
+    "how": "Submit runs 6 hidden tests with a hidden scorer that applies your weights to one-hot positions with the causal mask. They check the shapes, and a previous-token score of at least 0.95 at T = 17 and T = 9 with beta 8. Then a smaller beta must give a lower score, and beta 0 must give uniform attention. The last test reads the raw score one back at beta 2: it must equal 2.",
     "mutants": [
      {
       "source": "import numpy as np\n\n\ndef build_previous_token_head(T, beta):\n    c = np.sqrt(beta * np.sqrt(T))\n    return np.eye(T) * c, np.eye(T) * c\n",
@@ -73,6 +81,16 @@
       "source": "import numpy as np\n\n\ndef build_previous_token_head(T, beta):\n    c = np.sqrt(8 * np.sqrt(T))\n    return np.eye(T) * c, np.eye(T, k=1) * c\n",
       "test": 4,
       "symptom": "Ignores beta and always builds a score of 8."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef build_previous_token_head(T, beta):\n    c = np.sqrt(beta * T)\n    return np.eye(T) * c, np.eye(T, k=1) * c\n",
+      "test": 6,
+      "symptom": "Scales by the context length instead of the square root of the head width, so the score one back is beta times $\\sqrt T$."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef build_previous_token_head(T, beta):\n    c = beta\n    return np.eye(T) * c, np.eye(T, k=1) * c\n",
+      "test": 6,
+      "symptom": "Uses beta itself as the weight, so the score one back is $\\beta^2 / \\sqrt T$."
      }
     ]
    },
@@ -81,7 +99,8 @@
     "generic": "Not quite. Check the first failing test.",
     "byKey": {
      "test-2": "Test 2 wants most weight one back. The key of position $i - 1$ must match the query of $i$, and the scale must make up for dividing by $\\sqrt d$.",
-     "test-4": "Test 4 lowers beta and expects a lower score: use the beta you are given."
+     "test-4": "Test 4 lowers beta and expects a lower score: use the beta you are given.",
+     "test-6": "Test 6 wants the score one back to equal beta: choose $c$ so that $c^2/\\sqrt d = \\beta$."
     }
    },
    "explain": {
@@ -97,13 +116,13 @@
    "skills": [
     "ip-circuits"
    ],
-   "prose": "Write `in_context_score(model, seqs)` for the two-layer model: the first-half loss minus the second-half loss, with the halves of l7.",
+   "prose": "Write `in_context_score(model, seqs)` for the two-layer model: the second-half loss minus the first-half loss, with the halves of l7. Negative means the model learns in context.",
    "question": "Write `in_context_score`.",
    "widget": {
     "kind": "code",
     "language": "python",
-    "starter": "import numpy as np\nfrom interp_ops_l2 import run_model, token_losses\n\n\ndef in_context_score(model, seqs):\n    # Mean loss of the predictions of positions 1 to 8 minus the mean loss of the predictions\n    # made at positions 9 to 15, averaged over the sequences.\n    ...\n",
-    "solution": "import numpy as np\nfrom interp_ops_l2 import run_model, token_losses\n\n\ndef in_context_score(model, seqs):\n    first, second = [], []\n    for q in seqs:\n        l = token_losses(run_model(model, q)[0], q)\n        first.append(l[:8].mean())\n        second.append(l[9:].mean())\n    return float(np.mean(first) - np.mean(second))\n",
+    "starter": "import numpy as np\nfrom interp_ops_l2 import run_model, token_losses\n\n\ndef in_context_score(model, seqs):\n    # Mean loss of the predictions made at positions 9 to 15 minus the mean loss of the predictions\n    # of positions 1 to 8, averaged over the sequences.\n    ...\n",
+    "solution": "import numpy as np\nfrom interp_ops_l2 import run_model, token_losses\n\n\ndef in_context_score(model, seqs):\n    first, second = [], []\n    for q in seqs:\n        l = token_losses(run_model(model, q)[0], q)\n        first.append(l[:8].mean())\n        second.append(l[9:].mean())\n    return float(np.mean(second) - np.mean(first))\n",
     "prelude": "import numpy as np\nimport interp_ops_l2 as _I\nMODEL = _I.load_induction()\nSEQS = _I.induction_seqs(1, 200)\nNEW = _I.induction_seqs(5, 20)\n",
     "data": {
      "interp_ops_l2.py": "content/data/ai/interp_ops_l2.py",
@@ -111,7 +130,7 @@
     },
     "examples": [
      {
-      "call": "in_context_score(MODEL, SEQS[:2]) > 0",
+      "call": "in_context_score(MODEL, SEQS[:2]) < 0",
       "expect": "True",
       "compare": "equal"
      }
@@ -119,7 +138,7 @@
     "tests": [
      {
       "call": "in_context_score(MODEL, SEQS)",
-      "expect": "2.434328660583479",
+      "expect": "-2.434328660583479",
       "compare": "isclose",
       "tol": {
        "abs": 0.001
@@ -127,37 +146,37 @@
      },
      {
       "call": "in_context_score(MODEL, NEW)",
-      "expect": "2.444693780301576",
+      "expect": "-2.444693780301576",
       "compare": "isclose",
       "tol": {
        "rel": 1e-09
       }
      },
      {
-      "call": "in_context_score(MODEL, SEQS[:1]) > 2",
+      "call": "in_context_score(MODEL, SEQS[:1]) < -2",
       "expect": "True",
       "compare": "equal"
      }
     ],
-    "how": "Submit runs 3 hidden tests: the 200 sequences against 2.434 to $10^{-3}$, 20 sequences of another seed to $10^{-9}$ (relative), and one sequence above 2 nats.",
+    "how": "Submit runs 3 hidden tests: the 200 sequences against $-2.434$ to $10^{-3}$, 20 sequences of another seed to $10^{-9}$ (relative), and one sequence below $-2$ nats.",
     "mutants": [
      {
-      "source": "import numpy as np\nfrom interp_ops_l2 import run_model, token_losses\n\n\ndef in_context_score(model, seqs):\n    first, second = [], []\n    for q in seqs:\n        l = token_losses(run_model(model, q)[0], q)\n        first.append(l[:8].mean())\n        second.append(l[9:].mean())\n    return float(np.mean(second) - np.mean(first))\n",
+      "source": "import numpy as np\nfrom interp_ops_l2 import run_model, token_losses\n\n\ndef in_context_score(model, seqs):\n    first, second = [], []\n    for q in seqs:\n        l = token_losses(run_model(model, q)[0], q)\n        first.append(l[:8].mean())\n        second.append(l[9:].mean())\n    return float(np.mean(first) - np.mean(second))\n",
       "test": 1,
-      "symptom": "Subtracts the wrong way round."
+      "symptom": "Subtracts the wrong way round: early minus late, so the sign is positive."
      },
      {
-      "source": "import numpy as np\nfrom interp_ops_l2 import run_model, token_losses\n\n\ndef in_context_score(model, seqs):\n    first, second = [], []\n    for q in seqs:\n        l = token_losses(run_model(model, q)[0], q)\n        first.append(l[:8].mean())\n        second.append(l[8:].mean())\n    return float(np.mean(first) - np.mean(second))\n",
+      "source": "import numpy as np\nfrom interp_ops_l2 import run_model, token_losses\n\n\ndef in_context_score(model, seqs):\n    first, second = [], []\n    for q in seqs:\n        l = token_losses(run_model(model, q)[0], q)\n        first.append(l[:8].mean())\n        second.append(l[8:].mean())\n    return float(np.mean(second) - np.mean(first))\n",
       "test": 1,
       "symptom": "Counts position 8, whose next token cannot be predicted, in the second half."
      }
     ]
    },
    "feedback": {
-    "correct": "Your score is 2.434 nats.",
+    "correct": "Your score is −2.434 nats.",
     "generic": "Not quite. Check the first failing test.",
     "byKey": {
-     "test-1": "Test 1: first half (losses 0 to 7) minus second half (losses 9 to 15); position 8 belongs to neither."
+     "test-1": "Test 1: second half (losses 9 to 15) minus first half (losses 0 to 7); position 8 belongs to neither."
     }
    },
    "explain": {
@@ -327,7 +346,7 @@
    "widget": {
     "kind": "longform",
     "prompt": "Your score says head L1H1 composes strongly with L0H1. Write the argument a reviewer would accept that L1H1 matters, or that it does not, and the experiment that decides.",
-    "model": "**What the score shows.** K-composition from L0H1 into L1H1 is 0.2788, about twice the random baseline $1/\\sqrt{50} = 0.1414$. That says L0H1's output lands in the subspace L1H1's key reads. L0H1 writes into the token slot, which every layer-1 query and key reads, so it also scores 0.2836 for Q-composition into L1H0. A weight score is necessary-looking for a link, not sufficient: it says the heads could talk, not that the model relies on it.\n\n**What argues against L1H1 mattering.** Its write goes into the previous-token slot with weight 0.1, and nothing after layer 1 reads that slot: its OV meets the unembedding at 0.1329, against 0.3134 for the induction head. Its pattern is a duplicate-token pattern (same-token score 0.3042), not an induction one (0.0371).\n\n**The experiment that decides.** Ablate L1H1: set its output to zero (and, separately, to its mean output) and measure the second-half loss over the 200 sequences. If the loss barely moves, L1H1 does not matter for this behaviour. Then patch: run a clean and a corrupted sequence and paste L1H1's clean output into the corrupted run; a share recovered near 0 confirms it. Report both with the denominator and the sequences used.",
+    "model": "**What the score shows.** K-composition from L0H1 into L1H1 is 0.2788, about twice the random baseline $1/\\sqrt{50} = 0.1414$. That says L0H1's output lands in the subspace L1H1's key reads. L0H1 writes into the token slot, which every layer-1 query reads (and L1H1's key), so it also scores 0.2836 for Q-composition into L1H0. A weight score is necessary-looking for a link, not sufficient: it says the heads could talk, not that the model relies on it.\n\n**What argues against L1H1 mattering.** Its write goes into the previous-token slot with weight 0.1, and nothing after layer 1 reads that slot: its OV meets the unembedding at 0.1329, against 0.3134 for the induction head. Its pattern is a duplicate-token pattern (same-token score 0.3042), not an induction one (0.0371).\n\n**The experiment that decides.** Ablate L1H1: set its output to zero (and, separately, to its mean output) and measure the second-half loss over the 200 sequences. If the loss barely moves, L1H1 does not matter for this behaviour. Then patch: run a clean and a corrupted sequence and paste L1H1's clean output into the corrupted run; a share recovered near 0 confirms it. Report both with the denominator and the sequences used.",
     "rubric": [
      {
       "points": 3,
@@ -340,7 +359,7 @@
      },
      {
       "points": 2,
-      "text": "Notes L0H1 writes the token slot every layer-1 head reads, explaining the high scores"
+      "text": "Notes L0H1 writes the token slot that the layer-1 queries read, explaining the high scores"
      },
      {
       "points": 3,

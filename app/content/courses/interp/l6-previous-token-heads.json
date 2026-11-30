@@ -1304,7 +1304,7 @@
      {
       "id": "tok",
       "text": "Almost entirely from tokens",
-      "why": "The token scores stay under 0.04 in size; the positional band is near 8."
+      "why": "The token scores stay under 0.05 in size; the positional band is near 8."
      },
      {
       "id": "both",
@@ -1332,7 +1332,7 @@
     },
     {
      "rung": "step",
-     "text": "Tokens: under 0.04."
+     "text": "Tokens: under 0.05."
     }
    ],
    "feedback": {
@@ -1345,7 +1345,7 @@
     }
    },
    "explain": {
-    "text": "The token part never exceeds 0.04 in size. So L0H0 decides where to look from positions alone, whatever the tokens are."
+    "text": "The token part never exceeds 0.05 in size. So L0H0 decides where to look from positions alone, whatever the tokens are."
    }
   },
   {
@@ -1394,7 +1394,7 @@
      },
      {
       "id": "root",
-      "value": 5.74,
+      "value": 1.39,
       "tol": {
        "abs": 0.05
       }
@@ -1423,7 +1423,7 @@
     "generic": "Dot product, then divide by $\\sqrt{17}$.",
     "byKey": {
      "noscale": "You forgot the division by $\\sqrt{17}$: $8\\sqrt{17} = 32.98$.",
-     "root": "You used $c$, not $c^2$."
+     "root": "You used $c$, not $c^2$: $c/\\sqrt{17} = 1.39$."
     }
    },
    "explain": {
@@ -2071,7 +2071,7 @@
      {
       "id": "mix",
       "text": "An even mixture of all eleven tokens",
-      "why": "Off the diagonal every entry is under 0.07 in size."
+      "why": "Off the diagonal every entry is under 0.08 in size."
      },
      {
       "id": "nothing",
@@ -2310,12 +2310,12 @@
       "compare": "equal"
      },
      {
-      "call": "float(np.abs(ov_matrix(MODEL['W_E'], L0H0['W_V'], L0H0['W_O'], (28, 39)) - np.diag(np.diag(ov_matrix(MODEL['W_E'], L0H0['W_V'], L0H0['W_O'], (28, 39))))).max()) < 0.1",
+      "call": "float(np.abs(ov_matrix(MODEL['W_E'], L0H0['W_V'], L0H0['W_O'], (28, 39)) - (MODEL['W_E'] @ L0H0['W_V'] @ L0H0['W_O'])[:, 28:39]).max()) < 1e-09",
       "expect": "True",
       "compare": "equal"
      }
     ],
-    "how": "Submit runs 4 hidden tests. Test 1 is a hand case. Tests 2 to 4 use L0H0 and the previous-token slot (columns 28 to 38): the shape, the diagonal's mean within 0.05 of 1, and every other entry under 0.1.",
+    "how": "Submit runs 4 hidden tests. Test 1 is a hand case. Tests 2 to 4 use L0H0 and the previous-token slot (columns 28 to 38): the shape, the diagonal's mean within 0.05 of 1, and every entry against $\\mathbf W_E \\mathbf W_V \\mathbf W_O$ to $10^{-9}$.",
     "mutants": [
      {
       "source": "import numpy as np\n\n\ndef ov_matrix(W_E, W_V, W_O, slot):\n    return (W_V @ W_O)[:, slot[0]:slot[1]]\n",
@@ -2331,6 +2331,11 @@
       "source": "import numpy as np\n\n\ndef ov_matrix(W_E, W_V, W_O, slot):\n    return (W_E @ W_V @ W_O)[:, slot[0]:slot[1] + 1]\n",
       "test": 1,
       "symptom": "Keeps one column too many."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef ov_matrix(W_E, W_V, W_O, slot):\n    return (W_V @ W_O)[:W_E.shape[0], slot[0]:slot[1]]\n",
+      "test": 4,
+      "symptom": "Skips the token embedding and reads the first eleven residual rows, which only looks right while the embedding is close to the identity."
      }
     ]
    },
@@ -2356,7 +2361,8 @@
     "generic": "Not quite. Check the first failing test.",
     "byKey": {
      "test-1": "Test 1 keeps columns `slot[0]` to `slot[1] - 1` of the product.",
-     "test-2": "Test 2 wants 11 rows, one per token: start from `W_E`."
+     "test-2": "Test 2 wants 11 rows, one per token: start from `W_E`.",
+     "test-4": "Test 4 compares every entry with $\\mathbf W_E \\mathbf W_V \\mathbf W_O$: multiply by `W_E`, do not assume it is the identity."
     }
    },
    "explain": {

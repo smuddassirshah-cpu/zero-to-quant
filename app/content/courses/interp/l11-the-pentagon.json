@@ -511,7 +511,7 @@
     "generic": "Read the −1 entries."
    },
    "explain": {
-    "text": "Opposite arrows interfere at −1, but a ReLU with a negative bias hides a negative leak. Pairs give each feature half a dimension."
+    "text": "Opposite arrows interfere at −1, but the ReLU zeroes a negative leak, so a pair costs little; the biases of the stored features are near 0. Pairs give each feature half a dimension."
    }
   },
   {
@@ -863,9 +863,14 @@
       "call": "count_represented(0.5 * np.eye(2), 0.5)",
       "expect": "0",
       "compare": "equal"
+     },
+     {
+      "call": "count_represented(0.6 * np.eye(2), 0.5)",
+      "expect": "2",
+      "compare": "equal"
      }
     ],
-    "how": "Submit runs 3 hidden tests: the five supplied models with threshold 0.5 (2, 4, 5, 5, 5), a pentagon shrunk to length 0.4, and columns exactly at the threshold.",
+    "how": "Submit runs 4 hidden tests: the five supplied models with threshold 0.5 (2, 4, 5, 5, 5) and a pentagon shrunk to length 0.4. Then columns exactly at the threshold, and columns of length 0.6, above 0.5 with a square below it.",
     "mutants": [
      {
       "source": "import numpy as np\n\n\ndef count_represented(W, threshold):\n    return int(np.sum(np.linalg.norm(W, axis=1) > threshold))\n",
@@ -881,6 +886,16 @@
       "source": "import numpy as np\n\n\ndef count_represented(W, threshold):\n    return int(np.sum(np.abs(W).sum(0) > threshold))\n",
       "test": 2,
       "symptom": "Adds absolute entries instead of taking the length."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef count_represented(W, threshold):\n    return int(np.sum(np.linalg.norm(W, axis=0) ** 2 > threshold))\n",
+      "test": 4,
+      "symptom": "Compares the squared length with the threshold, so a column of length 0.6 (squared 0.36) is missed."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef count_represented(W, threshold):\n    return int(np.sum(np.diag(W.T @ W) > threshold))\n",
+      "test": 4,
+      "symptom": "Reads the diagonal of $\\mathbf W^\\top \\mathbf W$, which is the squared length, against the threshold."
      }
     ]
    },
@@ -907,7 +922,8 @@
     "byKey": {
      "test-1": "Test 1: features are columns, so take lengths over axis 0.",
      "test-2": "Test 2 shrinks the pentagon to length 0.4: measure lengths, not sums of entries.",
-     "test-3": "Test 3: a length equal to the threshold does not count."
+     "test-3": "Test 3: a length equal to the threshold does not count.",
+     "test-4": "Test 4: compare the length, not its square, with the threshold."
     }
    },
    "explain": {
@@ -968,7 +984,7 @@
      {
       "id": "avg",
       "text": "3.75 features, the average over all four seeds",
-      "why": "A count is a property of one solution; average losses, not counts of different solutions."
+      "why": "A count belongs to one solution; keep the lowest-loss run and list the rest."
      },
      {
       "id": "max",
@@ -1116,6 +1132,10 @@
        "S = 0.7: two pairs; S = 0.9: a pentagon"
       ],
       [
+       "the features kept are the most important ones",
+       "S = 0.7 drops f4 (importance 0.729) and keeps f5 (0.656)"
+      ],
+      [
        "pentagon angles 72 degrees, $D = 2/5$",
        "gaps 71.0 to 73.3, $D$ 0.39 to 0.41"
       ]
@@ -1128,7 +1148,7 @@
     "options": [
      {
       "id": "fair",
-      "text": "Counts, pairs and the pentagon matched; larger n was not tried.",
+      "text": "Counts, pairs and the pentagon matched; the dropped feature did not, and larger n was not tried.",
       "correct": true
      },
      {
@@ -1170,7 +1190,7 @@
     "generic": "Balance what matched against what was not run."
    },
    "explain": {
-    "text": "A replication states its target, what matched within tolerance and what was not tried. Here: counts, pairs and the pentagon at n = 5."
+    "text": "A replication states its target, what matched within tolerance and what was not tried. Here: counts, pairs and the pentagon matched at n = 5; which feature was dropped did not."
    }
   },
   {

@@ -153,8 +153,9 @@ FIRST = two('first-half loss', float(POSA[:, :8].mean()), float(POSB[:, :8].mean
 SECOND = two('second-half loss', float(POSA[:, 9:].mean()), float(POSB[:, 9:].mean()))
 hl_ = I2.half_losses(MOD, SEQS)
 lv.claim(close(FIRST, hl_[0]) and close(SECOND, hl_[1]), 'half_losses agrees')
-icl = two('in-context learning score', FIRST - SECOND, float(POSB[:, :8].mean() - POSB[:, 9:].mean()), covers=[FIRST - SECOND])
-lv.claim(round(FIRST - SECOND, 3) == 2.434 and round(round(FIRST, 4) - round(SECOND, 4), 3) == 2.434, 'stated 2.434 from both the exact and the rounded halves', covers=[2.434])
+# Olsson et al. (2022): ICL score = loss on a late token minus loss on an early token, so negative means in-context learning
+icl = two('in-context learning score (late minus early)', SECOND - FIRST, float(POSB[:, 9:].mean() - POSB[:, :8].mean()), covers=[SECOND - FIRST])
+lv.claim(round(SECOND - FIRST, 3) == -2.434 and round(round(SECOND, 4) - round(FIRST, 4), 3) == -2.434, 'stated -2.434 from both the exact and the rounded halves', covers=[-2.434, 2.434])
 pm = [two(f'mean loss at position {i}', float(POSA[:, i].mean()), float(POSB[:, i].mean())) for i in range(16)]
 lv.claim(pm[8] > 1 and pm[9] < 1 and all(x > 1 for x in pm[:9]) and max(pm[9:]) < 0.02, 'loss first below 1 at position 9', covers=[max(pm[9:])])
 lv.claim(close(math.log(10), 2.302585, 1e-6), 'ln 10', covers=[math.log(10)])
@@ -192,12 +193,12 @@ lv.claim(np.allclose(PQK, pq_loop, atol=1e-10), 'positional QK by two routes', c
 band = [float(PQK[i, i - 1]) for i in range(1, 17)]
 lv.claim(abs(np.mean(band) - 8) < 0.2 and min(band) > 7.5, 'band near 8', covers=[float(np.mean(band)), min(band), max(band), float(PQK[5, 4])])
 TQK = MOD['W_E'] @ L[0][0]['W_Q'] @ L[0][0]['W_K'].T @ MOD['W_E'].T / np.sqrt(17)
-lv.claim(float(np.abs(TQK).max()) < 0.05, 'token QK near 0', covers=[float(np.abs(TQK).max())] + [round(float(x), 2) for x in np.unique(np.round(TQK, 2))])
+lv.claim(0.04 < float(np.abs(TQK).max()) < 0.05, 'token QK largest size 0.0436, so under 0.05', covers=[0.05, float(np.abs(TQK).max())] + [round(float(x), 2) for x in np.unique(np.round(TQK, 2))])
 OV0 = (MOD['W_E'] @ L[0][0]['W_V'] @ L[0][0]['W_O'])[:, 28:39]
 ov_loop = np.array([[sum(MOD['W_E'][t] @ L[0][0]['W_V'][:, k] * L[0][0]['W_O'][k, 28 + s] for k in range(11)) for s in range(11)] for t in range(11)])
-lv.claim(np.allclose(OV0, ov_loop, atol=1e-10), 'OV by two routes', covers=[float(np.mean(np.diag(OV0))), float(np.abs(OV0 - np.diag(np.diag(OV0))).max())] + [round(float(x), 2) for x in np.unique(np.round(OV0, 2))])
+lv.claim(np.allclose(OV0, ov_loop, atol=1e-10) and 0.07 < float(np.abs(OV0 - np.diag(np.diag(OV0))).max()) < 0.08, 'OV by two routes; largest off-diagonal 0.0732, so under 0.08', covers=[0.08, float(np.mean(np.diag(OV0))), float(np.abs(OV0 - np.diag(np.diag(OV0))).max())] + [round(float(x), 2) for x in np.unique(np.round(OV0, 2))])
 c0sq = 8 * math.sqrt(17)
-lv.claim(close(c0sq / math.sqrt(17), 8) and close(math.exp(8), 2980.958, 1e-6), 'c^2 / sqrt 17 = 8', covers=[c0sq, math.sqrt(c0sq), math.exp(8)])
+lv.claim(close(c0sq / math.sqrt(17), 8) and close(math.exp(8), 2980.958, 1e-6), 'c^2 / sqrt 17 = 8', covers=[c0sq, math.sqrt(c0sq) / math.sqrt(17), math.exp(8)])
 
 
 def comp_einsum(A, B):
@@ -217,9 +218,15 @@ ovU = [two(f'L1H{h} OV with the unembedding', I2.composition_score(OVc(L[1][h]),
 rng = np.random.default_rng(0)
 base_sim = float(np.mean([I2.composition_score(rng.normal(size=(50, 50)), rng.normal(size=(50, 50))) for _ in range(200)]))
 lv.claim(abs(base_sim - 1 / math.sqrt(50)) < 0.002, f'random baseline {base_sim} near 1/sqrt 50', covers=[base_sim, 1 / math.sqrt(50), math.sqrt(50), 0.02])
-lv.claim(close(2 / math.sqrt(5), 0.894427, 1e-5) and close(1 / math.sqrt(9), 1 / 3) and close(1 / math.sqrt(25), 0.2), 'hand composition scores', covers=[2 / math.sqrt(5), 0.4, 1 / 3, 1 / 9, 0.2, 0.04, 5, 0.5, 1.0])
-lv.claim(40 * 39 // 2 == 780 and len(SEQS) == 200 and len(F5b[:20]) == 20, 'pairs of 40 heads; 200 and 20 sequences', covers=[780, 200, 20, 15, 1000, 40, 39])
-lv.claim(MOD['W_E'].shape == (11, 50) and MOD['W_pos'].shape == (17, 50), 'widths 11, 17, 50', covers=[11, 17, 50, 25, 28, 38, 16, 30, 19.5, 13])
+_slot = np.eye(11)  # a clean identity map from one 11-wide slot into another 11-wide slot, embedded in 50 dimensions
+_A = np.zeros((50, 50)); _A[:11, :11] = _slot
+_B = np.zeros((50, 50)); _B[:11, :11] = _slot
+lv.claim(close(I2.composition_score(_A, _B), 1 / math.sqrt(11)) and close(1 / math.sqrt(11), 0.3015, 1e-4), 'a clean identity map between 11-wide slots scores 1/sqrt(11) = 0.30', covers=[0.30, 1 / math.sqrt(11), 11])
+lv.claim(close(2 / math.sqrt(5), 0.894427, 1e-5) and close(1 / math.sqrt(9), 1 / 3) and close(1 / math.sqrt(25), 0.2) and close(0.2 ** 2, 0.04) and close(1 / 3 ** 2, 1 / 9) and 5 ** 2 == 25 and close(2 / 5, 0.4),
+         'hand composition scores', covers=[2 / math.sqrt(5), 0.4, 1 / 3, 1 / 9, 0.2, 0.04, 5, 25])
+lv.claim(13 - 8 == 5 and 13 - 8 + 1 == 6, 'position 13 attends to 13 - 8 + 1 = 6, the token after the earlier copy at 5', covers=[13, 5, 6])
+lv.claim(math.comb(4, 2) * 10 * 10 == 600 and len(SEQS) == 200 and len(F5b[:20]) == 20, 'earlier-to-later pairs of 40 heads in 4 layers of 10; 200 and 20 sequences', covers=[600, 200, 20, 15, 1000, 40, 6, 10, 4, 30])
+lv.claim(MOD['W_E'].shape == (11, 50) and MOD['W_pos'].shape == (17, 50) and (prv.start, prv.stop - 1) == (28, 38) and T - 1 == 16, 'widths 11, 17, 50; previous-token slot columns 28 to 38; 16 predictions', covers=[11, 17, 50, 28, 38, 16])
 
 PL = np.zeros((7, 7)); PL[0, 0] = 1
 PL[1] = [0.5, 0.5, 0, 0, 0, 0, 0]; PL[2] = [0.2, 0.6, 0.2, 0, 0, 0, 0]; PL[3] = [0.1, 0.1, 0.7, 0.1, 0, 0, 0]
@@ -229,7 +236,7 @@ lv.claim(close(pl['previous'], (0.5 + 0.6 + 0.7 + 0.4 + 0.2 + 0.1) / 6) and clos
          covers=list(pl.values()) + [2.5, (1 + 2.5) / 7, 0.9])
 wm = math.exp(8) / (math.exp(8) + math.exp(4) + 7)
 lv.claim(close(wm, 2980.958 / (2980.958 + 54.598 + 7), 1e-6), 'match weight with a BOS sink', covers=[wm, math.exp(8) / (math.exp(8) + 8), 8 / 12, 2981.0, 54.6, math.exp(4)])
-lv.claim(close(3.4 / 4, 0.85) and close(2.0 / 5, 0.4) and close(2.31 - 0.41, 1.9) and close(2.38 - 0.95, 1.43) and close(2.38 / 0.95, 2.505, 1e-3) and close(18 / 3, 6), 'quiz and review arithmetic',
+lv.claim(close(3.4 / 4, 0.85) and close(2.0 / 5, 0.4) and close(0.41 - 2.31, -1.9) and close(2.38 - 0.95, 1.43) and close(2.38 / 0.95, 2.505, 1e-3) and close(18 / 3, 6) and close(4.4 / 5, 0.88) and close(2.31 + 0.41, 2.72), 'quiz and review arithmetic',
          covers=[0.85, 3.4, 0.88, 0.4, 2.0, 0.5, 1.9, -1.9, 2.72, 1.43, -1.43, 2.51, 2.31, 0.41, 2.38, 0.95, 6, 18, 2])
 u17 = float(np.mean([1 / (i + 1) for i in range(1, 17)]))
 lv.claim(u17 < 0.95, 'uniform previous score at beta 0', covers=[u17])
