@@ -1,0 +1,754 @@
+{
+ "id": "problems-1",
+ "course": "ai-papers",
+ "level": 1,
+ "title": "Reading problems",
+ "minutes": 40,
+ "items": [
+  {
+   "id": "p1-kitenorm-claim",
+   "difficulty": 3,
+   "skills": [
+    "ap-read"
+   ],
+   "tags": [
+    "claim",
+    "compute-parity"
+   ],
+   "prose": "An invented abstract reads: \"At 1.1 billion parameters, KiteNorm lifts held-out accuracy from 58.2% to 60.6% over a dense baseline.\" Its table lists KiteNorm at 1.1 billion parameters and 30 billion training tokens, and the baseline at 0.9 billion parameters and 24 billion tokens. Both had 24 tuning trials.",
+   "parts": [
+    {
+     "question": "What is the size of the claim, in points of accuracy? Give 1 decimal place.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 2.4,
+      "tol": {
+       "abs": 0.05
+      },
+      "wrong": [
+       {
+        "id": "relative",
+        "value": 4.1,
+        "tol": {
+         "abs": 0.05
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$60.6 - 58.2 = 2.4$ points.",
+      "generic": "Not quite. Subtract the baseline's accuracy from KiteNorm's.",
+      "byKey": {
+       "relative": "That is the gain as a share of 58.2%. The size of the claim is the gap in points."
+      }
+     },
+     "explain": {
+      "text": "The size is the gap between the two accuracies the comparison names. KiteNorm's 60.6% less the baseline's 58.2% is $60.6 - 58.2 = 2.4$ points."
+     }
+    },
+    {
+     "question": "By the $6ND$ rule, how many FLOPs did training KiteNorm take? Give the answer in units of $10^{20}$, to 2 decimal places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 1.98,
+      "tol": {
+       "abs": 0.005
+      },
+      "wrong": [
+       {
+        "id": "forward",
+        "value": 0.66,
+        "tol": {
+         "abs": 0.005
+        }
+       },
+       {
+        "id": "no-six",
+        "value": 0.33,
+        "tol": {
+         "abs": 0.005
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$6 \\times 1.1 \\times 10^{9} \\times 30 \\times 10^{9} = 1.98 \\times 10^{20}$ FLOPs.",
+      "generic": "Not quite. The rule takes 6 times the parameter count times the token count.",
+      "byKey": {
+       "forward": "You counted the forward pass only, $2ND$. The backward pass costs twice the forward, giving $6ND$ in all.",
+       "no-six": "You multiplied $N$ by $D$ and left out the 6 FLOPs a parameter a token."
+      }
+     },
+     "explain": {
+      "text": "Training costs about 6 FLOPs a parameter a token. So $C = 6 \\times 1.1 \\times 10^{9} \\times 30 \\times 10^{9} = 1.98 \\times 10^{20}$."
+     }
+    },
+    {
+     "question": "Using $1.98 \\times 10^{20}$ FLOPs from part 2, how many times the baseline's compute did KiteNorm use? Give 2 decimal places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 1.53,
+      "tol": {
+       "abs": 0.005
+      },
+      "wrong": [
+       {
+        "id": "params",
+        "value": 1.22,
+        "tol": {
+         "abs": 0.005
+        }
+       },
+       {
+        "id": "tokens",
+        "value": 1.25,
+        "tol": {
+         "abs": 0.005
+        }
+       },
+       {
+        "id": "inverse",
+        "value": 0.65,
+        "tol": {
+         "abs": 0.005
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "The baseline used $6 \\times 0.9 \\times 10^{9} \\times 24 \\times 10^{9} = 1.296 \\times 10^{20}$, and $1.98 / 1.296 \\approx 1.53$.",
+      "generic": "Not quite. Work out the baseline's $6ND$ and divide KiteNorm's compute by it.",
+      "byKey": {
+       "params": "That is the ratio of parameters, $1.1/0.9$. Compute also counts tokens: 30 billion against 24 billion.",
+       "tokens": "That is the ratio of tokens alone. Multiply by the ratio of parameters as well.",
+       "inverse": "You divided the baseline's compute by KiteNorm's. Divide KiteNorm's by the baseline's."
+      }
+     },
+     "explain": {
+      "text": "The baseline's compute is $6 \\times 0.9 \\times 10^{9} \\times 24 \\times 10^{9} = 1.296 \\times 10^{20}$ FLOPs. KiteNorm's is $1.98 \\times 10^{20}$, so the ratio is $1.98 / 1.296 \\approx 1.53$."
+     }
+    },
+    {
+     "question": "With the 2.4-point gain from part 1 and the compute ratio of 1.53 from part 3, which one-line claim do you send?",
+     "widget": {
+      "kind": "choice",
+      "layout": "stack",
+      "options": [
+       {
+        "id": "equal",
+        "text": "KiteNorm beats a dense baseline by 2.4 points at equal compute, 1.1 billion parameters.",
+        "why": "KiteNorm used 1.53 times the baseline's compute, so the compute was not equal."
+       },
+       {
+        "id": "relative",
+        "text": "KiteNorm lifts held-out accuracy by 4.1% over a dense baseline of similar size.",
+        "why": "That is a relative gain, and it leaves out the size and the compute the baseline had."
+       },
+       {
+        "id": "right",
+        "text": "2.4 points at 1.1 billion parameters over a dense baseline given 0.65 times KiteNorm's compute.",
+        "correct": true
+       },
+       {
+        "id": "trials",
+        "text": "KiteNorm is better at 1.1 billion parameters, since both had 24 tuning trials.",
+        "why": "Matched trials are one of three budgets. The compute still differs by a factor of 1.53."
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "The line carries the metric's size, the condition and the comparison, and says the compute was not matched.",
+      "generic": "Not quite. Check each line for the four parts and for what the comparison held equal."
+     },
+     "explain": {
+      "text": "A claim names the metric, the size, the comparison and the condition. The baseline had $1/1.53 \\approx 0.65$ of KiteNorm's compute, so the line must say so."
+     }
+    }
+   ]
+  },
+  {
+   "id": "p1-tidymix-ablation",
+   "difficulty": 4,
+   "skills": [
+    "ap-read"
+   ],
+   "tags": [
+    "ablation",
+    "interaction",
+    "seed-spread"
+   ],
+   "prose": "An invented paper, TidyMix, adds a curriculum C and a router R to a model, one run a cell. Held-out accuracy is 64.0 for the base, 65.5 with C, 66.0 with R and 66.3 with both. Its abstract says C adds 1.5 points and R adds 2.0. Reruns of the base with five seeds have a standard deviation of 0.4 points.",
+   "parts": [
+    {
+     "question": "What is the interaction of C and R, in points? Give 1 decimal place.",
+     "widget": {
+      "kind": "numeric",
+      "answer": -1.2,
+      "tol": {
+       "abs": 0.05
+      },
+      "wrong": [
+       {
+        "id": "sign",
+        "value": 1.2,
+        "tol": {
+         "abs": 0.05
+        }
+       },
+       {
+        "id": "solo-sum",
+        "value": 3.5,
+        "tol": {
+         "abs": 0.05
+        }
+       },
+       {
+        "id": "joint",
+        "value": 2.3,
+        "tol": {
+         "abs": 0.05
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$I = 66.3 - 65.5 - 66.0 + 64.0 = -1.2$ points.",
+      "generic": "Not quite. Start from the cell with both parts and take off the two solo cells.",
+      "byKey": {
+       "sign": "You have the sign turned round. $I = y_{CR} - y_C - y_R + y_0$ starts from the cell with both.",
+       "solo-sum": "You summed what C and R gain on their own. The interaction is what the both-cell gives beyond them.",
+       "joint": "That is the full model's gain over the base. Take the two solo gains off it."
+      }
+     },
+     "explain": {
+      "text": "What the both-cell gains beyond C alone and R alone is $I = y_{CR} - y_C - y_R + y_0$. Here $66.3 - 65.5 - 66.0 + 64.0 = -1.2$, so the two parts overlap."
+     }
+    },
+    {
+     "question": "Using $I = -1.2$ from part 1, what do the two leave-one-out costs from the full model add to, in points? Give 1 decimal place.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 1.1,
+      "tol": {
+       "abs": 0.05
+      },
+      "wrong": [
+       {
+        "id": "joint",
+        "value": 2.3,
+        "tol": {
+         "abs": 0.05
+        }
+       },
+       {
+        "id": "solo-sum",
+        "value": 3.5,
+        "tol": {
+         "abs": 0.05
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "Dropping C costs $66.3 - 66.0 = 0.3$ and dropping R costs $66.3 - 65.5 = 0.8$, which add to $2.3 - 1.2 = 1.1$.",
+      "generic": "Not quite. Each cost is the full model's score less the score with that part removed.",
+      "byKey": {
+       "joint": "That is the full model's gain. Leave-one-out costs add to that gain plus the interaction, and here the interaction is negative.",
+       "solo-sum": "That is the two solo gains. Leave-one-out costs are measured down from the full model."
+      }
+     },
+     "explain": {
+      "text": "Leave-one-out costs always add to the joint gain plus the interaction. With a joint gain of 2.3 and $I = -1.2$, they add to $2.3 - 1.2 = 1.1$."
+     }
+    },
+    {
+     "question": "Using $I = -1.2$ from part 1, what is R's main effect, averaged over C's two settings, in points? Give 1 decimal place.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 1.4,
+      "tol": {
+       "abs": 0.05
+      },
+      "wrong": [
+       {
+        "id": "solo",
+        "value": 2.0,
+        "tol": {
+         "abs": 0.05
+        }
+       },
+       {
+        "id": "loo",
+        "value": 0.8,
+        "tol": {
+         "abs": 0.05
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "R gains 2.0 without C and $66.3 - 65.5 = 0.8$ with it, so its main effect is $(2.0 + 0.8)/2 = 1.4$.",
+      "generic": "Not quite. Average R's gain without C and its gain with C.",
+      "byKey": {
+       "solo": "That is R's gain without C. Average it with R's gain when C is on.",
+       "loo": "That is R's gain with C on, its leave-one-out cost. Average it with its gain without C."
+      }
+     },
+     "explain": {
+      "text": "A main effect averages a part's gain over the other part's settings. R gains 2.0 alone and 0.8 beside C, so its main effect is $2.0 + I/2 = 2.0 - 0.6 = 1.4$."
+     }
+    },
+    {
+     "question": "Each cell is one run, and one run has a standard deviation of 0.4 points. How many of its own standard deviations is the interaction from zero? Give 1 decimal place.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 1.5,
+      "tol": {
+       "abs": 0.05
+      },
+      "wrong": [
+       {
+        "id": "one-run",
+        "value": 3.0,
+        "tol": {
+         "abs": 0.05
+        }
+       },
+       {
+        "id": "two-runs",
+        "value": 2.1,
+        "tol": {
+         "abs": 0.05
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "The interaction combines four runs, so its spread is $2 \\times 0.4 = 0.8$, and $1.2 / 0.8 = 1.5$.",
+      "generic": "Not quite. Work out the spread of a sum of four single runs first.",
+      "byKey": {
+       "one-run": "You used one run's spread. The interaction adds and subtracts four runs, so its spread is twice 0.4.",
+       "two-runs": "You used the spread of a difference of two runs, $\\sqrt{2} \\times 0.4$. The interaction combines four runs."
+      }
+     },
+     "explain": {
+      "text": "Four independent runs enter the interaction, so its variance is four times one run's and its spread is $2 \\times 0.4 = 0.8$. The interaction sits $1.2 / 0.8 = 1.5$ of those from zero."
+     }
+    },
+    {
+     "question": "Using the 1.5 spreads from part 4, which sentence should replace the abstract's claim?",
+     "widget": {
+      "kind": "choice",
+      "layout": "stack",
+      "options": [
+       {
+        "id": "add",
+        "text": "C adds 1.5 points and R adds 2.0, so the two parts together add 3.5.",
+        "why": "The both-cell scored 66.3, a gain of 2.3. Solo gains add up only when the interaction is zero."
+       },
+       {
+        "id": "loo",
+        "text": "R carries the gain: dropping it costs 0.8 points, and dropping C only 0.3.",
+        "why": "Leave-one-out costs add to 1.1, not the 2.3 gained. With a negative interaction they understate both parts."
+       },
+       {
+        "id": "right",
+        "text": "C and R together add 2.3 points, not 3.5; one run a cell cannot settle their overlap.",
+        "correct": true
+       },
+       {
+        "id": "harm",
+        "text": "C harms R by 1.2 points, so the paper should drop C from the final model.",
+        "why": "An overlap 1.5 of its own spreads from zero is not settled by one run a cell, and the full model still beats R alone."
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "The joint gain is what the both-cell shows, and the overlap needs more seeds before anyone leans on it.",
+      "generic": "Not quite. Start from the both-cell's gain, then ask how sure the overlap is."
+     },
+     "explain": {
+      "text": "The full model gains $66.3 - 64.0 = 2.3$ points, so the solo gains overstate it by the 1.2 overlap. At 1.5 of its own spreads, that overlap could be noise, so the claim gives the joint gain and asks for seeds."
+     }
+    }
+   ]
+  },
+  {
+   "id": "p1-compute-axis-law",
+   "difficulty": 5,
+   "skills": [
+    "ap-read"
+   ],
+   "tags": [
+    "log-axes",
+    "compute-axis",
+    "extrapolation"
+   ],
+   "prose": "A log-log figure in an invented paper shows loss falling with training compute $C$; every run saw 30 tokens a parameter. Two points read off its fitted curve: loss 3.10 at $C = 7.2 \\times 10^{18}$ FLOPs and 2.60 at $C = 7.2 \\times 10^{20}$. The paper's fit puts the floor at $E = 1.90$.",
+   "parts": [
+    {
+     "question": "Using $C \\approx 6ND$ with $D = 30N$, how many parameters does the run at $7.2 \\times 10^{20}$ FLOPs have, in billions? Give 2 decimal places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 2.0,
+      "tol": {
+       "abs": 0.005
+      },
+      "wrong": [
+       {
+        "id": "no-thirty",
+        "value": 10.95,
+        "tol": {
+         "abs": 0.005
+        }
+       },
+       {
+        "id": "no-six",
+        "value": 4.9,
+        "tol": {
+         "abs": 0.005
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$C = 6N \\times 30N = 180N^2$, so $N = \\sqrt{7.2 \\times 10^{20} / 180} = \\sqrt{4 \\times 10^{18}}$, which is 2.00 billion.",
+      "generic": "Not quite. Write $C$ in terms of $N$ alone, then solve for $N$.",
+      "byKey": {
+       "no-thirty": "You left out the 30 tokens a parameter, so you used $C = 6N^2$. With $D = 30N$, $C = 180N^2$.",
+       "no-six": "You dropped the 6 FLOPs a parameter a token. $C = 6N \\times 30N = 180N^2$."
+      }
+     },
+     "explain": {
+      "text": "With $D = 30N$, compute is $C = 6N \\times 30N = 180N^2$. The smaller run has $2 \\times 10^{8}$ parameters, and the larger $\\sqrt{7.2 \\times 10^{20}/180} = \\sqrt{4 \\times 10^{18}}$, which is 2.00 billion."
+     }
+    },
+    {
+     "question": "Between the two readings, how steep is $\\log_{10}(L - E)$ as a function of $\\log_{10} C$? Give the slope to 4 decimal places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": -0.117,
+      "tol": {
+       "abs": 5e-05
+      },
+      "wrong": [
+       {
+        "id": "no-floor",
+        "value": -0.0382,
+        "tol": {
+         "abs": 5e-05
+        }
+       },
+       {
+        "id": "one-decade",
+        "value": -0.2341,
+        "tol": {
+         "abs": 5e-05
+        }
+       },
+       {
+        "id": "sign",
+        "value": 0.117,
+        "tol": {
+         "abs": 5e-05
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$L - E$ is 1.20 and 0.70, and $C$ spans two decades: $(\\log_{10} 0.70 - \\log_{10} 1.20)/2 = -0.23408/2 \\approx -0.1170$.",
+      "generic": "Not quite. Take the floor off both losses, then divide the change in logs by the decades of $C$.",
+      "byKey": {
+       "no-floor": "You took the slope of $\\log_{10} L$ with the floor still in. Subtract $E = 1.90$ from both losses first.",
+       "one-decade": "You divided by one decade. $C$ runs from $7.2 \\times 10^{18}$ to $7.2 \\times 10^{20}$, two decades.",
+       "sign": "More compute gives a lower $L - E$ here, so the slope must come out below zero."
+      }
+     },
+     "explain": {
+      "text": "Take the floor off: $3.10 - 1.90 = 1.20$ and $2.60 - 1.90 = 0.70$. Over two decades of $C$ the slope is $(\\log_{10} 0.70 - \\log_{10} 1.20)/2 = -0.23408/2 \\approx -0.1170$."
+     }
+    },
+    {
+     "question": "Using the slope $-0.1170$ from part 2 and $C = 180N^2$ from part 1, what is the slope of $\\log_{10}(L - E)$ against $\\log_{10} N$? Give 4 decimal places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": -0.2341,
+      "tol": {
+       "abs": 0.0001
+      },
+      "wrong": [
+       {
+        "id": "same",
+        "value": -0.117,
+        "tol": {
+         "abs": 5e-05
+        }
+       },
+       {
+        "id": "halved",
+        "value": -0.0585,
+        "tol": {
+         "abs": 5e-05
+        }
+       },
+       {
+        "id": "sign",
+        "value": 0.2341,
+        "tol": {
+         "abs": 0.0001
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "One decade of $N$ is two decades of $C$, so the slope doubles: $2 \\times (-0.11704) \\approx -0.2341$.",
+      "generic": "Not quite. Ask how many decades of $C$ one decade of $N$ covers.",
+      "byKey": {
+       "same": "That is the slope against $C$. Each decade of $N$ is two decades of $C$, so the slope against $N$ is twice it.",
+       "halved": "You halved the slope. Since $C \\propto N^2$, a decade of $N$ is two decades of $C$, which doubles the slope.",
+       "sign": "Loss falls as $N$ grows, so the slope stays negative."
+      }
+     },
+     "explain": {
+      "text": "Since $\\log_{10} C = \\log_{10} 180 + 2 \\log_{10} N$, a step of one in $\\log_{10} N$ moves $\\log_{10} C$ by two. The slope against $N$ is $2 \\times (-0.11704) \\approx -0.2341$."
+     }
+    },
+    {
+     "question": "Using the slope $-0.2341$ from part 3 and $E = 1.90$, what loss does the fitted law give at $N = 2 \\times 10^{10}$, one decade past the larger run? Give 4 decimal places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 2.3083,
+      "tol": {
+       "abs": 0.0001
+      },
+      "wrong": [
+       {
+        "id": "compute-slope",
+        "value": 2.4346,
+        "tol": {
+         "abs": 0.0001
+        }
+       },
+       {
+        "id": "no-floor",
+        "value": 2.1806,
+        "tol": {
+         "abs": 0.0001
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$L - E$ shrinks by the factor $10^{-0.2341} = 0.5833$ a decade, so $L = 1.90 + 0.70 \\times 0.5833 \\approx 2.3083$.",
+      "generic": "Not quite. Move $L - E$ one decade along the line, then add the floor back.",
+      "byKey": {
+       "compute-slope": "You moved one decade of $N$ at the slope against $C$. Against $N$ the slope is twice as steep.",
+       "no-floor": "You ran a straight line through the raw losses. The law is straight on these axes only after the floor comes off."
+      }
+     },
+     "explain": {
+      "text": "Past the floor, the law is a straight line in $N$ on log axes. One decade further multiplies $L - E = 0.70$ by $10^{-0.2341} = 0.5833$, giving $1.90 + 0.4083 \\approx 2.3083$."
+     }
+    },
+    {
+     "question": "The abstract says: \"Our law predicts a loss of 2.31 at $2 \\times 10^{10}$ parameters.\" Using the run sizes from part 1, what should a reader add?",
+     "widget": {
+      "kind": "choice",
+      "layout": "stack",
+      "options": [
+       {
+        "id": "right",
+        "text": "That 2.31 lies one decade past the largest run, so it is a guess outside the fitted range.",
+        "correct": true
+       },
+       {
+        "id": "holds",
+        "text": "Nothing: a law that fits its points on a straight line holds at every size.",
+        "why": "Outside the sizes behind the fit, a straight line is a guess. The largest run here has $2 \\times 10^{9}$ parameters."
+       },
+       {
+        "id": "compute",
+        "text": "That the prediction should step along $N$ at the compute slope, $-0.1170$.",
+        "why": "One decade of $N$ is two decades of $C$, so the step along $N$ uses part 3's slope."
+       },
+       {
+        "id": "floor",
+        "text": "That the floor should come off, since a straight line fits the raw losses too.",
+        "why": "The raw losses bend towards the floor. A straight line through them gives 2.18, a different law."
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "The point sits outside the runs the law was fitted on, and the claim should say so.",
+      "generic": "Not quite. Compare $2 \\times 10^{10}$ with the sizes of the runs behind the curve."
+     },
+     "explain": {
+      "text": "The fitted runs span $2 \\times 10^{8}$ to $2 \\times 10^{9}$ parameters. A prediction at $2 \\times 10^{10}$ extrapolates one decade, so the claim must carry that condition."
+     }
+    }
+   ]
+  },
+  {
+   "id": "p1-gain-shrinks",
+   "difficulty": 4,
+   "skills": [
+    "ap-read"
+   ],
+   "tags": [
+    "ablation",
+    "log-axes",
+    "claim"
+   ],
+   "prose": "An invented paper adds a component A to a model and trains it at two sizes, one run each. Loss is 3.20 for the base and 3.04 with A at $10^{8}$ parameters, and 2.70 and 2.60 at $10^{9}$. Its abstract says: \"A lowers loss by 0.16.\"",
+   "parts": [
+    {
+     "question": "Treat size as a second factor, with $10^{9}$ parameters as switched on. What is the interaction $I = y_{AB} - y_A - y_B + y_0$ for the losses? Give 2 decimal places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.06,
+      "tol": {
+       "abs": 0.005
+      },
+      "wrong": [
+       {
+        "id": "reversed",
+        "value": -0.06,
+        "tol": {
+         "abs": 0.005
+        }
+       },
+       {
+        "id": "summed",
+        "value": 0.26,
+        "tol": {
+         "abs": 0.005
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$I = 2.60 - 3.04 - 2.70 + 3.20 = 0.06$: A's cut in loss shrinks from 0.16 to 0.10.",
+      "generic": "Not quite. Put the four losses into the 2 by 2 formula, with $10^{9}$ as the second factor.",
+      "byKey": {
+       "reversed": "You took A's cut at $10^{9}$ less its cut at $10^{8}$. In losses, $y_{AB} - y_A - y_B + y_0$ comes out the other way round.",
+       "summed": "You added A's two cuts. The interaction is their difference."
+      }
+     },
+     "explain": {
+      "text": "Size works as a second factor, so the 2 by 2 formula applies to the losses. $I = 2.60 - 3.04 - 2.70 + 3.20 = 0.06$: A's cut is 0.06 smaller at $10^{9}$."
+     }
+    },
+    {
+     "question": "What is the slope of $\\log_{10} L$ against $\\log_{10} N$ for the base, between the two sizes? Give 4 decimal places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": -0.0738,
+      "tol": {
+       "abs": 5e-05
+      },
+      "wrong": [
+       {
+        "id": "natural",
+        "value": -0.1699,
+        "tol": {
+         "abs": 5e-05
+        }
+       },
+       {
+        "id": "sign",
+        "value": 0.0738,
+        "tol": {
+         "abs": 5e-05
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "The sizes are one decade apart, so the slope is $\\log_{10}(2.70/3.20) = \\log_{10} 0.84375 \\approx -0.0738$.",
+      "generic": "Not quite. Divide the change in $\\log_{10} L$ by the change in $\\log_{10} N$.",
+      "byKey": {
+       "natural": "You used natural logs. A slope on base-10 log axes needs $\\log_{10}$ of the losses.",
+       "sign": "Loss falls as size grows, so the slope is negative."
+      }
+     },
+     "explain": {
+      "text": "The two sizes are one decade apart, so the slope is the change in $\\log_{10} L$. That is $\\log_{10} 2.70 - \\log_{10} 3.20 = \\log_{10} 0.84375 \\approx -0.0738$."
+     }
+    },
+    {
+     "question": "Using the base slope $-0.0738$ from part 2 and A's own slope, what cut in loss would A give at $10^{10}$ if both straight lines held one more decade? Give 3 decimal places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.054,
+      "tol": {
+       "abs": 0.0005
+      },
+      "wrong": [
+       {
+        "id": "linear",
+        "value": 0.04,
+        "tol": {
+         "abs": 0.0005
+        }
+       },
+       {
+        "id": "base-slope",
+        "value": 0.084,
+        "tol": {
+         "abs": 0.0005
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "The base reaches $2.70 \\times 10^{-0.0738} = 2.2781$ and A reaches $2.60 \\times 10^{-0.0679} = 2.2237$, a cut of $2.2781 - 2.2237 \\approx 0.054$.",
+      "generic": "Not quite. Extend each line one decade on its own slope, then subtract.",
+      "byKey": {
+       "linear": "You took the 0.06 off again, as if the cut shrank by a fixed amount. On log axes each line falls by a fixed ratio a decade.",
+       "base-slope": "You used the base's slope for A too. A's line is shallower, $\\log_{10}(2.60/3.04) \\approx -0.0679$."
+      }
+     },
+     "explain": {
+      "text": "A's slope is $\\log_{10}(2.60/3.04) \\approx -0.0679$, shallower than the base's. One more decade on each line gives 2.2781 and 2.2237, so the cut is $2.2781 - 2.2237 \\approx 0.054$."
+     }
+    },
+    {
+     "question": "With the interaction of 0.06 from part 1 and the shrinking cut from part 3, how should the abstract's claim read?",
+     "widget": {
+      "kind": "choice",
+      "layout": "stack",
+      "options": [
+       {
+        "id": "every",
+        "text": "A lowers loss by 0.16 at every model size the paper trains.",
+        "why": "The cut is 0.10 at $10^{9}$. An interaction of 0.06 says it depends on size."
+       },
+       {
+        "id": "mean",
+        "text": "A lowers loss by 0.13, the average cut over the two sizes.",
+        "why": "An average hides the trend. A reader needs the cut at the size they will train."
+       },
+       {
+        "id": "right",
+        "text": "A lowers loss by 0.16 at $10^{8}$ and 0.10 at $10^{9}$ parameters.",
+        "correct": true
+       },
+       {
+        "id": "grows",
+        "text": "A improves the scaling exponent, so its cut grows with size.",
+        "why": "A's line is shallower, $-0.0679$ against $-0.0738$, so the cut shrinks as models grow."
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "The claim names the size each cut was measured at, which shows the trend.",
+      "generic": "Not quite. Ask whether one number fits both sizes."
+     },
+     "explain": {
+      "text": "A claim carries its condition, and here the condition is size. The cut falls from 0.16 to 0.10 over one decade, and the straight lines give only about 0.054 at $10^{10}$."
+     }
+    }
+   ]
+  }
+ ]
+}

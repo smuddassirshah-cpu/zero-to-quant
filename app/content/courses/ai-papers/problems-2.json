@@ -1,0 +1,759 @@
+{
+ "id": "problems-2",
+ "course": "ai-papers",
+ "level": 2,
+ "title": "Replication problems",
+ "minutes": 40,
+ "items": [
+  {
+   "id": "p2-phase-rerun",
+   "difficulty": 4,
+   "skills": [
+    "ap-replicate"
+   ],
+   "tags": [
+    "phase-diagram",
+    "stopping-rule",
+    "budget"
+   ],
+   "prose": "An invented paper draws a phase diagram for a toy model with two features and one hidden dimension, on a grid of 3 sparsities by 6 importances. Before training you fixed the target: every cell must carry the paper's class, and a cell that differs is written up as a miss. Each cell trains 6 seeds and records the class of its lowest-loss seed. A feature counts as stored when $|w_i| > 0.5$; two stored features of opposite sign are S, superposed. A rule fixed in advance gives 10 extra seeds, once, to any cell where at most half its seeds share the recorded class. A run takes 0.8 s. The table shows the six seeds of the cell $r = 0.6$, $S = 0.7$.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Seed",
+      "Weight 1",
+      "Weight 2",
+      "Loss"
+     ],
+     "rows": [
+      [
+       "0",
+       "0.88",
+       "-0.47",
+       "0.0312"
+      ],
+      [
+       "1",
+       "0.84",
+       "-0.58",
+       "0.0291"
+      ],
+      [
+       "2",
+       "0.93",
+       "0.21",
+       "0.0335"
+      ],
+      [
+       "3",
+       "-0.79",
+       "0.62",
+       "0.0288"
+      ],
+      [
+       "4",
+       "0.69",
+       "0.64",
+       "0.0306"
+      ],
+      [
+       "5",
+       "0.95",
+       "-0.12",
+       "0.0341"
+      ]
+     ]
+    }
+   },
+   "parts": [
+    {
+     "question": "How many of the six seeds in the table are S under the rule? Give a whole number.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 2,
+      "tol": {
+       "abs": 0
+      },
+      "wrong": [
+       {
+        "id": "loose",
+        "value": 3,
+        "tol": {
+         "abs": 0
+        }
+       },
+       {
+        "id": "both",
+        "value": 4,
+        "tol": {
+         "abs": 0
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "Seeds 1 and 3 store both features with opposite signs: 2 seeds.",
+      "generic": "Not quite. A seed is S only when both weights pass 0.5 in size and their signs differ.",
+      "byKey": {
+       "loose": "You counted one run the rule leaves out: seed 0's $-0.47$ is under 0.5 in size, and seed 4's two weights share a sign.",
+       "both": "You counted seeds 0 and 4 as well. Seed 0 stores one feature, and seed 4's weights share a sign."
+      }
+     },
+     "explain": {
+      "text": "S needs both $|w_i| > 0.5$ and opposite signs. Seed 0 fails on size ($-0.47$), seed 4 on sign, and seeds 2 and 5 store one feature, which leaves seeds 1 and 3."
+     }
+    },
+    {
+     "question": "Using the 2 S seeds from part 1, what does the grid record for this cell?",
+     "widget": {
+      "kind": "choice",
+      "layout": "stack",
+      "options": [
+       {
+        "id": "majority",
+        "text": "1, the class that three of the six seeds share",
+        "why": "The grid keeps the lowest-loss run, not the most common class. Seed 3, at 0.0288, is lowest."
+       },
+       {
+        "id": "right",
+        "text": "S, from seed 3's loss of 0.0288, with 2 of 6 seeds agreeing",
+        "correct": true
+       },
+       {
+        "id": "blank",
+        "text": "No class: the seeds split, so the cell stays blank",
+        "why": "The target records the lowest-loss seed's class and reports the agreement beside it. A blank hides the result."
+       },
+       {
+        "id": "same-sign",
+        "text": "S, from seed 4, since both its weights pass 0.5",
+        "why": "Seed 4's loss, 0.0306, is above seed 3's, and weights of one sign are not S."
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "The lowest loss picks the seed, its weights give the class, and the count of agreeing seeds goes beside it.",
+      "generic": "Not quite. Find the seed with the lowest loss first."
+     },
+     "explain": {
+      "text": "Keep the seed with the lowest loss and classify its weights. Seed 3, at 0.0288, is S, and 2 of the 6 seeds agree, which the grid notes beside the class."
+     }
+    },
+    {
+     "question": "Using the 2 of 6 agreeing seeds from part 2, this cell gets 10 more seeds, and so do 3 other cells. How many seconds of runs does the whole grid take? Give 1 decimal place.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 118.4,
+      "tol": {
+       "abs": 0.05
+      },
+      "wrong": [
+       {
+        "id": "no-rerun",
+        "value": 86.4,
+        "tol": {
+         "abs": 0.05
+        }
+       },
+       {
+        "id": "one-cell",
+        "value": 94.4,
+        "tol": {
+         "abs": 0.05
+        }
+       },
+       {
+        "id": "every-cell",
+        "value": 230.4,
+        "tol": {
+         "abs": 0.05
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$(18 \\times 6 + 4 \\times 10) \\times 0.8 = 148 \\times 0.8 = 118.4$ seconds.",
+      "generic": "Not quite. Count the first pass over all cells, then the extra runs, then multiply by 0.8 s.",
+      "byKey": {
+       "no-rerun": "That is the first pass alone, $18 \\times 6 \\times 0.8$. Add the extra runs the rule asks for.",
+       "one-cell": "You gave extra seeds to this cell only. Three other cells qualify, so add $4 \\times 10$ runs.",
+       "every-cell": "You gave every cell 10 more seeds. The rule adds them only to the 4 cells where at most half agree."
+      }
+     },
+     "explain": {
+      "text": "The first pass is $3 \\times 6 = 18$ cells of 6 seeds, 108 runs. Four cells add 10 seeds each, 40 runs, so the grid takes $148 \\times 0.8 = 118.4$ seconds."
+     }
+    },
+    {
+     "question": "After its 10 extra seeds this cell still records S, now with 5 of 16 seeds agreeing. The paper's class there is 1, and every other cell matches. What does the note say?",
+     "widget": {
+      "kind": "choice",
+      "layout": "stack",
+      "options": [
+       {
+        "id": "match",
+        "text": "A match: one split cell is within the noise of the seeds.",
+        "why": "The target asked for the paper's class in each cell. Calling a miss noise after the result loosens it."
+       },
+       {
+        "id": "more",
+        "text": "Rerun the cell with more seeds until it agrees with the paper.",
+        "why": "The rule allowed one round of extra seeds. Running on until the class matches lets the result choose when to stop."
+       },
+       {
+        "id": "right",
+        "text": "One cell of 18 misses: S with 5 of 16 seeds, against the paper's 1.",
+        "correct": true
+       },
+       {
+        "id": "failed",
+        "text": "The replication failed: the paper's figure does not reproduce.",
+        "why": "Seventeen of 18 cells match. The note names the one miss and its seed count, and keeps the rest."
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "The rule written first decides the verdict, and the note gives the miss with its seed count.",
+      "generic": "Not quite. Read the target again: what happens to a cell whose class differs?"
+     },
+     "explain": {
+      "text": "The target was fixed first, and a cell that differs is written up as a miss. One cell differs, so the note reports it with its class and its 5 of 16 seeds."
+     }
+    }
+   ]
+  },
+  {
+   "id": "p2-check-run",
+   "difficulty": 3,
+   "skills": [
+    "ap-replicate"
+   ],
+   "tags": [
+    "scaling-law",
+    "huber",
+    "tolerance"
+   ],
+   "prose": "An invented paper fits $L = E + A/N^{\\alpha} + B/D^{\\beta}$ and prints $E = 1.80$, $A = 300$, $B = 500$, $\\alpha = 0.30$ and $\\beta = 0.28$. It then trains one larger run as a check, with $N = 2 \\times 10^{9}$ and $D = 4 \\times 10^{10}$, and measures a loss of 2.78. Your target, set before you saw that loss: the law's prediction within 1% of the measured loss.",
+   "parts": [
+    {
+     "question": "What loss does the law predict for the check run? Give 4 decimal places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 2.8237,
+      "tol": {
+       "abs": 5e-05
+      },
+      "wrong": [
+       {
+        "id": "no-floor",
+        "value": 1.0237,
+        "tol": {
+         "abs": 5e-05
+        }
+       },
+       {
+        "id": "swapped",
+        "value": 2.876,
+        "tol": {
+         "abs": 5e-05
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$300/(2 \\times 10^{9})^{0.30} = 0.4862$ and $500/(4 \\times 10^{10})^{0.28} = 0.5375$, so $L = 1.80 + 0.4862 + 0.5375 \\approx 2.8237$.",
+      "generic": "Not quite. Work out each power term, then add the floor.",
+      "byKey": {
+       "no-floor": "You left out $E = 1.80$. The law adds the floor to the two power terms.",
+       "swapped": "You swapped the exponents. $\\alpha = 0.30$ goes with $N$, and $\\beta = 0.28$ with $D$."
+      }
+     },
+     "explain": {
+      "text": "The parameter term is $300/(2 \\times 10^{9})^{0.30} \\approx 0.4862$ and the data term $500/(4 \\times 10^{10})^{0.28} \\approx 0.5375$. Adding the floor gives $1.80 + 0.4862 + 0.5375 \\approx 2.8237$."
+     }
+    },
+    {
+     "question": "Using the prediction 2.8237 from part 1, what is the residual on the log scale, $r = \\ln L_{\\text{pred}} - \\ln L_{\\text{meas}}$? Give 4 decimal places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.0156,
+      "tol": {
+       "abs": 5e-05
+      },
+      "wrong": [
+       {
+        "id": "base-ten",
+        "value": 0.0068,
+        "tol": {
+         "abs": 5e-05
+        }
+       },
+       {
+        "id": "raw-gap",
+        "value": 0.0437,
+        "tol": {
+         "abs": 5e-05
+        }
+       },
+       {
+        "id": "sign",
+        "value": -0.0156,
+        "tol": {
+         "abs": 5e-05
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$r = \\ln(2.8237/2.78) \\approx 0.0156$.",
+      "generic": "Not quite. Take natural logs of both losses and subtract.",
+      "byKey": {
+       "base-ten": "You used $\\log_{10}$. The fit works in natural logs, as its logsumexp form does.",
+       "raw-gap": "That is the gap in loss, $2.8237 - 2.78$. Take logs first.",
+       "sign": "You took the measured log less the predicted. Here the residual is prediction less measurement."
+      }
+     },
+     "explain": {
+      "text": "A difference of logs is the log of a ratio: $r = \\ln(2.8237/2.78) \\approx 0.0156$. For a small gap, $r$ is close to the relative gap, here about 1.6%."
+     }
+    },
+    {
+     "question": "Using $r = 0.0156$ from part 2, what is its Huber loss with $\\delta = 10^{-3}$? Give the answer in units of $10^{-6}$, to 1 decimal place.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 15.1,
+      "tol": {
+       "abs": 0.05
+      },
+      "wrong": [
+       {
+        "id": "half-square",
+        "value": 121.7,
+        "tol": {
+         "abs": 0.1
+        }
+       },
+       {
+        "id": "no-half-delta",
+        "value": 15.6,
+        "tol": {
+         "abs": 0.05
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$|r| > \\delta$, so the loss is in its straight piece: $10^{-3} \\times (0.0156 - 0.0005) = 15.1 \\times 10^{-6}$.",
+      "generic": "Not quite. Check which side of $\\pm\\delta$ the residual falls, then use that piece.",
+      "byKey": {
+       "half-square": "That is half the square, the piece inside $\\pm\\delta$. Outside it the Huber loss grows in a straight line.",
+       "no-half-delta": "You left out the $\\delta/2$ that joins the two pieces: the outer piece is $\\delta(|r| - \\delta/2)$."
+      }
+     },
+     "explain": {
+      "text": "A squared loss would charge this run $0.5 \\times 0.0156^2 = 121.7 \\times 10^{-6}$. The residual is far outside $\\pm 10^{-3}$, so the Huber loss is $\\delta(|r| - \\delta/2) = 10^{-3} \\times (0.0156 - 0.0005) = 15.1 \\times 10^{-6}$."
+     }
+    },
+    {
+     "question": "Using $r = 0.0156$ from part 2, a gap of about 1.6%, what does the replication note say about the check run?",
+     "widget": {
+      "kind": "choice",
+      "layout": "stack",
+      "options": [
+       {
+        "id": "huber",
+        "text": "A match: the Huber loss gives this run little weight, so the gap does not count.",
+        "why": "The Huber loss is how the fit weighs runs, not the target. The target asked for 1%, and the gap is about 1.6%."
+       },
+       {
+        "id": "widen",
+        "text": "A match within 2%, a fairer band for a single run.",
+        "why": "The band was fixed before the result. Widening it after seeing 1.6% stretches the target to fit."
+       },
+       {
+        "id": "right",
+        "text": "A miss: the law predicts about 1.6% above the measured loss, outside the 1% target.",
+        "correct": true
+       },
+       {
+        "id": "refit",
+        "text": "The paper's five constants are wrong and must all be refitted.",
+        "why": "One miss says the law misses this run by more than 1%. Which part is off needs more than one run."
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "The target set before the result decides, and 1.6% is outside 1%.",
+      "generic": "Not quite. Compare the gap with the band you fixed first."
+     },
+     "explain": {
+      "text": "The target fixed 1% before the result. The prediction sits $2.8237/2.78 - 1 \\approx 1.6\\%$ above the measurement, so the note reports a miss and keeps the band."
+     }
+    }
+   ]
+  },
+  {
+   "id": "p2-allocation-claim",
+   "difficulty": 5,
+   "skills": [
+    "ap-replicate"
+   ],
+   "tags": [
+    "allocation",
+    "scaling-law",
+    "claim-check"
+   ],
+   "prose": "An invented paper fits $L = E + A/N^{\\alpha} + B/D^{\\beta}$ and prints $A = 520$, $B = 420$, $\\alpha = 0.37$ and $\\beta = 0.31$. Its abstract says the fit advises the same number of tokens a parameter at every budget. The compute-optimal size is $N_{\\text{opt}} = G\\,(C/6)^{a}$, with $a = \\beta/(\\alpha + \\beta)$ and $G = \\big(\\alpha A/(\\beta B)\\big)^{1/(\\alpha + \\beta)}$.",
+   "parts": [
+    {
+     "question": "What is the allocation exponent $a$? Give 4 decimal places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.4559,
+      "tol": {
+       "abs": 5e-05
+      },
+      "wrong": [
+       {
+        "id": "token-exponent",
+        "value": 0.5441,
+        "tol": {
+         "abs": 5e-05
+        }
+       },
+       {
+        "id": "ratio",
+        "value": 0.8378,
+        "tol": {
+         "abs": 5e-05
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$a = 0.31/(0.37 + 0.31) = 0.31/0.68 \\approx 0.4559$.",
+      "generic": "Not quite. Divide $\\beta$ by the sum of the two exponents.",
+      "byKey": {
+       "token-exponent": "That is $\\alpha/(\\alpha + \\beta)$, the exponent for tokens. Parameters grow as $C^{a}$ with $a = \\beta/(\\alpha + \\beta)$.",
+       "ratio": "You divided $\\beta$ by $\\alpha$. The denominator is $\\alpha + \\beta$."
+      }
+     },
+     "explain": {
+      "text": "Parameters grow with compute as $C^{a}$, where $a = \\beta/(\\alpha + \\beta)$. Here $a = 0.31/0.68 \\approx 0.4559$, a little under one half."
+     }
+    },
+    {
+     "question": "What is $G$? Give 4 decimal places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 1.7758,
+      "tol": {
+       "abs": 5e-05
+      },
+      "wrong": [
+       {
+        "id": "no-power",
+        "value": 1.4777,
+        "tol": {
+         "abs": 5e-05
+        }
+       },
+       {
+        "id": "inverted",
+        "value": 0.5631,
+        "tol": {
+         "abs": 5e-05
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$\\alpha A/(\\beta B) = 192.4/130.2 \\approx 1.4777$, and $1.4777^{1/0.68} \\approx 1.7758$.",
+      "generic": "Not quite. Form $\\alpha A/(\\beta B)$, then raise it to $1/(\\alpha + \\beta)$.",
+      "byKey": {
+       "no-power": "You stopped at the ratio $\\alpha A/(\\beta B)$. Raise it to the power $1/(\\alpha + \\beta)$.",
+       "inverted": "You turned the ratio upside down. It is $\\alpha A$ over $\\beta B$."
+      }
+     },
+     "explain": {
+      "text": "The ratio is $(0.37 \\times 520)/(0.31 \\times 420) = 192.4/130.2 \\approx 1.4777$. Raised to the power $1/0.68$, it gives $G \\approx 1.7758$."
+     }
+    },
+    {
+     "question": "Using $a = 0.31/0.68$ from part 1 and $G = 1.7758$ from part 2, what is $N_{\\text{opt}}$ at $C = 1.8 \\times 10^{23}$ FLOPs, in billions? Give 2 decimal places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 31.36,
+      "tol": {
+       "abs": 0.01
+      },
+      "wrong": [
+       {
+        "id": "no-six",
+        "value": 70.97,
+        "tol": {
+         "abs": 0.005
+        }
+       },
+       {
+        "id": "no-g",
+        "value": 17.66,
+        "tol": {
+         "abs": 0.005
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$C/6 = 3 \\times 10^{22}$, and $1.7758 \\times (3 \\times 10^{22})^{0.455882} = 3.136 \\times 10^{10}$, which is 31.36 billion.",
+      "generic": "Not quite. Divide $C$ by 6, raise it to $a$, then multiply by $G$.",
+      "byKey": {
+       "no-six": "You raised $C$ itself to the power $a$. The formula uses $C/6$.",
+       "no-g": "You left out $G$. The level of the split needs it as well as $a$."
+      }
+     },
+     "explain": {
+      "text": "The formula takes $C/6 = 3 \\times 10^{22}$ to the power $a$, which gives $1.766 \\times 10^{10}$. Times $G = 1.7758$, that is 31.36 billion parameters."
+     }
+    },
+    {
+     "question": "Using $N_{\\text{opt}} = 3.136 \\times 10^{10}$ from part 3 and $D_{\\text{opt}} = C/(6 N_{\\text{opt}})$, how many tokens a parameter does the fit advise at that budget? Give 1 decimal place.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 30.5,
+      "tol": {
+       "abs": 0.05
+      },
+      "wrong": [
+       {
+        "id": "no-six",
+        "value": 183.1,
+        "tol": {
+         "abs": 0.05
+        }
+       },
+       {
+        "id": "carried-no-six",
+        "value": 6.0,
+        "tol": {
+         "abs": 0.05
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$D_{\\text{opt}} = 3 \\times 10^{22}/(3.136 \\times 10^{10}) = 9.57 \\times 10^{11}$, and $9.57 \\times 10^{11}/(3.136 \\times 10^{10}) \\approx 30.5$.",
+      "generic": "Not quite. Find $D_{\\text{opt}}$ from $C = 6ND$, then divide it by $N_{\\text{opt}}$.",
+      "byKey": {
+       "no-six": "You took $D = C/N$. Training costs $6ND$, so $D_{\\text{opt}} = C/(6N_{\\text{opt}})$.",
+       "carried-no-six": "You used the $N_{\\text{opt}}$ you get without dividing $C$ by 6. With 31.36 billion, the ratio is near 30."
+      }
+     },
+     "explain": {
+      "text": "Tokens a parameter are $D/N = (C/6)/N_{\\text{opt}}^2$. That is $3 \\times 10^{22}/(3.136 \\times 10^{10})^2 \\approx 30.5$."
+     }
+    },
+    {
+     "question": "Using $a = 0.31/0.68$ and the 30.5 tokens a parameter from part 4, how many does the same fit advise at 100 times that budget? Give 1 decimal place.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 45.8,
+      "tol": {
+       "abs": 0.05
+      },
+      "wrong": [
+       {
+        "id": "fixed",
+        "value": 30.5,
+        "tol": {
+         "abs": 0.05
+        }
+       },
+       {
+        "id": "inverted",
+        "value": 20.3,
+        "tol": {
+         "abs": 0.05
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "Tokens a parameter grow as $C^{1 - 2a}$, and $100^{1 - 2 \\times 0.455882} = 1.5013$, so $30.5 \\times 1.5013 \\approx 45.8$.",
+      "generic": "Not quite. Ask how $(C/6)/N_{\\text{opt}}^2$ grows when $N_{\\text{opt}}$ grows as $C^{a}$.",
+      "byKey": {
+       "fixed": "That is the abstract's claim. With $a$ below one half, $(C/6)/N_{\\text{opt}}^2$ grows as $C^{1 - 2a}$.",
+       "inverted": "You divided by $100^{1 - 2a}$. Tokens a parameter grow with the budget when $a$ is below one half."
+      }
+     },
+     "explain": {
+      "text": "Since $N_{\\text{opt}}$ grows as $C^{a}$, tokens a parameter grow as $C^{1 - 2a}$. A budget 100 times larger multiplies them by $100^{0.08824} \\approx 1.5013$, giving $30.5 \\times 1.5013 \\approx 45.8$: the abstract's fixed ratio contradicts its own fit."
+     }
+    }
+   ]
+  },
+  {
+   "id": "p2-printed-exponent",
+   "difficulty": 4,
+   "skills": [
+    "ap-replicate"
+   ],
+   "tags": [
+    "tolerance",
+    "rounding",
+    "diagnosis"
+   ],
+   "prose": "An invented paper reports a fitted exponent of 0.55, printed to two places. You rerun the fit on 8 seeds of your own: mean 0.512, standard deviation 0.030 across seeds. Your target, fixed before the runs: a match when the gap is within $k = 2$ standard errors, a band of half-width $k s/\\sqrt{n}$.",
+   "parts": [
+    {
+     "question": "What is the half-width of the band, $k s/\\sqrt{n}$? Give 4 decimal places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.0212,
+      "tol": {
+       "abs": 5e-05
+      },
+      "wrong": [
+       {
+        "id": "divide-n",
+        "value": 0.0075,
+        "tol": {
+         "abs": 5e-05
+        }
+       },
+       {
+        "id": "one-se",
+        "value": 0.0106,
+        "tol": {
+         "abs": 5e-05
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$2 \\times 0.030/\\sqrt{8} = 0.060/2.8284 \\approx 0.0212$.",
+      "generic": "Not quite. Divide $s$ by $\\sqrt{8}$, then double it.",
+      "byKey": {
+       "divide-n": "You divided by $n$, not by $\\sqrt{n}$.",
+       "one-se": "That is one standard error. The target set $k = 2$."
+      }
+     },
+     "explain": {
+      "text": "The standard error of a mean over 8 seeds is $0.030/\\sqrt{8} \\approx 0.0106$. Two of them make a half-width of $2 \\times 0.030/\\sqrt{8} \\approx 0.0212$."
+     }
+    },
+    {
+     "question": "The printed 0.55 could stand for any value from 0.545 up to 0.555. What is the smallest gap between your mean and a value that prints as 0.55? Give 3 decimal places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.033,
+      "tol": {
+       "abs": 0.0005
+      },
+      "wrong": [
+       {
+        "id": "printed",
+        "value": 0.038,
+        "tol": {
+         "abs": 0.0005
+        }
+       },
+       {
+        "id": "largest",
+        "value": 0.043,
+        "tol": {
+         "abs": 0.0005
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$0.545 - 0.512 = 0.033$.",
+      "generic": "Not quite. Take the value nearest to 0.512 that still prints as 0.55.",
+      "byKey": {
+       "printed": "That is the gap to 0.55 itself. Rounding could put the paper's value as low as 0.545.",
+       "largest": "That is the gap to 0.555, the largest. The question asks for the smallest."
+      }
+     },
+     "explain": {
+      "text": "Rounding to two places hides up to 0.005 either way. The value nearest yours that still prints as 0.55 is 0.545, a gap of $0.545 - 0.512 = 0.033$."
+     }
+    },
+    {
+     "question": "Using the half-width 0.0212 from part 1 and the gap 0.033 from part 2, how many half-widths is the smallest gap? Give 2 decimal places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 1.56,
+      "tol": {
+       "abs": 0.005
+      },
+      "wrong": [
+       {
+        "id": "printed",
+        "value": 1.79,
+        "tol": {
+         "abs": 0.005
+        }
+       },
+       {
+        "id": "one-se",
+        "value": 3.11,
+        "tol": {
+         "abs": 0.005
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$0.033/0.0212 \\approx 1.56$: even the nearest printed value lies outside the band.",
+      "generic": "Not quite. Divide the smallest gap by the half-width.",
+      "byKey": {
+       "printed": "You used the gap to 0.55. Rounding can bring the paper only as close as 0.545.",
+       "one-se": "You divided by one standard error. The band's half-width is two of them, 0.0212."
+      }
+     },
+     "explain": {
+      "text": "The smallest gap is $0.033/0.0212 \\approx 1.56$ half-widths. Rounding cannot close it, so the gap needs a cause beyond the printed digits."
+     }
+    },
+    {
+     "question": "Using the 1.56 half-widths from part 3, what do you check next?",
+     "widget": {
+      "kind": "choice",
+      "layout": "stack",
+      "options": [
+       {
+        "id": "rounding",
+        "text": "Nothing: the gap comes from the paper printing only two places.",
+        "why": "Even 0.545, the nearest value that prints as 0.55, is 1.56 half-widths away. Rounding cannot explain it."
+       },
+       {
+        "id": "right",
+        "text": "Your fitting choices and the details the paper leaves out, such as its loss and starts.",
+        "correct": true
+       },
+       {
+        "id": "paper",
+        "text": "Write that the paper's exponent is wrong, since rounding is ruled out.",
+        "why": "A wrong paper is the costliest cause, so it comes last, after your own choices and the missing details."
+       },
+       {
+        "id": "widen",
+        "text": "Set $k = 4$, which makes the band wide enough to cover the gap.",
+        "why": "The band was fixed before the runs. A $k$ picked after the result fits the band to the answer."
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "With rounding ruled out, the next causes are the cheap ones on your side and in the paper's gaps.",
+      "generic": "Not quite. Order the possible causes by how cheap they are to check."
+     },
+     "explain": {
+      "text": "A gap beyond your band needs a cause, and causes are checked cheapest first. Rounding is ruled out, so fitting choices and missing details come next, and the paper's error last."
+     }
+    }
+   ]
+  }
+ ]
+}
