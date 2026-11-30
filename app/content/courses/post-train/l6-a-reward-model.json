@@ -1,0 +1,1006 @@
+{
+ "id": "l6-a-reward-model",
+ "course": "post-train",
+ "title": "A reward model",
+ "minutes": 15,
+ "objectives": [
+  "Build a reward model as a logistic regression on preference pairs and test it on held-out pairs."
+ ],
+ "skills": [
+  "post-pref"
+ ],
+ "screens": [
+  {
+   "type": "problem",
+   "difficulty": 1,
+   "title": "A score for any answer",
+   "prose": "Lesson 5 gave every model its own score. A reward model must score answers it has never seen, so it computes the score from features of the answer. Ours: $r(\\mathbf{x}) = \\mathbf{w} \\cdot \\mathbf{x}$, with three invented features.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Feature",
+      "What it measures (invented)"
+     ],
+     "rows": [
+      [
+       "accuracy",
+       "how correct the answer is"
+      ],
+      [
+       "sources",
+       "how well it cites them"
+      ],
+      [
+       "length",
+       "how long it runs"
+      ]
+     ],
+     "align": [
+      "left",
+      "left"
+     ]
+    }
+   },
+   "question": "A rater preferred answer $\\mathbf{x}_w$ to $\\mathbf{x}_l$. Under Bradley-Terry, what is the chance of that verdict?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "diff",
+      "text": "$\\sigma(\\mathbf{w} \\cdot (\\mathbf{x}_w - \\mathbf{x}_l))$",
+      "correct": true
+     },
+     {
+      "id": "each",
+      "text": "$\\sigma(\\mathbf{w} \\cdot \\mathbf{x}_w)$",
+      "why": "That scores one answer alone; a verdict compares two."
+     },
+     {
+      "id": "ratio",
+      "text": "$\\mathbf{w} \\cdot \\mathbf{x}_w / (\\mathbf{w} \\cdot \\mathbf{x}_l)$",
+      "why": "Scores can be negative, so a ratio is not a chance."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Bradley-Terry uses the gap between two scores."
+    },
+    {
+     "rung": "point",
+     "text": "Each score is $\\mathbf{w} \\cdot \\mathbf{x}$.",
+     "highlight": [
+      "r0"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "The gap is $\\mathbf{w} \\cdot (\\mathbf{x}_w - \\mathbf{x}_l)$."
+    }
+   ],
+   "feedback": {
+    "correct": "$\\sigma(r(\\mathbf{x}_w) - r(\\mathbf{x}_l))$, a logistic regression on the feature difference.",
+    "generic": "Not quite. Start from the Bradley-Terry gap."
+   },
+   "explain": {
+    "text": "A **reward model** is Bradley-Terry with scores computed from features. Fitting it is logistic regression on $\\mathbf{x}_w - \\mathbf{x}_l$, with no intercept."
+   }
+  },
+  {
+   "type": "explore",
+   "difficulty": 2,
+   "title": "Watch the weights settle",
+   "prose": "We drew 300 pairs from a true reward with weights 1.5, 0.5 and −1 (the dashed lines) and fitted $\\mathbf{w}$ by gradient ascent at rate 0.5. Slide through the steps.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      "accuracy",
+      "sources",
+      "length"
+     ],
+     "yLabel": "weight",
+     "yMin": -1.5,
+     "yMax": 2,
+     "showValues": true,
+     "decimals": 2,
+     "exact": [
+      {
+       "x": "accuracy",
+       "y": 1.5
+      },
+      {
+       "x": "sources",
+       "y": 0.5
+      },
+      {
+       "x": "length",
+       "y": -1.0
+      }
+     ],
+     "exactLabel": "true"
+    },
+    "state": {
+     "values": {
+      "accuracy": 0.0,
+      "sources": 0.0,
+      "length": 0.0
+     },
+     "caption": "after 0 steps"
+    },
+    "controls": [
+     {
+      "bind": "frame",
+      "label": "Step",
+      "frames": [
+       {
+        "values": {
+         "accuracy": 0.0,
+         "sources": 0.0,
+         "length": 0.0
+        },
+        "caption": "after 0 steps"
+       },
+       {
+        "values": {
+         "accuracy": 0.5457,
+         "sources": 0.3085,
+         "length": -0.4326
+        },
+        "caption": "after 5 steps"
+       },
+       {
+        "values": {
+         "accuracy": 1.054,
+         "sources": 0.5174,
+         "length": -0.7745
+        },
+        "caption": "after 20 steps"
+       },
+       {
+        "values": {
+         "accuracy": 1.4003,
+         "sources": 0.6529,
+         "length": -1.0086
+        },
+        "caption": "after 100 steps"
+       },
+       {
+        "values": {
+         "accuracy": 1.4147,
+         "sources": 0.6587,
+         "length": -1.0185
+        },
+        "caption": "after 500 steps"
+       }
+      ],
+      "frameLabels": [
+       "0",
+       "5",
+       "20",
+       "100",
+       "500"
+      ]
+     }
+    ]
+   },
+   "question": "Which feature does the fitted reward penalise?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "len",
+      "text": "Length: its weight settles near −1",
+      "correct": true
+     },
+     {
+      "id": "src",
+      "text": "Sources: its weight is the smallest",
+      "why": "Small is not negative: sources still adds to the reward."
+     },
+     {
+      "id": "acc",
+      "text": "Accuracy: it moves the most",
+      "why": "It moves the most because it matters most, in the positive direction."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Length settles at -1.02: longer answers lost comparisons, all else equal.",
+    "generic": "Not quite. Which bar ends below zero?"
+   },
+   "explain": {
+    "text": "After 500 steps $\\mathbf{w} = (1.41, 0.66, -1.02)$, near the true $(1.5, 0.5, -1)$. 300 noisy verdicts pin the weights down to about a tenth."
+   }
+  },
+  {
+   "type": "problem",
+   "difficulty": 2,
+   "title": "Score a pair by hand",
+   "prose": "With the true weights $\\mathbf{w} = (1.5, 0.5, -1)$, answer $a$ has features $(1, 1, 0)$ and answer $b$ has $(0, 0, 1)$.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "",
+      "accuracy",
+      "sources",
+      "length",
+      "reward"
+     ],
+     "rows": [
+      [
+       "a",
+       "1",
+       "1",
+       "0",
+       "?"
+      ],
+      [
+       "b",
+       "0",
+       "0",
+       "1",
+       "?"
+      ]
+     ],
+     "align": [
+      "left",
+      "right",
+      "right",
+      "right",
+      "right"
+     ]
+    }
+   },
+   "question": "What is the chance a rater prefers $a$? Give a decimal to 4 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.9526,
+    "tol": {
+     "abs": 0.00015
+    },
+    "wrong": [
+     {
+      "id": "one",
+      "value": 0.8808,
+      "tol": {
+       "abs": 0.00015
+      }
+     },
+     {
+      "id": "gap",
+      "value": 3.0,
+      "tol": {
+       "abs": 0.00015
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "$r(a) = 1.5 + 0.5 = 2$."
+    },
+    {
+     "rung": "point",
+     "text": "$r(b) = -1$.",
+     "highlight": [
+      "r0",
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "The gap is 3; take $\\sigma(3)$."
+    }
+   ],
+   "feedback": {
+    "correct": "$r(a) - r(b) = 2 - (-1) = 3$, and $\\sigma(3) = 0.9526$.",
+    "generic": "Not quite. Score both answers, then take the sigmoid of the gap.",
+    "byKey": {
+     "one": "That is $\\sigma(r(a))$ alone. Subtract $r(b) = -1$ first.",
+     "gap": "That is the gap. The chance is $\\sigma$ of it."
+    }
+   },
+   "explain": {
+    "text": "The reward gap is 3, so the chance is $\\sigma(3) = 0.9526$. Long answers pay $-1$ per unit of length here."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Why the difference, and no intercept",
+   "prose": "Each pair becomes one row: the feature $\\mathbf{d} = \\mathbf{x}_w - \\mathbf{x}_l$ with label 1. Fitting maximises $\\frac{1}{n}\\sum \\ln \\sigma(\\mathbf{w} \\cdot \\mathbf{d})$.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Pair",
+      "Feature $\\mathbf{d}$",
+      "Label"
+     ],
+     "rows": [
+      [
+       "winner $\\mathbf{x}_w$, loser $\\mathbf{x}_l$",
+       "$\\mathbf{x}_w - \\mathbf{x}_l$",
+       "1"
+      ]
+     ],
+     "align": [
+      "left",
+      "left",
+      "right"
+     ]
+    }
+   },
+   "question": "A colleague adds an intercept $b$, fitting $\\sigma(b + \\mathbf{w} \\cdot \\mathbf{d})$. What does $b > 0$ claim?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "order",
+      "text": "That whichever answer is listed first wins more often",
+      "correct": true
+     },
+     {
+      "id": "better",
+      "text": "That every answer is a little better",
+      "why": "Every answer's score would rise together, leaving gaps unchanged; only the listing order is favoured."
+     },
+     {
+      "id": "nothing",
+      "text": "Nothing: intercepts never matter",
+      "why": "Here it would be a bias towards the first-listed answer."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Swap the pair: $\\mathbf{d}$ becomes $-\\mathbf{d}$."
+    },
+    {
+     "rung": "point",
+     "text": "Without $b$, the chance becomes $1 - p$.",
+     "highlight": [
+      "r0"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "With $b$ it does not."
+    }
+   ],
+   "feedback": {
+    "correct": "An intercept is a bias for the first slot. The reward model has none.",
+    "generic": "Not quite. What happens when the two answers are listed the other way round?"
+   },
+   "explain": {
+    "text": "Writing each pair as winner minus loser makes every label 1. A model with no intercept gives $\\sigma(-\\mathbf{w}\\cdot\\mathbf{d}) = 1 - \\sigma(\\mathbf{w}\\cdot\\mathbf{d})$, so order cannot matter."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Write the reward model",
+   "prose": "Write `pair_features`, `fit_reward` and `reward_accuracy`. `TRAIN` and `TEST` are lists of pairs $(\\mathbf{x}_w, \\mathbf{x}_l)$, drawn from the true weights.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      "accuracy",
+      "sources",
+      "length"
+     ],
+     "yLabel": "weight",
+     "yMin": -1.5,
+     "yMax": 2,
+     "showValues": true,
+     "decimals": 2,
+     "exact": [
+      {
+       "x": "accuracy",
+       "y": 1.5
+      },
+      {
+       "x": "sources",
+       "y": 0.5
+      },
+      {
+       "x": "length",
+       "y": -1.0
+      }
+     ],
+     "exactLabel": "true"
+    },
+    "state": {
+     "values": {
+      "accuracy": 1.4147,
+      "sources": 0.6587,
+      "length": -1.0185
+     },
+     "caption": "after 500 steps"
+    }
+   },
+   "question": "Write the three functions.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import numpy as np\n\n\ndef pair_features(x_w, x_l):\n    # x_w - x_l as a list\n    ...\n\n\ndef fit_reward(pairs, lr, steps):\n    # w from 0 by full-batch gradient ascent on the mean of ln sigmoid(w . d), d = x_w - x_l. Return a list.\n    ...\n\n\ndef reward_accuracy(w, pairs):\n    # share of pairs with w . d > 0; a pair with w . d == 0 counts one half\n    ...\n",
+    "solution": "import numpy as np\n\n\ndef pair_features(x_w, x_l):\n    return (np.asarray(x_w, dtype=float) - np.asarray(x_l, dtype=float)).tolist()\n\n\ndef fit_reward(pairs, lr, steps):\n    D = np.array([pair_features(a, b) for a, b in pairs])\n    w = np.zeros(D.shape[1])\n    for _ in range(steps):\n        p = 1 / (1 + np.exp(-(D @ w)))\n        w = w + lr * ((1 - p)[:, None] * D).mean(0)\n    return w.tolist()\n\n\ndef reward_accuracy(w, pairs):\n    m = np.array([np.dot(w, pair_features(a, b)) for a, b in pairs])\n    return float(((m > 0) + 0.5 * (m == 0)).mean())\n",
+    "examples": [
+     {
+      "call": "pair_features([1, 0, 0], [0, 1, 0])",
+      "expect": "[1.0, -1.0, 0.0]",
+      "compare": "isclose"
+     },
+     {
+      "call": "len(fit_reward(TRAIN, 0.5, 1))",
+      "expect": "3",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "call": "pair_features([1, 2, 3], [0, 2, 5])",
+      "expect": "[1.0, 0.0, -2.0]",
+      "compare": "isclose"
+     },
+     {
+      "call": "fit_reward(TRAIN, 0.5, 3)",
+      "expect": "[0.39015079985372864, 0.23210383906214957, -0.31908050805280064]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     },
+     {
+      "call": "fit_reward(TRAIN, 0.5, 500)",
+      "expect": "[1.4146909111037373, 0.6586631223080992, -1.0185248462987184]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 0.0001
+      }
+     },
+     {
+      "call": "reward_accuracy(fit_reward(TRAIN, 0.5, 500), TEST) >= 0.7",
+      "expect": "True",
+      "compare": "equal"
+     },
+     {
+      "call": "reward_accuracy([1.5, 0.5, -1.0], TEST)",
+      "expect": "0.74",
+      "compare": "isclose"
+     },
+     {
+      "call": "reward_accuracy([1.0, 0.0, 0.0], [([1, 2, 3], [1, 0, 0]), ([2, 0, 0], [1, 0, 0])])",
+      "expect": "0.75",
+      "compare": "isclose"
+     }
+    ],
+    "how": "Submit runs 6 hidden tests. Test 2 compares 3 steps exactly (relative $10^{-9}$); test 3 compares 500 steps within $10^{-4}$; test 4 needs held-out accuracy of at least 0.7; the rest are exact. `TRAIN` holds 300 pairs and `TEST` 100.",
+    "mutants": [
+     {
+      "source": "import numpy as np\n\n\ndef pair_features(x_w, x_l):\n    return (np.asarray(x_l, dtype=float) - np.asarray(x_w, dtype=float)).tolist()\n\n\ndef fit_reward(pairs, lr, steps):\n    D = np.array([pair_features(a, b) for a, b in pairs])\n    w = np.zeros(D.shape[1])\n    for _ in range(steps):\n        p = 1 / (1 + np.exp(-(D @ w)))\n        w = w + lr * ((1 - p)[:, None] * D).mean(0)\n    return w.tolist()\n\n\ndef reward_accuracy(w, pairs):\n    m = np.array([np.dot(w, pair_features(a, b)) for a, b in pairs])\n    return float(((m > 0) + 0.5 * (m == 0)).mean())\n",
+      "test": 1,
+      "symptom": "Subtracts the winner from the loser, so the model learns the opposite preference."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef pair_features(x_w, x_l):\n    return (np.asarray(x_w, dtype=float) - np.asarray(x_l, dtype=float)).tolist()\n\n\ndef fit_reward(pairs, lr, steps):\n    D = np.array([pair_features(a, b) for a, b in pairs])\n    w = np.zeros(D.shape[1])\n    for _ in range(steps):\n        p = 1 / (1 + np.exp(-(D @ w)))\n        w = w + lr * (p[:, None] * D).mean(0)\n    return w.tolist()\n\n\ndef reward_accuracy(w, pairs):\n    m = np.array([np.dot(w, pair_features(a, b)) for a, b in pairs])\n    return float(((m > 0) + 0.5 * (m == 0)).mean())\n",
+      "test": 2,
+      "symptom": "Steps along p instead of 1 - p, which pushes the wrong way once the fit is right."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef pair_features(x_w, x_l):\n    return (np.asarray(x_w, dtype=float) - np.asarray(x_l, dtype=float)).tolist()\n\n\ndef fit_reward(pairs, lr, steps):\n    D = np.array([pair_features(a, b) for a, b in pairs])\n    w = np.zeros(D.shape[1])\n    for _ in range(steps):\n        p = 1 / (1 + np.exp(-(D @ w)))\n        w = w + lr * ((1 - p)[:, None] * D).sum(0)\n    return w.tolist()\n\n\ndef reward_accuracy(w, pairs):\n    m = np.array([np.dot(w, pair_features(a, b)) for a, b in pairs])\n    return float(((m > 0) + 0.5 * (m == 0)).mean())\n",
+      "test": 2,
+      "symptom": "Sums the gradient over pairs instead of averaging, so the step is 300 times too long."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef pair_features(x_w, x_l):\n    return (np.asarray(x_w, dtype=float) - np.asarray(x_l, dtype=float)).tolist()\n\n\ndef fit_reward(pairs, lr, steps):\n    D = np.array([pair_features(a, b) for a, b in pairs])\n    w = np.zeros(D.shape[1])\n    for _ in range(steps):\n        p = 1 / (1 + np.exp(-(D @ w)))\n        w = w + lr * ((1 - p)[:, None] * D).mean(0)\n    return w.tolist()\n\n\ndef reward_accuracy(w, pairs):\n    m = np.array([np.dot(w, pair_features(a, b)) for a, b in pairs])\n    return float((m >= 0).mean())\n",
+      "test": 6,
+      "symptom": "Counts a tie as a win instead of a half."
+     }
+    ],
+    "prelude": "import json as _j\n_d = _j.load(open('post-train-pairs.json'))\nTRAIN = [tuple(p) for p in _d['train']]\nTEST = [tuple(p) for p in _d['test']]\n",
+    "data": {
+     "post-train-pairs.json": "content/data/ai/post-train-pairs.json"
+    }
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Stack the pair differences into a matrix `D`."
+    },
+    {
+     "rung": "point",
+     "text": "The gradient of the mean of $\\ln \\sigma(\\mathbf{w} \\cdot \\mathbf{d})$ is the mean of $(1 - \\sigma)\\,\\mathbf{d}$.",
+     "highlight": [
+      "xaccuracy"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Accuracy: the share with a positive gap, ties as a half."
+    }
+   ],
+   "feedback": {
+    "correct": "Weights (1.4147, 0.6587, -1.0185) and held-out accuracy 0.73.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 wants winner minus loser.",
+     "test-2": "Test 2 compares three steps: step by the mean of $(1 - \\sigma(\\mathbf{w}\\cdot\\mathbf{d}))\\,\\mathbf{d}$ over the pairs.",
+     "test-6": "Test 6 has a tie: a pair with gap 0 counts one half."
+    }
+   },
+   "explain": {
+    "text": "The update is logistic regression's gradient ascent. Accuracy on held-out pairs is the honest score."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "The ceiling set by noisy labels",
+   "prose": "Labels were drawn by Bradley-Terry, so a rater sometimes prefers the worse answer. Even the true weights score only 0.74 on the 100 test pairs.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Weights",
+      "Held-out accuracy"
+     ],
+     "rows": [
+      [
+       "fitted",
+       "0.73"
+      ],
+      [
+       "true",
+       "0.74"
+      ]
+     ],
+     "align": [
+      "left",
+      "right"
+     ]
+    }
+   },
+   "question": "A pair has a true reward gap of 0.5. How often does the rater prefer the worse answer? Give a decimal to 4 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.3775,
+    "tol": {
+     "abs": 0.00015
+    },
+    "wrong": [
+     {
+      "id": "better",
+      "value": 0.6225,
+      "tol": {
+       "abs": 0.00015
+      }
+     },
+     {
+      "id": "half",
+      "value": 0.5,
+      "tol": {
+       "abs": 0.00015
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "The better answer wins with chance $\\sigma(0.5)$."
+    },
+    {
+     "rung": "point",
+     "text": "$\\sigma(0.5) = 0.6225$.",
+     "highlight": [
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "The worse one wins the rest of the time."
+    }
+   ],
+   "feedback": {
+    "correct": "$1 - \\sigma(0.5) = 0.3775$: close pairs are nearly coin flips.",
+    "generic": "Not quite. The worse answer wins with chance $1 - \\sigma(0.5)$.",
+    "byKey": {
+     "better": "That is the chance the better answer wins. Take 1 minus it.",
+     "half": "Only a gap of 0 gives a coin flip."
+    }
+   },
+   "explain": {
+    "text": "The worse answer wins with chance 0.3775. Close pairs are near coin flips, so no model can call them reliably. The fitted 0.73 is near the true weights' 0.74: the labels set the ceiling."
+   }
+  },
+  {
+   "type": "trap",
+   "difficulty": 3,
+   "title": "Scored on its own training pairs",
+   "prose": "A team reports their reward model is 0.82 accurate, measured on the 300 pairs it was fitted to.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Pairs scored",
+      "Accuracy of the fitted weights"
+     ],
+     "rows": [
+      [
+       "the 300 training pairs",
+       "0.82"
+      ],
+      [
+       "100 held-out pairs",
+       "0.73"
+      ]
+     ],
+     "align": [
+      "left",
+      "right"
+     ]
+    }
+   },
+   "question": "What should they report?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "held",
+      "text": "The held-out 0.73: training pairs flatter the fit",
+      "correct": true
+     },
+     {
+      "id": "train",
+      "text": "The 0.82, since more pairs give a better estimate",
+      "why": "Those pairs chose the weights, so they agree with them more than new pairs will."
+     },
+     {
+      "id": "avg",
+      "text": "The average of the two",
+      "why": "Mixing in the flattered figure still flatters it."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Which pairs chose the weights?"
+    },
+    {
+     "rung": "point",
+     "text": "The fit has seen the training pairs' noise.",
+     "highlight": [
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "New pairs tell the truth."
+    }
+   ],
+   "feedback": {
+    "correct": "Report 0.73 on held-out pairs.",
+    "generic": "Not quite. Which pairs did the fit never see?",
+    "byKey": {
+     "train": "That is the trap: the training pairs chose the weights. Only held-out pairs measure a reward model."
+    }
+   },
+   "explain": {
+    "text": "Fitted on them, the weights score 0.82; on new pairs, 0.73. A reward model that is over-confident on its own data is one a policy can exploit later."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Two answers that look the same",
+   "prose": "Two answers have identical features, $(0.7, 0.2, 1.1)$ each. A rater chose one of them.",
+   "question": "What chance does the reward model give that verdict?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.5,
+    "tol": {
+     "abs": 0
+    },
+    "wrong": [
+     {
+      "id": "one",
+      "value": 1,
+      "tol": {
+       "abs": 0
+      }
+     }
+    ],
+    "placeholder": "a decimal"
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "What is $\\mathbf{d}$ for this pair?"
+    },
+    {
+     "rung": "point",
+     "text": "It is the zero vector."
+    },
+    {
+     "rung": "step",
+     "text": "$\\sigma(0)$."
+    }
+   ],
+   "feedback": {
+    "correct": "$\\mathbf{d} = \\mathbf{0}$, so the chance is $\\sigma(0) = 0.5$ whatever $\\mathbf{w}$ is.",
+    "generic": "Not quite. Compute the feature difference first.",
+    "byKey": {
+     "one": "The model cannot know which was chosen: their features match, so the gap is 0."
+    }
+   },
+   "explain": {
+    "text": "The model can only tell answers apart by their features. Here it says 0.5, and accuracy counts such a pair as one half."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Checking with scikit-learn",
+   "prose": "Fitting `LogisticRegression(fit_intercept=False)` on the 300 differences and their negatives (labels 1 and 0) gives $(1.3832, 0.6454, -0.9966)$, against our $(1.4147, 0.6587, -1.0185)$. Importing scikit-learn takes a few seconds in the page.",
+   "question": "Why are scikit-learn's weights a little smaller?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "pen",
+      "text": "Its default L2 penalty, $C = 1$, shrinks them towards 0",
+      "correct": true
+     },
+     {
+      "id": "neg",
+      "text": "Adding the negatives halves the signal",
+      "why": "The mirrored rows carry the same information; the likelihood is just doubled."
+     },
+     {
+      "id": "bug",
+      "text": "Our gradient ascent has not converged",
+      "why": "Our weights stopped moving well before step 500."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Recall the `stat-learning` course's logistic regression."
+    },
+    {
+     "rung": "point",
+     "text": "What does $C$ control?"
+    },
+    {
+     "rung": "step",
+     "text": "A smaller $C$ is a stronger penalty."
+    }
+   ],
+   "feedback": {
+    "correct": "The default penalty shrinks the weights; with a huge $C$ the two fits agree to 4 places.",
+    "generic": "Not quite. Which default of `LogisticRegression` changes the fit?"
+   },
+   "explain": {
+    "text": "Set $C = 10^6$ and scikit-learn matches our unpenalised fit. The penalty is also what keeps a separable data set finite, as in lesson 5."
+   }
+  },
+  {
+   "type": "generalise",
+   "difficulty": 2,
+   "title": "The reward-model loss",
+   "prose": "A reward model $r_\\theta$ is trained on preference pairs by minimising\n\n$$\\mathcal{L}(\\theta) = -\\frac{1}{n}\\sum \\ln \\sigma\\big(r_\\theta(x, y_w) - r_\\theta(x, y_l)\\big)$$\n\nIn InstructGPT $r_\\theta$ is a language model with a scalar output, and each prompt's ranking of $K$ answers gives $\\binom{K}{2}$ pairs.",
+   "question": "A labeller ranks 4 answers to one prompt. How many pairs does that give?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 6,
+    "tol": {
+     "abs": 0
+    },
+    "wrong": [
+     {
+      "id": "four",
+      "value": 4,
+      "tol": {
+       "abs": 0
+      }
+     },
+     {
+      "id": "perm",
+      "value": 12,
+      "tol": {
+       "abs": 0
+      },
+      "slip": "4 * 3"
+     }
+    ],
+    "placeholder": "a whole number"
+   },
+   "feedback": {
+    "correct": "$\\binom{4}{2} = 6$ pairs.",
+    "generic": "Not quite. Count the unordered pairs of 4 answers.",
+    "byKey": {
+     "four": "A ranking of 4 implies a verdict for every pair, not 4.",
+     "perm": "You counted ordered pairs; each pair is one verdict."
+    }
+   },
+   "explain": {
+    "text": "Every pair in a ranking is a verdict, so 4 answers give 6 pairs. Ouyang et al. had labellers rank between 4 and 9 answers per prompt."
+   }
+  },
+  {
+   "type": "transfer",
+   "difficulty": 3,
+   "title": "A desk's taste in trade ideas",
+   "prose": "A desk saw pairs of trade ideas and picked the one to pursue, 500 times. Each idea has features: expected return, drawdown, liquidity, and how novel it is.",
+   "question": "How should the desk learn a score for new ideas, and how should it check the score?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "bt",
+      "text": "Fit a logistic regression on feature differences; check accuracy on held-out pairs",
+      "correct": true
+     },
+     {
+      "id": "reg",
+      "text": "Regress each idea's features on whether it was ever picked",
+      "why": "That ignores what each idea was compared with."
+     },
+     {
+      "id": "all",
+      "text": "Fit on all 500 pairs and report accuracy on them",
+      "why": "Accuracy on the fitting pairs is flattered."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "The data are pairwise choices."
+    },
+    {
+     "rung": "point",
+     "text": "Bradley-Terry on features is a logistic regression on differences."
+    },
+    {
+     "rung": "step",
+     "text": "Hold some pairs back."
+    }
+   ],
+   "feedback": {
+    "correct": "A reward model on differences, scored on held-out pairs.",
+    "generic": "Not quite. Which model uses the comparisons?"
+   },
+   "explain": {
+    "text": "A score that a policy will later chase must be checked out of sample. A model tuned hard against it finds its flaws: reward hacking, which the `ai-safety` course takes up."
+   }
+  }
+ ],
+ "summary": {
+  "ideas": [
+   "A reward model scores an answer from its features, $r = \\mathbf{w} \\cdot \\mathbf{x}$, and fits Bradley-Terry by logistic regression on $\\mathbf{x}_w - \\mathbf{x}_l$ with no intercept.",
+   "On 300 invented pairs the fit gave (1.41, 0.66, -1.02) against the true (1.5, 0.5, −1), and 0.73 on 100 held-out pairs.",
+   "Noisy labels cap accuracy (the true weights score 0.74); accuracy on training pairs (0.82) flatters the model."
+  ],
+  "formula": {
+   "name": "Reward-model loss",
+   "tex": "-\\dfrac{1}{n}\\sum \\ln \\sigma\\big(r(x, y_w) - r(x, y_l)\\big)",
+   "note": "Logistic regression on score differences."
+  },
+  "trap": "Scoring the reward model on the pairs it was fitted to."
+ },
+ "quiz": [
+  {
+   "id": "q-feat",
+   "difficulty": 2,
+   "question": "With $\\mathbf{w} = (1, -0.5)$, answer $a = (2, 2)$ and answer $b = (1, 0)$. What is $r(a) - r(b)$?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.0,
+    "tol": {
+     "abs": 0.0001
+    },
+    "wrong": [
+     {
+      "id": "ra",
+      "value": 1.0,
+      "tol": {
+       "abs": 0.0001
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$r(a) = 2 - 1 = 1$ and $r(b) = 1$, so the gap is 0.",
+    "generic": "Not quite. Score each answer with $\\mathbf{w}$.",
+    "byKey": {
+     "ra": "That is $r(a)$ alone. Subtract $r(b) = 1$."
+    }
+   },
+   "explain": {
+    "text": "Both answers score 1, so the gap is 0 and the chance is 0.5."
+   }
+  },
+  {
+   "id": "q-held",
+   "difficulty": 2,
+   "question": "Which accuracy measures a reward model honestly?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "held",
+      "text": "Accuracy on pairs it was not fitted to",
+      "correct": true
+     },
+     {
+      "id": "train",
+      "text": "Accuracy on its training pairs",
+      "why": "Those pairs chose its weights."
+     },
+     {
+      "id": "loss",
+      "text": "Its final training loss",
+      "why": "A training loss says nothing about new pairs."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Held-out pairs.",
+    "generic": "Not quite. Which pairs did the fit never see?"
+   },
+   "explain": {
+    "text": "Only held-out pairs measure what the reward model will do on new answers."
+   }
+  },
+  {
+   "id": "q-ceiling",
+   "difficulty": 3,
+   "question": "Labels follow Bradley-Terry exactly. Why can no reward model reach accuracy 1?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "noise",
+      "text": "Raters sometimes pick the worse answer, more so when close",
+      "correct": true
+     },
+     {
+      "id": "few",
+      "text": "There are never enough pairs to learn from",
+      "why": "Even infinite pairs leave the coin-flip pairs."
+     },
+     {
+      "id": "lin",
+      "text": "Linear models are too weak",
+      "why": "The true reward here is linear; the limit is in the labels."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "The labels themselves are noisy.",
+    "generic": "Not quite. Even the true weights miss some."
+   },
+   "explain": {
+    "text": "A close pair is nearly a coin flip, so the true weights miss some verdicts too."
+   }
+  }
+ ]
+}

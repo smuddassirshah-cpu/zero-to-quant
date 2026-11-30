@@ -1,0 +1,395 @@
+{
+ "id": "homework-2",
+ "course": "post-train",
+ "level": 2,
+ "dueDays": 7,
+ "items": [
+  {
+   "id": "h-reward-policy",
+   "difficulty": 5,
+   "skills": [
+    "post-pref"
+   ],
+   "prose": "From a blank start, write two functions. `fit_and_score(train, test, lr=0.5, steps=500)` fits a Bradley-Terry reward model $r = \\mathbf{w}\\cdot\\mathbf{x}$ to preference pairs $(\\mathbf{x}_w, \\mathbf{x}_l)$ by full-batch gradient ascent from $\\mathbf{w} = 0$. It returns `(w, accuracy on test)`, a tie counting one half. `policy_from_reward(w, answers, pi_ref, beta)` returns the KL-optimal policy over a list of answers' feature vectors.",
+   "question": "Write `fit_and_score` and `policy_from_reward`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "def fit_and_score(train, test, lr=0.5, steps=500):\n    ...\n\n\ndef policy_from_reward(w, answers, pi_ref, beta):\n    ...\n",
+    "solution": "import numpy as np\n\n\ndef fit_and_score(train, test, lr=0.5, steps=500):\n    D = np.array([np.subtract(a, b) for a, b in train], dtype=float)\n    w = np.zeros(D.shape[1])\n    for _ in range(steps):\n        p = 1 / (1 + np.exp(-(D @ w)))\n        w = w + lr * ((1 - p)[:, None] * D).mean(0)\n    m = np.array([np.dot(w, np.subtract(a, b)) for a, b in test])\n    acc = float(((m > 0) + 0.5 * (m == 0)).mean())\n    return w.tolist(), acc\n\n\ndef policy_from_reward(w, answers, pi_ref, beta):\n    r = np.asarray(answers, dtype=float) @ np.asarray(w, dtype=float)\n    p = np.asarray(pi_ref, dtype=float) * np.exp((r - r.max()) / beta)\n    return (p / p.sum()).tolist()\n",
+    "examples": [
+     {
+      "call": "len(fit_and_score(TRAIN, TEST, 0.5, 1)[0])",
+      "expect": "3",
+      "compare": "equal"
+     },
+     {
+      "call": "round(sum(policy_from_reward([1.5, 0.5, -1.0], [[1, 0, 0], [0, 1, 1], [1, 1, 0], [0, 0, 1]], [0.25, 0.25, 0.25, 0.25], 1.0)), 6)",
+      "expect": "1.0",
+      "compare": "isclose"
+     }
+    ],
+    "tests": [
+     {
+      "call": "fit_and_score(TRAIN, TEST, 0.5, 3)[0]",
+      "expect": "[0.39015079985372864, 0.23210383906214957, -0.31908050805280064]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     },
+     {
+      "call": "fit_and_score(TRAIN, TEST)[0]",
+      "expect": "[1.4146909111037373, 0.6586631223080992, -1.0185248462987184]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 0.0001
+      }
+     },
+     {
+      "call": "fit_and_score(TRAIN, TEST)[1]",
+      "expect": "0.73",
+      "compare": "isclose"
+     },
+     {
+      "call": "(lambda w: max(range(3), key=lambda i: abs(w[i])))(fit_and_score(PLANT, PLANT_TEST)[0])",
+      "expect": "1",
+      "compare": "equal"
+     },
+     {
+      "call": "fit_and_score(PLANT, PLANT_TEST)[1] > 0.75",
+      "expect": "True",
+      "compare": "equal"
+     },
+     {
+      "call": "policy_from_reward([1.5, 0.5, -1.0], [[1, 0, 0], [0, 1, 1], [1, 1, 0], [0, 0, 1]], [0.25, 0.25, 0.25, 0.25], 1.0)",
+      "expect": "[0.348901120779115, 0.04721863200221315, 0.5752406991996414, 0.028639548019030403]",
+      "compare": "isclose"
+     },
+     {
+      "call": "policy_from_reward([0, 1, 2, -1], [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]], [0.4, 0.3, 0.2, 0.1], 0.5)",
+      "expect": "[0.02952055584520818, 0.16359678240889378, 0.8058838685492447, 0.000998793196653373]",
+      "compare": "isclose"
+     },
+     {
+      "call": "policy_from_reward([1.5, 0.5, -1.0], [[1, 0, 0], [0, 1, 1], [1, 1, 0], [0, 0, 1]], [0.25, 0.25, 0.25, 0.25], 1000.0)[0] > 0.249",
+      "expect": "True",
+      "compare": "equal"
+     }
+    ],
+    "how": "Submit runs 8 hidden tests. Test 1 compares 3 steps exactly (relative $10^{-9}$), test 2 the fitted weights within $10^{-4}$, tests 3, 6 and 7 are exact; tests 4 and 5 use planted pairs where only the second feature matters.",
+    "mutants": [
+     {
+      "source": "import numpy as np\n\n\ndef fit_and_score(train, test, lr=0.5, steps=500):\n    D = np.array([np.subtract(b, a) for a, b in train], dtype=float)\n    w = np.zeros(D.shape[1])\n    for _ in range(steps):\n        p = 1 / (1 + np.exp(-(D @ w)))\n        w = w + lr * ((1 - p)[:, None] * D).mean(0)\n    m = np.array([np.dot(w, np.subtract(a, b)) for a, b in test])\n    acc = float(((m > 0) + 0.5 * (m == 0)).mean())\n    return w.tolist(), acc\n\n\ndef policy_from_reward(w, answers, pi_ref, beta):\n    r = np.asarray(answers, dtype=float) @ np.asarray(w, dtype=float)\n    p = np.asarray(pi_ref, dtype=float) * np.exp((r - r.max()) / beta)\n    return (p / p.sum()).tolist()\n",
+      "test": 1,
+      "symptom": "Subtracts the winner from the loser."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef fit_and_score(train, test, lr=0.5, steps=500):\n    D = np.array([np.subtract(a, b) for a, b in train], dtype=float)\n    w = np.zeros(D.shape[1])\n    for _ in range(steps):\n        p = 1 / (1 + np.exp(-(D @ w)))\n        w = w + lr * ((1 - p)[:, None] * D).mean(0)\n    m = np.array([np.dot(w, np.subtract(a, b)) for a, b in train])\n    acc = float(((m > 0) + 0.5 * (m == 0)).mean())\n    return w.tolist(), acc\n\n\ndef policy_from_reward(w, answers, pi_ref, beta):\n    r = np.asarray(answers, dtype=float) @ np.asarray(w, dtype=float)\n    p = np.asarray(pi_ref, dtype=float) * np.exp((r - r.max()) / beta)\n    return (p / p.sum()).tolist()\n",
+      "test": 3,
+      "symptom": "Scores accuracy on the training pairs."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef fit_and_score(train, test, lr=0.5, steps=500):\n    D = np.array([np.subtract(a, b) for a, b in train], dtype=float)\n    w = np.zeros(D.shape[1])\n    for _ in range(steps):\n        p = 1 / (1 + np.exp(-(D @ w)))\n        w = w + lr * ((1 - p)[:, None] * D).mean(0)\n    m = np.array([np.dot(w, np.subtract(a, b)) for a, b in test])\n    acc = float(((m > 0) + 0.5 * (m == 0)).mean())\n    return w.tolist(), acc\n\n\ndef policy_from_reward(w, answers, pi_ref, beta):\n    r = np.asarray(answers, dtype=float) @ np.asarray(w, dtype=float)\n    p = np.asarray(pi_ref, dtype=float) * np.exp(r - r.max())\n    return (p / p.sum()).tolist()\n",
+      "test": 7,
+      "symptom": "Leaves out the division by beta."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef fit_and_score(train, test, lr=0.5, steps=500):\n    D = np.array([np.subtract(a, b) for a, b in train], dtype=float)\n    w = np.zeros(D.shape[1])\n    for _ in range(steps):\n        p = 1 / (1 + np.exp(-(D @ w)))\n        w = w + lr * ((1 - p)[:, None] * D).mean(0)\n    m = np.array([np.dot(w, np.subtract(a, b)) for a, b in test])\n    acc = float(((m > 0) + 0.5 * (m == 0)).mean())\n    return w.tolist(), acc\n\n\ndef policy_from_reward(w, answers, pi_ref, beta):\n    r = np.asarray(answers, dtype=float) @ np.asarray(w, dtype=float)\n    p = np.asarray(pi_ref, dtype=float) * np.exp((r - r.max()) / beta)\n    return p.tolist()\n",
+      "test": 6,
+      "symptom": "Forgets to normalise the policy."
+     }
+    ],
+    "prelude": "import json as _j\nfrom post_ops_l2 import make_pairs as _mp\n_d = _j.load(open('post-train-pairs.json'))\nTRAIN = [tuple(p) for p in _d['train']]\nTEST = [tuple(p) for p in _d['test']]\nPLANT = _mp([0, 2, 0], 300, 5)\nPLANT_TEST = _mp([0, 2, 0], 200, 6)\n",
+    "data": {
+     "post-train-pairs.json": "content/data/ai/post-train-pairs.json",
+     "post_ops_l2.py": "content/data/ai/post_ops_l2.py"
+    }
+   },
+   "feedback": {
+    "correct": "Your reward model and its leashed policy match the reference.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 replays three steps: winner minus loser, and step by the mean of $(1 - \\sigma(\\mathbf{w}\\cdot\\mathbf{d}))\\,\\mathbf{d}$.",
+     "test-3": "Test 3 wants accuracy on the test pairs, not the training pairs.",
+     "test-6": "Test 6 wants $\\pi_{\\text{ref}} e^{r/\\beta}$, normalised to sum to 1.",
+     "test-7": "Test 7 uses $\\beta = 0.5$: divide the rewards by $\\beta$ before taking the exponential."
+    }
+   },
+   "explain": {
+    "text": "Fit on comparisons, check on held-out comparisons, then tilt the reference by $e^{r/\\beta}$: the RLHF pipeline in miniature."
+   },
+   "performance": "code",
+   "title": "A reward model and its policy"
+  },
+  {
+   "id": "h-dpo-rewards",
+   "difficulty": 4,
+   "skills": [
+    "post-pref"
+   ],
+   "prose": "DPO hides a reward model inside the policy. Write `dpo_rewards(pairs, pi_ref, beta, steps, lr)`: train the toy policy by DPO, then return its implicit rewards $\\beta \\ln(\\pi/\\pi_{\\text{ref}})$, shifted so the first answer's is 0.",
+   "question": "Write `dpo_rewards`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import math\nimport numpy as np\n\n\ndef dpo_rewards(pairs, pi_ref, beta, steps, lr):\n    # Train softmax logits from ln(pi_ref) by gradient descent on the mean DPO loss over pairs (w, l),\n    # then return the implicit rewards beta * ln(pi / pi_ref), shifted so the first is 0.\n    ...\n",
+    "solution": "import math\nimport numpy as np\n\n\ndef dpo_rewards(pairs, pi_ref, beta, steps, lr):\n    ref = np.log(np.asarray(pi_ref, dtype=float))\n    th = ref.copy()\n    k = len(th)\n    C = np.zeros((k, k))\n    for w, l in pairs:\n        C[w, l] += 1\n    for _ in range(steps):\n        lp = th - np.log(np.exp(th).sum())\n        h = lp - ref\n        c = -beta * (1 - 1 / (1 + np.exp(-beta * (h[:, None] - h[None, :])))) * C\n        th = th - lr * (c.sum(1) - c.sum(0)) / len(pairs)\n    lp = th - np.log(np.exp(th).sum())\n    ir = beta * (lp - ref)\n    return (ir - ir[0]).tolist()\n",
+    "examples": [
+     {
+      "call": "len(dpo_rewards([(2, 0), (1, 3), (2, 1)], [0.4, 0.3, 0.2, 0.1], 0.5, 1, 1.0))",
+      "expect": "4",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "call": "dpo_rewards([(2, 0), (1, 3), (2, 1)], [0.4, 0.3, 0.2, 0.1], 0.5, 3, 1.0)",
+      "expect": "[0.0, 0.11984880550884497, 0.3546287246259101, -0.005036794691772206]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09,
+       "abs": 1e-12
+      }
+     },
+     {
+      "call": "max(abs(a - b) for a, b in zip(dpo_rewards(P3, [0.4, 0.3, 0.2, 0.1], 0.5, 200, 10.0), [0, 1, 2, -1])) < 0.15",
+      "expect": "True",
+      "compare": "equal",
+      "budget": 10000
+     },
+     {
+      "call": "max(abs(a - b) for a, b in zip(dpo_rewards(P4, [0.4, 0.3, 0.2, 0.1], 0.5, 200, 10.0), [0, 1, 2, -1])) < 0.15",
+      "expect": "True",
+      "compare": "equal",
+      "budget": 10000
+     },
+     {
+      "call": "dpo_rewards([(0, 1), (1, 0)], [0.4, 0.3, 0.2, 0.1], 1.0, 5, 1.0)",
+      "expect": "[0.0, 0.0, 0.0, 0.0]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-12
+      }
+     }
+    ],
+    "how": "Submit runs 4 hidden tests. Test 1 compares 3 steps exactly; tests 2 and 3 train on 4,000 Bradley-Terry pairs from the rewards $(0, 1, 2, -1)$ and need every implicit reward within 0.15 of them; test 4 has two opposite verdicts.",
+    "mutants": [
+     {
+      "source": "import math\nimport numpy as np\n\n\ndef dpo_rewards(pairs, pi_ref, beta, steps, lr):\n    ref = np.log(np.asarray(pi_ref, dtype=float))\n    th = ref.copy()\n    k = len(th)\n    C = np.zeros((k, k))\n    for w, l in pairs:\n        C[w, l] += 1\n    for _ in range(steps):\n        lp = th - np.log(np.exp(th).sum())\n        h = lp - ref\n        c = -beta * (1 - 1 / (1 + np.exp(-beta * (h[:, None] - h[None, :])))) * C\n        th = th - lr * (c.sum(1) - c.sum(0)) / len(pairs)\n    lp = th - np.log(np.exp(th).sum())\n    ir = beta * lp\n    return (ir - ir[0]).tolist()\n",
+      "test": 1,
+      "symptom": "Returns beta times the policy's log-probabilities, without the reference."
+     },
+     {
+      "source": "import math\nimport numpy as np\n\n\ndef dpo_rewards(pairs, pi_ref, beta, steps, lr):\n    ref = np.log(np.asarray(pi_ref, dtype=float))\n    th = ref.copy()\n    k = len(th)\n    C = np.zeros((k, k))\n    for w, l in pairs:\n        C[w, l] += 1\n    for _ in range(steps):\n        lp = th - np.log(np.exp(th).sum())\n        h = lp - ref\n        c = -beta * (1 - 1 / (1 + np.exp(-beta * (h[:, None] - h[None, :])))) * C\n        th = th - lr * (c.sum(1) - c.sum(0)) / len(pairs)\n    lp = th - np.log(np.exp(th).sum())\n    ir = beta * (lp - ref)\n    return ir.tolist()\n",
+      "test": 1,
+      "symptom": "Does not shift the rewards so the first is 0."
+     },
+     {
+      "source": "import math\nimport numpy as np\n\n\ndef dpo_rewards(pairs, pi_ref, beta, steps, lr):\n    ref = np.log(np.asarray(pi_ref, dtype=float))\n    th = ref.copy()\n    k = len(th)\n    C = np.zeros((k, k))\n    for w, l in pairs:\n        C[w, l] += 1\n    for _ in range(steps):\n        lp = th - np.log(np.exp(th).sum())\n        h = lp\n        c = -beta * (1 - 1 / (1 + np.exp(-beta * (h[:, None] - h[None, :])))) * C\n        th = th - lr * (c.sum(1) - c.sum(0)) / len(pairs)\n    lp = th - np.log(np.exp(th).sum())\n    ir = beta * (lp - ref)\n    return (ir - ir[0]).tolist()\n",
+      "test": 1,
+      "symptom": "Leaves the reference out of the margin."
+     }
+    ],
+    "prelude": "from post_ops_l2 import dpo_pairs as _dp\nP3 = _dp([0, 1, 2, -1], 4000, 3)\nP4 = _dp([0, 1, 2, -1], 4000, 4)\n",
+    "data": {
+     "post_ops_l2.py": "content/data/ai/post_ops_l2.py"
+    }
+   },
+   "feedback": {
+    "correct": "The implicit rewards come back as the rewards that made the pairs.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 replays three steps and reads off $\\beta(\\ln\\pi - \\ln\\pi_{\\text{ref}})$ minus its first entry."
+    }
+   },
+   "explain": {
+    "text": "Rewards are fixed only up to a constant, so the shift makes them comparable with $(0, 1, 2, -1)$. DPO recovers them from verdicts alone."
+   }
+  },
+  {
+   "id": "h-dpo-order",
+   "difficulty": 4,
+   "skills": [
+    "post-pref"
+   ],
+   "question": "Put the steps from the RLHF objective to the DPO loss in order. Leave out the two that do not belong.",
+   "widget": {
+    "kind": "order",
+    "lines": [
+     {
+      "id": "o1",
+      "text": "Maximise $E_\\pi[r] - \\beta\\,\\mathrm{KL}(\\pi\\|\\pi_{\\text{ref}})$ with $\\pi_{\\text{ref}}$ fixed"
+     },
+     {
+      "id": "o2",
+      "text": "The maximiser is $\\pi^* = \\pi_{\\text{ref}} e^{r/\\beta} / Z$, since the objective is $-\\beta\\,\\mathrm{KL}(\\pi\\|\\pi^*)$ plus a constant"
+     },
+     {
+      "id": "o3",
+      "text": "Taking logs, every reward is $\\beta \\ln(\\pi^*/\\pi_{\\text{ref}})$ plus the same constant $\\beta \\ln Z$"
+     },
+     {
+      "id": "o4",
+      "text": "In a Bradley-Terry gap the constant drops out, leaving a gap of scaled log-ratios"
+     },
+     {
+      "id": "o5",
+      "text": "Replace $\\pi^*$ by the trained policy and minimise the negative log-likelihood of the observed verdicts"
+     },
+     {
+      "id": "x1",
+      "text": "Estimate $Z$ by sampling many answers",
+      "why": "DPO never needs $Z$: it cancels in the gap."
+     },
+     {
+      "id": "x2",
+      "text": "Fit a separate reward model to the verdicts first",
+      "why": "That is the RLHF route DPO replaces."
+     }
+    ],
+    "answer": [
+     "o1",
+     "o2",
+     "o3",
+     "o4",
+     "o5"
+    ],
+    "distractors": [
+     "x1",
+     "x2"
+    ]
+   },
+   "feedback": {
+    "correct": "Objective, optimum, invert, cancel, fit.",
+    "generic": "Not quite. Each step needs the one before it.",
+    "byKey": {
+     "x1": "DPO never computes $Z$: it is the same for both answers.",
+     "x2": "A separate reward model is what DPO does without."
+    }
+   },
+   "explain": {
+    "text": "The closed-form optimum ties rewards to log-ratios; the constant cancels in a comparison, so the verdicts train the policy directly."
+   }
+  },
+  {
+   "id": "h-over-optimise",
+   "difficulty": 4,
+   "skills": [
+    "post-pref"
+   ],
+   "title": "Tuned too hard on a reward model",
+   "question": "Write your answer.",
+   "widget": {
+    "kind": "longform",
+    "prompt": "A team runs RLHF with a very small $\\beta$ and many steps. The reward model's score keeps rising, but when people compare the new model's answers with the old ones they prefer the old ones more and more. Explain why this happens, and what $\\beta$ and held-out comparisons do about it. Aim for 150 to 250 words.",
+    "model": "The reward model is not human judgement; it is a logistic regression (in practice a large network) fitted to a finite set of comparisons. It is accurate on average near the answers it was trained on and wrong in places, and it is often over-confident outside them.\n\nRLHF climbs the reward model's score. With a small $\\beta$ the KL leash is weak, so the policy is free to move far from the SFT model. It moves towards whatever the reward model rates highly, including answers it over-rates by mistake: longer text, confident tone, a phrase the labellers happened to like. The score rises because the policy is finding the reward model's errors, not because the answers improve. This is over-optimisation, or reward hacking; in the toy of lesson 7 the limit $\\beta \\to 0$ put every chance on one answer.\n\n$\\beta$ prices divergence from the reference. A larger $\\beta$ keeps the policy where the reward model was trained and trustworthy, trading a little measured reward for safety; the optimum $\\pi^* \\propto \\pi_{\\text{ref}}e^{r/\\beta}$ makes that trade explicit.\n\nHeld-out comparisons are the check. Fresh human comparisons of the policy's answers, not used to fit the reward model, measure what people actually prefer. Track them along training, stop or raise $\\beta$ when they turn down, and refresh the reward model with comparisons of the new policy's answers.",
+    "rubric": [
+     {
+      "points": 2,
+      "text": "Says the reward model is a fitted, imperfect proxy for human judgement, with errors and over-confidence away from its data."
+     },
+     {
+      "points": 2,
+      "text": "Explains that the policy climbs the proxy and finds its errors, so the score rises while quality falls (over-optimisation or reward hacking)."
+     },
+     {
+      "points": 2,
+      "text": "Explains that a small $\\beta$ lets the policy drift far from the reference, where the reward model is least reliable."
+     },
+     {
+      "points": 2,
+      "text": "Explains that a larger $\\beta$ trades measured reward for staying near the reference (citing $\\pi^* \\propto \\pi_{\\text{ref}}e^{r/\\beta}$ or the frontier)."
+     },
+     {
+      "points": 2,
+      "text": "Recommends held-out human comparisons, not used for fitting, to decide when to stop or to retrain the reward model."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Compare your answer with the model and tick the rubric.",
+    "generic": "Compare your answer with the model and tick the rubric."
+   }
+  },
+  {
+   "id": "h-reward-b2",
+   "difficulty": 3,
+   "skills": [
+    "post-pref"
+   ],
+   "prose": "$\\pi_{\\text{ref}} = (0.4, 0.3, 0.2, 0.1)$ and rewards $(0, 1, 2, -1)$.",
+   "question": "What is the expected reward of $\\pi^*$ at $\\beta = 2$? Give a decimal to 4 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 1.0149,
+    "tol": {
+     "abs": 0.0002
+    },
+    "wrong": [
+     {
+      "id": "ref",
+      "value": 0.6,
+      "tol": {
+       "abs": 0.0002
+      }
+     },
+     {
+      "id": "b1",
+      "value": 1.3678,
+      "tol": {
+       "abs": 0.0002
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$\\pi^* = (0.2669, 0.3300, 0.3627, 0.0405)$, so $E[r] = 1.0149$.",
+    "generic": "Not quite. Find $\\pi^*$ at $\\beta = 2$, then average the rewards.",
+    "byKey": {
+     "ref": "That is the reference's reward; use $\\pi^*$.",
+     "b1": "That is the value at $\\beta = 1$."
+    }
+   },
+   "explain": {
+    "text": "The leash at $\\beta = 2$ allows a gain from 0.6 to 1.0149 for only 0.1027 nats."
+   }
+  },
+  {
+   "id": "h-ties",
+   "difficulty": 3,
+   "skills": [
+    "post-pref"
+   ],
+   "question": "A reward model gives two answers with identical features. A rater preferred one. What does the reward model's loss on that pair equal?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "ln2",
+      "text": "$\\ln 2$, whatever the weights",
+      "correct": true
+     },
+     {
+      "id": "zero",
+      "text": "0, since the model cannot be wrong about a tie",
+      "why": "It predicts 0.5, so its log-loss on either verdict is $\\ln 2$."
+     },
+     {
+      "id": "dep",
+      "text": "It depends on the weights",
+      "why": "The feature difference is 0, so the weights never enter."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$-\\ln \\sigma(0) = \\ln 2$.",
+    "generic": "Not quite. What is the gap?"
+   },
+   "explain": {
+    "text": "The gap is 0 for any weights, so the loss is $\\ln 2$ and the pair moves nothing."
+   }
+  }
+ ]
+}

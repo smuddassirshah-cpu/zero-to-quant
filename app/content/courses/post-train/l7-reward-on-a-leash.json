@@ -1,0 +1,1188 @@
+{
+ "id": "l7-reward-on-a-leash",
+ "course": "post-train",
+ "title": "Reward on a leash",
+ "minutes": 15,
+ "objectives": [
+  "Derive the optimal policy under a KL penalty and compute its reward and divergence."
+ ],
+ "skills": [
+  "post-pref"
+ ],
+ "screens": [
+  {
+   "type": "problem",
+   "difficulty": 1,
+   "title": "Chase the reward",
+   "prose": "A prompt has four candidate answers. The SFT model, our reference $\\pi_{\\text{ref}}$, gives them chances 0.4, 0.3, 0.2 and 0.1; the reward model scores them 0, 1, 2 and −1. The reference earns $0.6$ on average.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Answer",
+      "A",
+      "B",
+      "C",
+      "D"
+     ],
+     "rows": [
+      [
+       "$\\pi_{\\text{ref}}$",
+       "0.4",
+       "0.3",
+       "0.2",
+       "0.1"
+      ],
+      [
+       "reward $r$",
+       "0",
+       "1",
+       "2",
+       "−1"
+      ]
+     ],
+     "align": [
+      "left",
+      "right",
+      "right",
+      "right",
+      "right"
+     ]
+    }
+   },
+   "question": "Which policy has the highest expected reward?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "all",
+      "text": "Always answer C, earning 2",
+      "correct": true
+     },
+     {
+      "id": "ref",
+      "text": "The reference, which the SFT data chose",
+      "why": "It earns 0.6; putting more weight on C earns more."
+     },
+     {
+      "id": "mix",
+      "text": "Any mix of B and C",
+      "why": "Any weight off C lowers the average below 2."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Expected reward is the chance-weighted average of the rewards."
+    },
+    {
+     "rung": "point",
+     "text": "C has the highest reward.",
+     "highlight": [
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Put all the chance on C."
+    }
+   ],
+   "feedback": {
+    "correct": "All on C earns 2. But that trusts the reward model completely, and forgets everything the SFT model knew.",
+    "generic": "Not quite. Which answer has the top reward?"
+   },
+   "explain": {
+    "text": "Maximising reward alone puts every chance on one answer. If the reward model over-rates that answer, the policy has nothing to fall back on, so RLHF adds a leash."
+   }
+  },
+  {
+   "type": "explore",
+   "difficulty": 2,
+   "title": "A leash of strength β",
+   "prose": "RLHF maximises $E_\\pi[r] - \\beta\\,\\mathrm{KL}(\\pi \\,\\|\\, \\pi_{\\text{ref}})$, with $\\pi_{\\text{ref}}$ fixed: the model before tuning. Slide $\\beta$ and watch the best policy. Dashes mark the reference.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      "A",
+      "B",
+      "C",
+      "D"
+     ],
+     "yLabel": "chance of each answer",
+     "yMax": 1,
+     "showValues": true,
+     "decimals": 4,
+     "exact": [
+      {
+       "x": "A",
+       "y": 0.4
+      },
+      {
+       "x": "B",
+       "y": 0.3
+      },
+      {
+       "x": "C",
+       "y": 0.2
+      },
+      {
+       "x": "D",
+       "y": 0.1
+      }
+     ],
+     "exactLabel": "reference"
+    },
+    "state": {
+     "values": {
+      "A": 0.1465,
+      "B": 0.2987,
+      "C": 0.5413,
+      "D": 0.0135
+     },
+     "caption": "β = 1: expected reward 1.3678, KL 0.3635"
+    },
+    "controls": [
+     {
+      "bind": "frame",
+      "label": "β",
+      "frames": [
+       {
+        "values": {
+         "A": 0.0007,
+         "B": 0.0267,
+         "C": 0.9726,
+         "D": 0.0
+        },
+        "caption": "β = 0.25: expected reward 1.9720, KL 1.4695"
+       },
+       {
+        "values": {
+         "A": 0.0295,
+         "B": 0.1636,
+         "C": 0.8059,
+         "D": 0.001
+        },
+        "caption": "β = 0.5: expected reward 1.7744, KL 0.9424"
+       },
+       {
+        "values": {
+         "A": 0.1465,
+         "B": 0.2987,
+         "C": 0.5413,
+         "D": 0.0135
+        },
+        "caption": "β = 1: expected reward 1.3678, KL 0.3635"
+       },
+       {
+        "values": {
+         "A": 0.2669,
+         "B": 0.33,
+         "C": 0.3627,
+         "D": 0.0405
+        },
+        "caption": "β = 2: expected reward 1.0149, KL 0.1027"
+       },
+       {
+        "values": {
+         "A": 0.3353,
+         "B": 0.3229,
+         "C": 0.2764,
+         "D": 0.0653
+        },
+        "caption": "β = 4: expected reward 0.8105, KL 0.0263"
+       }
+      ],
+      "frameLabels": [
+       "0.25",
+       "0.5",
+       "1",
+       "2",
+       "4"
+      ]
+     }
+    ]
+   },
+   "question": "As $\\beta$ grows, what happens to the best policy?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "ref",
+      "text": "It moves back towards the reference",
+      "correct": true
+     },
+     {
+      "id": "c",
+      "text": "It puts ever more chance on C",
+      "why": "A larger $\\beta$ makes leaving the reference cost more, so it keeps closer to it."
+     },
+     {
+      "id": "same",
+      "text": "It stays the same for every β",
+      "why": "The bars move with every step of the slider."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Large $\\beta$ pulls the policy back to the reference; small $\\beta$ lets it chase the reward.",
+    "generic": "Not quite. Compare the bars with the dashes at $\\beta = 4$."
+   },
+   "explain": {
+    "text": "At $\\beta = 0.25$ C gets 0.9726; at $\\beta = 4$ it gets 0.2764, near the reference 0.2. The penalty is a KL to a fixed reference, so it limits the total drift, not each step."
+   }
+  },
+  {
+   "type": "problem",
+   "difficulty": 2,
+   "title": "The best policy at β = 1",
+   "prose": "The best policy has a closed form: $\\pi^*(y) \\propto \\pi_{\\text{ref}}(y)\\,e^{r(y)/\\beta}$. At $\\beta = 1$ the unnormalised weights are $0.4e^0$, $0.3e^1$, $0.2e^2$ and $0.1e^{-1}$.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Answer",
+      "A",
+      "B",
+      "C",
+      "D"
+     ],
+     "rows": [
+      [
+       "$\\pi_{\\text{ref}}$",
+       "0.4",
+       "0.3",
+       "0.2",
+       "0.1"
+      ],
+      [
+       "reward $r$",
+       "0",
+       "1",
+       "2",
+       "−1"
+      ]
+     ],
+     "align": [
+      "left",
+      "right",
+      "right",
+      "right",
+      "right"
+     ]
+    }
+   },
+   "question": "What is $\\pi^*(C)$ at $\\beta = 1$? Give a decimal to 4 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.5413,
+    "tol": {
+     "abs": 0.00015
+    },
+    "wrong": [
+     {
+      "id": "unnorm",
+      "value": 1.4778,
+      "tol": {
+       "abs": 0.00015
+      },
+      "slip": "0.2 * e^2"
+     },
+     {
+      "id": "noref",
+      "value": 0.6439,
+      "tol": {
+       "abs": 0.00015
+      },
+      "slip": "e^2 / (1 + e + e^2 + e^-1)"
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "The weights are 0.4, 0.8155, 1.4778 and 0.0368."
+    },
+    {
+     "rung": "point",
+     "text": "They sum to $Z = 2.7301$.",
+     "highlight": [
+      "r0",
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Divide C's weight by $Z$."
+    }
+   ],
+   "feedback": {
+    "correct": "$0.2e^2 / 2.7301 = 0.5413$.",
+    "generic": "Not quite. Weight each answer, then divide by the total.",
+    "byKey": {
+     "unnorm": "That is the weight before dividing by $Z$; chances must sum to 1.",
+     "noref": "You left out $\\pi_{\\text{ref}}$; the reference weights each answer first."
+    }
+   },
+   "explain": {
+    "text": "The four weights sum to $Z = 2.7301$, so $\\pi^* = (0.1465, 0.2987, 0.5413, 0.0135)$. The reference shapes the answer as much as the reward does."
+   }
+  },
+  {
+   "type": "derive",
+   "difficulty": 3,
+   "title": "Why that is the optimum",
+   "prose": "Put the steps in order. $Z = \\sum_y \\pi_{\\text{ref}}(y)e^{r(y)/\\beta}$ and $\\pi^* = \\pi_{\\text{ref}}e^{r/\\beta}/Z$.",
+   "question": "Order the derivation. Leave out the line that does not belong.",
+   "widget": {
+    "kind": "order",
+    "lines": [
+     {
+      "id": "a1",
+      "text": "$J(\\pi) = \\sum_y \\pi(y) r(y) - \\beta \\sum_y \\pi(y) \\ln \\frac{\\pi(y)}{\\pi_{\\text{ref}}(y)}$: the objective"
+     },
+     {
+      "id": "a2",
+      "text": "$= -\\beta \\sum_y \\pi(y) \\ln \\frac{\\pi(y)}{\\pi_{\\text{ref}}(y)\\,e^{r(y)/\\beta}}$: write $r/\\beta = \\ln e^{r/\\beta}$ and factor out $-\\beta$"
+     },
+     {
+      "id": "a3",
+      "text": "$= -\\beta \\sum_y \\pi(y) \\ln \\frac{\\pi(y)}{\\pi^*(y)} + \\beta \\ln Z$: divide and multiply by $Z$, and use $\\sum_y \\pi(y) = 1$"
+     },
+     {
+      "id": "a4",
+      "text": "$= -\\beta\\,\\mathrm{KL}(\\pi \\,\\|\\, \\pi^*) + \\beta \\ln Z$: the definition of KL"
+     },
+     {
+      "id": "a5",
+      "text": "KL is at least 0, and 0 only when $\\pi = \\pi^*$ (the `info` course), so $J$ is largest at $\\pi^*$, with value $\\beta \\ln Z$"
+     },
+     {
+      "id": "x1",
+      "text": "So the maximum is at $\\pi = \\pi_{\\text{ref}}$, where the penalty is 0",
+      "why": "The penalty is 0 there, but the reward term is not at its best: the KL that matters is to $\\pi^*$."
+     }
+    ],
+    "answer": [
+     "a1",
+     "a2",
+     "a3",
+     "a4",
+     "a5"
+    ],
+    "distractors": [
+     "x1"
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Turn the reward into part of the log."
+    },
+    {
+     "rung": "point",
+     "text": "Bring in $Z$ to make a proper distribution $\\pi^*$."
+    },
+    {
+     "rung": "step",
+     "text": "Then the objective is minus a KL plus a constant."
+    }
+   ],
+   "feedback": {
+    "correct": "The objective is $-\\beta$ times a KL to $\\pi^*$, plus a constant: largest when the KL is 0.",
+    "generic": "Not quite. Each line rewrites the one before it.",
+    "byKey": {
+     "x1": "The penalty vanishes at the reference, but the objective equals $-\\beta\\,\\mathrm{KL}(\\pi\\|\\pi^*) + \\beta\\ln Z$, so its best point is $\\pi^*$."
+    }
+   },
+   "explain": {
+    "text": "Rewriting the objective as $-\\beta\\,\\mathrm{KL}(\\pi\\|\\pi^*) + \\beta \\ln Z$ shows the answer at once. The same identity powers lesson 8."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Reward, divergence and the objective",
+   "prose": "At $\\beta = 1$, $\\pi^* = (0.1465, 0.2987, 0.5413, 0.0135)$. Fill in its expected reward, its KL from the reference, and the objective.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Answer",
+      "A",
+      "B",
+      "C",
+      "D"
+     ],
+     "rows": [
+      [
+       "$\\pi_{\\text{ref}}$",
+       "0.4",
+       "0.3",
+       "0.2",
+       "0.1"
+      ],
+      [
+       "reward $r$",
+       "0",
+       "1",
+       "2",
+       "−1"
+      ]
+     ],
+     "align": [
+      "left",
+      "right",
+      "right",
+      "right",
+      "right"
+     ]
+    }
+   },
+   "question": "Give each to 4 decimal places.",
+   "widget": {
+    "kind": "table",
+    "columns": [
+     "quantity",
+     "value"
+    ],
+    "rows": [
+     [
+      "$E_{\\pi^*}[r]$",
+      {
+       "edit": true,
+       "answer": 1.3678,
+       "tol": {
+        "abs": 0.0002
+       },
+       "wrong": [
+        {
+         "id": "ref-reward",
+         "value": 0.6,
+         "tol": {
+          "abs": 0.0002
+         }
+        }
+       ]
+      }
+     ],
+     [
+      "$\\mathrm{KL}(\\pi^* \\,\\|\\, \\pi_{\\text{ref}})$",
+      {
+       "edit": true,
+       "answer": 0.3635,
+       "tol": {
+        "abs": 0.0002
+       },
+       "wrong": [
+        {
+         "id": "rev-kl",
+         "value": 0.4043,
+         "tol": {
+          "abs": 0.0002
+         }
+        }
+       ]
+      }
+     ],
+     [
+      "$E[r] - \\beta\\,\\mathrm{KL}$",
+      {
+       "edit": true,
+       "answer": 1.0043,
+       "tol": {
+        "abs": 0.0003
+       },
+       "wrong": [
+        {
+         "id": "plus",
+         "value": 1.7313,
+         "tol": {
+          "abs": 0.0003
+         }
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "$E[r] = \\sum \\pi^*(y) r(y)$."
+    },
+    {
+     "rung": "point",
+     "text": "KL $= \\sum \\pi^* \\ln(\\pi^*/\\pi_{\\text{ref}})$.",
+     "highlight": [
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Check: the objective equals $\\beta \\ln Z = \\ln 2.7301$."
+    }
+   ],
+   "feedback": {
+    "correct": "1.3678, 0.3635 and 1.0043, which equals $\\ln Z$.",
+    "generic": "Not quite. Use $\\pi^*$ as the weights in both sums.",
+    "byKey": {
+     "ref-reward": "That is the reference's reward. Weight the rewards by $\\pi^*$.",
+     "rev-kl": "You computed $\\mathrm{KL}(\\pi_{\\text{ref}} \\| \\pi^*)$. The penalty is $\\mathrm{KL}(\\pi^* \\| \\pi_{\\text{ref}})$, weighted by $\\pi^*$.",
+     "plus": "The KL is subtracted, times $\\beta$."
+    }
+   },
+   "explain": {
+    "text": "Reward rises from 0.6 to 1.3678 at a cost of 0.3635 nats. The objective, 1.0043, matches $\\beta \\ln Z$ to 4 places."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "RLHF on the toy",
+   "prose": "Write `optimal_policy`, `kl` and `rlhf_toy`: REINFORCE with a batch-mean baseline, as in the `rl` course, with the penalty inside the reward. InstructGPT used PPO; plain REINFORCE reaches the same optimum here.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      "A",
+      "B",
+      "C",
+      "D"
+     ],
+     "yLabel": "chance of each answer",
+     "yMax": 1,
+     "showValues": true,
+     "decimals": 4,
+     "exact": [
+      {
+       "x": "A",
+       "y": 0.4
+      },
+      {
+       "x": "B",
+       "y": 0.3
+      },
+      {
+       "x": "C",
+       "y": 0.2
+      },
+      {
+       "x": "D",
+       "y": 0.1
+      }
+     ],
+     "exactLabel": "reference"
+    },
+    "state": {
+     "values": {
+      "A": 0.1465,
+      "B": 0.2987,
+      "C": 0.5413,
+      "D": 0.0135
+     },
+     "caption": "β = 1: expected reward 1.3678, KL 0.3635"
+    }
+   },
+   "question": "Write the three functions.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import math\nimport numpy as np\n\n\ndef optimal_policy(pi_ref, r, beta):\n    ...\n\n\ndef kl(p, q):\n    # sum of p ln(p / q), skipping terms where p is 0\n    ...\n\n\ndef rlhf_toy(pi_ref, r, beta, steps, lr, seed, batch=32):\n    # Softmax logits theta, starting at ln(pi_ref); rng = np.random.default_rng(seed).\n    # Each step: a = rng.choice(len(p), batch, p=p); reward R = r[a] - beta * ln(p[a] / pi_ref[a]);\n    # baseline = mean of R; theta += lr * mean over the batch of (R - baseline) * (onehot(a) - p).\n    # Return the final policy as a list.\n    ...\n",
+    "solution": "import math\nimport numpy as np\n\n\ndef optimal_policy(pi_ref, r, beta):\n    w = [p * math.exp(x / beta) for p, x in zip(pi_ref, r)]\n    z = sum(w)\n    return [v / z for v in w]\n\n\ndef kl(p, q):\n    return sum(a * math.log(a / b) for a, b in zip(p, q) if a > 0)\n\n\ndef rlhf_toy(pi_ref, r, beta, steps, lr, seed, batch=32):\n    rng = np.random.default_rng(seed)\n    ref = np.asarray(pi_ref, dtype=float)\n    r = np.asarray(r, dtype=float)\n    th = np.log(ref)\n    k = len(ref)\n    for _ in range(steps):\n        p = np.exp(th - th.max())\n        p = p / p.sum()\n        a = rng.choice(k, batch, p=p)\n        R = r[a] - beta * np.log(p[a] / ref[a])\n        adv = R - R.mean()\n        g = (adv[:, None] * (np.eye(k)[a] - p)).mean(0)\n        th = th + lr * g\n    p = np.exp(th - th.max())\n    return (p / p.sum()).tolist()\n",
+    "examples": [
+     {
+      "call": "[round(x, 4) for x in optimal_policy([0.4, 0.3, 0.2, 0.1], [0, 1, 2, -1], 2)]",
+      "expect": "[0.2669, 0.33, 0.3627, 0.0405]",
+      "compare": "isclose"
+     }
+    ],
+    "tests": [
+     {
+      "call": "optimal_policy([0.4, 0.3, 0.2, 0.1], [0, 1, 2, -1], 1)",
+      "expect": "[0.14651565377911327, 0.2987031294394203, 0.5413061925726842, 0.013475024208782178]",
+      "compare": "isclose"
+     },
+     {
+      "call": "optimal_policy([0.4, 0.3, 0.2, 0.1], [0, 1, 2, -1], 0.5)",
+      "expect": "[0.02952055584520818, 0.16359678240889378, 0.8058838685492447, 0.000998793196653373]",
+      "compare": "isclose"
+     },
+     {
+      "call": "kl([0.14651565377911327, 0.2987031294394203, 0.5413061925726842, 0.013475024208782178], [0.4, 0.3, 0.2, 0.1])",
+      "expect": "0.3635082177514681",
+      "compare": "isclose"
+     },
+     {
+      "call": "kl([0.5, 0.5, 0.0], [0.25, 0.25, 0.5])",
+      "expect": "0.6931471805599453",
+      "compare": "isclose"
+     },
+     {
+      "call": "rlhf_toy([0.4, 0.3, 0.2, 0.1], [0, 1, 2, -1], 1.0, 3, 0.1, 5)",
+      "expect": "[0.374791375524614, 0.3099766352734773, 0.22034500467884469, 0.09488698452306418]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     },
+     {
+      "call": "max(abs(a - b) for a, b in zip(rlhf_toy([0.4, 0.3, 0.2, 0.1], [0, 1, 2, -1], 1.0, 2000, 0.1, 0), [0.14651565377911327, 0.2987031294394203, 0.5413061925726842, 0.013475024208782178])) < 0.02",
+      "expect": "True",
+      "compare": "equal",
+      "budget": 10000
+     },
+     {
+      "call": "max(abs(a - b) for a, b in zip(rlhf_toy([0.4, 0.3, 0.2, 0.1], [0, 1, 2, -1], 0.5, 2000, 0.1, 1), [0.02952055584520818, 0.16359678240889378, 0.8058838685492447, 0.000998793196653373])) < 0.02",
+      "expect": "True",
+      "compare": "equal",
+      "budget": 10000
+     },
+     {
+      "call": "rlhf_toy([0.4, 0.3, 0.2, 0.1], [1, 1, 1, 1], 1.0, 50, 0.1, 2)",
+      "expect": "[0.4, 0.3, 0.2, 0.1]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     }
+    ],
+    "how": "Submit runs 8 hidden tests. Tests 1 to 4 are exact closed forms. Test 5 compares 3 seeded REINFORCE steps exactly (relative $10^{-9}$). Tests 6 and 7 run 2,000 steps (about a second each) and need every chance within 0.02 of $\\pi^*$. Test 8 uses equal rewards.",
+    "mutants": [
+     {
+      "source": "import math\nimport numpy as np\n\n\ndef optimal_policy(pi_ref, r, beta):\n    w = [p * math.exp(x / beta) for p, x in zip(pi_ref, r)]\n    z = sum(w)\n    return w\n\n\ndef kl(p, q):\n    return sum(a * math.log(a / b) for a, b in zip(p, q) if a > 0)\n\n\ndef rlhf_toy(pi_ref, r, beta, steps, lr, seed, batch=32):\n    rng = np.random.default_rng(seed)\n    ref = np.asarray(pi_ref, dtype=float)\n    r = np.asarray(r, dtype=float)\n    th = np.log(ref)\n    k = len(ref)\n    for _ in range(steps):\n        p = np.exp(th - th.max())\n        p = p / p.sum()\n        a = rng.choice(k, batch, p=p)\n        R = r[a] - beta * np.log(p[a] / ref[a])\n        adv = R - R.mean()\n        g = (adv[:, None] * (np.eye(k)[a] - p)).mean(0)\n        th = th + lr * g\n    p = np.exp(th - th.max())\n    return (p / p.sum()).tolist()\n",
+      "test": 1,
+      "symptom": "Forgets to divide by Z, so the chances do not sum to 1."
+     },
+     {
+      "source": "import math\nimport numpy as np\n\n\ndef optimal_policy(pi_ref, r, beta):\n    w = [p * math.exp(x / beta) for p, x in zip(pi_ref, r)]\n    z = sum(w)\n    return [v / z for v in w]\n\n\ndef kl(p, q):\n    return sum(b * math.log(b / a) for a, b in zip(p, q) if b > 0)\n\n\ndef rlhf_toy(pi_ref, r, beta, steps, lr, seed, batch=32):\n    rng = np.random.default_rng(seed)\n    ref = np.asarray(pi_ref, dtype=float)\n    r = np.asarray(r, dtype=float)\n    th = np.log(ref)\n    k = len(ref)\n    for _ in range(steps):\n        p = np.exp(th - th.max())\n        p = p / p.sum()\n        a = rng.choice(k, batch, p=p)\n        R = r[a] - beta * np.log(p[a] / ref[a])\n        adv = R - R.mean()\n        g = (adv[:, None] * (np.eye(k)[a] - p)).mean(0)\n        th = th + lr * g\n    p = np.exp(th - th.max())\n    return (p / p.sum()).tolist()\n",
+      "test": 3,
+      "symptom": "Computes KL the other way round, weighted by the reference."
+     },
+     {
+      "source": "import math\nimport numpy as np\n\n\ndef optimal_policy(pi_ref, r, beta):\n    w = [p * math.exp(x / beta) for p, x in zip(pi_ref, r)]\n    z = sum(w)\n    return [v / z for v in w]\n\n\ndef kl(p, q):\n    return sum(a * math.log(a / b) for a, b in zip(p, q) if a > 0)\n\n\ndef rlhf_toy(pi_ref, r, beta, steps, lr, seed, batch=32):\n    rng = np.random.default_rng(seed)\n    ref = np.asarray(pi_ref, dtype=float)\n    r = np.asarray(r, dtype=float)\n    th = np.log(ref)\n    k = len(ref)\n    for _ in range(steps):\n        p = np.exp(th - th.max())\n        p = p / p.sum()\n        a = rng.choice(k, batch, p=p)\n        R = r[a] - beta * np.log(p[a] / ref[a])\n        adv = R\n        g = (adv[:, None] * (np.eye(k)[a] - p)).mean(0)\n        th = th + lr * g\n    p = np.exp(th - th.max())\n    return (p / p.sum()).tolist()\n",
+      "test": 5,
+      "symptom": "Uses no baseline, so the updates are far noisier."
+     },
+     {
+      "source": "import math\nimport numpy as np\n\n\ndef optimal_policy(pi_ref, r, beta):\n    w = [p * math.exp(x / beta) for p, x in zip(pi_ref, r)]\n    z = sum(w)\n    return [v / z for v in w]\n\n\ndef kl(p, q):\n    return sum(a * math.log(a / b) for a, b in zip(p, q) if a > 0)\n\n\ndef rlhf_toy(pi_ref, r, beta, steps, lr, seed, batch=32):\n    rng = np.random.default_rng(seed)\n    ref = np.asarray(pi_ref, dtype=float)\n    r = np.asarray(r, dtype=float)\n    th = np.log(ref)\n    k = len(ref)\n    for _ in range(steps):\n        p = np.exp(th - th.max())\n        p = p / p.sum()\n        a = rng.choice(k, batch, p=p)\n        R = r[a]\n        adv = R - R.mean()\n        g = (adv[:, None] * (np.eye(k)[a] - p)).mean(0)\n        th = th + lr * g\n    p = np.exp(th - th.max())\n    return (p / p.sum()).tolist()\n",
+      "test": 5,
+      "symptom": "Leaves the KL penalty out of the reward, so nothing holds the policy near the reference."
+     },
+     {
+      "source": "import math\nimport numpy as np\n\n\ndef optimal_policy(pi_ref, r, beta):\n    w = [p * math.exp(x / beta) for p, x in zip(pi_ref, r)]\n    z = sum(w)\n    return [v / z for v in w]\n\n\ndef kl(p, q):\n    return sum(a * math.log(a / b) for a, b in zip(p, q) if a > 0)\n\n\ndef rlhf_toy(pi_ref, r, beta, steps, lr, seed, batch=32):\n    rng = np.random.default_rng(seed)\n    ref = np.asarray(pi_ref, dtype=float)\n    r = np.asarray(r, dtype=float)\n    th = np.log(ref)\n    k = len(ref)\n    for _ in range(steps):\n        p = np.exp(th - th.max())\n        p = p / p.sum()\n        a = rng.choice(k, batch, p=p)\n        R = r[a] - beta * np.log(p[a] / ref[a])\n        adv = R - R.mean()\n        g = (adv[:, None] * (np.eye(k)[a] - p)).mean(0)\n        th = th - lr * g\n    p = np.exp(th - th.max())\n    return (p / p.sum()).tolist()\n",
+      "test": 5,
+      "symptom": "Steps down the gradient, so the policy flees the reward."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "$\\pi^*$: weight, then divide by the total."
+    },
+    {
+     "rung": "point",
+     "text": "The penalised reward of a sample is $r(a) - \\beta \\ln(\\pi(a)/\\pi_{\\text{ref}}(a))$.",
+     "highlight": [
+      "xC"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "The score of a softmax is onehot$(a) - p$; average (advantage times score) over the batch."
+    }
+   ],
+   "feedback": {
+    "correct": "Your REINFORCE run lands on $\\pi^*$ within 0.02 in every answer.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 wants $\\pi^*$ at $\\beta = 1$: weight by $e^{r/\\beta}$, then divide by the total.",
+     "test-3": "Test 3 wants $\\sum \\pi^* \\ln(\\pi^*/\\pi_{\\text{ref}})$, weighted by the first argument.",
+     "test-5": "Test 5 replays 3 seeded steps: penalised reward, batch-mean baseline, and a step up the gradient."
+    }
+   },
+   "explain": {
+    "text": "The penalty in the reward makes policy gradient climb $E[r] - \\beta\\,\\mathrm{KL}$, so it converges to $\\pi^*$. Without the baseline it still would, with much noisier steps."
+   }
+  },
+  {
+   "type": "trap",
+   "difficulty": 3,
+   "title": "No leash at all?",
+   "prose": "As $\\beta \\to 0$ the best policy puts everything on C: expected reward 2, KL $\\ln 5 = 1.6094$. A colleague calls $\\beta = 0$ \"pure improvement\".",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      "A",
+      "B",
+      "C",
+      "D"
+     ],
+     "yLabel": "chance of each answer",
+     "yMax": 1,
+     "showValues": true,
+     "decimals": 4,
+     "exact": [
+      {
+       "x": "A",
+       "y": 0.4
+      },
+      {
+       "x": "B",
+       "y": 0.3
+      },
+      {
+       "x": "C",
+       "y": 0.2
+      },
+      {
+       "x": "D",
+       "y": 0.1
+      }
+     ],
+     "exactLabel": "reference"
+    },
+    "state": {
+     "values": {
+      "A": 0,
+      "B": 0,
+      "C": 1,
+      "D": 0
+     },
+     "caption": "β → 0: all on C"
+    }
+   },
+   "question": "What is wrong with that view?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "rm",
+      "text": "The reward is a model's guess: unleashed, the policy piles onto its errors",
+      "correct": true
+     },
+     {
+      "id": "fine",
+      "text": "Nothing: more reward is always better for the user",
+      "why": "More of the reward model's score is not more of what people want, wherever the model errs."
+     },
+     {
+      "id": "kl",
+      "text": "The KL becomes infinite",
+      "why": "It is finite, $\\ln 5 = 1.6094$, since C had chance 0.2 under the reference."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Who wrote the reward?"
+    },
+    {
+     "rung": "point",
+     "text": "A reward model fitted to a few comparisons.",
+     "highlight": [
+      "xC"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Its errors are what an unleashed policy finds."
+    }
+   ],
+   "feedback": {
+    "correct": "The leash protects against the reward model's errors. Without it, any over-rated answer takes everything.",
+    "generic": "Not quite. What is the reward, really?",
+    "byKey": {
+     "fine": "That is the trap: the reward is only the reward model's estimate. Pushing it without a leash exploits its errors."
+    }
+   },
+   "explain": {
+    "text": "Ouyang et al. kept a KL penalty to the SFT model for this reason. A policy tuned too hard climbs the reward model's score while people judge it worse."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "A reward that does not care",
+   "prose": "Suppose the reward model gives all four answers the same reward, 1.",
+   "question": "What is $\\mathrm{KL}(\\pi^* \\,\\|\\, \\pi_{\\text{ref}})$ at $\\beta = 1$?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.0,
+    "tol": {
+     "abs": 0.0001
+    },
+    "wrong": [
+     {
+      "id": "lnz",
+      "value": 1.0,
+      "tol": {
+       "abs": 0.0001
+      }
+     }
+    ],
+    "placeholder": "a decimal"
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "$e^{r/\\beta}$ is the same for every answer."
+    },
+    {
+     "rung": "point",
+     "text": "It cancels when we divide by $Z$."
+    },
+    {
+     "rung": "step",
+     "text": "So $\\pi^* = \\pi_{\\text{ref}}$."
+    }
+   ],
+   "feedback": {
+    "correct": "$\\pi^* = \\pi_{\\text{ref}}$, so the KL is 0: a flat reward gives nothing to chase.",
+    "generic": "Not quite. What does a constant reward do to the weights?",
+    "byKey": {
+     "lnz": "That is the objective $\\beta \\ln Z = \\ln e = 1$. The KL itself is 0."
+    }
+   },
+   "explain": {
+    "text": "A constant multiplies every weight equally and cancels in $Z$. Only differences in reward move the policy, as only gaps mattered in Bradley-Terry."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "The reward-divergence frontier",
+   "prose": "Each $\\beta$ gives one best policy, a point (KL, expected reward). The curve runs from the reference (0, 0.6) towards all-on-C ($\\ln 5$, 2).",
+   "canvas": {
+    "kind": "plane",
+    "params": {
+     "x": [
+      0,
+      1.8
+     ],
+     "y": [
+      0.4,
+      2.1
+     ],
+     "functions": [
+      {
+       "id": "fr",
+       "points": [
+        [
+         0,
+         0.6
+        ],
+        [
+         0.0066,
+         0.7054
+        ],
+        [
+         0.0263,
+         0.8105
+        ],
+        [
+         0.1027,
+         1.0149
+        ],
+        [
+         0.3635,
+         1.3678
+        ],
+        [
+         0.9424,
+         1.7744
+        ],
+        [
+         1.4695,
+         1.972
+        ],
+        [
+         1.6087,
+         1.9999
+        ],
+        [
+         1.6094,
+         2
+        ]
+       ],
+       "label": "best policies"
+      }
+     ],
+     "xLabel": "KL from the reference (nats)",
+     "yLabel": "expected reward"
+    },
+    "state": {
+     "points": [
+      {
+       "id": "b2",
+       "x": 0.1027,
+       "y": 1.0149,
+       "label": "β = 2"
+      },
+      {
+       "id": "b1",
+       "x": 0.3635,
+       "y": 1.3678,
+       "label": "β = 1"
+      },
+      {
+       "id": "b05",
+       "x": 0.9424,
+       "y": 1.7744,
+       "label": "?"
+      }
+     ]
+    }
+   },
+   "question": "The unlabelled point has reward 1.7744 and KL 0.9424. Which $\\beta$ is it?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "half",
+      "text": "$\\beta = 0.5$",
+      "correct": true
+     },
+     {
+      "id": "two",
+      "text": "$\\beta = 2$",
+      "why": "A larger $\\beta$ stays closer to the reference: less KL, less reward."
+     },
+     {
+      "id": "zero",
+      "text": "$\\beta = 0$",
+      "why": "That is the end of the curve, KL $\\ln 5$ and reward 2."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Smaller $\\beta$ means a weaker leash."
+    },
+    {
+     "rung": "point",
+     "text": "A weaker leash moves further: more KL, more reward.",
+     "highlight": [
+      "b05"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "The point lies beyond $\\beta = 1$."
+    }
+   ],
+   "feedback": {
+    "correct": "$\\beta = 0.5$: reward 1.7744 for 0.9424 nats, against 1.3678 for 0.3635 at $\\beta = 1$.",
+    "generic": "Not quite. Which way does a weaker leash move along the curve?"
+   },
+   "explain": {
+    "text": "Halving $\\beta$ from 1 to 0.5 buys 0.4065 more reward for 0.5788 more nats. $\\beta$ picks a point on this frontier."
+   }
+  },
+  {
+   "type": "generalise",
+   "difficulty": 2,
+   "title": "The leashed objective",
+   "prose": "With a fixed reference $\\pi_{\\text{ref}}$ (the SFT model) and $\\beta > 0$,\n\n$$\\max_\\pi\\; E_\\pi[r] - \\beta\\,\\mathrm{KL}(\\pi \\,\\|\\, \\pi_{\\text{ref}}) \\quad\\text{is reached at}\\quad \\pi^* = \\frac{\\pi_{\\text{ref}}\\,e^{r/\\beta}}{Z}$$\n\nwith value $\\beta \\ln Z$. RLHF climbs it by policy gradient (PPO in InstructGPT) on the language model.",
+   "question": "What does the fixed-reference penalty limit?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "total",
+      "text": "How far the policy drifts from the SFT model in total",
+      "correct": true
+     },
+     {
+      "id": "step",
+      "text": "How far each update moves from the previous policy",
+      "why": "That is a per-step trust region, as in TRPO or PPO's clip; this penalty compares with the fixed reference."
+     },
+     {
+      "id": "reward",
+      "text": "How large the reward can be",
+      "why": "The reward is unchanged; the penalty is subtracted from it."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "The total drift from the SFT model, however many steps it takes.",
+    "generic": "Not quite. What is the penalty measured against?"
+   },
+   "explain": {
+    "text": "The KL is to the fixed reference, so it bounds the destination, not each step. PPO's clipping is a separate, per-step limit inside the optimiser."
+   }
+  },
+  {
+   "type": "transfer",
+   "difficulty": 3,
+   "title": "A risk limit on a noisy signal",
+   "prose": "A strategy is tuned to maximise a backtested signal. The desk caps how far its positions may move from a benchmark portfolio, penalising the divergence.",
+   "question": "What does the cap do, in the language of this lesson?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "leash",
+      "text": "It is a leash: it stops tuning piling into what the signal over-rates",
+      "correct": true
+     },
+     {
+      "id": "return",
+      "text": "It raises expected return",
+      "why": "It lowers the measured signal; it protects against the signal's errors."
+     },
+     {
+      "id": "none",
+      "text": "Nothing useful, since the signal is the target",
+      "why": "A signal fitted to the past has errors, as a reward model does."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "The signal is an estimate, like the reward model."
+    },
+    {
+     "rung": "point",
+     "text": "Unchecked tuning exploits its errors."
+    },
+    {
+     "rung": "step",
+     "text": "A divergence penalty keeps the strategy near a trusted reference."
+    }
+   ],
+   "feedback": {
+    "correct": "The benchmark plays $\\pi_{\\text{ref}}$ and the cap plays $\\beta$.",
+    "generic": "Not quite. What role does the benchmark play?"
+   },
+   "explain": {
+    "text": "Trading a little measured reward for staying near a trusted reference is the same bargain as $\\beta$. The stronger the doubt about the signal, the tighter the leash."
+   }
+  }
+ ],
+ "summary": {
+  "ideas": [
+   "RLHF maximises $E_\\pi[r] - \\beta\\,\\mathrm{KL}(\\pi\\|\\pi_{\\text{ref}})$ with a fixed reference, the SFT model; the leash guards against the reward model's errors.",
+   "The optimum is $\\pi^* \\propto \\pi_{\\text{ref}} e^{r/\\beta}$ with value $\\beta \\ln Z$: at $\\beta = 1$ reward 1.3678, KL 0.3635, objective 1.0043.",
+   "Policy gradient with the penalty in the reward converges to $\\pi^*$; InstructGPT used PPO, REINFORCE with a baseline does it on the toy."
+  ],
+  "formula": {
+   "name": "KL-penalised optimum",
+   "tex": "\\pi^*(y) = \\dfrac{\\pi_{\\text{ref}}(y)\\,e^{r(y)/\\beta}}{Z}",
+   "note": "Value $\\beta \\ln Z$."
+  },
+  "trap": "Treating $\\beta \\to 0$ as pure improvement: the policy collapses onto whatever the reward model over-rates."
+ },
+ "quiz": [
+  {
+   "id": "q-pistar",
+   "difficulty": 2,
+   "question": "$\\pi_{\\text{ref}} = (0.5, 0.5)$, rewards $(0, \\ln 3)$, $\\beta = 1$. What is $\\pi^*$ of the second answer? Give a decimal to 2 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.75,
+    "tol": {
+     "abs": 0.005
+    },
+    "wrong": [
+     {
+      "id": "ref",
+      "value": 0.5,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$0.5 \\times 3 / (0.5 + 1.5) = 0.75$.",
+    "generic": "Not quite. Weight by $e^{r}$, then normalise.",
+    "byKey": {
+     "ref": "That is the reference. The reward of $\\ln 3$ triples its weight."
+    }
+   },
+   "explain": {
+    "text": "The weights are 0.5 and 1.5, so $\\pi^* = (0.25, 0.75)$."
+   }
+  },
+  {
+   "id": "q-beta",
+   "difficulty": 2,
+   "question": "Raising $\\beta$ does what to the best policy's KL from the reference?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "down",
+      "text": "Lowers it",
+      "correct": true
+     },
+     {
+      "id": "up",
+      "text": "Raises it",
+      "why": "A larger $\\beta$ makes divergence cost more."
+     },
+     {
+      "id": "none",
+      "text": "Nothing",
+      "why": "The best policy moves with $\\beta$."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "A stronger leash means less divergence.",
+    "generic": "Not quite. What does $\\beta$ multiply?"
+   },
+   "explain": {
+    "text": "$\\beta$ prices the KL, so raising it buys less divergence and less reward."
+   }
+  },
+  {
+   "id": "q-value",
+   "difficulty": 3,
+   "question": "At the optimum, the objective $E[r] - \\beta\\,\\mathrm{KL}$ equals what?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "lnz",
+      "text": "$\\beta \\ln Z$",
+      "correct": true
+     },
+     {
+      "id": "z",
+      "text": "$Z$",
+      "why": "The value is $\\beta \\ln Z$."
+     },
+     {
+      "id": "max",
+      "text": "The largest reward",
+      "why": "Only as $\\beta \\to 0$."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$\\beta \\ln Z$.",
+    "generic": "Not quite. Recall the derivation."
+   },
+   "explain": {
+    "text": "The objective is $-\\beta\\,\\mathrm{KL}(\\pi\\|\\pi^*) + \\beta\\ln Z$, and the KL is 0 at the optimum."
+   }
+  }
+ ]
+}

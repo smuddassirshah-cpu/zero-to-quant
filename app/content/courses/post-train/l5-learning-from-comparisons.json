@@ -1,0 +1,1130 @@
+{
+ "id": "l5-learning-from-comparisons",
+ "course": "post-train",
+ "title": "Learning from comparisons",
+ "minutes": 14,
+ "objectives": [
+  "Derive the Bradley-Terry model and fit scores from pairwise wins."
+ ],
+ "skills": [
+  "post-pref"
+ ],
+ "screens": [
+  {
+   "type": "problem",
+   "difficulty": 1,
+   "title": "Scores or rankings?",
+   "prose": "Three analysts rate two answers to the same client question, out of 10.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Analyst",
+      "Answer A",
+      "Answer B"
+     ],
+     "rows": [
+      [
+       "1",
+       "6",
+       "4"
+      ],
+      [
+       "2",
+       "8",
+       "7"
+      ],
+      [
+       "3",
+       "4",
+       "2"
+      ]
+     ],
+     "align": [
+      "left",
+      "right",
+      "right"
+     ]
+    }
+   },
+   "question": "The scores for A run from 4 to 8. What do all three analysts agree on?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "rank",
+      "text": "That A is better than B",
+      "correct": true
+     },
+     {
+      "id": "six",
+      "text": "That A deserves a 6",
+      "why": "Only one analyst gave 6. Their scales differ by up to 4 points."
+     },
+     {
+      "id": "gap",
+      "text": "That A is 2 points better than B",
+      "why": "The gaps are 2, 1 and 2: even the gap is not agreed."
+     },
+     {
+      "id": "none",
+      "text": "Nothing: the ratings conflict",
+      "why": "Every row puts A above B, whatever the scale."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Compare A and B within each row."
+    },
+    {
+     "rung": "point",
+     "text": "Each analyst has a scale of their own.",
+     "highlight": [
+      "r0",
+      "r1",
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "The order inside a row is the same every time."
+    }
+   ],
+   "feedback": {
+    "correct": "All three rank A above B, though no two use the same scale.",
+    "generic": "Not quite. Compare within each row, not across rows."
+   },
+   "explain": {
+    "text": "People's scales drift, but their comparisons agree far more often. InstructGPT therefore asked labellers to rank several answers, not to score them."
+   }
+  },
+  {
+   "type": "explore",
+   "difficulty": 1,
+   "title": "From a score gap to a chance",
+   "prose": "Suppose each answer has a hidden score $r$, and the chance that A beats B depends only on the gap $d = r_A - r_B$. Drag the point along the curve.",
+   "canvas": {
+    "kind": "plane",
+    "params": {
+     "x": [
+      -4,
+      4
+     ],
+     "y": [
+      0,
+      1
+     ],
+     "functions": [
+      {
+       "id": "f",
+       "expr": "1/(1+exp(-x))",
+       "label": "σ(d)"
+      }
+     ],
+     "xLabel": "score gap d = r_A − r_B",
+     "yLabel": "P(A beats B)"
+    },
+    "state": {
+     "points": [
+      {
+       "id": "p",
+       "x": 1,
+       "y": 0.7311,
+       "on": "f",
+       "drag": true
+      }
+     ]
+    },
+    "derive": {
+     "caption": "gap {{fixed(p.x, 2)}}: P(A beats B) = {{fixed(1/(1+exp(-p.x)), 4)}}"
+    }
+   },
+   "question": "What is the chance when the two scores are equal?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "half",
+      "text": "0.5, a coin flip",
+      "correct": true
+     },
+     {
+      "id": "zero",
+      "text": "0, since neither is better",
+      "why": "Someone must win each comparison; with equal scores each wins half the time."
+     },
+     {
+      "id": "one",
+      "text": "1, since both are good",
+      "why": "The chance is about which one wins, not how good both are."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "At a gap of 0 the curve passes 0.5: equal scores win half the time each.",
+    "generic": "Not quite. Read the curve at a gap of 0."
+   },
+   "explain": {
+    "text": "The curve is the sigmoid $\\sigma(d) = 1/(1 + e^{-d})$. It is 0.5 at 0, rises towards 1 for large gaps and falls towards 0 for negative ones."
+   }
+  },
+  {
+   "type": "problem",
+   "difficulty": 2,
+   "title": "The Bradley-Terry model",
+   "prose": "The **Bradley-Terry model** says $P(A \\succ B) = \\sigma(r_A - r_B)$, where $\\succ$ means \"is preferred to\". Fill in the chances for four gaps.",
+   "canvas": {
+    "kind": "plane",
+    "params": {
+     "x": [
+      -4,
+      4
+     ],
+     "y": [
+      0,
+      1
+     ],
+     "functions": [
+      {
+       "id": "f",
+       "expr": "1/(1+exp(-x))",
+       "label": "σ(d)"
+      }
+     ],
+     "xLabel": "score gap d = r_A − r_B",
+     "yLabel": "P(A beats B)"
+    },
+    "state": {
+     "points": [
+      {
+       "id": "p1",
+       "x": 1,
+       "y": 0.7311
+      },
+      {
+       "id": "p2",
+       "x": 2,
+       "y": 0.8808
+      },
+      {
+       "id": "pm",
+       "x": -1,
+       "y": 0.2689
+      }
+     ]
+    }
+   },
+   "question": "Give each chance to 4 decimal places.",
+   "widget": {
+    "kind": "table",
+    "columns": [
+     "gap $d$",
+     "$\\sigma(d)$"
+    ],
+    "rows": [
+     [
+      "−1",
+      {
+       "edit": true,
+       "answer": 0.2689,
+       "tol": {
+        "abs": 0.00015
+       },
+       "wrong": [
+        {
+         "id": "sign",
+         "value": 0.7311,
+         "tol": {
+          "abs": 0.00015
+         }
+        }
+       ]
+      }
+     ],
+     [
+      "0",
+      {
+       "edit": true,
+       "answer": 0.5,
+       "tol": {
+        "abs": 0.00015
+       }
+      }
+     ],
+     [
+      "1",
+      {
+       "edit": true,
+       "answer": 0.7311,
+       "tol": {
+        "abs": 0.00015
+       },
+       "wrong": [
+        {
+         "id": "no-neg",
+         "value": 0.2689,
+         "tol": {
+          "abs": 0.00015
+         }
+        }
+       ]
+      }
+     ],
+     [
+      "2",
+      {
+       "edit": true,
+       "answer": 0.8808,
+       "tol": {
+        "abs": 0.00015
+       },
+       "wrong": [
+        {
+         "id": "double",
+         "value": 0.9621,
+         "tol": {
+          "abs": 0.00015
+         }
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "$\\sigma(1) = 1/(1 + e^{-1})$."
+    },
+    {
+     "rung": "point",
+     "text": "$e^{-1} = 0.3679$, so $\\sigma(1) = 1/1.3679$.",
+     "highlight": [
+      "p1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "$\\sigma(-d) = 1 - \\sigma(d)$."
+    }
+   ],
+   "feedback": {
+    "correct": "0.2689, 0.5, 0.7311 and 0.8808.",
+    "generic": "Not quite. Use $1/(1 + e^{-d})$ for each gap.",
+    "byKey": {
+     "sign": "You gave $\\sigma(1)$ for a gap of −1. The weaker answer wins less than half the time: $1 - 0.7311$.",
+     "no-neg": "You used $e^{+d}$. The formula is $1/(1 + e^{-d})$.",
+     "double": "You doubled the step from 0 to 1. The curve flattens: $\\sigma(2) = 0.8808$."
+    }
+   },
+   "explain": {
+    "text": "$\\sigma(1) = 0.7311$, $\\sigma(2) = 0.8808$, and $\\sigma(-1) = 1 - \\sigma(1) = 0.2689$. The same values come from $e^{d/2}/(e^{d/2} + e^{-d/2})$."
+   }
+  },
+  {
+   "type": "derive",
+   "difficulty": 2,
+   "title": "Where the sigmoid comes from",
+   "prose": "Bradley and Terry (1952) gave each player a strength $\\pi > 0$ and set $P(A \\succ B) = \\pi_A / (\\pi_A + \\pi_B)$. Put the steps from there to the sigmoid in order.",
+   "question": "Order the derivation. Leave out the line that does not belong.",
+   "widget": {
+    "kind": "order",
+    "lines": [
+     {
+      "id": "d1",
+      "text": "$P(A \\succ B) = \\dfrac{\\pi_A}{\\pi_A + \\pi_B}$: strengths, as Bradley and Terry wrote it"
+     },
+     {
+      "id": "d2",
+      "text": "Write $\\pi = e^{r}$, so a score $r$ can be any real number"
+     },
+     {
+      "id": "d3",
+      "text": "$= \\dfrac{e^{r_A}}{e^{r_A} + e^{r_B}}$: substitute"
+     },
+     {
+      "id": "d4",
+      "text": "$= \\dfrac{1}{1 + e^{-(r_A - r_B)}}$: divide top and bottom by $e^{r_A}$"
+     },
+     {
+      "id": "d5",
+      "text": "$= \\sigma(r_A - r_B)$: the definition of the sigmoid"
+     },
+     {
+      "id": "x1",
+      "text": "$= \\dfrac{r_A}{r_A + r_B}$: cancel the exponentials",
+      "why": "Exponentials do not cancel in a sum. Divide by $e^{r_A}$ instead."
+     }
+    ],
+    "answer": [
+     "d1",
+     "d2",
+     "d3",
+     "d4",
+     "d5"
+    ],
+    "distractors": [
+     "x1"
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Start from the strengths."
+    },
+    {
+     "rung": "point",
+     "text": "Replace strengths by exponentials of scores."
+    },
+    {
+     "rung": "step",
+     "text": "Divide by $e^{r_A}$ to reach a gap."
+    }
+   ],
+   "feedback": {
+    "correct": "Strengths, exponentials, divide, sigmoid: only the gap $r_A - r_B$ matters.",
+    "generic": "Not quite. Each line follows from the one before it.",
+    "byKey": {
+     "x1": "Exponentials do not cancel inside a sum. Divide top and bottom by $e^{r_A}$."
+    }
+   },
+   "explain": {
+    "text": "Writing $\\pi = e^r$ turns the ratio into $\\sigma(r_A - r_B)$. So adding a constant to every score changes nothing."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Chess ratings",
+   "prose": "Elo ratings are the same model in base 10 with a scale of 400: $P = 1/(1 + 10^{-\\Delta/400})$ for a rating gap $\\Delta$. A player rated 200 points higher wins 0.7597 of decisive games.",
+   "canvas": {
+    "kind": "plane",
+    "params": {
+     "x": [
+      -4,
+      4
+     ],
+     "y": [
+      0,
+      1
+     ],
+     "functions": [
+      {
+       "id": "f",
+       "expr": "1/(1+exp(-x))",
+       "label": "σ(d)"
+      }
+     ],
+     "xLabel": "score gap d = r_A − r_B",
+     "yLabel": "P(A beats B)"
+    },
+    "state": {
+     "points": [
+      {
+       "id": "e",
+       "x": 1.1513,
+       "y": 0.7597,
+       "label": "200 Elo points"
+      }
+     ]
+    }
+   },
+   "question": "What Bradley-Terry gap $d$ gives the same chance? Give a decimal to 4 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 1.1513,
+    "tol": {
+     "abs": 0.0005
+    },
+    "wrong": [
+     {
+      "id": "half",
+      "value": 0.5,
+      "tol": {
+       "abs": 0.0005
+      },
+      "slip": "200 / 400"
+     },
+     {
+      "id": "log10",
+      "value": 0.2171,
+      "tol": {
+       "abs": 0.0005
+      },
+      "slip": "200 * log10(e) / 400"
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "$10^{-\\Delta/400} = e^{-d}$."
+    },
+    {
+     "rung": "point",
+     "text": "Take natural logs: $d = \\Delta \\ln 10 / 400$.",
+     "highlight": [
+      "e"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "$200 \\times 2.302585 / 400$."
+    }
+   ],
+   "feedback": {
+    "correct": "$d = 200 \\ln 10 / 400 = 1.1513$, and $\\sigma(1.1513) = 0.7597$.",
+    "generic": "Not quite. Match $10^{-\\Delta/400}$ with $e^{-d}$.",
+    "byKey": {
+     "half": "That is $\\Delta / 400$ without the change of base. Multiply by $\\ln 10$.",
+     "log10": "You divided by $\\ln 10$ instead of multiplying."
+    }
+   },
+   "explain": {
+    "text": "$10^{x} = e^{x \\ln 10}$, so a gap of 200 Elo points is $200 \\ln 10 / 400 = 1.1513$ in scores. Both formulas give 0.7597."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Fitting scores to a win table",
+   "prose": "Four models met in 10 games per pair. Row $i$, column $j$ counts the times $i$ beat $j$. Maximum likelihood, fitted by gradient ascent, gives scores $A = 0$, $B = -0.8704$, $C = -1.4427$ and $D = -2.0536$.",
+   "canvas": {
+    "kind": "matrix",
+    "params": {
+     "matrices": [
+      {
+       "id": "W",
+       "rows": [
+        [
+         0,
+         7,
+         8,
+         9
+        ],
+        [
+         3,
+         0,
+         6,
+         8
+        ],
+        [
+         2,
+         4,
+         0,
+         6
+        ],
+        [
+         1,
+         2,
+         4,
+         0
+        ]
+       ],
+       "label": "wins",
+       "rowLabels": [
+        "A",
+        "B",
+        "C",
+        "D"
+       ],
+       "colLabels": [
+        "A",
+        "B",
+        "C",
+        "D"
+       ],
+       "heat": true
+      }
+     ]
+    }
+   },
+   "question": "Someone adds 5 to every score. What happens to the fitted chances?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "same",
+      "text": "Nothing: every chance depends only on gaps",
+      "correct": true
+     },
+     {
+      "id": "higher",
+      "text": "Every model wins more often",
+      "why": "Each game has a winner and a loser. Shifting both scores keeps every gap."
+     },
+     {
+      "id": "broken",
+      "text": "The fit is no longer maximum likelihood",
+      "why": "The likelihood is the same for every shift, so the shifted scores fit equally well."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Which quantity enters $\\sigma$?"
+    },
+    {
+     "rung": "point",
+     "text": "Only $r_i - r_j$.",
+     "highlight": [
+      "W-0-1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Adding 5 to both leaves the gap alone."
+    }
+   ],
+   "feedback": {
+    "correct": "Nothing changes. Scores are defined up to a constant, so we fix the first at 0.",
+    "generic": "Not quite. What does $\\sigma(r_i - r_j)$ depend on?"
+   },
+   "explain": {
+    "text": "The fit only sees gaps: A beats B with chance $\\sigma(0.8704) = 0.7048$, close to its record of 7 in 10. Fixing one score at 0 picks one answer out of a whole line of equal fits."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Write the fit",
+   "prose": "Write `bt_prob`, `elo_to_bt` and `fit_bt`. The gradient of the log-likelihood for score $i$ is $\\sum_j w_{ij}(1 - p_{ij}) - \\sum_j w_{ji}(1 - p_{ji})$, with $p_{ij} = \\sigma(s_i - s_j)$.",
+   "canvas": {
+    "kind": "matrix",
+    "params": {
+     "matrices": [
+      {
+       "id": "W",
+       "rows": [
+        [
+         0,
+         7,
+         8,
+         9
+        ],
+        [
+         3,
+         0,
+         6,
+         8
+        ],
+        [
+         2,
+         4,
+         0,
+         6
+        ],
+        [
+         1,
+         2,
+         4,
+         0
+        ]
+       ],
+       "label": "wins",
+       "rowLabels": [
+        "A",
+        "B",
+        "C",
+        "D"
+       ],
+       "colLabels": [
+        "A",
+        "B",
+        "C",
+        "D"
+       ],
+       "heat": true
+      }
+     ]
+    }
+   },
+   "question": "Write the three functions.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import math\n\n\ndef bt_prob(ra, rb):\n    ...\n\n\ndef elo_to_bt(points):\n    ...\n\n\ndef fit_bt(wins, steps=5000, lr=0.01):\n    # Scores s (a list), from s = 0: each step adds lr times the gradient of the log-likelihood\n    # sum_ij wins[i][j] * ln sigmoid(s_i - s_j), then subtracts s[0] from every score.\n    ...\n",
+    "solution": "import math\n\n\ndef bt_prob(ra, rb):\n    return 1 / (1 + math.exp(-(ra - rb)))\n\n\ndef elo_to_bt(points):\n    return points * math.log(10) / 400\n\n\ndef fit_bt(wins, steps=5000, lr=0.01):\n    k = len(wins)\n    s = [0.0] * k\n    for _ in range(steps):\n        g = [0.0] * k\n        for i in range(k):\n            for j in range(k):\n                if i != j and wins[i][j]:\n                    q = wins[i][j] * (1 - bt_prob(s[i], s[j]))\n                    g[i] += q\n                    g[j] -= q\n        s = [a + lr * b for a, b in zip(s, g)]\n        s = [a - s[0] for a in s]\n    return s\n",
+    "examples": [
+     {
+      "call": "round(bt_prob(2, 0), 4)",
+      "expect": "0.8808",
+      "compare": "isclose"
+     },
+     {
+      "call": "fit_bt([[0, 1], [1, 0]])",
+      "expect": "[0.0, 0.0]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
+     }
+    ],
+    "tests": [
+     {
+      "call": "bt_prob(1, 0)",
+      "expect": "0.7310585786300049",
+      "compare": "isclose"
+     },
+     {
+      "call": "bt_prob(0.5, 2.5)",
+      "expect": "0.11920292202211755",
+      "compare": "isclose"
+     },
+     {
+      "call": "elo_to_bt(200)",
+      "expect": "1.151292546497023",
+      "compare": "isclose"
+     },
+     {
+      "call": "fit_bt([[0, 7, 8, 9], [3, 0, 6, 8], [2, 4, 0, 6], [1, 2, 4, 0]], 3, 0.01)",
+      "expect": "[0.0, -0.18979942861389493, -0.32533983107577635, -0.46090884191149567]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     },
+     {
+      "call": "fit_bt([[0, 7, 8, 9], [3, 0, 6, 8], [2, 4, 0, 6], [1, 2, 4, 0]])",
+      "expect": "[0.0, -0.8703672122404965, -1.4426586642320733, -2.053609941176217]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 0.0001
+      }
+     },
+     {
+      "call": "fit_bt([[0, 3], [1, 0]])",
+      "expect": "[0.0, -1.098612288668095]",
+      "compare": "isclose",
+      "tol": {
+       "abs": 0.0001
+      }
+     }
+    ],
+    "how": "Submit runs 6 hidden tests. Tests 1 to 3 are exact. Test 4 compares 3 steps at rate 0.01 exactly (relative $10^{-9}$); tests 5 and 6 compare the converged scores within $10^{-4}$.",
+    "mutants": [
+     {
+      "source": "import math\n\n\ndef bt_prob(ra, rb):\n    return ra / (ra + rb)\n\n\ndef elo_to_bt(points):\n    return points * math.log(10) / 400\n\n\ndef fit_bt(wins, steps=5000, lr=0.01):\n    k = len(wins)\n    s = [0.0] * k\n    for _ in range(steps):\n        g = [0.0] * k\n        for i in range(k):\n            for j in range(k):\n                if i != j and wins[i][j]:\n                    q = wins[i][j] * (1 - bt_prob(s[i], s[j]))\n                    g[i] += q\n                    g[j] -= q\n        s = [a + lr * b for a, b in zip(s, g)]\n        s = [a - s[0] for a in s]\n    return s\n",
+      "test": 1,
+      "symptom": "Divides the scores instead of taking the sigmoid of their gap."
+     },
+     {
+      "source": "import math\n\n\ndef bt_prob(ra, rb):\n    return 1 / (1 + math.exp(-(ra - rb)))\n\n\ndef elo_to_bt(points):\n    return points / 400\n\n\ndef fit_bt(wins, steps=5000, lr=0.01):\n    k = len(wins)\n    s = [0.0] * k\n    for _ in range(steps):\n        g = [0.0] * k\n        for i in range(k):\n            for j in range(k):\n                if i != j and wins[i][j]:\n                    q = wins[i][j] * (1 - bt_prob(s[i], s[j]))\n                    g[i] += q\n                    g[j] -= q\n        s = [a + lr * b for a, b in zip(s, g)]\n        s = [a - s[0] for a in s]\n    return s\n",
+      "test": 3,
+      "symptom": "Forgets the change of base from 10 to e."
+     },
+     {
+      "source": "import math\n\n\ndef bt_prob(ra, rb):\n    return 1 / (1 + math.exp(-(ra - rb)))\n\n\ndef elo_to_bt(points):\n    return points * math.log(10) / 400\n\n\ndef fit_bt(wins, steps=5000, lr=0.01):\n    k = len(wins)\n    s = [0.0] * k\n    for _ in range(steps):\n        g = [0.0] * k\n        for i in range(k):\n            for j in range(k):\n                if i != j and wins[i][j]:\n                    q = wins[i][j] * (1 - bt_prob(s[i], s[j]))\n                    g[i] += q\n                    g[j] -= q\n        s = [a + lr * b for a, b in zip(s, g)]\n    return s\n",
+      "test": 4,
+      "symptom": "Never pins the first score at 0, so the scores drift by a constant."
+     },
+     {
+      "source": "import math\n\n\ndef bt_prob(ra, rb):\n    return 1 / (1 + math.exp(-(ra - rb)))\n\n\ndef elo_to_bt(points):\n    return points * math.log(10) / 400\n\n\ndef fit_bt(wins, steps=5000, lr=0.01):\n    k = len(wins)\n    s = [0.0] * k\n    for _ in range(steps):\n        g = [0.0] * k\n        for i in range(k):\n            for j in range(k):\n                if i != j and wins[i][j]:\n                    q = wins[i][j] * (1 - bt_prob(s[i], s[j]))\n                    g[i] += q\n        s = [a + lr * b for a, b in zip(s, g)]\n        s = [a - s[0] for a in s]\n    return s\n",
+      "test": 4,
+      "symptom": "Credits the winner but never debits the loser."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Each game $i$ beat $j$ adds $1 - p_{ij}$ to $i$ and takes it from $j$."
+    },
+    {
+     "rung": "point",
+     "text": "Step every score by `lr` times its gradient.",
+     "highlight": [
+      "W-0-1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Then subtract `s[0]` from every score."
+    }
+   ],
+   "feedback": {
+    "correct": "Scores 0, -0.8704, -1.4427, -2.0536: your fit matches.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 wants $\\sigma(1) = 0.7311$: the sigmoid of the gap, not a ratio of scores.",
+     "test-3": "Test 3 wants $200 \\ln 10 / 400$: change base from 10 to $e$.",
+     "test-4": "Test 4 compares three steps: each game moves the winner up and the loser down by the same amount, then the first score is pinned at 0."
+    }
+   },
+   "explain": {
+    "text": "This is logistic regression: each game is a row whose features are +1 for the winner and −1 for the loser. The pin at 0 removes the free constant."
+   }
+  },
+  {
+   "type": "trap",
+   "difficulty": 3,
+   "title": "Twice as good?",
+   "prose": "Model A scores 2 and model B scores 0. A colleague writes that A is \"twice as good as B\".",
+   "canvas": {
+    "kind": "plane",
+    "params": {
+     "x": [
+      -4,
+      4
+     ],
+     "y": [
+      0,
+      1
+     ],
+     "functions": [
+      {
+       "id": "f",
+       "expr": "1/(1+exp(-x))",
+       "label": "σ(d)"
+      }
+     ],
+     "xLabel": "score gap d = r_A − r_B",
+     "yLabel": "P(A beats B)"
+    },
+    "state": {
+     "points": [
+      {
+       "id": "two",
+       "x": 2,
+       "y": 0.8808,
+       "label": "0.8808"
+      }
+     ]
+    }
+   },
+   "question": "What are the odds that A beats B? Give a decimal to 2 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 7.3891,
+    "tol": {
+     "abs": 0.005
+    },
+    "wrong": [
+     {
+      "id": "twice",
+      "value": 2,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "chance",
+      "value": 0.8808,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Odds are $p / (1 - p)$."
+    },
+    {
+     "rung": "point",
+     "text": "$0.8808 / 0.1192$.",
+     "highlight": [
+      "two"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "For Bradley-Terry the odds are $e^{d}$."
+    }
+   ],
+   "feedback": {
+    "correct": "$e^2 = 7.39$ to 1: A wins about 88 games in 100.",
+    "generic": "Not quite. Odds are $p/(1 - p)$, or $e^{d}$.",
+    "byKey": {
+     "twice": "That is the trap: a gap of 2 is not \"twice as good\". Scores are log-odds, so the odds are $e^2 = 7.39$.",
+     "chance": "That is the chance $\\sigma(2)$. The odds are $0.8808 / 0.1192$."
+    }
+   },
+   "explain": {
+    "text": "Scores are log-odds: a gap $d$ means odds of $e^{d}$, here $e^2 = 7.39$. A score of 0 is not \"no quality\" either, since only gaps mean anything."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "A model that never loses",
+   "prose": "Add a fifth model E that won all 40 of its games. Gradient ascent keeps raising E's score at every step.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Steps",
+      "E's score"
+     ],
+     "rows": [
+      [
+       "1,000",
+       "still rising"
+      ],
+      [
+       "10,000",
+       "still rising"
+      ],
+      [
+       "∞",
+       "?"
+      ]
+     ],
+     "align": [
+      "right",
+      "left"
+     ]
+    }
+   },
+   "question": "What does the unpenalised maximum-likelihood score of E come to?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "inf",
+      "text": "It grows without limit: no finite score fits 40 wins best",
+      "correct": true
+     },
+     {
+      "id": "big",
+      "text": "A large but fixed number such as 10",
+      "why": "Any finite score leaves some chance of a loss, so a higher score always fits better."
+     },
+     {
+      "id": "zero",
+      "text": "Zero, since E has no losses to learn from",
+      "why": "The wins push E's score up, with nothing pushing back."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Does a higher score ever fit 40 wins worse?"
+    },
+    {
+     "rung": "point",
+     "text": "The likelihood of 40 wins rises towards 1 as the score rises.",
+     "highlight": [
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "There is no maximum, only a limit."
+    }
+   ],
+   "feedback": {
+    "correct": "No finite score is best, so it runs off to infinity. A penalty, such as scikit-learn's default $C = 1$, keeps it finite.",
+    "generic": "Not quite. Ask whether a higher score could ever fit worse."
+   },
+   "explain": {
+    "text": "This is separation in logistic regression, as in the `stat-learning` course. `LogisticRegression` adds an L2 penalty by default, which trades a little fit for a finite score."
+   }
+  },
+  {
+   "type": "generalise",
+   "difficulty": 2,
+   "title": "Bradley-Terry is a logistic regression",
+   "prose": "With scores $\\mathbf{s}$ and $w_{ij}$ wins of $i$ over $j$, maximum likelihood maximises\n\n$$\\ell(\\mathbf{s}) = \\sum_{i \\ne j} w_{ij} \\ln \\sigma(s_i - s_j)$$\n\na logistic regression with feature $+1$ for the winner, $-1$ for the loser and no intercept. The scores are fixed only up to a constant.",
+   "question": "Why does the regression have no intercept?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "swap",
+      "text": "Swapping the two answers must turn $p$ into $1 - p$",
+      "correct": true
+     },
+     {
+      "id": "small",
+      "text": "Intercepts are always tiny in practice",
+      "why": "An intercept would say the first-listed answer wins more often, whatever it is."
+     },
+     {
+      "id": "sk",
+      "text": "scikit-learn cannot fit one with no labels",
+      "why": "It can; the model must not have one."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "An intercept would favour whichever answer is listed first.",
+    "generic": "Not quite. What should happen when the pair is written the other way round?"
+   },
+   "explain": {
+    "text": "With no intercept, $\\sigma(-d) = 1 - \\sigma(d)$, so the order of listing cannot matter. Lesson 6 replaces the free scores by a function of each answer's features."
+   }
+  },
+  {
+   "type": "transfer",
+   "difficulty": 3,
+   "title": "Ranking strategies",
+   "prose": "A desk reviews pairs of strategy write-ups each week and records which of the two the committee preferred. After a year it has 300 such verdicts among 12 strategies.",
+   "question": "How can it turn the verdicts into one ranking?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "bt",
+      "text": "Fit Bradley-Terry scores by maximum likelihood, one score per strategy",
+      "correct": true
+     },
+     {
+      "id": "count",
+      "text": "Count raw wins, whoever each strategy happened to face",
+      "why": "A strategy that met only weak ones would look strong. Bradley-Terry accounts for the opponents."
+     },
+     {
+      "id": "avg",
+      "text": "Average the scores the committee would have given",
+      "why": "It never gave scores, and scores drift between members anyway."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "The data are pairwise verdicts."
+    },
+    {
+     "rung": "point",
+     "text": "Each verdict is a comparison of two scores."
+    },
+    {
+     "rung": "step",
+     "text": "Fit the scores that make the verdicts most likely."
+    }
+   ],
+   "feedback": {
+    "correct": "Bradley-Terry turns verdicts into scores, fair to who met whom. Fix one strategy's score at 0.",
+    "generic": "Not quite. Which model turns comparisons into scores?"
+   },
+   "explain": {
+    "text": "Raw win counts depend on the draw of opponents; maximum likelihood corrects for it. A strategy unbeaten in its meetings needs a penalty, as the last screen showed."
+   }
+  }
+ ],
+ "summary": {
+  "ideas": [
+   "People agree on comparisons more than on scores, so preference data is collected as rankings.",
+   "Bradley-Terry: $P(A \\succ B) = \\sigma(r_A - r_B)$, from strengths $\\pi = e^r$; 0.7311 at a gap of 1, 0.8808 at 2; Elo is the same model in base 10.",
+   "Fitting scores is a logistic regression with no intercept; scores are fixed up to a constant, and an unbeaten player needs a penalty."
+  ],
+  "formula": {
+   "name": "Bradley-Terry",
+   "tex": "P(A \\succ B) = \\sigma(r_A - r_B) = \\dfrac{1}{1 + e^{-(r_A - r_B)}}",
+   "note": "Scores are log-odds; only gaps matter."
+  },
+  "trap": "Reading a gap of 2 as \"twice as good\": it is odds of $e^2 = 7.39$ to 1."
+ },
+ "quiz": [
+  {
+   "id": "q-sig",
+   "difficulty": 2,
+   "question": "Two answers have scores 0.5 and 1.5. What is the chance the second is preferred? Give a decimal to 4 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.7311,
+    "tol": {
+     "abs": 0.00015
+    },
+    "wrong": [
+     {
+      "id": "sign",
+      "value": 0.2689,
+      "tol": {
+       "abs": 0.00015
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$\\sigma(1.5 - 0.5) = \\sigma(1) = 0.7311$.",
+    "generic": "Not quite. Use the gap, second minus first.",
+    "byKey": {
+     "sign": "You took first minus second. The second has the higher score, so its chance is above 0.5."
+    }
+   },
+   "explain": {
+    "text": "The gap is 1, so the chance is $\\sigma(1) = 0.7311$."
+   }
+  },
+  {
+   "id": "q-odds",
+   "difficulty": 3,
+   "question": "A Bradley-Terry gap of $\\ln 3$ gives what odds of winning?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "three",
+      "text": "3 to 1",
+      "correct": true
+     },
+     {
+      "id": "ln3",
+      "text": "1.0986 to 1",
+      "why": "That is the gap itself. Odds are $e^{d}$."
+     },
+     {
+      "id": "p",
+      "text": "0.75 to 1",
+      "why": "That is the chance, $3/4$. Odds are $p/(1-p) = 3$."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Odds are $e^{\\ln 3} = 3$.",
+    "generic": "Not quite. Odds are $e^{d}$."
+   },
+   "explain": {
+    "text": "Scores are log-odds, so $e^{\\ln 3} = 3$ to 1: a chance of 0.75."
+   }
+  },
+  {
+   "id": "q-shift",
+   "difficulty": 2,
+   "question": "Fitted scores are $(0, -0.9, -1.4)$. Which list fits the same data equally well?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "plus",
+      "text": "$(1, 0.1, -0.4)$",
+      "correct": true
+     },
+     {
+      "id": "times",
+      "text": "$(0, -1.8, -2.8)$",
+      "why": "Doubling changes every gap, so every chance."
+     },
+     {
+      "id": "abs",
+      "text": "$(0, 0.9, 1.4)$",
+      "why": "Flipping signs reverses who is better."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Adding 1 to every score keeps every gap.",
+    "generic": "Not quite. Which change keeps every gap?"
+   },
+   "explain": {
+    "text": "Only the gaps enter $\\sigma$, so a common shift fits equally well."
+   }
+  }
+ ]
+}

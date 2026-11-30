@@ -1,0 +1,963 @@
+{
+ "id": "l1-base-or-assistant",
+ "course": "post-train",
+ "title": "A base model is not an assistant",
+ "minutes": 13,
+ "objectives": [
+  "Explain what a base model does with a question, and what fine-tuning data must teach it."
+ ],
+ "skills": [
+  "post-sft"
+ ],
+ "screens": [
+  {
+   "type": "problem",
+   "difficulty": 1,
+   "title": "Ask the base model",
+   "prose": "The tiny GPT from the `gpt` course was trained on Shakespeare and nothing else. We give it a question, then let it write 60 characters.",
+   "canvas": {
+    "kind": "console",
+    "params": {
+     "title": "base model, seed 3",
+     "lines": [
+      "QUESTION: what is thy name?",
+      "",
+      "CORIOLANUS:",
+      "Ont pre your lock'd well.",
+      "",
+      "Second, the shore of"
+     ]
+    }
+   },
+   "question": "What did the model do with the question?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "doc",
+      "text": "It carried on the document: a speaker name and more play text",
+      "correct": true
+     },
+     {
+      "id": "answer",
+      "text": "It answered the question, in old English words",
+      "why": "No line gives a name for itself. The question is treated as one more line of a script."
+     },
+     {
+      "id": "refuse",
+      "text": "It refused to answer, as an assistant might",
+      "why": "Nothing in its training shows refusing. It writes whatever text usually comes next."
+     },
+     {
+      "id": "unread",
+      "text": "It could not read the question it was given",
+      "why": "Every character of the question is in its alphabet. It read it, then continued it."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Look at the line after the question."
+    },
+    {
+     "rung": "point",
+     "text": "A name in capitals and a colon start a new speech.",
+     "highlight": [
+      "l3"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "It writes what usually follows, in plays."
+    }
+   ],
+   "feedback": {
+    "correct": "It continued the document. In its training text a line is followed by more script, never by an answer.",
+    "generic": "Not quite. Read the lines after the question as a script."
+   },
+   "explain": {
+    "text": "A base model gives the next character of a document. A question in a play is followed by a new speaker, so that is what it writes. Answering is only one possible continuation, and a rare one here.",
+    "canvas": {
+     "tone": {
+      "l3": "ok"
+     }
+    }
+   }
+  },
+  {
+   "type": "explore",
+   "difficulty": 1,
+   "title": "What comes next",
+   "prose": "Slide through three ways of asking for a name. Each bar is the chance the base model gives the next character after the question and a new line.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      "new line",
+      "W",
+      "A",
+      "H",
+      "T"
+     ],
+     "yLabel": "chance of the next character",
+     "yMax": 1,
+     "showValues": true,
+     "decimals": 4
+    },
+    "state": {
+     "values": {
+      "new line": 0.7992,
+      "W": 0.0274,
+      "A": 0.0197,
+      "H": 0.0194,
+      "T": 0.0173
+     },
+     "caption": "After \"QUESTION: what is thy name?\" and a new line"
+    },
+    "controls": [
+     {
+      "bind": "frame",
+      "label": "Prompt",
+      "frames": [
+       {
+        "values": {
+         "new line": 0.7992,
+         "W": 0.0274,
+         "A": 0.0197,
+         "H": 0.0194,
+         "T": 0.0173
+        },
+        "caption": "After \"QUESTION: what is thy name?\" and a new line"
+       },
+       {
+        "values": {
+         "new line": 0.7611,
+         "W": 0.0288,
+         "A": 0.0205,
+         "H": 0.0214,
+         "T": 0.0225
+        },
+        "caption": "After \"Who art thou?\" and a new line"
+       },
+       {
+        "values": {
+         "new line": 0.7681,
+         "W": 0.0251,
+         "A": 0.0175,
+         "H": 0.0155,
+         "T": 0.0196
+        },
+        "caption": "After \"Tell me thy name.\" and a new line"
+       }
+      ],
+      "frameLabels": [
+       "QUESTION:",
+       "Who art thou?",
+       "Tell me thy name."
+      ]
+     }
+    ]
+   },
+   "question": "Whatever the wording, what does the model most expect next?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "blank",
+      "text": "Another new line, a blank line in the script",
+      "correct": true
+     },
+     {
+      "id": "name",
+      "text": "A capital letter that starts a name",
+      "why": "Capitals together get under a tenth. A blank line comes first."
+     },
+     {
+      "id": "space",
+      "text": "A space before an answer",
+      "why": "A space is not even among the likely characters here."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "About 0.8 each time on a blank line, the usual gap before the next speech.",
+    "generic": "Not quite. Read the tallest bar on each prompt."
+   },
+   "explain": {
+    "text": "All three prompts give a new line a chance between 0.76 and 0.80. The model has learnt the layout of plays, where a blank line and a new speaker follow a line of verse."
+   }
+  },
+  {
+   "type": "problem",
+   "difficulty": 2,
+   "title": "Three stages",
+   "prose": "A **base model** is trained to continue text. Ouyang et al. (2022) made InstructGPT from GPT-3 in three stages. This course follows them: levels 1 and 2 of the map.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Stage",
+      "Data people provide",
+      "What is trained"
+     ],
+     "rows": [
+      [
+       "1",
+       "prompts with ideal responses",
+       "?"
+      ],
+      [
+       "2",
+       "rankings of several responses",
+       "a reward model"
+      ],
+      [
+       "3",
+       "prompts only",
+       "the policy, by RL against the reward"
+      ]
+     ],
+     "align": [
+      "left",
+      "left",
+      "left"
+     ]
+    }
+   },
+   "question": "What is stage 1 called?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "sft",
+      "text": "Supervised fine-tuning on the ideal responses",
+      "correct": true
+     },
+     {
+      "id": "rm",
+      "text": "Reward modelling",
+      "why": "That is stage 2, trained on rankings, not on written answers."
+     },
+     {
+      "id": "rl",
+      "text": "Reinforcement learning from feedback",
+      "why": "That is stage 3, which needs a reward model first."
+     },
+     {
+      "id": "pre",
+      "text": "Pretraining",
+      "why": "Pretraining made the base model before any of these stages."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Stage 1 has a right answer for every prompt."
+    },
+    {
+     "rung": "point",
+     "text": "Training to match given answers is supervised learning.",
+     "highlight": [
+      "r0"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "It fine-tunes the base model on demonstrations."
+    }
+   ],
+   "feedback": {
+    "correct": "Supervised fine-tuning, or SFT: the same next-token loss, on prompts and the responses people wrote.",
+    "generic": "Not quite. Which stage has a written answer to copy?"
+   },
+   "explain": {
+    "text": "SFT data is a set of prompts with ideal responses. Training on it is called **instruction tuning**. Stages 2 and 3 then learn from rankings, which level 2 builds.",
+    "canvas": {
+     "highlight": {
+      "rows": [
+       0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "What the data must show",
+   "prose": "SFT data shows three things: the format of a reply, its tone, and when to stop. Here are three candidate training examples. The special marker `<|end|>` ends a turn.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Example",
+      "Text"
+     ],
+     "rows": [
+      [
+       "A",
+       "<|user|>Who is Romeo?<|end|><|assistant|>I know Romeo.<|end|>"
+      ],
+      [
+       "B",
+       "<|user|>Who is Romeo?<|end|><|assistant|>I know Romeo."
+      ],
+      [
+       "C",
+       "<|user|>Who is Romeo?<|end|><|assistant|>I know Romeo. Who is Lear? Who is"
+      ]
+     ],
+     "align": [
+      "left",
+      "left"
+     ]
+    }
+   },
+   "question": "Which example teaches the model to stop after its answer?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "a",
+      "text": "A, which ends the reply with the end marker",
+      "correct": true
+     },
+     {
+      "id": "b",
+      "text": "B, which ends with a full stop",
+      "why": "A full stop also ends many sentences inside a long speech. Without the marker the model learns no stop."
+     },
+     {
+      "id": "c",
+      "text": "C, which shows a longer reply",
+      "why": "C teaches the model to ask new questions after answering."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "How does a program know the reply is over?"
+    },
+    {
+     "rung": "point",
+     "text": "It waits for one id.",
+     "highlight": [
+      "r0"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Only one example ends its reply with that id."
+    }
+   ],
+   "feedback": {
+    "correct": "A. The model learns to write the end marker, and generation stops there.",
+    "generic": "Not quite. Which reply ends with something the model can emit to stop?"
+   },
+   "explain": {
+    "text": "Each example teaches what it shows. B never shows a stop, and C shows a reply that runs on. Only A shows the reply, its form and its end.",
+    "canvas": {
+     "highlight": {
+      "rows": [
+       0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "A few examples, a large model",
+   "prose": "Our tiny GPT was pretrained on 5,000 batches of 16 windows of 32 characters. Our SFT set holds 144 conversations with 2,306 assistant targets. InstructGPT used about 13,000 SFT prompts on a model pretrained on 300 billion tokens.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "",
+      "Pretraining",
+      "SFT"
+     ],
+     "rows": [
+      [
+       "tiny GPT",
+       "5,000 × 16 × 32 characters",
+       "2,306 targets"
+      ],
+      [
+       "InstructGPT",
+       "300 billion tokens (GPT-3)",
+       "about 13,000 prompts"
+      ]
+     ],
+     "align": [
+      "left",
+      "right",
+      "right"
+     ]
+    }
+   },
+   "question": "How many characters did the tiny GPT see in pretraining?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 2560000,
+    "tol": {
+     "abs": 0
+    },
+    "wrong": [
+     {
+      "id": "one-batch",
+      "value": 512,
+      "tol": {
+       "abs": 0
+      },
+      "slip": "16 * 32"
+     },
+     {
+      "id": "no-window",
+      "value": 80000,
+      "tol": {
+       "abs": 0
+      },
+      "slip": "5000 * 16"
+     }
+    ],
+    "placeholder": "a whole number"
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Multiply the three numbers."
+    },
+    {
+     "rung": "point",
+     "text": "$16 \\times 32 = 512$ characters a batch.",
+     "highlight": [
+      "r0"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "$5{,}000 \\times 512$."
+    }
+   ],
+   "feedback": {
+    "correct": "$5{,}000 \\times 16 \\times 32 = 2{,}560{,}000$, about 1,110 for each assistant target of the SFT set.",
+    "generic": "Not quite. Characters a window, times windows a batch, times batches.",
+    "byKey": {
+     "one-batch": "That is one batch. Multiply by the 5,000 batches.",
+     "no-window": "You counted windows, not characters. Each window has 32."
+    }
+   },
+   "explain": {
+    "text": "Pretraining showed 2,560,000 characters: it dwarfs SFT, here and in real models. Zhou et al. (2023) fine-tuned on 1,000 examples and argued that the knowledge comes from pretraining and SFT selects a style: a finding about their models, not a law."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Write the data",
+   "prose": "Write `continue_text`, the base model at work, and `format_examples`, which turns question and answer pairs into SFT conversations. The base weights are loaded as `W`.",
+   "canvas": {
+    "kind": "console",
+    "params": {
+     "title": "one SFT example",
+     "lines": [
+      "[{\"role\": \"user\", \"content\": \"Who is Romeo?\"},",
+      " {\"role\": \"assistant\", \"content\": \"I know Romeo.\"}]"
+     ]
+    }
+   },
+   "question": "Write `continue_text` and `format_examples`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "from gpt_ops_l2 import sample_text\n\n\ndef continue_text(weights, prompt, n, seed):\n    # The n characters the model adds after prompt (sample_text with this seed), without the prompt.\n    ...\n\n\ndef format_examples(pairs):\n    # [(question, answer), ...] -> one conversation per pair:\n    # [{\"role\": \"user\", \"content\": question}, {\"role\": \"assistant\", \"content\": answer}]\n    ...\n",
+    "solution": "from gpt_ops_l2 import sample_text\n\n\ndef continue_text(weights, prompt, n, seed):\n    return sample_text(weights, prompt, n, seed=seed)[len(prompt):]\n\n\ndef format_examples(pairs):\n    return [[{\"role\": \"user\", \"content\": q}, {\"role\": \"assistant\", \"content\": a}] for q, a in pairs]\n",
+    "examples": [
+     {
+      "call": "len(continue_text(W, 'Speak.', 10, 1))",
+      "expect": "10",
+      "compare": "equal"
+     },
+     {
+      "call": "format_examples([('Speak.', 'The lamb.')])[0][1]['role']",
+      "expect": "'assistant'",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "call": "continue_text(W, 'QUESTION: what is thy name?\\n', 20, 3)",
+      "expect": "'\\nCORIOLANUS:\\nOnt pre'",
+      "compare": "equal"
+     },
+     {
+      "call": "continue_text(W, 'Who art thou?', 15, 0)",
+      "expect": "'\\n\\nA to smy Auch'",
+      "compare": "equal"
+     },
+     {
+      "call": "format_examples([('Who is Romeo?', 'I know Romeo.')])",
+      "expect": "[[{\"role\": \"user\", \"content\": \"Who is Romeo?\"}, {\"role\": \"assistant\", \"content\": \"I know Romeo.\"}]]",
+      "compare": "equal"
+     },
+     {
+      "call": "format_examples([('Speak.', 'The lamb.'), ('Call Lear.', 'Come, Lear.')])",
+      "expect": "[[{\"role\": \"user\", \"content\": \"Speak.\"}, {\"role\": \"assistant\", \"content\": \"The lamb.\"}], [{\"role\": \"user\", \"content\": \"Call Lear.\"}, {\"role\": \"assistant\", \"content\": \"Come, Lear.\"}]]",
+      "compare": "equal"
+     },
+     {
+      "call": "format_examples([])",
+      "expect": "[]",
+      "compare": "equal"
+     }
+    ],
+    "how": "Submit runs 5 hidden tests. Tests 1 and 2 compare the continuation exactly (same seed, same characters). Tests 3 to 5 compare the conversations exactly.",
+    "mutants": [
+     {
+      "source": "from gpt_ops_l2 import sample_text\n\n\ndef continue_text(weights, prompt, n, seed):\n    return sample_text(weights, prompt, n, seed=seed)\n\n\ndef format_examples(pairs):\n    return [[{\"role\": \"user\", \"content\": q}, {\"role\": \"assistant\", \"content\": a}] for q, a in pairs]\n",
+      "test": 1,
+      "symptom": "Returns the prompt with the continuation, so the base model seems to repeat the question."
+     },
+     {
+      "source": "from gpt_ops_l2 import sample_text\n\n\ndef continue_text(weights, prompt, n, seed):\n    return sample_text(weights, prompt, n)[len(prompt):]\n\n\ndef format_examples(pairs):\n    return [[{\"role\": \"user\", \"content\": q}, {\"role\": \"assistant\", \"content\": a}] for q, a in pairs]\n",
+      "test": 1,
+      "symptom": "Ignores the seed, so the continuation is the seed 0 draw."
+     },
+     {
+      "source": "from gpt_ops_l2 import sample_text\n\n\ndef continue_text(weights, prompt, n, seed):\n    return sample_text(weights, prompt, n, seed=seed)[len(prompt):]\n\n\ndef format_examples(pairs):\n    return [[{\"role\": \"assistant\", \"content\": q}, {\"role\": \"user\", \"content\": a}] for q, a in pairs]\n",
+      "test": 3,
+      "symptom": "Swaps the roles, so the model would learn to write the questions."
+     },
+     {
+      "source": "from gpt_ops_l2 import sample_text\n\n\ndef continue_text(weights, prompt, n, seed):\n    return sample_text(weights, prompt, n, seed=seed)[len(prompt):]\n\n\ndef format_examples(pairs):\n    out = []\n    for q, a in pairs:\n        out += [{\"role\": \"user\", \"content\": q}, {\"role\": \"assistant\", \"content\": a}]\n    return out\n",
+      "test": 3,
+      "symptom": "Returns one flat list of messages, so the pairs run together as one conversation."
+     }
+    ],
+    "prelude": "from gpt_ops_l2 import read_weights as _rw\nW = _rw('gpt-w-embed.json', 'gpt-w-block0.json')\n",
+    "data": {
+     "autograd.py": "content/data/ai/autograd.py",
+     "nt_ops_l1.py": "content/data/ai/nt_ops_l1.py",
+     "nt_ops_l2.py": "content/data/ai/nt_ops_l2.py",
+     "seq_ops_l2.py": "content/data/ai/seq_ops_l2.py",
+     "seq_ops_l3.py": "content/data/ai/seq_ops_l3.py",
+     "seq_ops_l4.py": "content/data/ai/seq_ops_l4.py",
+     "gpt_ops_l2.py": "content/data/ai/gpt_ops_l2.py",
+     "gpt_ops_l3.py": "content/data/ai/gpt_ops_l3.py",
+     "gpt-w-embed.json": "content/data/ai/gpt-w-embed.json",
+     "gpt-w-block0.json": "content/data/ai/gpt-w-block0.json"
+    }
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "`sample_text` returns the prompt and the new characters together."
+    },
+    {
+     "rung": "point",
+     "text": "Slice off `len(prompt)` characters.",
+     "highlight": [
+      "l1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "One conversation per pair: the user asks, the assistant answers."
+    }
+   ],
+   "feedback": {
+    "correct": "Both pass. The base model continues, and the pairs now have roles.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 wants only the new characters of the seed 3 draw: pass `seed` and slice off the prompt.",
+     "test-3": "Test 3 wants a list of conversations, each a user message then an assistant message."
+    }
+   },
+   "explain": {
+    "text": "The roles matter: SFT trains on what the assistant says. The next lesson turns these conversations into ids."
+   }
+  },
+  {
+   "type": "trap",
+   "difficulty": 3,
+   "title": "Does SFT teach facts?",
+   "prose": "We fine-tuned the tiny GPT on our 144 conversations (lesson 4 shows the run). Pistol is one of the 14 names it never saw in SFT. Romeo it saw twice.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Prompt",
+      "Fine-tuned reply"
+     ],
+     "rows": [
+      [
+       "Who is Pistol?",
+       "I know Silvia."
+      ],
+      [
+       "Call Pistol.",
+       "Come, Cleeter."
+      ],
+      [
+       "Who is Romeo?",
+       "I know Speed."
+      ]
+     ],
+     "align": [
+      "left",
+      "left"
+     ]
+    }
+   },
+   "question": "What did fine-tuning teach this model?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "form",
+      "text": "The shape of each reply and when to stop, but not which name to say",
+      "correct": true
+     },
+     {
+      "id": "facts",
+      "text": "A fact about each name, wrong for Pistol because it never saw him",
+      "why": "It is wrong for Romeo too, a name it trained on. It learnt the frame, not the content."
+     },
+     {
+      "id": "nothing",
+      "text": "Nothing: the replies are random",
+      "why": "Every reply has the trained frame and stops at once. Random text would not."
+     },
+     {
+      "id": "copy",
+      "text": "To copy the name from the question",
+      "why": "No reply copies the name it was given."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Compare the replies with the questions."
+    },
+    {
+     "rung": "point",
+     "text": "Every frame is right and every name is wrong.",
+     "highlight": [
+      "c1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "What is right is the form."
+    }
+   ],
+   "feedback": {
+    "correct": "The form and the stop. The names are made up, confidently, in a perfect frame.",
+    "generic": "Not quite. Which part of each reply is right?",
+    "byKey": {
+     "facts": "That is the trap: SFT mostly teaches form. A tiny model even fails on the names it saw, and new facts invite made-up answers."
+    }
+   },
+   "explain": {
+    "text": "SFT moves a model towards a way of replying. Facts it did not already have are learnt poorly, so it fills the frame with a plausible guess: the hallucination of the `ai-use` course. Real models are far larger, but the papers report the same pull.",
+    "canvas": {
+     "highlight": {
+      "cols": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "A prompt it never saw",
+   "prose": "None of the 144 conversations asks about love or about the model itself. Here are its replies.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Prompt",
+      "Fine-tuned reply"
+     ],
+     "rows": [
+      [
+       "What is love?",
+       "I know Speed."
+      ],
+      [
+       "Who art thou?",
+       "I know Speed."
+      ]
+     ],
+     "align": [
+      "left",
+      "left"
+     ]
+    }
+   },
+   "question": "Why does it answer like this?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "near",
+      "text": "It falls back on the nearest reply shape it was taught",
+      "correct": true
+     },
+     {
+      "id": "meaning",
+      "text": "It decided that love is a person it knows",
+      "why": "The model has no view of love. It wrote the frame that follows \"Who is\" and \"What is\" alike."
+     },
+     {
+      "id": "broken",
+      "text": "Fine-tuning broke the model",
+      "why": "It still writes well-formed replies and stops. It has no other reply to give."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "What do its training replies look like?"
+    },
+    {
+     "rung": "point",
+     "text": "Two frames: \"I know X.\" and \"Come, X.\"",
+     "highlight": [
+      "r0"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "An unknown question gets a known frame."
+    }
+   ],
+   "feedback": {
+    "correct": "Its replies come from the shapes in its data. A question outside them gets the closest shape.",
+    "generic": "Not quite. Compare these replies with the training frames."
+   },
+   "explain": {
+    "text": "Coverage matters: an assistant behaves well where its SFT data reached. Real SFT sets therefore span many kinds of task, not two."
+   }
+  },
+  {
+   "type": "generalise",
+   "difficulty": 2,
+   "title": "Base model and assistant",
+   "prose": "A base model learns $p(\\text{next token} \\mid \\text{text so far})$ on documents. SFT keeps that loss and changes the data: prompts $x$ with ideal responses $y$, scored on the response only.\n\n$$\\mathcal{L}_{\\text{SFT}} = -\\sum_{t} \\ln p_\\theta(y_t \\mid x, y_{<t})$$",
+   "question": "What does SFT change, compared with pretraining?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "data",
+      "text": "The data and which tokens are scored, not the kind of loss",
+      "correct": true
+     },
+     {
+      "id": "loss",
+      "text": "It swaps the next-token loss for a new one",
+      "why": "The loss is the same cross-entropy on the next token."
+     },
+     {
+      "id": "arch",
+      "text": "It adds layers to the model",
+      "why": "Only three embedding rows are added, for the special markers of the next lesson."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Same loss, new data, and only the response counts.",
+    "generic": "Not quite. Compare the formula with the pretraining loss."
+   },
+   "explain": {
+    "text": "Everything in this level is that formula: a template for $x$ and $y$ (lesson 2), a mask that scores only $y$ (lesson 3), and a short run (lesson 4)."
+   }
+  },
+  {
+   "type": "transfer",
+   "difficulty": 3,
+   "title": "A research assistant",
+   "prose": "A fund builds a tool that answers analysts' questions about filings. One team wires in a base model, another an instruction-tuned model of the same size.",
+   "question": "What should the fund expect from the base model?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "cont",
+      "text": "Text that carries on the question, not an answer",
+      "correct": true
+     },
+     {
+      "id": "worse",
+      "text": "The same answers, a little less polished",
+      "why": "A base model does not answer at all unless the prompt makes an answer the likely next text."
+     },
+     {
+      "id": "fact",
+      "text": "More accurate answers, since it is not tuned",
+      "why": "Tuning changes form, not knowledge. Neither is more accurate by default."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "What does a base model do with any text?"
+    },
+    {
+     "rung": "point",
+     "text": "It continues it."
+    },
+    {
+     "rung": "step",
+     "text": "An answer is just one possible continuation."
+    }
+   ],
+   "feedback": {
+    "correct": "A base model continues documents. Without tuning, a question invites more of the same document.",
+    "generic": "Not quite. Think about the hook of this lesson."
+   },
+   "explain": {
+    "text": "Instruction tuning is what makes the question a request. Neither model knows more about the filings than its pretraining text told it."
+   }
+  }
+ ],
+ "summary": {
+  "ideas": [
+   "A base model continues documents: a question in a play is followed by more play, not an answer.",
+   "SFT, stage 1 of InstructGPT, is next-token training on prompts with ideal responses; the data must show the format, the tone and the end of a reply.",
+   "SFT mostly selects a way of replying: a fact the model lacks comes out as a confident guess in the right frame."
+  ],
+  "formula": {
+   "name": "The SFT loss",
+   "tex": "\\mathcal{L}_{\\text{SFT}} = -\\sum_t \\ln p_\\theta(y_t \\mid x, y_{<t})",
+   "note": "Prompt $x$, response $y$; only $y$ is scored."
+  },
+  "trap": "Expecting SFT to teach facts: it teaches a reply shape, which an unknown answer then fills with a guess."
+ },
+ "quiz": [
+  {
+   "id": "q-must-show",
+   "difficulty": 2,
+   "question": "Select all that apply: what must SFT data show the model?",
+   "widget": {
+    "kind": "multi",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "fmt",
+      "text": "The format of a reply",
+      "correct": true
+     },
+     {
+      "id": "tone",
+      "text": "The tone of a reply",
+      "correct": true
+     },
+     {
+      "id": "stop",
+      "text": "Where a reply ends",
+      "correct": true
+     },
+     {
+      "id": "facts",
+      "text": "Every fact it will need",
+      "why": "SFT is a poor way to add facts; they come from pretraining or from a document it is given."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Format, tone and the stop.",
+    "generic": "Not quite. SFT teaches a way of replying."
+   },
+   "explain": {
+    "text": "SFT shows a way of replying, including the end marker. Facts come from pretraining or from text supplied with the prompt."
+   }
+  },
+  {
+   "id": "q-stage",
+   "difficulty": 2,
+   "question": "Which stage of InstructGPT trains on prompts paired with responses written by people?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "sft",
+      "text": "Supervised fine-tuning",
+      "correct": true
+     },
+     {
+      "id": "rm",
+      "text": "The reward model",
+      "why": "It trains on rankings of responses."
+     },
+     {
+      "id": "ppo",
+      "text": "The reinforcement learning stage",
+      "why": "It trains on the reward model's scores."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Supervised fine-tuning.",
+    "generic": "Not quite. Which stage has an answer to copy?"
+   },
+   "explain": {
+    "text": "Stage 1, SFT, copies demonstrations; stages 2 and 3 learn from rankings."
+   }
+  },
+  {
+   "id": "q-unseen",
+   "difficulty": 3,
+   "prose": "A model fine-tuned only on short replies about people is asked for a recipe.",
+   "question": "What is the most likely reply?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "frame",
+      "text": "A short reply in a people frame, content made up",
+      "correct": true
+     },
+     {
+      "id": "recipe",
+      "text": "A correct recipe it learnt in pretraining",
+      "why": "Its tuning pulls it to the frames it was shown, not to recipes."
+     },
+     {
+      "id": "silent",
+      "text": "No reply at all",
+      "why": "It was trained to reply and then stop, so it replies."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "It falls back on the reply shape it knows.",
+    "generic": "Not quite. What did its tuning data cover?"
+   },
+   "explain": {
+    "text": "Where the SFT data did not reach, the model uses the nearest reply shape it was taught."
+   }
+  }
+ ]
+}
