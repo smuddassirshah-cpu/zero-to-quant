@@ -87,3 +87,16 @@ Fix: "A score that falls on clean questions may be partly recall; flagged questi
 ## Graded keys I believe are wrong
 
 None is certainly wrong. Two are at risk: `problems-3` items[1] part 4 (0.0066 with abs 5e-05 rejects the exact 0.0065; W3), and `l11` screens[0] tap key `r3` (sentence 4, "best of five for each model": the gap is not biased by it when both models are treated alike; W1).
+
+## Fix pass
+
+- E1: fixed. `homework-3` h-gap-intervals explain and feedback.correct now say each one-source interval excludes zero, the combined bootstrap (about −0.004 to 0.063) counts each cell's noise twice and is a conservative bound, and the gap is borderline, not clearly zero. The report's homework bullet mirrors it. The number script gains a two-route claim that the two-way bootstrap sd exceeds the quadrature of the seed-only and question-only sds. No new figure is stated; tests unchanged.
+- W1: fixed. l11 sentence 4 (all five copies of the table) now reads best of five for FlexAttend and the mean of its seeds for the baseline (kept `r3`); screen 5 explain says the bias cancels when spreads match but the gap is noisier; `p3-best-and-many` prose says the best of four is reported for CurveFit-X only, against the baseline's mean.
+- W2: fixed. `seed_report` test 9 (`[1, 2, 3]` against `[0.5, 2.5, 4.5]`, gap 0.5, sd 1.0; the abs variant gives 0.8333 and 0.5774), mutant "size of each gap" at test 9, `byKey` `test-9`, `how` says nine tests; number script claim added.
+- W3: fixed with a wider band than proposed. Key 0.0066 stays; abs 5e-05 becomes 0.00025, because 0.0064 (from the unrounded z) is 0.0002 away and a 0.00015 band would reject it. The one-tail slip 0.0033 stays outside. Explain and accept text give 0.0065 from an exact table; number script checks 0.0065 by two routes.
+- W4, W5, W6, W9: fixed as worded in the review.
+- W7: fixed. `h-holm` now has a table of the twelve p-values and its prompt names hidden test 5.
+- W8: fixed (caption on four screens; explain softened).
+- N4: fixed (l12 screen 2 gives 0.4565 as the paper's constants). N6: fixed ("taking the sd as known"). N8: fixed (em-dash cells now "?").
+- N1, N2: declined, cosmetic (the conclusion and printed places are unchanged). N3: declined (needs a new data point and changes the scatter and three prose figures). N5, N7: no change needed per the review. N9: deferred to the parent, since `KNOWN_ISSUES.md` is a shared root file outside this fix pass.
+- Checks: validator 0 errors, no ai-mutants or source-ban warning; voice 0 and 0; number script passes through the CI runner and with `ZQ_NUMBERS_STRICT=1`; same-course reuse clean; `grade-all` 0 failures on all seven files; playthrough green with and without `--mobile` on l9, l11, l12, homework-3 and problems-3 (l10 and review-3 unedited).
