@@ -53,7 +53,7 @@
           {
             "id": "right",
             "text": "Answers with the right price",
-            "why": "You could not check the price, so your choices carry nothing about it."
+            "why": "You could not check the price, so your choices carry little or nothing about it."
           },
           {
             "id": "nothing",
@@ -495,9 +495,17 @@
             "tol": {
               "abs": 1e-12
             }
+          },
+          {
+            "call": "feedback_strength(0.62)",
+            "expect": "0.24",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-12
+            }
           }
         ],
-        "how": "Submit runs 5 hidden tests: the signal at four accuracies to $10^{-12}$, two seeded runs compared exactly, and a run of 20,000 within 0.02 of $q$.",
+        "how": "Submit runs 6 hidden tests: the signal at five accuracies to $10^{-12}$, two seeded runs compared exactly, and a run of 20,000 within 0.02 of $q$.",
         "mutants": [
           {
             "source": "import random\n\n\ndef feedback_strength(q):\n    return q - 0.5\n\n\ndef simulate_judge(q, n, seed):\n    rng = random.Random(seed)\n    right = sum(1 for _ in range(n) if rng.random() < q)\n    return right / n\n",
@@ -518,6 +526,11 @@
             "source": "import random\n\n\ndef feedback_strength(q):\n    return 2 * q - 1\n\n\ndef simulate_judge(q, n, seed):\n    rng = random.Random(seed)\n    right = sum(1 for _ in range(n) if rng.random() > q)\n    return right / n\n",
             "test": 3,
             "symptom": "Counts a draw above q as right, so the judge is right with chance 1 - q."
+          },
+          {
+            "source": "import random\n\n\ndef feedback_strength(q):\n    return round(2 * q - 1, 1)\n\n\ndef simulate_judge(q, n, seed):\n    rng = random.Random(seed)\n    right = sum(1 for _ in range(n) if rng.random() < q)\n    return right / n\n",
+            "test": 6,
+            "symptom": "Rounds the signal to one decimal place, which is wrong at q = 0.62."
           }
         ]
       },
@@ -540,7 +553,8 @@
         "generic": "Not quite. Check the first failing test.",
         "byKey": {
           "test-1": "Test 1 wants $2q - 1 = 0.4$ at $q = 0.7$. $q - 0.5$ is half of it.",
-          "test-3": "Test 3 wants the share right from one generator made once: count draws below $q$ and divide by $n$."
+          "test-3": "Test 3 wants the share right from one generator made once: count draws below $q$ and divide by $n$.",
+          "test-6": "Test 6 wants $2q - 1 = 0.24$ at $q = 0.62$. Do not round the signal."
         }
       },
       "explain": {
@@ -555,7 +569,7 @@
         "sandwiching"
       ],
       "title": "A sandwich",
-      "prose": "Bowman et al. (2022, \"Measuring Progress on Scalable Oversight for Large Language Models\") proposed **sandwiching**: pick tasks where a model beats non-experts but experts can still check it. Non-experts work with the model, and experts score what they produce.",
+      "prose": "Bowman et al. (2022, \"Measuring Progress on Scalable Oversight for Large Language Models\") use **sandwiching**, an idea from Cotra (2021): pick tasks where a model beats non-experts but experts can still check it. Non-experts work with the model, and experts (or the dataset's answers) score what they produce.",
       "canvas": {
         "kind": "table",
         "params": {
@@ -576,7 +590,7 @@
               "is supervised"
             ],
             [
-              "Experts",
+              "Experts or the dataset's answers",
               "above the model",
               "score the result"
             ]
@@ -718,7 +732,7 @@
         }
       },
       "explain": {
-        "text": "The overall 0.78 hides a judge that is wrong on purpose-built pairs, not at random. Its errors are systematic: they follow the kind of pair, which lesson 11 returns to."
+        "text": "The overall 0.78 hides a judge that is wrong in a pattern, on pairs where the worse answer reads better, not at random. Its errors are systematic: they follow the kind of pair, which lesson 11 returns to."
       }
     },
     {

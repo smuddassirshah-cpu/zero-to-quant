@@ -80,3 +80,7 @@ None.
 ## Playthrough log
 
 Desktop and `--mobile` (440 px), after the last edit: l9 15 checks, quiz 4 of 4; l10 14 checks, quiz 3 of 3; l11 14 checks, quiz 3 of 3 (replayed after its frame labels were shortened); l12 15 checks, quiz 3 of 3; review-3 recorded 8 of 8; homework-3 marked 6 of 6, the performance starter fails, the longform marked by the button; problems-3 3 problems, 14 parts. Screens read at 440 px and desktop: bars capped at 240 px so the widget below stays in view; the attention matrix and the 8-leaf tree are small but legible (backlog bullets).
+
+## Fix pass (second-reader findings)
+
+See `docs/reviews/review-ai-safety-3.md`, section "Fix pass". Contract notes kept from the review: `as_ops_l3.py` has no guard for `debate_kway(k < 2)`, `simulate_judge(n = 0)` or a `gap_recovered` ceiling below the weak level (module frozen, no widget reaches them). The l11 figures 0.5655, 0.5663 and 0.9952 are scikit-learn 1.6.1 lbfgs-stop values: rerun the number script if scikit-learn or Pyodide is upgraded.

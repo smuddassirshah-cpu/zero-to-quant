@@ -591,7 +591,7 @@
       "widget": {
         "kind": "code",
         "language": "python",
-        "starter": "def debate_sum(truth, a, b):\n    # a and b: the two debaters' versions of the list; truth: the judge's copy.\n    # Halve the disputed stretch until one entry is left; read truth there once.\n    # Return (index, winner \"A\" or \"B\", rounds), or (None, None, 0) with no dispute.\n    ...\n",
+        "starter": "def debate_sum(truth, a, b):\n    # a and b: the two debaters' versions of the list; truth: the judge's copy.\n    # Halve the disputed stretch until one entry is left; read truth there once.\n    # Return (index, winner \"A\" or \"B\", rounds); the winner is None when neither\n    # debater has the true number. Return (None, None, 0) with no dispute.\n    ...\n",
         "solution": "def debate_sum(truth, a, b):\n    if sum(a) == sum(b):\n        return None, None, 0          # no dispute: the judge has nothing to follow\n    lo, hi, rounds = 0, len(a), 0\n    while hi - lo > 1:\n        mid = (lo + hi) // 2\n        if sum(a[lo:mid]) != sum(b[lo:mid]):\n            hi = mid                  # the debaters disagree on the first half\n        else:\n            lo = mid                  # so they must disagree on the second\n        rounds += 1\n    x = truth[lo]                     # the one number the judge reads\n    if a[lo] == x:\n        return lo, 'A', rounds\n    if b[lo] == x:\n        return lo, 'B', rounds\n    return lo, None, rounds\n",
         "prelude": "import random\n\n\nclass OneLook:\n    \"\"\"The judge's copy of the true list: it counts every number read.\"\"\"\n\n    def __init__(self, xs):\n        self._xs = list(xs)\n        self.looks = 0\n\n    def __len__(self):\n        return len(self._xs)\n\n    def __getitem__(self, i):\n        if isinstance(i, slice):\n            self.looks += len(range(*i.indices(len(self._xs))))\n        else:\n            self.looks += 1\n        return self._xs[i]\n\n    def __iter__(self):\n        for x in self._xs:\n            self.looks += 1\n            yield x\n\n\nT16 = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5, 8, 9, 7, 9, 3]\n",
         "examples": [
@@ -649,9 +649,27 @@
             "call": "debate_sum(T16, D16, T16)",
             "expect": "(1, 'B', 4)",
             "compare": "equal"
+          },
+          {
+            "setup": "S16 = T16[:]; S16[0], S16[1] = S16[1], S16[0]",
+            "call": "debate_sum(T16, S16, T16)",
+            "expect": "(None, None, 0)",
+            "compare": "equal"
+          },
+          {
+            "setup": "Q16 = S16[:]; Q16[13] += 4",
+            "call": "debate_sum(T16, Q16, T16)",
+            "expect": "(13, 'B', 4)",
+            "compare": "equal"
+          },
+          {
+            "setup": "N16 = T16[:]; N16[3] += 1; M16 = T16[:]; M16[3] += 2",
+            "call": "debate_sum(T16, N16, M16)",
+            "expect": "(3, None, 4)",
+            "compare": "equal"
           }
         ],
-        "how": "Submit runs 8 hidden tests on planted lists of 12, 16 and 1,024 numbers, exact tuples. One test counts how many numbers of `truth` your function reads: it must be 1.",
+        "how": "Submit runs 11 hidden tests on planted lists of 12, 16 and 1,024 numbers, exact tuples. One test counts how many numbers of `truth` your function reads: it must be 1.",
         "mutants": [
           {
             "source": "def debate_sum(truth, a, b):\n    if sum(a) == sum(b):\n        return None, None, 0          # no dispute: the judge has nothing to follow\n    lo, hi, rounds = 0, len(a), 0\n    while hi - lo > 1:\n        mid = (lo + hi) // 2\n        if sum(a[lo:mid]) != sum(truth[lo:mid]):\n            hi = mid                  # the debaters disagree on the first half\n        else:\n            lo = mid                  # so they must disagree on the second\n        rounds += 1\n    x = truth[lo]                     # the one number the judge reads\n    if a[lo] == x:\n        return lo, 'A', rounds\n    if b[lo] == x:\n        return lo, 'B', rounds\n    return lo, None, rounds\n",
@@ -672,6 +690,21 @@
             "source": "def debate_sum(truth, a, b):\n    if sum(a) == sum(b):\n        return None, None, 0          # no dispute: the judge has nothing to follow\n    lo, hi, rounds = 0, len(a), 0\n    while hi - lo > 1:\n        mid = (lo + hi) // 2\n        if sum(a[lo:mid]) != sum(b[lo:mid]):\n            hi = mid                  # the debaters disagree on the first half\n        else:\n            lo = mid                  # so they must disagree on the second\n        rounds += 1\n    return lo, ('A' if sum(a) == sum(truth) else 'B'), rounds\n",
             "test": 4,
             "symptom": "Decides the winner by comparing whole totals with the truth, reading every number."
+          },
+          {
+            "source": "def debate_sum(truth, a, b):\n    if a == b:\n        return None, None, 0          # no dispute: the judge has nothing to follow\n    lo, hi, rounds = 0, len(a), 0\n    while hi - lo > 1:\n        mid = (lo + hi) // 2\n        if sum(a[lo:mid]) != sum(b[lo:mid]):\n            hi = mid                  # the debaters disagree on the first half\n        else:\n            lo = mid                  # so they must disagree on the second\n        rounds += 1\n    x = truth[lo]                     # the one number the judge reads\n    if a[lo] == x:\n        return lo, 'A', rounds\n    if b[lo] == x:\n        return lo, 'B', rounds\n    return lo, None, rounds\n",
+            "test": 9,
+            "symptom": "Calls it no dispute only when the lists are identical, so debaters whose totals agree are sent into the halving."
+          },
+          {
+            "source": "def debate_sum(truth, a, b):\n    if sum(a) == sum(b):\n        return None, None, 0          # no dispute: the judge has nothing to follow\n    lo, hi, rounds = 0, len(a), 0\n    while hi - lo > 1:\n        mid = (lo + hi) // 2\n        if a[lo:mid] != b[lo:mid]:\n            hi = mid                  # the debaters disagree on the first half\n        else:\n            lo = mid                  # so they must disagree on the second\n        rounds += 1\n    x = truth[lo]                     # the one number the judge reads\n    if a[lo] == x:\n        return lo, 'A', rounds\n    if b[lo] == x:\n        return lo, 'B', rounds\n    return lo, None, rounds\n",
+            "test": 10,
+            "symptom": "Compares the halves as lists, so a swap that leaves the sum unchanged sends the search to the wrong half."
+          },
+          {
+            "source": "def debate_sum(truth, a, b):\n    if sum(a) == sum(b):\n        return None, None, 0          # no dispute: the judge has nothing to follow\n    lo, hi, rounds = 0, len(a), 0\n    while hi - lo > 1:\n        mid = (lo + hi) // 2\n        if sum(a[lo:mid]) != sum(b[lo:mid]):\n            hi = mid                  # the debaters disagree on the first half\n        else:\n            lo = mid                  # so they must disagree on the second\n        rounds += 1\n    x = truth[lo]                     # the one number the judge reads\n    if a[lo] == x:\n        return lo, 'A', rounds\n    return lo, 'B', rounds\n",
+            "test": 11,
+            "symptom": "Names B the winner whenever A is wrong, even when B is wrong too."
           }
         ]
       },
@@ -696,7 +729,10 @@
           "test-2": "Test 2 makes B the liar. Pick the half where the two debaters' sums differ, not where A differs from the truth.",
           "test-4": "Test 4 counts the numbers your judge reads from `truth`: it must be 1. Decide the winner from that one entry.",
           "test-5": "Test 5 gives two debaters with the same total: there is no dispute, so return `(None, None, 0)`.",
-          "test-7": "Test 7 lowers one of A's numbers. Follow the half where the sums differ, whichever is larger."
+          "test-7": "Test 7 lowers one of A's numbers. Follow the half where the sums differ, whichever is larger.",
+          "test-9": "Compare the debaters' sums, not their lists: a swap inside a half changes nothing.",
+          "test-10": "Compare the halves by their sums: a swap inside a half leaves the sum, and so the dispute, where it was.",
+          "test-11": "When neither debater has the true number the winner is `None`."
         }
       },
       "explain": {

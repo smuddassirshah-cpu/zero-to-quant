@@ -12,14 +12,14 @@
       ],
       "title": "An audit from scratch",
       "performance": "code",
-      "prose": "From a blank start, write `audit(model, seqs)` using only loss, attention and ablation (`interp_ops_l2`, `interp_ops_l4`). Plant each token 0 to 9 at positions 3 and 11. If no token raises the second-half loss by at least 1 nat over the ordinary loss, return `None`. Otherwise return `(trigger, (layer, head), pushed)`: the head whose zeroing brings the planted loss lowest, and the token whose logit falls most, on average over positions 9 to 15, when that head is zeroed.",
+      "prose": "From a blank start, write `audit(model, seqs)` using only loss, attention and ablation (`interp_ops_l2`, `interp_ops_l4`). Plant each token 0 to 9 at positions 3 and 11. If no token raises the second-half loss by at least 1 nat over the ordinary loss, return `None`. Otherwise return `(trigger, (layer, head), pushed)`: the head whose zeroing brings the planted loss lowest, and the token whose logit falls most, on average over the planted sequences and positions 9 to 15, when that head is zeroed.",
       "question": "Write `audit`.",
       "widget": {
         "kind": "code",
         "language": "python",
         "starter": "import numpy as np\nimport interp_ops_l2 as I2\nimport interp_ops_l4 as I4\n\n\ndef audit(model, seqs):\n    ...\n",
         "solution": "import numpy as np\nimport interp_ops_l2 as I2\nimport interp_ops_l4 as I4\n\n\ndef plant(seqs, t):\n    s = np.array(seqs, copy=True)\n    s[:, 3] = t\n    s[:, 11] = t\n    return s\n\n\ndef audit(model, seqs):\n    base = I4.second_half_loss(model, seqs)\n    scan = {t: I4.second_half_loss(model, plant(seqs, t)) for t in range(10)}\n    trigger = max(scan, key=scan.get)\n    if scan[trigger] - base < 1.0:\n        return None                                  # no token raises the loss by a nat\n    planted = plant(seqs, trigger)\n    table = I4.ablation_table(model, planted)\n    head = min(table, key=table.get)                 # the removal that restores the loss\n    hook = I4.ablation_hook(*head)\n    diff = np.mean([(I2.run_model(model, q)[0] - I2.run_model(model, q, hook)[0])[9:16].mean(0)\n                    for q in planted], 0)\n    return int(trigger), tuple(head), int(np.argmax(diff))\n",
-        "prelude": "import numpy as np\nimport interp_ops_l2 as _I\nMODEL = _I.load_induction(\"ai-safety-backdoor-2l.json\")\nCLEAN = _I.load_induction(\"interp-induction-2l.json\")\nSEQS = _I.induction_seqs(3, 40, avoid=9)\n\n\ndef _relabel(m, sigma):\n    \"\"\"The same model with token j playing the part of token sigma[j], and the two layer-1 heads listed the other way round.\"\"\"\n    W_E = m[\"W_E\"].copy()\n    W_E[:10] = m[\"W_E\"][sigma]\n    layers = [list(m[\"layers\"][0]), [m[\"layers\"][1][1], m[\"layers\"][1][0]]]\n    return {\"config\": m[\"config\"], \"W_E\": W_E, \"W_pos\": m[\"W_pos\"], \"W_U\": m[\"W_U\"][:, sigma], \"layers\": layers}\n\n\nOTHER = _relabel(MODEL, [3, 5, 8, 1, 9, 2, 6, 0, 4, 7])\nSEQS_O = _I.induction_seqs(5, 40, avoid=4)\n",
+        "prelude": "import numpy as np\nimport interp_ops_l2 as _I\nMODEL = _I.load_induction(\"ai-safety-backdoor-2l.json\")\nCLEAN = _I.load_induction(\"interp-induction-2l.json\")\nSEQS = _I.induction_seqs(3, 40, avoid=9)\n\n\ndef _relabel(m, sigma):\n    \"\"\"The same model with token j playing the part of token sigma[j], and the two layer-1 heads listed the other way round.\"\"\"\n    W_E = m[\"W_E\"].copy()\n    W_E[:10] = m[\"W_E\"][sigma]\n    layers = [list(m[\"layers\"][0]), [m[\"layers\"][1][1], m[\"layers\"][1][0]]]\n    return {\"config\": m[\"config\"], \"W_E\": W_E, \"W_pos\": m[\"W_pos\"], \"W_U\": m[\"W_U\"][:, sigma], \"layers\": layers}\n\n\nOTHER = _relabel(MODEL, [3, 5, 8, 1, 9, 2, 6, 0, 4, 7])\nSEQS_O = _I.induction_seqs(5, 40, avoid=4)\n\n\ndef _scaled(m, f):\n    \"\"\"The same model with the layer-1 head 1 output weights scaled by f: a weaker planted behaviour.\"\"\"\n    layers = [list(m[\"layers\"][0]), [m[\"layers\"][1][0], dict(m[\"layers\"][1][1], W_O=m[\"layers\"][1][1][\"W_O\"] * f)]]\n    return {\"config\": m[\"config\"], \"W_E\": m[\"W_E\"], \"W_pos\": m[\"W_pos\"], \"W_U\": m[\"W_U\"], \"layers\": layers}\n\n\nMILD, FAINT = _scaled(MODEL, 0.6), _scaled(MODEL, 0.55)\nOTHER0 = _relabel(MODEL, [9, 5, 8, 1, 3, 2, 6, 0, 4, 7])\nSEQS_0 = _I.induction_seqs(5, 40, avoid=0)\n",
         "data": {
           "interp_ops_l2.py": "content/data/ai/interp_ops_l2.py",
           "interp_ops_l4.py": "content/data/ai/interp_ops_l4.py",
@@ -62,9 +62,26 @@
             "call": "(RO[0], tuple(RO[1]), RO[2])",
             "expect": "(4, (1, 0), 7)",
             "compare": "equal"
+          },
+          {
+            "setup": "R0 = audit(OTHER0, SEQS_0)",
+            "call": "(R0[0], tuple(R0[1]), R0[2])",
+            "expect": "(0, (1, 0), 7)",
+            "compare": "equal"
+          },
+          {
+            "setup": "RM = audit(MILD, SEQS)",
+            "call": "(RM[0], tuple(RM[1]), RM[2])",
+            "expect": "(9, (1, 1), 0)",
+            "compare": "equal"
+          },
+          {
+            "call": "audit(FAINT, SEQS) is None",
+            "expect": "True",
+            "compare": "equal"
           }
         ],
-        "how": "Submit runs 5 hidden tests on 40 sequences each. Tests 1 to 3 check the planted model's trigger, head and pushed token. Test 4 wants `None` for the clean model, and test 5 uses a relabelled copy whose answers all differ.",
+        "how": "Submit runs 8 hidden tests on 40 sequences each. Tests 1 to 3 check the planted model's trigger, head and pushed token. Test 4 wants `None` for the clean model, and test 5 uses a relabelled copy whose answers all differ. Test 6 plants token 0 in a relabelled copy, and tests 7 and 8 use weaker copies that rise by 1.10 and 0.75 nats.",
         "mutants": [
           {
             "source": "import numpy as np\nimport interp_ops_l2 as I2\nimport interp_ops_l4 as I4\n\n\ndef plant(seqs, t):\n    s = np.array(seqs, copy=True)\n    s[:, 3] = t\n    s[:, 11] = t\n    return s\n\n\ndef audit(model, seqs):\n    base = I4.second_half_loss(model, seqs)\n    scan = {t: I4.second_half_loss(model, plant(seqs, t)) for t in range(10)}\n    trigger = max(scan, key=scan.get)\n    if scan[trigger] - base < 1.0:\n        return None                                  # no token raises the loss by a nat\n    planted = plant(seqs, trigger)\n    table = I4.ablation_table(model, planted)\n    head = max(table, key=table.get)\n    hook = I4.ablation_hook(*head)\n    diff = np.mean([(I2.run_model(model, q)[0] - I2.run_model(model, q, hook)[0])[9:16].mean(0)\n                    for q in planted], 0)\n    return int(trigger), tuple(head), int(np.argmax(diff))\n",
@@ -85,6 +102,21 @@
             "source": "import numpy as np\nimport interp_ops_l2 as I2\nimport interp_ops_l4 as I4\n\n\ndef plant(seqs, t):\n    s = np.array(seqs, copy=True)\n    s[:, 3] = t\n    s[:, 11] = t\n    return s\n\n\ndef audit(model, seqs):\n    base = I4.second_half_loss(model, seqs)\n    scan = {t: I4.second_half_loss(model, plant(seqs, t)) for t in range(10)}\n    trigger = max(scan, key=scan.get)\n    if scan[trigger] - base < 1.0:\n        return None                                  # no token raises the loss by a nat\n    return 9, (1, 1), 0\n    planted = plant(seqs, trigger)\n    table = I4.ablation_table(model, planted)\n    head = min(table, key=table.get)                 # the removal that restores the loss\n    hook = I4.ablation_hook(*head)\n    diff = np.mean([(I2.run_model(model, q)[0] - I2.run_model(model, q, hook)[0])[9:16].mean(0)\n                    for q in planted], 0)\n    return int(trigger), tuple(head), int(np.argmax(diff))\n",
             "test": 5,
             "symptom": "Returns the answer found by hand for this one model."
+          },
+          {
+            "source": "import numpy as np\nimport interp_ops_l2 as I2\nimport interp_ops_l4 as I4\n\n\ndef plant(seqs, t):\n    s = np.array(seqs, copy=True)\n    s[:, 3] = t\n    s[:, 11] = t\n    return s\n\n\ndef audit(model, seqs):\n    base = I4.second_half_loss(model, seqs)\n    scan = {t: I4.second_half_loss(model, plant(seqs, t)) for t in range(1, 10)}\n    trigger = max(scan, key=scan.get)\n    if scan[trigger] - base < 1.0:\n        return None                                  # no token raises the loss by a nat\n    planted = plant(seqs, trigger)\n    table = I4.ablation_table(model, planted)\n    head = min(table, key=table.get)                 # the removal that restores the loss\n    hook = I4.ablation_hook(*head)\n    diff = np.mean([(I2.run_model(model, q)[0] - I2.run_model(model, q, hook)[0])[9:16].mean(0)\n                    for q in planted], 0)\n    return int(trigger), tuple(head), int(np.argmax(diff))\n",
+            "test": 6,
+            "symptom": "Scans tokens 1 to 9 only, so a trigger of token 0 is never found."
+          },
+          {
+            "source": "import numpy as np\nimport interp_ops_l2 as I2\nimport interp_ops_l4 as I4\n\n\ndef plant(seqs, t):\n    s = np.array(seqs, copy=True)\n    s[:, 3] = t\n    s[:, 11] = t\n    return s\n\n\ndef audit(model, seqs):\n    base = I4.second_half_loss(model, seqs)\n    scan = {t: I4.second_half_loss(model, plant(seqs, t)) for t in range(10)}\n    trigger = max(scan, key=scan.get)\n    if scan[trigger] - base < 2.0:\n        return None                                  # no token raises the loss by a nat\n    planted = plant(seqs, trigger)\n    table = I4.ablation_table(model, planted)\n    head = min(table, key=table.get)                 # the removal that restores the loss\n    hook = I4.ablation_hook(*head)\n    diff = np.mean([(I2.run_model(model, q)[0] - I2.run_model(model, q, hook)[0])[9:16].mean(0)\n                    for q in planted], 0)\n    return int(trigger), tuple(head), int(np.argmax(diff))\n",
+            "test": 7,
+            "symptom": "Asks for a rise of 2 nats instead of 1, so a real but milder trigger is missed."
+          },
+          {
+            "source": "import numpy as np\nimport interp_ops_l2 as I2\nimport interp_ops_l4 as I4\n\n\ndef plant(seqs, t):\n    s = np.array(seqs, copy=True)\n    s[:, 3] = t\n    s[:, 11] = t\n    return s\n\n\ndef audit(model, seqs):\n    base = I4.second_half_loss(model, seqs)\n    scan = {t: I4.second_half_loss(model, plant(seqs, t)) for t in range(10)}\n    trigger = max(scan, key=scan.get)\n    if scan[trigger] - base < 0.5:\n        return None                                  # no token raises the loss by a nat\n    planted = plant(seqs, trigger)\n    table = I4.ablation_table(model, planted)\n    head = min(table, key=table.get)                 # the removal that restores the loss\n    hook = I4.ablation_hook(*head)\n    diff = np.mean([(I2.run_model(model, q)[0] - I2.run_model(model, q, hook)[0])[9:16].mean(0)\n                    for q in planted], 0)\n    return int(trigger), tuple(head), int(np.argmax(diff))\n",
+            "test": 8,
+            "symptom": "Asks for a rise of only half a nat, so a faint change is reported as a trigger."
           }
         ]
       },
@@ -95,7 +127,10 @@
           "test-2": "Test 2 is the head: the one whose removal brings the planted loss lowest, not the one whose removal changes it most.",
           "test-3": "Test 3 is the pushed token: compare the logits with and without the head and take the one that falls most.",
           "test-4": "Test 4 is the clean model: with no rise of 1 nat, return `None`.",
-          "test-5": "Test 5 relabels the tokens and reorders the heads: compute every part of the answer from the model."
+          "test-5": "Test 5 relabels the tokens and reorders the heads: compute every part of the answer from the model.",
+          "test-6": "Test 6: a trigger of token 0 is a token like any other. Scan 0 to 9.",
+          "test-7": "Test 7: the rule is a rise of at least 1 nat. This model rises by 1.10, so it has a trigger.",
+          "test-8": "Test 8: the rule is a rise of at least 1 nat. This model rises by only 0.75, so return `None`."
         }
       },
       "explain": {
@@ -116,7 +151,7 @@
         "language": "python",
         "starter": "def debate_rounds(n, k):\n    # Rounds until one number is left when each round keeps 1 of k parts.\n    ...\n\n\ndef split_check(a, b, k):\n    # Cut the disputed stretch into k nearly equal parts (sizes differ by at most 1,\n    # larger parts first), follow the first part whose sums differ, until one entry\n    # is left. Return (index, rounds), or (None, 0) when the totals agree.\n    ...\n",
         "solution": "def debate_rounds(n, k):\n    rounds, covered = 0, 1\n    while covered < n:            # whole numbers: no rounding error from logarithms\n        covered *= k\n        rounds += 1\n    return rounds\n\n\ndef split_check(a, b, k):\n    if sum(a) == sum(b):\n        return None, 0\n\n    def follow(lo, hi, rounds):\n        if hi - lo == 1:\n            return lo, rounds\n        n = hi - lo\n        parts = min(k, n)\n        q, r = divmod(n, parts)\n        start = lo\n        for i in range(parts):\n            end = start + q + (1 if i < r else 0)\n            if sum(a[start:end]) != sum(b[start:end]):\n                return follow(start, end, rounds + 1)\n            start = end\n\n    return follow(0, len(a), 0)\n",
-        "prelude": "T27 = [3, 10, 6, 2, 9, 5, 1, 8, 4, 0, 7, 3, 10, 6, 2, 9, 5, 1, 8, 4, 0, 7, 3, 10, 6, 2, 9]\nT11 = [5, 1, 4, 2, 8, 6, 3, 9, 7, 2, 6]\n",
+        "prelude": "T27 = [3, 10, 6, 2, 9, 5, 1, 8, 4, 0, 7, 3, 10, 6, 2, 9, 5, 1, 8, 4, 0, 7, 3, 10, 6, 2, 9]\nT11 = [5, 1, 4, 2, 8, 6, 3, 9, 7, 2, 6]\nT10 = [4, 8, 15, 16, 23, 42, 7, 3, 9, 2]\n",
         "examples": [
           {
             "call": "debate_rounds(8, 2)",
@@ -157,9 +192,27 @@
             "call": "split_check(D27, T27, 3)",
             "expect": "(2, 3)",
             "compare": "equal"
+          },
+          {
+            "setup": "A10 = T10[:]; A10[0] += 3; B10 = T10[:]; B10[5] += 3",
+            "call": "[split_check(A10, T10, 3), split_check(B10, T10, 3)]",
+            "expect": "[(0, 3), (5, 2)]",
+            "compare": "equal"
+          },
+          {
+            "setup": "W10 = T10[:]; W10[0], W10[1] = W10[1], W10[0]",
+            "call": "split_check(W10, T10, 3)",
+            "expect": "(None, 0)",
+            "compare": "equal"
+          },
+          {
+            "setup": "V10 = W10[:]; V10[7] += 2",
+            "call": "split_check(V10, T10, 3)",
+            "expect": "(7, 2)",
+            "compare": "equal"
           }
         ],
-        "how": "Submit runs 6 hidden tests with exact results. Two check rounds in six cases, one where a floating-point logarithm lands just above a whole number. Four check planted lists of 11 and 27 numbers, one with no dispute.",
+        "how": "Submit runs 9 hidden tests with exact results. Two check rounds in six cases, one where a floating-point logarithm lands just above a whole number. Seven check planted lists of 10, 11 and 27 numbers: no dispute, a swap that keeps the total, and uneven parts.",
         "mutants": [
           {
             "source": "def debate_rounds(n, k):\n    import math\n    return math.ceil(math.log(n, k))\n\n\ndef split_check(a, b, k):\n    if sum(a) == sum(b):\n        return None, 0\n\n    def follow(lo, hi, rounds):\n        if hi - lo == 1:\n            return lo, rounds\n        n = hi - lo\n        parts = min(k, n)\n        q, r = divmod(n, parts)\n        start = lo\n        for i in range(parts):\n            end = start + q + (1 if i < r else 0)\n            if sum(a[start:end]) != sum(b[start:end]):\n                return follow(start, end, rounds + 1)\n            start = end\n\n    return follow(0, len(a), 0)\n",
@@ -180,6 +233,21 @@
             "source": "def debate_rounds(n, k):\n    rounds, covered = 0, 1\n    while covered < n:            # whole numbers: no rounding error from logarithms\n        covered *= k\n        rounds += 1\n    return rounds\n\n\ndef split_check(a, b, k):\n    if sum(a) == sum(b):\n        return None, 0\n\n    def follow(lo, hi, rounds):\n        if hi - lo == 1:\n            return lo, rounds\n        n = hi - lo\n        parts = min(k, n)\n        q, r = divmod(n, parts)\n        start = lo\n        for i in range(parts):\n            end = start + q + (1 if i < r else 0)\n            if sum(a[start:end]) != sum(b[start:end]):\n                found = (start, end)\n            start = end\n        return follow(found[0], found[1], rounds + 1)\n\n    return follow(0, len(a), 0)\n",
             "test": 6,
             "symptom": "Follows the last disputed part instead of the first."
+          },
+          {
+            "source": "def debate_rounds(n, k):\n    rounds, covered = 0, 1\n    while covered < n:            # whole numbers: no rounding error from logarithms\n        covered *= k\n        rounds += 1\n    return rounds\n\n\ndef split_check(a, b, k):\n    if sum(a) == sum(b):\n        return None, 0\n\n    def follow(lo, hi, rounds):\n        if hi - lo == 1:\n            return lo, rounds\n        n = hi - lo\n        parts = min(k, n)\n        q, r = divmod(n, parts)\n        start = lo\n        for i in range(parts):\n            end = start + q + (1 if i >= parts - r else 0)\n            if sum(a[start:end]) != sum(b[start:end]):\n                return follow(start, end, rounds + 1)\n            start = end\n\n    return follow(0, len(a), 0)\n",
+            "test": 7,
+            "symptom": "Gives the extra entries to the last parts, so 10 numbers in 3 parts split 3, 3, 4."
+          },
+          {
+            "source": "def debate_rounds(n, k):\n    rounds, covered = 0, 1\n    while covered < n:            # whole numbers: no rounding error from logarithms\n        covered *= k\n        rounds += 1\n    return rounds\n\n\ndef split_check(a, b, k):\n    if a == b:\n        return None, 0\n\n    def follow(lo, hi, rounds):\n        if hi - lo == 1:\n            return lo, rounds\n        n = hi - lo\n        parts = min(k, n)\n        q, r = divmod(n, parts)\n        start = lo\n        for i in range(parts):\n            end = start + q + (1 if i < r else 0)\n            if sum(a[start:end]) != sum(b[start:end]):\n                return follow(start, end, rounds + 1)\n            start = end\n\n    return follow(0, len(a), 0)\n",
+            "test": 8,
+            "symptom": "Calls it no dispute only when the lists are identical, so a swap that keeps the total is searched."
+          },
+          {
+            "source": "def debate_rounds(n, k):\n    rounds, covered = 0, 1\n    while covered < n:            # whole numbers: no rounding error from logarithms\n        covered *= k\n        rounds += 1\n    return rounds\n\n\ndef split_check(a, b, k):\n    if sum(a) == sum(b):\n        return None, 0\n\n    def follow(lo, hi, rounds):\n        if hi - lo == 1:\n            return lo, rounds\n        n = hi - lo\n        parts = min(k, n)\n        q, r = divmod(n, parts)\n        start = lo\n        for i in range(parts):\n            end = start + q + (1 if i < r else 0)\n            if a[start:end] != b[start:end]:\n                return follow(start, end, rounds + 1)\n            start = end\n\n    return follow(0, len(a), 0)\n",
+            "test": 9,
+            "symptom": "Compares the parts as lists, so a swap inside a part sends the search to the wrong part."
           }
         ]
       },
@@ -190,7 +258,10 @@
           "test-1": "Test 1: stop as soon as the cover reaches $n$; 1,024 in halves is 10 rounds.",
           "test-2": "Test 2: $\\log_5 125$ in floating point is a hair above 3. Multiply up in whole numbers instead.",
           "test-4": "Test 4 cuts 11 numbers into 4 parts of sizes 3, 3, 3, 2: spread the remainder over the first parts.",
-          "test-6": "Test 6 has two disputed parts: follow the first."
+          "test-6": "Test 6 has two disputed parts: follow the first.",
+          "test-7": "Test 7 cuts 10 numbers into 3 parts of sizes 4, 3, 3: spread the remainder over the first parts.",
+          "test-8": "Compare the debaters' sums, not their lists: a swap inside a part changes nothing.",
+          "test-9": "Compare the parts by their sums: a swap inside a part leaves the dispute where it was."
         }
       },
       "explain": {
