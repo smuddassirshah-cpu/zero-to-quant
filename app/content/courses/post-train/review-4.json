@@ -1,0 +1,414 @@
+{
+ "id": "review-4",
+ "course": "post-train",
+ "level": 4,
+ "pass": 0.8,
+ "items": [
+  {
+   "id": "r4-se",
+   "difficulty": 2,
+   "skills": [
+    "post-eval"
+   ],
+   "question": "A retrieval model answers 800 independent questions and scores 0.65. What is the standard error of the score? Give a decimal to 4 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.0169,
+    "tol": {
+     "abs": 0.0001
+    },
+    "wrong": [
+     {
+      "id": "var",
+      "value": 0.0003,
+      "tol": {
+       "abs": 2e-05
+      }
+     },
+     {
+      "id": "one",
+      "value": 0.477,
+      "tol": {
+       "abs": 0.001
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$\\sqrt{0.65 \\times 0.35/800} = 0.0169$.",
+    "generic": "Not quite. $\\sqrt{p(1-p)/n}$.",
+    "byKey": {
+     "var": "That is the variance; take its square root.",
+     "one": "That is the spread of one question, not of the mean."
+    }
+   },
+   "explain": {
+    "text": "$0.2275/800 = 0.000284$, and its root is 0.0169."
+   }
+  },
+  {
+   "id": "r4-eff",
+   "difficulty": 3,
+   "skills": [
+    "post-eval"
+   ],
+   "question": "A benchmark has 900 questions, 3 to each of 300 documents, with within-document correlation 0.5. How many independent questions is it worth?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 450,
+    "tol": {
+     "abs": 1
+    },
+    "wrong": [
+     {
+      "id": "raw",
+      "value": 900,
+      "tol": {
+       "abs": 0
+      }
+     },
+     {
+      "id": "docs",
+      "value": 300,
+      "tol": {
+       "abs": 0
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "The design effect is $1 + 2 \\times 0.5 = 2$, so $900/2 = 450$.",
+    "generic": "Not quite. Divide by $1 + (m-1)\\rho$.",
+    "byKey": {
+     "raw": "That ignores the clustering.",
+     "docs": "That counts documents. Questions within one still add some information."
+    }
+   },
+   "explain": {
+    "text": "The variance is twice the independent one, so 900 clustered questions carry what 450 independent ones would."
+   }
+  },
+  {
+   "id": "r4-mcn",
+   "difficulty": 3,
+   "skills": [
+    "post-eval"
+   ],
+   "question": "On 1,500 shared questions, model A alone is right on 45 and model B alone on 25. What is McNemar's statistic? Give a decimal to 2 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 5.71,
+    "tol": {
+     "abs": 0.005
+    },
+    "wrong": [
+     {
+      "id": "n",
+      "value": 0.27,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "gap",
+      "value": 20,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$(45 - 25)^2/70 = 400/70 = 5.71$.",
+    "generic": "Not quite. Square the discordant gap, divide by the discordant total.",
+    "byKey": {
+     "n": "You divided by all 1,500 questions; only the 70 discordant ones count.",
+     "gap": "Square the 20, then divide by 70."
+    }
+   },
+   "explain": {
+    "text": "$400/70 = 5.71 > 3.84$, so the gap is significant at 5%."
+   }
+  },
+  {
+   "id": "r4-paired",
+   "difficulty": 3,
+   "skills": [
+    "post-eval"
+   ],
+   "question": "Two models share 500 questions: A alone is right on 30, B alone on 20. The per-question differences have mean 0.02 and sample variance $(50 - 500 \\times 0.02^2)/499$. What is the paired $z$? Give a decimal to 2 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 1.42,
+    "tol": {
+     "abs": 0.005
+    },
+    "wrong": [
+     {
+      "id": "nobar",
+      "value": 1.41,
+      "tol": {
+       "abs": 0.004
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$s^2 = 49.8/499 = 0.0998$, SE $= \\sqrt{0.0998/500} = 0.01413$, $z = 1.42$.",
+    "generic": "Not quite. Mean over $\\sqrt{s^2/n}$.",
+    "byKey": {
+     "nobar": "You left out the $n\\bar d^2$ term; subtract 0.2 from 50 first."
+    }
+   },
+   "explain": {
+    "text": "$z = 0.02/0.01413 = 1.42$: not significant at 5%."
+   }
+  },
+  {
+   "id": "r4-temp",
+   "difficulty": 2,
+   "skills": [
+    "post-eval"
+   ],
+   "question": "An evaluation samples each answer at temperature 1, once. Which change makes the score most repeatable without more questions?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "avg",
+      "text": "Average the score over several sampled runs, or decode greedily",
+      "correct": true
+     },
+     {
+      "id": "seed",
+      "text": "Report the best score of five runs with different seeds",
+      "why": "The best of five is biased upwards; it is selection, not repeatability."
+     },
+     {
+      "id": "n",
+      "text": "Round the score to two decimal places before reporting it",
+      "why": "Rounding hides the noise; it does not remove it."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Averaging $k$ runs divides the sampling noise by $\\sqrt k$.",
+    "generic": "Not quite. Which source of noise can be averaged away?"
+   },
+   "explain": {
+    "text": "Sampling at temperature adds run-to-run noise on top of the choice of questions. Averaging runs, or greedy decoding, removes most of it."
+   }
+  },
+  {
+   "id": "r4-ngram",
+   "difficulty": 3,
+   "skills": [
+    "post-eval"
+   ],
+   "question": "A 14-word test question shares its first 10 words, and nothing else, with the training text. What share of its 6-grams appear there? Give a decimal to 3 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.556,
+    "tol": {
+     "abs": 0.0005
+    },
+    "wrong": [
+     {
+      "id": "words",
+      "value": 0.714,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "off",
+      "value": 0.5,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "The question has $14 - 6 + 1 = 9$ six-grams; the 10 shared words hold $10 - 6 + 1 = 5$: 0.556.",
+    "generic": "Not quite. Count 6-grams inside the shared run.",
+    "byKey": {
+     "words": "That counts words, 10 of 14.",
+     "off": "You lost a window at one end: $L - n + 1$."
+    }
+   },
+   "explain": {
+    "text": "$5/9 = 0.556$, so a check with threshold one half flags it."
+   }
+  },
+  {
+   "id": "r4-sample",
+   "difficulty": 3,
+   "skills": [
+    "post-eval"
+   ],
+   "question": "A lab searches a random 5% of its training text and finds none of its test questions. Suppose 20 test questions each appear once in the full text. What is the chance the sample holds none of them? Give a decimal to 4 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.3585,
+    "tol": {
+     "abs": 0.0001
+    },
+    "wrong": [
+     {
+      "id": "exp",
+      "value": 1.0,
+      "tol": {
+       "abs": 0.0001
+      }
+     },
+     {
+      "id": "fam",
+      "value": 0.6415,
+      "tol": {
+       "abs": 0.0001
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$0.95^{20} = 0.3585$.",
+    "generic": "Not quite. Each copy is missed with chance 0.95.",
+    "byKey": {
+     "exp": "That is the expected number of hits, $20 \\times 0.05$.",
+     "fam": "That is the chance of at least one hit."
+    }
+   },
+   "explain": {
+    "text": "More than a third of the time the 5% sample shows nothing: 0.3585. A clean sample is weak evidence."
+   }
+  },
+  {
+   "id": "r4-bh",
+   "difficulty": 3,
+   "skills": [
+    "post-eval"
+   ],
+   "question": "Six benchmarks give p-values 0.001, 0.012, 0.02, 0.04, 0.3 and 0.8. How many does Benjamini-Hochberg keep at $q = 0.05$?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 3,
+    "tol": {
+     "abs": 0
+    },
+    "wrong": [
+     {
+      "id": "bon",
+      "value": 1,
+      "tol": {
+       "abs": 0
+      }
+     },
+     {
+      "id": "raw",
+      "value": 4,
+      "tol": {
+       "abs": 0
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Bars $0.05k/6$: 0.0083, 0.0167, 0.025, 0.0333. Ranks 1 to 3 pass and rank 4 (0.04) fails: three kept.",
+    "generic": "Not quite. Compare $p_{(k)}$ with $kq/m$.",
+    "byKey": {
+     "bon": "That is Bonferroni at $0.05/6$.",
+     "raw": "That is every p-value under 0.05, with no correction."
+    }
+   },
+   "explain": {
+    "text": "Benjamini-Hochberg keeps 3: 0.001, 0.012 and 0.02. Bonferroni would keep only the first."
+   }
+  },
+  {
+   "id": "r4-sel",
+   "difficulty": 4,
+   "skills": [
+    "post-eval"
+   ],
+   "question": "A team tries 50 prompt templates on one test set and reports the best. Each template's score has standard error 0.012. By about how much is the reported score inflated? Give a decimal to 4 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.0336,
+    "tol": {
+     "abs": 0.0001
+    },
+    "wrong": [
+     {
+      "id": "se",
+      "value": 0.012,
+      "tol": {
+       "abs": 0.0001
+      }
+     },
+     {
+      "id": "noroot2",
+      "value": 0.0237,
+      "tol": {
+       "abs": 0.0001
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$0.012 \\times \\sqrt{2\\ln 50} = 0.012 \\times 2.797 = 0.0336$.",
+    "generic": "Not quite. $\\mathrm{SE}\\sqrt{2\\ln N}$.",
+    "byKey": {
+     "se": "That is one score's standard error.",
+     "noroot2": "Keep the 2 inside the root: $\\sqrt{2\\ln 50}$."
+    }
+   },
+   "explain": {
+    "text": "About 0.0336: prompts tried on the test set are checkpoints by another name."
+   }
+  },
+  {
+   "id": "r4-judge",
+   "difficulty": 4,
+   "skills": [
+    "post-eval"
+   ],
+   "question": "A judge says the first answer is better with chance 0.62 when A is shown first, and 0.58 when B is shown first. What is the debiased chance that A is better? Give a decimal to 2 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.52,
+    "tol": {
+     "abs": 0.005
+    },
+    "wrong": [
+     {
+      "id": "one",
+      "value": 0.62,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "noflip",
+      "value": 0.6,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$\\tfrac12(0.62 + 1 - 0.58) = 0.52$.",
+    "generic": "Not quite. Average $J(A,B)$ and $1 - J(B,A)$.",
+    "byKey": {
+     "one": "That is the A-first order only.",
+     "noflip": "You averaged the two first-slot chances without flipping."
+    }
+   },
+   "explain": {
+    "text": "0.52: most of the apparent edge was the first slot."
+   }
+  }
+ ]
+}

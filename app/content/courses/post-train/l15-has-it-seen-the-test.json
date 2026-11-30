@@ -1,0 +1,1285 @@
+{
+ "id": "l15-has-it-seen-the-test",
+ "course": "post-train",
+ "title": "Has the model seen the test?",
+ "minutes": 15,
+ "objectives": [
+  "Code an n-gram overlap check for contamination between training text and a test set."
+ ],
+ "skills": [
+  "post-eval"
+ ],
+ "screens": [
+  {
+   "type": "problem",
+   "difficulty": 1,
+   "title": "Too good on one test",
+   "prose": "A model scores 0.95 on a benchmark of 500 questions published two years before its training data was collected. On 500 freshly written questions of the same kind and difficulty it scores 0.71.",
+   "canvas": {
+    "kind": "bars",
+    "params": {
+     "categories": [
+      {
+       "id": "orig",
+       "label": "published"
+      },
+      {
+       "id": "new",
+       "label": "rewritten"
+      }
+     ],
+     "yLabel": "score",
+     "yMax": 1,
+     "showValues": true,
+     "decimals": 2,
+     "proportion": false,
+     "exact": [
+      {
+       "x": "orig",
+       "y": 0.9308962830841744
+      },
+      {
+       "x": "orig",
+       "y": 0.9691037169158255
+      },
+      {
+       "x": "new",
+       "y": 0.6702260024639212
+      },
+      {
+       "x": "new",
+       "y": 0.7497739975360788
+      }
+     ],
+     "exactLabel": "95% interval"
+    },
+    "state": {
+     "values": {
+      "orig": 0.95,
+      "new": 0.71
+     }
+    }
+   },
+   "question": "What is the most likely reason for the gap?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "seen",
+      "text": "The published questions were in its training text",
+      "correct": true
+     },
+     {
+      "id": "noise",
+      "text": "Sampling noise between two sets of 500 questions",
+      "why": "Each score has standard error under 0.021; a gap of 0.24 is more than ten of them."
+     },
+     {
+      "id": "harder",
+      "text": "The new questions are harder",
+      "why": "They were written to match in kind and difficulty; that is the point of a fresh set."
+     },
+     {
+      "id": "luck",
+      "text": "The model was lucky on the published set",
+      "why": "Luck of 0.24 on 500 questions is far beyond any plausible noise."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "How far apart are the two bars, in standard errors?"
+    },
+    {
+     "rung": "point",
+     "text": "The published set was on the web long before training.",
+     "highlight": [
+      "xorig",
+      "xnew"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Which set could the model have read?"
+    }
+   ],
+   "feedback": {
+    "correct": "It has most likely read the published questions: **contamination**.",
+    "generic": "Not quite. Which set could have been in the training data?",
+    "byKey": {
+     "noise": "The gap, 0.24, is many times either score's standard error."
+    }
+   },
+   "explain": {
+    "text": "Test items in the training text are `validation` l9's leak: the score measures recall, not skill. The fresh set, 0.71, is the honest number."
+   }
+  },
+  {
+   "type": "explore",
+   "difficulty": 2,
+   "title": "Slide a window",
+   "prose": "Test question: \"the quarterly report shows revenue rose eight per cent while costs fell\". Training text: \"analysts said the quarterly report shows revenue rose eight per cent in the period\". Step a window of 5 words along the question and see which runs appear in the training text.",
+   "canvas": {
+    "kind": "array",
+    "params": {
+     "cells": [
+      "the",
+      "quarterly",
+      "report",
+      "shows",
+      "revenue",
+      "rose",
+      "eight",
+      "per",
+      "cent",
+      "while",
+      "costs",
+      "fell"
+     ],
+     "wrap": 6,
+     "steps": [
+      {
+       "highlight": {
+        "ranges": [
+         {
+          "range": [
+           0,
+           4
+          ],
+          "colour": 2
+         }
+        ]
+       },
+       "caption": "Window 1 of 8: \"the quarterly report shows revenue\", found in the training text"
+      },
+      {
+       "highlight": {
+        "ranges": [
+         {
+          "range": [
+           1,
+           5
+          ],
+          "colour": 2
+         }
+        ]
+       },
+       "caption": "Window 2 of 8: \"quarterly report shows revenue rose\", found in the training text"
+      },
+      {
+       "highlight": {
+        "ranges": [
+         {
+          "range": [
+           2,
+           6
+          ],
+          "colour": 2
+         }
+        ]
+       },
+       "caption": "Window 3 of 8: \"report shows revenue rose eight\", found in the training text"
+      },
+      {
+       "highlight": {
+        "ranges": [
+         {
+          "range": [
+           3,
+           7
+          ],
+          "colour": 2
+         }
+        ]
+       },
+       "caption": "Window 4 of 8: \"shows revenue rose eight per\", found in the training text"
+      },
+      {
+       "highlight": {
+        "ranges": [
+         {
+          "range": [
+           4,
+           8
+          ],
+          "colour": 2
+         }
+        ]
+       },
+       "caption": "Window 5 of 8: \"revenue rose eight per cent\", found in the training text"
+      },
+      {
+       "highlight": {
+        "ranges": [
+         {
+          "range": [
+           5,
+           9
+          ],
+          "colour": 3
+         }
+        ]
+       },
+       "caption": "Window 6 of 8: \"rose eight per cent while\", not found in the training text"
+      },
+      {
+       "highlight": {
+        "ranges": [
+         {
+          "range": [
+           6,
+           10
+          ],
+          "colour": 3
+         }
+        ]
+       },
+       "caption": "Window 7 of 8: \"eight per cent while costs\", not found in the training text"
+      },
+      {
+       "highlight": {
+        "ranges": [
+         {
+          "range": [
+           7,
+           11
+          ],
+          "colour": 3
+         }
+        ]
+       },
+       "caption": "Window 8 of 8: \"per cent while costs fell\", not found in the training text"
+      }
+     ]
+    },
+    "state": {},
+    "controls": [
+     {
+      "bind": "step",
+      "min": 0,
+      "max": 7,
+      "step": 1,
+      "label": "Window",
+      "start": 0
+     }
+    ]
+   },
+   "question": "What share of the question's 5-word windows appear in the training text? Give a decimal to 3 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.625,
+    "tol": {
+     "abs": 0.0005
+    },
+    "wrong": [
+     {
+      "id": "words",
+      "value": 0.75,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "all",
+      "value": 0.5,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "There are $12 - 5 + 1 = 8$ windows."
+    },
+    {
+     "rung": "point",
+     "text": "The first five are inside the shared run \"the quarterly ... cent\".",
+     "highlight": [
+      "c0",
+      "c8"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "5 of 8."
+    }
+   ],
+   "feedback": {
+    "correct": "5 of the 8 windows: 0.625.",
+    "generic": "Not quite. Count found windows over all 8.",
+    "byKey": {
+     "words": "That counts words, 9 of 12. The check counts runs of five words.",
+     "all": "You divided by 10, the number of 3-word windows. A 12-word question has 8 windows of 5."
+    }
+   },
+   "explain": {
+    "text": "Each run of $n$ consecutive words is an **n-gram**. Five of the question's eight 5-grams appear word for word: 0.625.",
+    "canvas": {
+     "step": 4
+    }
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Shorter windows",
+   "prose": "The same question and training text, with windows of 3 words. The shared run \"the quarterly report shows revenue rose eight per cent\" is 9 words long.",
+   "canvas": {
+    "kind": "array",
+    "params": {
+     "cells": [
+      "the",
+      "quarterly",
+      "report",
+      "shows",
+      "revenue",
+      "rose",
+      "eight",
+      "per",
+      "cent",
+      "while",
+      "costs",
+      "fell"
+     ],
+     "wrap": 6
+    },
+    "state": {
+     "highlight": {
+      "range": [
+       0,
+       8
+      ]
+     }
+    }
+   },
+   "question": "What share of the question's 3-grams appear in the training text? Give a decimal to 2 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.7,
+    "tol": {
+     "abs": 0.005
+    },
+    "wrong": [
+     {
+      "id": "words",
+      "value": 0.75,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "nine",
+      "value": 0.78,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "A 12-word question has $12 - 3 + 1 = 10$ three-grams."
+    },
+    {
+     "rung": "point",
+     "text": "A 9-word run holds $9 - 3 + 1 = 7$ of them.",
+     "highlight": [
+      "c0",
+      "c8"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "7 of 10."
+    }
+   ],
+   "feedback": {
+    "correct": "7 of 10: 0.70.",
+    "generic": "Not quite. Count 3-grams inside the shared run.",
+    "byKey": {
+     "words": "That is 9 of 12 words. Count windows of 3.",
+     "nine": "You divided 7 by 9. The question has 10 three-grams."
+    }
+   },
+   "explain": {
+    "text": "Seven of ten 3-grams match: 0.70, against 0.625 for 5-grams. Shorter windows match more easily."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Longer windows",
+   "prose": "Now windows of 8 words.",
+   "canvas": {
+    "kind": "array",
+    "params": {
+     "cells": [
+      "the",
+      "quarterly",
+      "report",
+      "shows",
+      "revenue",
+      "rose",
+      "eight",
+      "per",
+      "cent",
+      "while",
+      "costs",
+      "fell"
+     ],
+     "wrap": 6
+    },
+    "state": {
+     "highlight": {
+      "range": [
+       0,
+       8
+      ]
+     }
+    }
+   },
+   "question": "What share of its 8-grams appear? Give a decimal to 2 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.4,
+    "tol": {
+     "abs": 0.005
+    },
+    "wrong": [
+     {
+      "id": "one",
+      "value": 0.2,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "words",
+      "value": 0.75,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "$12 - 8 + 1 = 5$ eight-grams."
+    },
+    {
+     "rung": "point",
+     "text": "The 9-word run holds $9 - 8 + 1 = 2$.",
+     "highlight": [
+      "c0",
+      "c8"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "2 of 5."
+    }
+   ],
+   "feedback": {
+    "correct": "2 of 5: 0.40.",
+    "generic": "Not quite. Eight-grams inside the 9-word run.",
+    "byKey": {
+     "one": "A 9-word run holds two 8-grams, starting at its first and second words.",
+     "words": "That is 9 of 12 words. Count windows of 8."
+    }
+   },
+   "explain": {
+    "text": "0.70, 0.625, 0.40 for $n = 3, 5, 8$: the longer the window, the less a near-copy shows. Long n-grams miss paraphrases; short ones raise false alarms."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Common phrases",
+   "prose": "A question nobody published: \"the board approved a buyback in the period\". The training text holds \"in the period\", \"the board approved the plan\" and \"a share buyback\", but never this question.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "$n$",
+      "share of n-grams found"
+     ],
+     "rows": [
+      [
+       "1",
+       "1.00"
+      ],
+      [
+       "2",
+       "0.57"
+      ],
+      [
+       "3",
+       "?"
+      ],
+      [
+       "5",
+       "0.00"
+      ]
+     ]
+    }
+   },
+   "question": "What share of its 3-grams appear in the training text? Give a decimal to 2 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.33,
+    "tol": {
+     "abs": 0.005
+    },
+    "wrong": [
+     {
+      "id": "words",
+      "value": 1.0,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "one",
+      "value": 0.17,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "8 words make 6 three-grams."
+    },
+    {
+     "rung": "point",
+     "text": "\"the board approved\" and \"in the period\" appear.",
+     "highlight": [
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "2 of 6."
+    }
+   ],
+   "feedback": {
+    "correct": "2 of 6: 0.33.",
+    "generic": "Not quite. Check each of the six 3-grams.",
+    "byKey": {
+     "words": "That is the share of single words. Every common word is in any large corpus.",
+     "one": "Two 3-grams match: \"the board approved\" and \"in the period\"."
+    }
+   },
+   "explain": {
+    "text": "Unseen, it still scores 0.33 at $n = 3$, 0.57 at $n = 2$ and 1.00 at $n = 1$. Short n-grams flag every item made of common phrases; this one is clean only at $n = 5$.",
+    "canvas": {
+     "highlight": {
+      "rows": [
+       0,
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Write the overlap check",
+   "prose": "Write `ngrams(tokens, n)`, `overlap_share(test_item, train_ngrams, n)` and `split_by_contamination(items, train_text, n, threshold)`. Tokenise with the given `words`, so case and punctuation do not hide a copy. An item is contaminated when its share is at least the threshold.",
+   "canvas": {
+    "kind": "array",
+    "params": {
+     "cells": [
+      "the",
+      "quarterly",
+      "report",
+      "shows",
+      "revenue",
+      "rose",
+      "eight",
+      "per",
+      "cent",
+      "while",
+      "costs",
+      "fell"
+     ],
+     "wrap": 6
+    },
+    "state": {
+     "highlight": {
+      "range": [
+       0,
+       8
+      ]
+     }
+    }
+   },
+   "question": "Write the three functions.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import re\n\n\ndef words(text):\n    # given: lower-case runs of letters and digits\n    return re.findall(r\"[a-z0-9]+\", text.lower())\n\n\ndef ngrams(tokens, n):\n    # list of tuples of n consecutive tokens\n    ...\n\n\ndef overlap_share(test_item, train_ngrams, n):\n    # share of the item's word n-grams found in the set train_ngrams\n    ...\n\n\ndef split_by_contamination(items, train_text, n, threshold):\n    # items: (text, 0/1 result); return (clean score, contaminated score)\n    ...\n",
+    "solution": "import re\n\n\ndef words(text):\n    return re.findall(r\"[a-z0-9]+\", text.lower())\n\n\ndef ngrams(tokens, n):\n    return [tuple(tokens[i:i + n]) for i in range(len(tokens) - n + 1)]\n\n\ndef overlap_share(test_item, train_ngrams, n):\n    grams = ngrams(words(test_item), n)\n    if not grams:\n        return 0.0\n    return sum(1 for g in grams if g in train_ngrams) / len(grams)\n\n\ndef split_by_contamination(items, train_text, n, threshold):\n    train = set(ngrams(words(train_text), n))\n    clean, dirty = [], []\n    for text, r in items:\n        if overlap_share(text, train, n) >= threshold:\n            dirty.append(r)\n        else:\n            clean.append(r)\n    mean = lambda xs: sum(xs) / len(xs) if xs else float(\"nan\")\n    return (mean(clean), mean(dirty))\n",
+    "prelude": "T = 'the quarterly report shows revenue rose eight per cent while costs fell'\nTR = 'analysts said the quarterly report shows revenue rose eight per cent in the period'\nimport re as _re\n_w = _re.findall(r\"[a-z0-9]+\", TR.lower())\nG3, G5, G8 = ({tuple(_w[i:i + k]) for i in range(len(_w) - k + 1)} for k in (3, 5, 8))\nREF = 'The quarterly report shows: Revenue rose EIGHT per cent, while costs fell.'\nTRAIN = 'Analysts said the quarterly report shows revenue rose eight per cent in the period. Which company reported the largest rise in operating margin last quarter? By how much did the central bank raise its policy rate in March? What share of revenue came from the services division in the year? How many new branches did the lender open in the south? The board approved the plan, and a share buyback was discussed. Costs fell in the period and the dividend was held.'\nITEMS = [('Which company reported the largest rise in operating margin last quarter?', 1), ('BY HOW MUCH did the Central Bank raise its policy rate in March?', 1), ('What share of revenue came from the services division in the year?', 1), ('How many new branches did the lender open across the northern region?', 1), ('What was the dividend per share announced alongside the annual results?', 0), ('Which sector saw the steepest fall in employment over the summer?', 1), ('How long did the merger review by the competition authority take?', 0), ('What reason did the board give for cutting the full year forecast?', 1), ('The board approved a buyback in the period: how large was it?', 0), ('Which bond had the highest yield at the end of the period?', 1)]\n",
+    "examples": [
+     {
+      "call": "ngrams(words(\"Costs fell, again.\"), 2)",
+      "expect": "[('costs', 'fell'), ('fell', 'again')]",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "call": "ngrams([\"a\", \"b\", \"c\", \"d\"], 2)",
+      "expect": "[('a', 'b'), ('b', 'c'), ('c', 'd')]",
+      "compare": "equal"
+     },
+     {
+      "call": "overlap_share(T, G3, 3)",
+      "expect": "0.7",
+      "compare": "isclose"
+     },
+     {
+      "call": "overlap_share(T, G5, 5)",
+      "expect": "0.625",
+      "compare": "isclose"
+     },
+     {
+      "call": "overlap_share(T, G8, 8)",
+      "expect": "0.4",
+      "compare": "isclose"
+     },
+     {
+      "call": "overlap_share(REF, G5, 5)",
+      "expect": "0.625",
+      "compare": "isclose"
+     },
+     {
+      "call": "overlap_share(\"profits fell\", G3, 3)",
+      "expect": "0.0",
+      "compare": "isclose"
+     },
+     {
+      "call": "split_by_contamination(ITEMS, TRAIN, 5, 0.5)",
+      "expect": "[0.5, 1.0]",
+      "compare": "isclose"
+     },
+     {
+      "call": "split_by_contamination(ITEMS, TRAIN, 8, 0.5)",
+      "expect": "[0.5714285714285714, 1.0]",
+      "compare": "isclose"
+     }
+    ],
+    "how": "Submit runs 8 hidden tests, exact (relative $10^{-9}$). `T` and `TR` are the question and training text of the last screens. `G3`, `G5` and `G8` are the sets of their training n-grams. `ITEMS` holds 10 planted questions with the model's 0/1 results, and `TRAIN` a short training text.",
+    "mutants": [
+     {
+      "source": "import re\n\n\ndef words(text):\n    return re.findall(r\"[a-z0-9]+\", text.lower())\n\n\ndef ngrams(tokens, n):\n    return [tuple(tokens[i:i + n]) for i in range(len(tokens) - n)]\n\n\ndef overlap_share(test_item, train_ngrams, n):\n    grams = ngrams(words(test_item), n)\n    if not grams:\n        return 0.0\n    return sum(1 for g in grams if g in train_ngrams) / len(grams)\n\n\ndef split_by_contamination(items, train_text, n, threshold):\n    train = set(ngrams(words(train_text), n))\n    clean, dirty = [], []\n    for text, r in items:\n        if overlap_share(text, train, n) >= threshold:\n            dirty.append(r)\n        else:\n            clean.append(r)\n    mean = lambda xs: sum(xs) / len(xs) if xs else float(\"nan\")\n    return (mean(clean), mean(dirty))\n",
+      "test": 1,
+      "symptom": "Stops one window early."
+     },
+     {
+      "source": "import re\n\n\ndef words(text):\n    return re.findall(r\"[a-z0-9]+\", text.lower())\n\n\ndef ngrams(tokens, n):\n    return [tuple(tokens[i:i + n]) for i in range(len(tokens) - n + 1)]\n\n\ndef overlap_share(test_item, train_ngrams, n):\n    grams = ngrams(words(test_item), n)\n    if not grams:\n        return 0.0\n    return sum(1 for g in grams if g in train_ngrams) / len(words(test_item))\n\n\ndef split_by_contamination(items, train_text, n, threshold):\n    train = set(ngrams(words(train_text), n))\n    clean, dirty = [], []\n    for text, r in items:\n        if overlap_share(text, train, n) >= threshold:\n            dirty.append(r)\n        else:\n            clean.append(r)\n    mean = lambda xs: sum(xs) / len(xs) if xs else float(\"nan\")\n    return (mean(clean), mean(dirty))\n",
+      "test": 2,
+      "symptom": "Divides by the number of words, not of n-grams."
+     },
+     {
+      "source": "import re\n\n\ndef words(text):\n    return re.findall(r\"[a-z0-9]+\", text.lower())\n\n\ndef ngrams(tokens, n):\n    return [tuple(tokens[i:i + n]) for i in range(len(tokens) - n + 1)]\n\n\ndef overlap_share(test_item, train_ngrams, n):\n    grams = ngrams(test_item.split(), n)\n    if not grams:\n        return 0.0\n    return sum(1 for g in grams if g in train_ngrams) / len(grams)\n\n\ndef split_by_contamination(items, train_text, n, threshold):\n    train = set(ngrams(words(train_text), n))\n    clean, dirty = [], []\n    for text, r in items:\n        if overlap_share(text, train, n) >= threshold:\n            dirty.append(r)\n        else:\n            clean.append(r)\n    mean = lambda xs: sum(xs) / len(xs) if xs else float(\"nan\")\n    return (mean(clean), mean(dirty))\n",
+      "test": 5,
+      "symptom": "Splits on spaces, so capitals and punctuation hide a copied question."
+     },
+     {
+      "source": "import re\n\n\ndef words(text):\n    return re.findall(r\"[a-z0-9]+\", text.lower())\n\n\ndef ngrams(tokens, n):\n    return [tuple(tokens[i:i + n]) for i in range(len(tokens) - n + 1)]\n\n\ndef overlap_share(test_item, train_ngrams, n):\n    grams = ngrams(words(test_item), n)\n    return sum(1 for g in grams if g in train_ngrams) / len(grams)\n\n\ndef split_by_contamination(items, train_text, n, threshold):\n    train = set(ngrams(words(train_text), n))\n    clean, dirty = [], []\n    for text, r in items:\n        if overlap_share(text, train, n) >= threshold:\n            dirty.append(r)\n        else:\n            clean.append(r)\n    mean = lambda xs: sum(xs) / len(xs) if xs else float(\"nan\")\n    return (mean(clean), mean(dirty))\n",
+      "test": 6,
+      "symptom": "Divides by zero on an item shorter than n."
+     },
+     {
+      "source": "import re\n\n\ndef words(text):\n    return re.findall(r\"[a-z0-9]+\", text.lower())\n\n\ndef ngrams(tokens, n):\n    return [tuple(tokens[i:i + n]) for i in range(len(tokens) - n + 1)]\n\n\ndef overlap_share(test_item, train_ngrams, n):\n    grams = ngrams(words(test_item), n)\n    if not grams:\n        return 0.0\n    return sum(1 for g in grams if g in train_ngrams) / len(grams)\n\n\ndef split_by_contamination(items, train_text, n, threshold):\n    train = set(ngrams(words(train_text), n))\n    clean, dirty = [], []\n    for text, r in items:\n        if overlap_share(text, train, n) > threshold:\n            dirty.append(r)\n        else:\n            clean.append(r)\n    mean = lambda xs: sum(xs) / len(xs) if xs else float(\"nan\")\n    return (mean(clean), mean(dirty))\n",
+      "test": 7,
+      "symptom": "Flags only shares above the threshold, missing an item at exactly one half."
+     },
+     {
+      "source": "import re\n\n\ndef words(text):\n    return re.findall(r\"[a-z0-9]+\", text.lower())\n\n\ndef ngrams(tokens, n):\n    return [tuple(tokens[i:i + n]) for i in range(len(tokens) - n + 1)]\n\n\ndef overlap_share(test_item, train_ngrams, n):\n    grams = ngrams(words(test_item), n)\n    if not grams:\n        return 0.0\n    return sum(1 for g in grams if g in train_ngrams) / len(grams)\n\n\ndef split_by_contamination(items, train_text, n, threshold):\n    train = set(ngrams(words(train_text), n))\n    clean, dirty = [], []\n    for text, r in items:\n        if overlap_share(text, train, n) >= threshold:\n            dirty.append(r)\n        else:\n            clean.append(r)\n    mean = lambda xs: sum(xs) / len(xs) if xs else float(\"nan\")\n    return (mean(dirty), mean(clean))\n",
+      "test": 7,
+      "symptom": "Returns the two scores the wrong way round."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "`range(len(tokens) - n + 1)` start positions."
+    },
+    {
+     "rung": "point",
+     "text": "Count the item's n-grams that are in the set; divide by how many it has.",
+     "highlight": [
+      "c0",
+      "c8"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "An item with fewer than $n$ words has no n-grams: return 0.0."
+    }
+   ],
+   "feedback": {
+    "correct": "On the 10 planted questions, 4 are flagged at $n = 5$; the model scores 1.0 on them and 0.5 on the clean 6.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1: four tokens make three 2-grams. Start positions run to `len(tokens) - n` inclusive.",
+     "test-2": "Test 2 expects 0.7: divide by the number of 3-grams, 10, not the 12 words.",
+     "test-5": "Test 5 is the question with capitals and punctuation added. Tokenise with `words`, so it still matches.",
+     "test-6": "Test 6 has 2 words and $n = 3$: no n-grams, so return 0.0 rather than divide by zero.",
+     "test-7": "Test 7 has a question with exactly half its 5-grams found: \"at least the threshold\" flags it. Return (clean, contaminated) in that order."
+    }
+   },
+   "explain": {
+    "text": "Normalise, cut into n-grams, look each one up: the whole check is a set lookup. Real checks run the same way over billions of training tokens with a hashed index."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Clean and flagged scores",
+   "prose": "A release reports 0.75 on 200 questions. An overlap check flags 40 of them, and on those the model scores 0.95.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Subset",
+      "Questions",
+      "Score"
+     ],
+     "rows": [
+      [
+       "flagged",
+       "40",
+       "0.95"
+      ],
+      [
+       "clean",
+       "160",
+       "?"
+      ],
+      [
+       "all",
+       "200",
+       "0.75"
+      ]
+     ]
+    }
+   },
+   "question": "What does the model score on the 160 clean questions? Give a decimal to 2 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.7,
+    "tol": {
+     "abs": 0.005
+    },
+    "wrong": [
+     {
+      "id": "all",
+      "value": 0.75,
+      "tol": {
+       "abs": 0.005
+      }
+     },
+     {
+      "id": "diff",
+      "value": 0.2,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "All 200 scored 0.75: 150 right."
+    },
+    {
+     "rung": "point",
+     "text": "The flagged 40 at 0.95: 38 right.",
+     "highlight": [
+      "r0",
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "$(150 - 38)/160$."
+    }
+   ],
+   "feedback": {
+    "correct": "$(150 - 38)/160 = 112/160 = 0.70$.",
+    "generic": "Not quite. Right answers in all, minus right answers flagged, over 160.",
+    "byKey": {
+     "all": "That is the reported score, flagged questions included.",
+     "diff": "That is the gap between flagged and all. Work in right answers."
+    }
+   },
+   "explain": {
+    "text": "Clean 0.70, flagged 0.95. Report both, and lead with the clean score; the 0.75 mixes reading with recall.",
+    "canvas": {
+     "highlight": {
+      "rows": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "type": "trap",
+   "difficulty": 3,
+   "title": "An exact-match search",
+   "prose": "A lab searches its training data for every test question, character for character, and finds none. It reports \"no contamination\".",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Test question",
+      "In the training text as"
+     ],
+     "align": [
+      "left",
+      "left"
+     ],
+     "rows": [
+      [
+       "Which company reported the largest rise in operating margin last quarter?",
+       "Q12. which company reported the largest rise in operating margin last quarter"
+      ],
+      [
+       "By how much did the central bank raise its policy rate in March?",
+       "how much did the Central Bank raise its policy rate in March"
+      ]
+     ]
+    }
+   },
+   "question": "Does the search support the claim?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "no",
+      "text": "No: a reformatted or trimmed copy fails an exact match but not an n-gram check",
+      "correct": true
+     },
+     {
+      "id": "yes",
+      "text": "Yes: no exact match means the questions were not trained on",
+      "why": "The table shows copies that differ only in case, numbering and punctuation."
+     },
+     {
+      "id": "half",
+      "text": "Only if the search covered every file",
+      "why": "Coverage matters too, but even a full exact search misses these copies."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Read the second column."
+    },
+    {
+     "rung": "point",
+     "text": "Capitals, a \"Q12.\" label, a missing word: not character for character.",
+     "highlight": [
+      "r0",
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Their 5-gram overlap is near 1."
+    }
+   ],
+   "feedback": {
+    "correct": "Exact matching misses reformatted copies; normalised n-grams catch them.",
+    "generic": "Not quite. Would either row pass an exact match?",
+    "byKey": {
+     "yes": "That is the trap: both rows are the test questions, reformatted. An exact match finds neither, yet most of their 5-grams match."
+    }
+   },
+   "explain": {
+    "text": "Lower-casing, dropping punctuation and comparing 5-grams gives 1.00 and 0.89. Paraphrases need still more: shorter n-grams, or a model of meaning."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Checking a sample",
+   "prose": "Searching all the training text is costly, so a lab searches a random 1% of it and finds no test question. Suppose 50 test questions do each appear once in the full training text.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "",
+      "value"
+     ],
+     "rows": [
+      [
+       "questions in the full text",
+       "50"
+      ],
+      [
+       "share of text searched",
+       "0.01"
+      ],
+      [
+       "hits found",
+       "0"
+      ]
+     ]
+    }
+   },
+   "question": "What is the chance the 1% sample holds none of the 50? Give a decimal to 4 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.605,
+    "tol": {
+     "abs": 0.0001
+    },
+    "wrong": [
+     {
+      "id": "exp",
+      "value": 0.5,
+      "tol": {
+       "abs": 0.0001
+      }
+     },
+     {
+      "id": "one",
+      "value": 0.99,
+      "tol": {
+       "abs": 0.0001
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Each copy lands in the sample with chance 0.01."
+    },
+    {
+     "rung": "point",
+     "text": "Missing all 50: $0.99^{50}$.",
+     "highlight": [
+      "r0",
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "About 0.6."
+    }
+   ],
+   "feedback": {
+    "correct": "$0.99^{50} = 0.6050$: more likely than not to find nothing.",
+    "generic": "Not quite. Multiply the 50 chances of a miss.",
+    "byKey": {
+     "exp": "That is the expected number of hits, $50 \\times 0.01$. The question asks for the chance of none.",
+     "one": "That is one question missed. All 50 must be missed."
+    }
+   },
+   "explain": {
+    "text": "$0.99^{50} = 0.6050$, so a clean sample is weak evidence. Absence in a sample says little about the whole."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "A canary string",
+   "prose": "Some benchmark authors put a long random string, a **canary**, in every file they publish and ask that no file holding it be trained on. Later, a model is given the string's first half and completes the second half exactly.",
+   "question": "What does that show?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "trained",
+      "text": "Files holding the canary, very likely the benchmark, were in its training text",
+      "correct": true
+     },
+     {
+      "id": "guess",
+      "text": "Nothing: models often guess random strings",
+      "why": "A long random string cannot be guessed; completing it means it was seen."
+     },
+     {
+      "id": "clean",
+      "text": "The benchmark is clean, because the canary was found",
+      "why": "Finding the canary is the alarm, not the all-clear."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Can a model guess 30 random characters?"
+    },
+    {
+     "rung": "point",
+     "text": "Only text it has seen."
+    },
+    {
+     "rung": "step",
+     "text": "So the files were in training."
+    }
+   ],
+   "feedback": {
+    "correct": "A completed canary is direct evidence of contamination.",
+    "generic": "Not quite. How could a model know a random string?"
+   },
+   "explain": {
+    "text": "A canary costs nothing and gives a direct test. It fails silently when a scraper strips it, so it complements an overlap check rather than replacing it."
+   }
+  },
+  {
+   "type": "generalise",
+   "difficulty": 2,
+   "title": "The overlap rule",
+   "prose": "For a test item of $L$ words, with $G$ the set of training $n$-grams,\n\n$$\\text{overlap} = \\frac{\\#\\{j : (w_j, \\dots, w_{j+n-1}) \\in G\\}}{L - n + 1}.$$\n\nNormalise case and punctuation first. Flag items above a threshold, and report scores on clean and flagged items separately.",
+   "question": "Which $n$ suits a check for copied test questions of about 12 words?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "mid",
+      "text": "A middle value such as 5 to 8 words",
+      "correct": true
+     },
+     {
+      "id": "one",
+      "text": "$n = 1$, to catch every copy",
+      "why": "At $n = 1$ every common word matches, so every item is flagged."
+     },
+     {
+      "id": "long",
+      "text": "$n = 12$, the whole question",
+      "why": "That is the exact match again: one changed word hides the copy."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Long enough to rule out common phrases, short enough to survive small edits.",
+    "generic": "Not quite. Weigh false alarms against misses."
+   },
+   "explain": {
+    "text": "$n$ trades false alarms against misses. Labs pick it from their item lengths and check a few flagged items by eye."
+   }
+  },
+  {
+   "type": "transfer",
+   "difficulty": 3,
+   "title": "A signal tested on seen years",
+   "prose": "A researcher built a signal while looking at 2016 to 2021. The report gives its average return over 2016 to 2023: 8.75% a year. Over the six years she looked at, it made 11% a year; over the two she never saw, 2%.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Years",
+      "Looked at?",
+      "Return a year"
+     ],
+     "rows": [
+      [
+       "2016 to 2021",
+       "yes",
+       "11%"
+      ],
+      [
+       "2022 to 2023",
+       "no",
+       "2%"
+      ],
+      [
+       "2016 to 2023",
+       "mixed",
+       "8.75%"
+      ]
+     ]
+    }
+   },
+   "question": "Which figure is the honest estimate of the signal's return?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "unseen",
+      "text": "2% a year, from the two years she never looked at",
+      "correct": true
+     },
+     {
+      "id": "all",
+      "text": "8.75% a year, from all eight years",
+      "why": "Six of the eight years shaped the signal; they are its training set."
+     },
+     {
+      "id": "seen",
+      "text": "11% a year, from the years it was built on",
+      "why": "That is the in-sample fit, the contaminated subset."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Which years could have shaped the signal?"
+    },
+    {
+     "rung": "point",
+     "text": "The years she looked at are contaminated.",
+     "highlight": [
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Report the clean subset."
+    }
+   ],
+   "feedback": {
+    "correct": "2%: only unseen years test the signal.",
+    "generic": "Not quite. Which years are clean?"
+   },
+   "explain": {
+    "text": "$(6 \\times 11 + 2 \\times 2)/8 = 8.75$: the headline mixes fit with test. Like a benchmark, split by what the researcher had seen and lead with the clean part."
+   }
+  }
+ ],
+ "summary": {
+  "ideas": [
+   "Contamination is leakage: test items in the training text turn a score into recall. Check each item's word n-grams against the training text, after normalising case and punctuation.",
+   "For \"the quarterly report shows revenue rose eight per cent while costs fell\", 7 of 10 three-grams, 5 of 8 five-grams and 2 of 5 eight-grams appear. Longer windows miss near-copies; shorter ones flag common phrases.",
+   "Report clean and flagged subsets separately. An exact-match search, or a search of a 1% sample, can miss most copies; a canary string is a direct test."
+  ],
+  "formula": {
+   "name": "n-gram overlap",
+   "tex": "\\dfrac{\\#\\{j : (w_j, \\dots, w_{j+n-1}) \\in G\\}}{L - n + 1}",
+   "note": "$L$ words in the item, $G$ the training n-grams."
+  },
+  "trap": "Concluding \"no contamination\" from an exact-match search, or from a search of a sample of the training data."
+ },
+ "quiz": [
+  {
+   "id": "q15-count",
+   "difficulty": 2,
+   "question": "A test question has 15 words. How many 6-grams does it have?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 10,
+    "tol": {
+     "abs": 0
+    },
+    "wrong": [
+     {
+      "id": "words",
+      "value": 15,
+      "tol": {
+       "abs": 0
+      }
+     },
+     {
+      "id": "off",
+      "value": 9,
+      "tol": {
+       "abs": 0
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$15 - 6 + 1 = 10$.",
+    "generic": "Not quite. $L - n + 1$.",
+    "byKey": {
+     "words": "That is the number of words.",
+     "off": "You left out the last window: $L - n + 1$."
+    }
+   },
+   "explain": {
+    "text": "Start positions 1 to 10: $15 - 6 + 1 = 10$."
+   }
+  },
+  {
+   "id": "q15-share",
+   "difficulty": 3,
+   "question": "A 10-word question shares its first 7 words, and nothing else, with the training text. What share of its 4-grams appear? Give a decimal to 3 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.571,
+    "tol": {
+     "abs": 0.0005
+    },
+    "wrong": [
+     {
+      "id": "words",
+      "value": 0.7,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "7 shared words hold $7 - 4 + 1 = 4$ of the $10 - 4 + 1 = 7$ four-grams: 0.571.",
+    "generic": "Not quite. Count 4-grams inside the shared run.",
+    "byKey": {
+     "words": "That is 7 of 10 words; count windows."
+    }
+   },
+   "explain": {
+    "text": "$4/7 = 0.571$."
+   }
+  },
+  {
+   "id": "q15-short",
+   "difficulty": 3,
+   "question": "Why does an overlap check with $n = 2$ flag almost every question?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "common",
+      "text": "Common pairs such as \"in the\" occur in any large text",
+      "correct": true
+     },
+     {
+      "id": "copy",
+      "text": "Because most test questions were copied into the training text",
+      "why": "Short windows match by coincidence, copied or not."
+     },
+     {
+      "id": "short",
+      "text": "Because the questions are shorter than two words each",
+      "why": "Questions have many more words; the issue is how common pairs are."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Common pairs match by coincidence.",
+    "generic": "Not quite. How rare is a two-word phrase?"
+   },
+   "explain": {
+    "text": "Short n-grams are common phrases; only longer runs are rare enough to signal a copy."
+   }
+  }
+ ]
+}

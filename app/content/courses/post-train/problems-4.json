@@ -1,0 +1,433 @@
+{
+ "id": "problems-4",
+ "course": "post-train",
+ "level": 4,
+ "title": "Errors, overlaps and corrections",
+ "minutes": 35,
+ "items": [
+  {
+   "id": "p4-release",
+   "difficulty": 5,
+   "skills": [
+    "post-eval"
+   ],
+   "prose": "A lab compares a new model A with its old model B on a 2,000-question benchmark, one of 15 in the release. A scores 0.74 and B 0.71. A alone is right on 150 questions and B alone on 90.",
+   "parts": [
+    {
+     "question": "What is the standard error of A's score alone, treating the questions as independent? Give a decimal to 4 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.0098,
+      "tol": {
+       "abs": 0.0001
+      },
+      "wrong": [
+       {
+        "id": "var",
+        "value": 0.0001,
+        "tol": {
+         "abs": 1e-05
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$\\sqrt{0.74 \\times 0.26/2000} = 0.0098$.",
+      "generic": "Not quite. $\\sqrt{p(1-p)/n}$.",
+      "byKey": {
+       "var": "That is the variance; take its root."
+      }
+     },
+     "explain": {
+      "text": "$0.1924/2000 = 0.0000962$, root 0.0098."
+     }
+    },
+    {
+     "question": "What is the mean per-question difference $\\bar d$, A minus B? Give a decimal to 2 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.03,
+      "tol": {
+       "abs": 0.0005
+      },
+      "wrong": [
+       {
+        "id": "disc",
+        "value": 0.25,
+        "tol": {
+         "abs": 0.005
+        }
+       },
+       {
+        "id": "count",
+        "value": 60,
+        "tol": {
+         "abs": 0
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$(150 - 90)/2000 = 0.03$.",
+      "generic": "Not quite. Discordant gap over all questions.",
+      "byKey": {
+       "disc": "You divided by the 240 discordant questions; $\\bar d$ averages over all 2,000.",
+       "count": "That is the count gap; divide by 2,000."
+      }
+     },
+     "explain": {
+      "text": "$60/2000 = 0.03$, the same as $0.74 - 0.71$."
+     }
+    },
+    {
+     "question": "Using $\\bar d = 0.03$ from part 2, the differences have sample variance $(240 - 2000 \\times 0.03^2)/1999$. What is the paired $z$? Give a decimal to 2 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 3.89,
+      "tol": {
+       "abs": 0.005
+      },
+      "wrong": [
+       {
+        "id": "indep",
+        "value": 2.13,
+        "tol": {
+         "abs": 0.005
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$s^2 = 238.2/1999 = 0.11916$, SE $= \\sqrt{0.11916/2000} = 0.00772$, $z = 0.03/0.00772 = 3.89$.",
+      "generic": "Not quite. $\\bar d$ over $\\sqrt{s^2/n}$.",
+      "byKey": {
+       "indep": "That treats the two scores as independent; the questions are shared, so pair them."
+      }
+     },
+     "explain": {
+      "text": "$z = 3.89$."
+     }
+    },
+    {
+     "question": "Using $z = 3.89$ from part 3, the release corrects for its 15 benchmarks with Bonferroni at a family level of 5%, a two-sided bar of $|z| > 2.94$ (from software). Is this gain significant after the correction?",
+     "widget": {
+      "kind": "choice",
+      "layout": "stack",
+      "options": [
+       {
+        "id": "yes",
+        "text": "Yes: 3.89 is above 2.94",
+        "correct": true
+       },
+       {
+        "id": "no",
+        "text": "No: with 15 benchmarks a gain needs $|z|$ above $1.96 \\times 15$",
+        "why": "Bonferroni divides the level by 15, which raises the bar to 2.94, not 29.4."
+       },
+       {
+        "id": "uncorr",
+        "text": "Yes, but only because 3.89 is above 1.96",
+        "why": "Clearing 1.96 is the uncorrected test; with 15 benchmarks the bar is 2.94."
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "3.89 clears 2.94: significant even after the correction.",
+      "generic": "Not quite. Compare $z$ with the corrected bar."
+     },
+     "explain": {
+      "text": "$0.05/15 = 0.0033$ per test, a bar of 2.94; the paired $z$ of 3.89 clears it. Treated as independent, $z$ would be 2.13, short of the bar."
+     }
+    }
+   ]
+  },
+  {
+   "id": "p4-flagged",
+   "difficulty": 4,
+   "skills": [
+    "post-eval"
+   ],
+   "prose": "A reasoning benchmark of 600 questions is checked for contamination with word 5-grams and a threshold of one half. The model scores 0.78 overall.",
+   "parts": [
+    {
+     "question": "One question has 13 words, and its first 11 appear in a row in the training text, nothing else. What share of its 5-grams are found? Give a decimal to 4 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.7778,
+      "tol": {
+       "abs": 0.0001
+      },
+      "wrong": [
+       {
+        "id": "words",
+        "value": 0.8462,
+        "tol": {
+         "abs": 0.0001
+        }
+       },
+       {
+        "id": "seven",
+        "value": 0.5385,
+        "tol": {
+         "abs": 0.0001
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$13 - 5 + 1 = 9$ five-grams, $11 - 5 + 1 = 7$ inside the run: $7/9 = 0.7778$.",
+      "generic": "Not quite. Count 5-grams inside the 11-word run.",
+      "byKey": {
+       "words": "That counts words.",
+       "seven": "Divide by the 9 five-grams, not the 13 words."
+      }
+     },
+     "explain": {
+      "text": "$7/9 = 0.7778$: flagged."
+     }
+    },
+    {
+     "question": "The check flags 90 questions, and the model scores 0.9 on them. Using the overall 0.78, what does it score on the other 510? Give a decimal to 4 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.7588,
+      "tol": {
+       "abs": 0.0001
+      },
+      "wrong": [
+       {
+        "id": "all",
+        "value": 0.78,
+        "tol": {
+         "abs": 0.0001
+        }
+       },
+       {
+        "id": "flag",
+        "value": 0.9,
+        "tol": {
+         "abs": 0.0001
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$(468 - 81)/510 = 387/510 = 0.7588$.",
+      "generic": "Not quite. Work in right answers: 468 in all, 81 flagged.",
+      "byKey": {
+       "all": "That is the overall score, flagged questions included.",
+       "flag": "That is the flagged subset."
+      }
+     },
+     "explain": {
+      "text": "$387/510 = 0.7588$."
+     }
+    },
+    {
+     "question": "Using the clean score 0.7588 from part 2 on its 510 independent questions, what is its standard error? Give a decimal to 4 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.0189,
+      "tol": {
+       "abs": 0.0001
+      },
+      "wrong": [
+       {
+        "id": "all",
+        "value": 0.0169,
+        "tol": {
+         "abs": 0.0001
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$\\sqrt{0.7588 \\times 0.2412/510} = 0.0189$.",
+      "generic": "Not quite. $\\sqrt{p(1-p)/n}$ with the clean $p$ and $n = 510$.",
+      "byKey": {
+       "all": "That is the overall score's error on 600 questions."
+      }
+     },
+     "explain": {
+      "text": "0.0189: the clean score is 0.7588 $\\pm$ 0.0371."
+     }
+    },
+    {
+     "question": "The clean score is 0.7588 with standard error 0.0189 from part 3. Which headline is honest?",
+     "widget": {
+      "kind": "choice",
+      "layout": "stack",
+      "options": [
+       {
+        "id": "clean",
+        "text": "0.76 $\\pm$ 0.04 on 510 clean questions, with 0.90 on 90 flagged ones listed apart",
+        "correct": true
+       },
+       {
+        "id": "all",
+        "text": "0.78 on all 600 questions",
+        "why": "That mixes recall on flagged questions with reasoning on clean ones."
+       },
+       {
+        "id": "drop",
+        "text": "0.76 on the clean questions, with no mention of the flagged ones",
+        "why": "Readers need to know 90 questions were dropped and why."
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "Lead with the clean score and its interval; show the flagged subset separately.",
+      "generic": "Not quite. Which score measures reasoning, and what must readers see?"
+     },
+     "explain": {
+      "text": "Clean 0.7588 with SE 0.0189, flagged 0.9. Both, labelled, so readers can judge the gap."
+     }
+    }
+   ]
+  },
+  {
+   "id": "p4-judged",
+   "difficulty": 3,
+   "skills": [
+    "post-eval"
+   ],
+   "prose": "An AI judge compares 400 pairs of answers from models A and B. With A shown first it says A is better with chance 0.66; with B shown first it says B is better with chance 0.48.",
+   "parts": [
+    {
+     "question": "What is the debiased chance that A is better? Give a decimal to 2 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.59,
+      "tol": {
+       "abs": 0.005
+      },
+      "wrong": [
+       {
+        "id": "one",
+        "value": 0.66,
+        "tol": {
+         "abs": 0.005
+        }
+       },
+       {
+        "id": "noflip",
+        "value": 0.57,
+        "tol": {
+         "abs": 0.005
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$\\tfrac12(0.66 + 1 - 0.48) = 0.59$.",
+      "generic": "Not quite. Average $J(A,B)$ and $1 - J(B,A)$.",
+      "byKey": {
+       "one": "That is the A-first order alone.",
+       "noflip": "You averaged without flipping the B-first verdict."
+      }
+     },
+     "explain": {
+      "text": "$\\tfrac12(0.66 + 0.52) = 0.59$."
+     }
+    },
+    {
+     "question": "Using the debiased win rate 0.59 from part 1 on 400 independent pairs, what is its standard error? Give a decimal to 4 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.0246,
+      "tol": {
+       "abs": 0.0001
+      },
+      "wrong": [
+       {
+        "id": "var",
+        "value": 0.0006,
+        "tol": {
+         "abs": 1e-05
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$\\sqrt{0.59 \\times 0.41/400} = 0.0246$.",
+      "generic": "Not quite. $\\sqrt{p(1-p)/n}$.",
+      "byKey": {
+       "var": "That is the variance; take the root."
+      }
+     },
+     "explain": {
+      "text": "0.0246."
+     }
+    },
+    {
+     "question": "Using the standard error 0.0246 from part 2, the team chose the best of 12 judge prompts on these same pairs. About how much does that choice inflate the win rate? Give a decimal to 4 places.",
+     "widget": {
+      "kind": "numeric",
+      "answer": 0.0548,
+      "tol": {
+       "abs": 0.0001
+      },
+      "wrong": [
+       {
+        "id": "factor",
+        "value": 2.2293,
+        "tol": {
+         "abs": 0.0001
+        }
+       },
+       {
+        "id": "se",
+        "value": 0.0246,
+        "tol": {
+         "abs": 0.0001
+        }
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$0.0246 \\times \\sqrt{2\\ln 12} = 0.0246 \\times 2.2293 = 0.0548$.",
+      "generic": "Not quite. $\\mathrm{SE}\\sqrt{2\\ln N}$.",
+      "byKey": {
+       "factor": "That is the factor; multiply it by the standard error.",
+       "se": "That is one standard error; the best of 12 sits about 2.23 of them higher."
+      }
+     },
+     "explain": {
+      "text": "About 0.0548 of the 0.59 is selection."
+     }
+    },
+    {
+     "question": "Taking off the inflation 0.0548 from part 3, is the debiased win rate still more than two standard errors above 0.5?",
+     "widget": {
+      "kind": "choice",
+      "layout": "stack",
+      "options": [
+       {
+        "id": "no",
+        "text": "No: 0.535 is only 1.43 standard errors above 0.5",
+        "correct": true
+       },
+       {
+        "id": "yes",
+        "text": "Yes: 0.59 is 3.66 standard errors above 0.5",
+        "why": "That uses the inflated 0.59; take off the selection first."
+       },
+       {
+        "id": "both",
+        "text": "Yes: debiasing removes every bias",
+        "why": "Debiasing removes the slot bias, not the selection of the prompt."
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "$0.59 - 0.0548 = 0.5352$, which is 1.43 standard errors above 0.5: not clearly better.",
+      "generic": "Not quite. Subtract the inflation, then compare with two standard errors."
+     },
+     "explain": {
+      "text": "$(0.5352 - 0.5)/0.0246 = 1.43$. Choose the prompt on other pairs, then judge these once."
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,462 @@
+{
+ "id": "homework-4",
+ "course": "post-train",
+ "level": 4,
+ "dueDays": 7,
+ "items": [
+  {
+   "id": "h4-report",
+   "difficulty": 5,
+   "skills": [
+    "post-eval"
+   ],
+   "title": "An evaluation report",
+   "performance": "code",
+   "prose": "From a blank start, write `report(a, b, clusters, train_text, items)`. `a` and `b` are two models' 0/1 results on the same questions, `clusters` each question's passage, `items` the question texts. Return a dict with `score_a`, `se_a`, `score_b`, `se_b` (clustered standard errors), `diff` and `se_diff` (paired), `p_mcnemar`, and `diff_clean`: the mean of $a - b$ over the questions that are not contaminated.",
+   "question": "Write `report`. A question is contaminated when at least half of its word 5-grams (lower-case runs of letters and digits) appear in the training text.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "def report(a, b, clusters, train_text, items):\n    ...\n",
+    "solution": "import math\nimport re\n\n\ndef report(a, b, clusters, train_text, items):\n    n = len(a)\n\n    def words(t):\n        return re.findall(r\"[a-z0-9]+\", t.lower())\n\n    def grams(ws):\n        return [tuple(ws[i:i + 5]) for i in range(len(ws) - 4)]\n\n    def clustered(r):\n        p = sum(r) / n\n        s = {}\n        for y, g in zip(r, clusters):\n            s[g] = s.get(g, 0.0) + (y - p)\n        return p, math.sqrt(sum(v * v for v in s.values())) / n\n\n    sa, sea = clustered(a)\n    sb, seb = clustered(b)\n    d = [x - y for x, y in zip(a, b)]\n    m = sum(d) / n\n    se = math.sqrt(sum((x - m) ** 2 for x in d) / (n - 1) / n)\n    n10 = sum(1 for x in d if x == 1)\n    n01 = sum(1 for x in d if x == -1)\n    p = 1.0 if n10 + n01 == 0 else math.erfc(math.sqrt((n10 - n01) ** 2 / (n10 + n01) / 2))\n    train = set(grams(words(train_text)))\n    clean = []\n    for i, t in enumerate(items):\n        g = grams(words(t))\n        share = sum(1 for x in g if x in train) / len(g) if g else 0.0\n        if share < 0.5:\n            clean.append(d[i])\n    dc = sum(clean) / len(clean) if clean else float(\"nan\")\n    return {\"score_a\": sa, \"se_a\": sea, \"score_b\": sb, \"se_b\": seb, \"diff\": m, \"se_diff\": se,\n            \"p_mcnemar\": p, \"diff_clean\": dc}\n",
+    "prelude": "A1 = [1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1]\nB1 = [1, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0]\nC1 = [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 9, 9, 9, 9, 9, 10, 10, 10, 10, 10, 11, 11, 11, 11, 11]\nTR1 = 'How did Kelso rebuild its order backlog in spring as rates rose? how did Halden report, its order backlog ahead of the listing despite weak demand. Bond yields drifted higher as investors weighed the outlook for inflation. The committee met twice and left its guidance unchanged. how did Jarrow report, its net interest margin after the merger while sales slowed. Retail sales figures surprised on the upside in the period. Q27. HOW DID FAIRLIE REPORT ITS TRADING REVENUE OVER WINTER AS COSTS CLIMBED How did Halden restate its loan book over winter despite weak demand? Markets were quiet for most of the session and volumes stayed low. how did Dunmore restate, its loan book in spring under a new chair. How did Elstree rebuild its deposit base after the merger as costs climbed? Q11. HOW DID CALDER RESTATE ITS COST BASE AFTER THE RATE RISE WHILE SALES SLOWED How did Arden cut its capital ratio over winter despite weak demand? how did Kelso fund its order backlog in was asked again later. Several lenders said demand for mortgages had cooled since the spring. Q45. HOW DID ILSLEY REBUILD ITS CREDIT LOSSES IN SPRING WITH NEW OWNERS'\nQ1 = ['how did Arden cut its capital ratio over winter despite weak demand', 'how did Arden grow its loan book ahead of the listing under a new chair', 'how did Arden report its net interest margin over winter once the loan matured', 'how did Arden restate its credit losses after the rate rise as rates rose', 'how did Arden restate its cost base over winter as rates rose', 'how did Belmont hedge its order backlog after the merger under a new chair', 'how did Belmont hedge its gross margin ahead of the listing as rates rose', 'how did Belmont restate its credit losses over winter as rates rose', 'how did Belmont grow its cost base during the strike under a new chair', 'how did Belmont rebuild its free cash flow in spring under a new chair', 'how did Calder restate its cost base after the rate rise while sales slowed', 'how did Calder report its cost base after the merger as rates rose', 'how did Calder restate its operating cash flow over winter while sales slowed', 'how did Calder restate its deposit base ahead of the listing amid price cuts', 'how did Calder fund its cost base during the strike despite weak demand', 'how did Dunmore restate its loan book in spring under a new chair', 'how did Dunmore protect its order backlog after the rate rise as costs climbed', 'how did Dunmore protect its loan book ahead of the listing despite weak demand', 'how did Dunmore fund its deposit base after the rate rise as rates rose', 'how did Dunmore rebuild its free cash flow after the merger once the loan matured', 'how did Elstree rebuild its deposit base after the merger as costs climbed', 'how did Elstree rebuild its gross margin after the rate rise as rates rose', 'how did Elstree restate its credit losses over winter once the loan matured', 'how did Elstree rebuild its credit losses before the audit despite weak demand', 'how did Elstree grow its trading revenue after the merger while sales slowed', 'how did Fairlie report its free cash flow over winter once the loan matured', 'how did Fairlie report its trading revenue over winter as costs climbed', 'how did Fairlie hedge its cost base ahead of the listing while sales slowed', 'how did Fairlie rebuild its dividend cover ahead of the listing once the loan matured', 'how did Fairlie fund its credit losses after the rate rise once the loan matured', 'how did Garston protect its dividend cover ahead of the listing under a new chair', 'how did Garston report its dividend cover before the audit as costs climbed', 'how did Garston protect its order backlog after the rate rise once the loan matured', 'how did Garston fund its gross margin in spring once the loan matured', 'how did Garston grow its loan book in spring as rates rose', 'how did Halden report its order backlog ahead of the listing despite weak demand', 'how did Halden restate its loan book over winter despite weak demand', 'how did Halden hedge its trading revenue ahead of the listing as rates rose', 'how did Halden rebuild its free cash flow after the merger under a new chair', 'how did Halden report its loan book during the strike under a new chair', 'how did Ilsley fund its net interest margin after the merger as rates rose', 'how did Ilsley grow its dividend cover ahead of the listing once the loan matured', 'how did Ilsley cut its dividend cover in spring with new owners', 'how did Ilsley cut its loan book over winter once the loan matured', 'how did Ilsley rebuild its credit losses in spring with new owners', 'how did Jarrow restate its capital ratio ahead of the listing once the loan matured', 'how did Jarrow rebuild its trading revenue over winter once the loan matured', 'how did Jarrow cut its gross margin in the downturn while sales slowed', 'how did Jarrow report its net interest margin after the merger while sales slowed', 'how did Jarrow protect its gross margin ahead of the listing as costs climbed', 'how did Kelso rebuild its order backlog in spring as rates rose', 'how did Kelso restate its cost base during the strike despite weak demand', 'how did Kelso fund its order backlog in the downturn despite weak demand', 'how did Kelso grow its credit losses during the strike as costs climbed', 'how did Kelso report its operating cash flow before the audit as rates rose', 'how did Lomond hedge its trading revenue before the audit once the loan matured', 'how did Lomond rebuild its dividend cover after the merger with new owners', 'how did Lomond cut its order backlog in spring with new owners', 'how did Lomond fund its loan book over winter with new owners', 'how did Lomond hedge its free cash flow during the strike with new owners']\nA2 = [1, 0, 1, 1, 0, 0, 1, 1, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1, 0, 0, 0, 1, 0, 1, 1]\nB2 = [0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1]\nC2 = [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6, 7, 7, 7, 7]\nTR2 = 'How did Dunmore cut its credit losses during the strike under a new chair? Several lenders said demand for mortgages had cooled since the spring. Markets were quiet for most of the session and volumes stayed low. Bond yields drifted higher as investors weighed the outlook for inflation. How did Arden protect its trading revenue after the merger as costs climbed? Retail sales figures surprised on the upside in the period. how did Calder restate, its dividend cover ahead of the listing while sales slowed. The committee met twice and left its guidance unchanged. Q20. HOW DID ELSTREE FUND ITS LOAN BOOK AFTER THE MERGER ONCE THE LOAN MATURED how did Dunmore protect its free cash flow before was asked again later. how did Fairlie cut, its gross margin after the rate rise as costs climbed. Q10. HOW DID CALDER FUND ITS FREE CASH FLOW AFTER THE RATE RISE UNDER A NEW CHAIR'\nQ2 = ['how did Arden report its net interest margin in spring while sales slowed', 'how did Arden cut its net interest margin before the audit amid price cuts', 'how did Arden protect its credit losses after the rate rise under a new chair', 'how did Arden protect its trading revenue after the merger as costs climbed', 'how did Belmont rebuild its deposit base in the downturn as costs climbed', 'how did Belmont restate its deposit base before the audit as rates rose', 'how did Belmont rebuild its credit losses during the strike while sales slowed', 'how did Belmont fund its capital ratio in the downturn with new owners', 'how did Calder grow its cost base after the rate rise once the loan matured', 'how did Calder fund its free cash flow after the rate rise under a new chair', 'how did Calder restate its capital ratio over winter despite weak demand', 'how did Calder restate its dividend cover ahead of the listing while sales slowed', 'how did Dunmore rebuild its credit losses after the merger amid price cuts', 'how did Dunmore protect its free cash flow before the audit with new owners', 'how did Dunmore cut its credit losses during the strike under a new chair', 'how did Dunmore hedge its credit losses in spring as costs climbed', 'how did Elstree report its capital ratio before the audit while sales slowed', 'how did Elstree cut its operating cash flow ahead of the listing amid price cuts', 'how did Elstree restate its credit losses in the downturn with new owners', 'how did Elstree fund its loan book after the merger once the loan matured', 'how did Fairlie protect its gross margin over winter despite weak demand', 'how did Fairlie protect its credit losses in spring while sales slowed', 'how did Fairlie grow its capital ratio after the merger as costs climbed', 'how did Fairlie cut its gross margin after the rate rise as costs climbed', 'how did Garston fund its gross margin in the downturn amid price cuts', 'how did Garston fund its gross margin ahead of the listing as costs climbed', 'how did Garston cut its dividend cover before the audit as rates rose', 'how did Garston fund its capital ratio over winter while sales slowed', 'how did Halden rebuild its net interest margin before the audit as costs climbed', 'how did Halden cut its dividend cover in spring under a new chair', 'how did Halden restate its capital ratio during the strike under a new chair', 'how did Halden cut its deposit base in the downturn with new owners']\n",
+    "examples": [
+     {
+      "call": "report([1, 0], [0, 0], [0, 1], 'x', ['a b c d e f', 'g h i j k l'])['diff']",
+      "expect": "0.5",
+      "compare": "isclose"
+     }
+    ],
+    "tests": [
+     {
+      "call": "sorted(report(A1, B1, C1, TR1, Q1))",
+      "expect": "['diff', 'diff_clean', 'p_mcnemar', 'score_a', 'score_b', 'se_a', 'se_b', 'se_diff']",
+      "compare": "equal"
+     },
+     {
+      "call": "[report(A1, B1, C1, TR1, Q1)[k] for k in ('score_a', 'score_b')]",
+      "expect": "[0.75, 0.6333333333333333]",
+      "compare": "isclose"
+     },
+     {
+      "call": "[report(A1, B1, C1, TR1, Q1)[k] for k in ('se_a', 'se_b')]",
+      "expect": "[0.06718548123582124, 0.03967460238079361]",
+      "compare": "isclose"
+     },
+     {
+      "call": "[report(A1, B1, C1, TR1, Q1)[k] for k in ('diff', 'se_diff')]",
+      "expect": "[0.11666666666666667, 0.05363439040648223]",
+      "compare": "isclose"
+     },
+     {
+      "call": "report(A1, B1, C1, TR1, Q1)['p_mcnemar']",
+      "expect": "0.034808478811867154",
+      "compare": "isclose"
+     },
+     {
+      "call": "report(A1, B1, C1, TR1, Q1)['diff_clean']",
+      "expect": "0.06",
+      "compare": "isclose"
+     },
+     {
+      "call": "report(A2, B2, C2, TR2, Q2)",
+      "expect": "{'score_a': 0.59375, 'se_a': 0.061515686515717274, 'score_b': 0.4375, 'se_b': 0.07328774624724109, 'diff': 0.15625, 'se_diff': 0.07917639300749574, 'p_mcnemar': 0.05878172135535891, 'diff_clean': 0.08}",
+      "compare": "isclose"
+     },
+     {
+      "call": "report(*([1, 0, 1, 0], [1, 0, 1, 0], [0, 0, 1, 1], 'nothing in common here', ['what moved the gilt curve on monday', 'why did sterling fall after the vote', 'which banks raised their savings rates', 'how large was the trade deficit in may']))",
+      "expect": "{'score_a': 0.5, 'se_a': 0.0, 'score_b': 0.5, 'se_b': 0.0, 'diff': 0.0, 'se_diff': 0.0, 'p_mcnemar': 1.0, 'diff_clean': 0.0}",
+      "compare": "isclose"
+     }
+    ],
+    "how": "Submit runs 8 hidden tests, exact (relative $10^{-9}$). `A1`, `B1`, `C1`, `TR1`, `Q1`: 60 planted questions in passages of 5 and a training text holding some of them, reformatted; `A2` to `Q2`: 32 more in passages of 4. Pure Python is enough.",
+    "mutants": [
+     {
+      "source": "import math\nimport re\n\n\ndef report(a, b, clusters, train_text, items):\n    n = len(a)\n\n    def words(t):\n        return re.findall(r\"[a-z0-9]+\", t.lower())\n\n    def grams(ws):\n        return [tuple(ws[i:i + 5]) for i in range(len(ws) - 4)]\n\n    def clustered(r):\n        p = sum(r) / n\n        s = {}\n        for y, g in zip(r, clusters):\n            s[g] = s.get(g, 0.0) + (y - p) ** 2\n        return p, math.sqrt(sum(s.values())) / n\n\n    sa, sea = clustered(a)\n    sb, seb = clustered(b)\n    d = [x - y for x, y in zip(a, b)]\n    m = sum(d) / n\n    se = math.sqrt(sum((x - m) ** 2 for x in d) / (n - 1) / n)\n    n10 = sum(1 for x in d if x == 1)\n    n01 = sum(1 for x in d if x == -1)\n    p = 1.0 if n10 + n01 == 0 else math.erfc(math.sqrt((n10 - n01) ** 2 / (n10 + n01) / 2))\n    train = set(grams(words(train_text)))\n    clean = []\n    for i, t in enumerate(items):\n        g = grams(words(t))\n        share = sum(1 for x in g if x in train) / len(g) if g else 0.0\n        if share < 0.5:\n            clean.append(d[i])\n    dc = sum(clean) / len(clean) if clean else float(\"nan\")\n    return {\"score_a\": sa, \"se_a\": sea, \"score_b\": sb, \"se_b\": seb, \"diff\": m, \"se_diff\": se,\n            \"p_mcnemar\": p, \"diff_clean\": dc}\n",
+      "test": 3,
+      "symptom": "Ignores the passages: the naive standard error."
+     },
+     {
+      "source": "import math\nimport re\n\n\ndef report(a, b, clusters, train_text, items):\n    n = len(a)\n\n    def words(t):\n        return re.findall(r\"[a-z0-9]+\", t.lower())\n\n    def grams(ws):\n        return [tuple(ws[i:i + 5]) for i in range(len(ws) - 4)]\n\n    def clustered(r):\n        p = sum(r) / n\n        s = {}\n        for y, g in zip(r, clusters):\n            s[g] = s.get(g, 0.0) + (y - p)\n        return p, math.sqrt(sum(v * v for v in s.values())) / n\n\n    sa, sea = clustered(a)\n    sb, seb = clustered(b)\n    d = [x - y for x, y in zip(a, b)]\n    m = sum(d) / n\n    se = math.sqrt(sa * (1 - sa) / n + sb * (1 - sb) / n)\n    n10 = sum(1 for x in d if x == 1)\n    n01 = sum(1 for x in d if x == -1)\n    p = 1.0 if n10 + n01 == 0 else math.erfc(math.sqrt((n10 - n01) ** 2 / (n10 + n01) / 2))\n    train = set(grams(words(train_text)))\n    clean = []\n    for i, t in enumerate(items):\n        g = grams(words(t))\n        share = sum(1 for x in g if x in train) / len(g) if g else 0.0\n        if share < 0.5:\n            clean.append(d[i])\n    dc = sum(clean) / len(clean) if clean else float(\"nan\")\n    return {\"score_a\": sa, \"se_a\": sea, \"score_b\": sb, \"se_b\": seb, \"diff\": m, \"se_diff\": se,\n            \"p_mcnemar\": p, \"diff_clean\": dc}\n",
+      "test": 4,
+      "symptom": "Treats the two scores as independent."
+     },
+     {
+      "source": "import math\nimport re\n\n\ndef report(a, b, clusters, train_text, items):\n    n = len(a)\n\n    def words(t):\n        return re.findall(r\"[a-z0-9]+\", t.lower())\n\n    def grams(ws):\n        return [tuple(ws[i:i + 5]) for i in range(len(ws) - 4)]\n\n    def clustered(r):\n        p = sum(r) / n\n        s = {}\n        for y, g in zip(r, clusters):\n            s[g] = s.get(g, 0.0) + (y - p)\n        return p, math.sqrt(sum(v * v for v in s.values())) / n\n\n    sa, sea = clustered(a)\n    sb, seb = clustered(b)\n    d = [x - y for x, y in zip(a, b)]\n    m = sum(d) / n\n    se = math.sqrt(sum((x - m) ** 2 for x in d) / (n - 1) / n)\n    n10 = sum(1 for x in d if x == 1)\n    n01 = sum(1 for x in d if x == -1)\n    p = 1.0 if n10 + n01 == 0 else math.erfc(math.sqrt((n10 - n01) ** 2 / n / 2))\n    train = set(grams(words(train_text)))\n    clean = []\n    for i, t in enumerate(items):\n        g = grams(words(t))\n        share = sum(1 for x in g if x in train) / len(g) if g else 0.0\n        if share < 0.5:\n            clean.append(d[i])\n    dc = sum(clean) / len(clean) if clean else float(\"nan\")\n    return {\"score_a\": sa, \"se_a\": sea, \"score_b\": sb, \"se_b\": seb, \"diff\": m, \"se_diff\": se,\n            \"p_mcnemar\": p, \"diff_clean\": dc}\n",
+      "test": 5,
+      "symptom": "Divides McNemar's numerator by every question."
+     },
+     {
+      "source": "import math\nimport re\n\n\ndef report(a, b, clusters, train_text, items):\n    n = len(a)\n\n    def words(t):\n        return t.split()\n\n    def grams(ws):\n        return [tuple(ws[i:i + 5]) for i in range(len(ws) - 4)]\n\n    def clustered(r):\n        p = sum(r) / n\n        s = {}\n        for y, g in zip(r, clusters):\n            s[g] = s.get(g, 0.0) + (y - p)\n        return p, math.sqrt(sum(v * v for v in s.values())) / n\n\n    sa, sea = clustered(a)\n    sb, seb = clustered(b)\n    d = [x - y for x, y in zip(a, b)]\n    m = sum(d) / n\n    se = math.sqrt(sum((x - m) ** 2 for x in d) / (n - 1) / n)\n    n10 = sum(1 for x in d if x == 1)\n    n01 = sum(1 for x in d if x == -1)\n    p = 1.0 if n10 + n01 == 0 else math.erfc(math.sqrt((n10 - n01) ** 2 / (n10 + n01) / 2))\n    train = set(grams(words(train_text)))\n    clean = []\n    for i, t in enumerate(items):\n        g = grams(words(t))\n        share = sum(1 for x in g if x in train) / len(g) if g else 0.0\n        if share < 0.5:\n            clean.append(d[i])\n    dc = sum(clean) / len(clean) if clean else float(\"nan\")\n    return {\"score_a\": sa, \"se_a\": sea, \"score_b\": sb, \"se_b\": seb, \"diff\": m, \"se_diff\": se,\n            \"p_mcnemar\": p, \"diff_clean\": dc}\n",
+      "test": 6,
+      "symptom": "Splits on spaces, so reformatted copies look clean."
+     },
+     {
+      "source": "import math\nimport re\n\n\ndef report(a, b, clusters, train_text, items):\n    n = len(a)\n\n    def words(t):\n        return re.findall(r\"[a-z0-9]+\", t.lower())\n\n    def grams(ws):\n        return [tuple(ws[i:i + 5]) for i in range(len(ws) - 4)]\n\n    def clustered(r):\n        p = sum(r) / n\n        s = {}\n        for y, g in zip(r, clusters):\n            s[g] = s.get(g, 0.0) + (y - p)\n        return p, math.sqrt(sum(v * v for v in s.values())) / n\n\n    sa, sea = clustered(a)\n    sb, seb = clustered(b)\n    d = [x - y for x, y in zip(a, b)]\n    m = sum(d) / n\n    se = math.sqrt(sum((x - m) ** 2 for x in d) / (n - 1) / n)\n    n10 = sum(1 for x in d if x == 1)\n    n01 = sum(1 for x in d if x == -1)\n    p = 1.0 if n10 + n01 == 0 else math.erfc(math.sqrt((n10 - n01) ** 2 / (n10 + n01) / 2))\n    train = set(grams(words(train_text)))\n    clean = []\n    for i, t in enumerate(items):\n        g = grams(words(t))\n        share = sum(1 for x in g if x in train) / len(g) if g else 0.0\n        if share <= 0.5:\n            clean.append(d[i])\n    dc = sum(clean) / len(clean) if clean else float(\"nan\")\n    return {\"score_a\": sa, \"se_a\": sea, \"score_b\": sb, \"se_b\": seb, \"diff\": m, \"se_diff\": se,\n            \"p_mcnemar\": p, \"diff_clean\": dc}\n",
+      "test": 7,
+      "symptom": "Treats a share of exactly one half as clean."
+     },
+     {
+      "source": "import math\nimport re\n\n\ndef report(a, b, clusters, train_text, items):\n    n = len(a)\n\n    def words(t):\n        return re.findall(r\"[a-z0-9]+\", t.lower())\n\n    def grams(ws):\n        return [tuple(ws[i:i + 5]) for i in range(len(ws) - 4)]\n\n    def clustered(r):\n        p = sum(r) / n\n        s = {}\n        for y, g in zip(r, clusters):\n            s[g] = s.get(g, 0.0) + (y - p)\n        return p, math.sqrt(sum(v * v for v in s.values())) / n\n\n    sa, sea = clustered(a)\n    sb, seb = clustered(b)\n    d = [x - y for x, y in zip(a, b)]\n    m = sum(d) / n\n    se = math.sqrt(sum((x - m) ** 2 for x in d) / (n - 1) / n)\n    n10 = sum(1 for x in d if x == 1)\n    n01 = sum(1 for x in d if x == -1)\n    p = math.erfc(math.sqrt((n10 - n01) ** 2 / (n10 + n01) / 2))\n    train = set(grams(words(train_text)))\n    clean = []\n    for i, t in enumerate(items):\n        g = grams(words(t))\n        share = sum(1 for x in g if x in train) / len(g) if g else 0.0\n        if share < 0.5:\n            clean.append(d[i])\n    dc = sum(clean) / len(clean) if clean else float(\"nan\")\n    return {\"score_a\": sa, \"se_a\": sea, \"score_b\": sb, \"se_b\": seb, \"diff\": m, \"se_diff\": se,\n            \"p_mcnemar\": p, \"diff_clean\": dc}\n",
+      "test": 8,
+      "symptom": "Divides by zero when the models never disagree."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "On the first planted set the gap is 0.1167 with $p = 0.0348$, but only 0.06 on clean questions: memorised items made most of it.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-3": "Test 3 is the clustered error: sum $y_i - \\hat p$ within each passage, square, add, root, divide by $n$.",
+     "test-4": "Test 4 is the paired error: the sd of the per-question differences over $\\sqrt n$, not the independent formula.",
+     "test-5": "Test 5: McNemar divides $(n_{10} - n_{01})^2$ by the discordant count only.",
+     "test-6": "Test 6: the training text holds the questions in capitals and with punctuation. Lower-case and keep runs of letters and digits before cutting 5-grams.",
+     "test-7": "Test 7 has a question with exactly half its 5-grams in the training text: that counts as contaminated.",
+     "test-8": "Test 8 has two identical answer sheets: no discordant question, so $p = 1$."
+    }
+   },
+   "explain": {
+    "text": "Clustered errors, a paired gap, McNemar and a clean subset: each lesson of the level in one report. The clean gap is the one to lead with."
+   }
+  },
+  {
+   "id": "h4-bh-table",
+   "difficulty": 4,
+   "skills": [
+    "post-eval"
+   ],
+   "prose": "A release table gives, for each benchmark, its name, the paired gain and the gain's standard error. Turn each into a two-sided p-value, $p = \\operatorname{erfc}(|z|/\\sqrt 2)$ with $z$ the gain over its error, and keep the benchmarks Benjamini-Hochberg keeps at level $q$.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "benchmark",
+      "gain",
+      "SE"
+     ],
+     "rows": [
+      [
+       "MathBench",
+       "0.031",
+       "0.012"
+      ],
+      [
+       "CodeBench",
+       "0.017",
+       "0.009"
+      ],
+      [
+       "LawBench",
+       "0.021",
+       "0.009"
+      ],
+      [
+       "MedBench",
+       "-0.006",
+       "0.012"
+      ],
+      [
+       "ChemBench",
+       "0.040",
+       "0.013"
+      ],
+      [
+       "HistBench",
+       "0.008",
+       "0.010"
+      ],
+      [
+       "FinBench",
+       "0.016",
+       "0.007"
+      ],
+      [
+       "GeoBench",
+       "0.002",
+       "0.011"
+      ]
+     ]
+    }
+   },
+   "question": "Write `significant_benchmarks(rows, q)` returning the kept names in table order.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import math\n\n\ndef significant_benchmarks(rows, q):\n    # rows: (name, gain, se); return the names Benjamini-Hochberg keeps, in table order\n    ...\n",
+    "solution": "import math\n\n\ndef significant_benchmarks(rows, q):\n    p = [math.erfc(abs(g / s) / math.sqrt(2)) for _, g, s in rows]\n    m = len(p)\n    order = sorted(range(m), key=lambda i: p[i])\n    k = 0\n    for rank, i in enumerate(order, start=1):\n        if p[i] <= rank * q / m:\n            k = rank\n    keep = set(order[:k])\n    return [rows[i][0] for i in range(m) if i in keep]\n",
+    "prelude": "ROWS = [('MathBench', 0.031, 0.012), ('CodeBench', 0.017, 0.009), ('LawBench', 0.021, 0.009), ('MedBench', -0.006, 0.012), ('ChemBench', 0.04, 0.013), ('HistBench', 0.008, 0.01), ('FinBench', 0.016, 0.007), ('GeoBench', 0.002, 0.011)]\n",
+    "examples": [
+     {
+      "call": "significant_benchmarks([('a', 0.05, 0.01), ('b', 0.0, 0.01)], 0.05)",
+      "expect": "['a']",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "call": "significant_benchmarks(ROWS, 0.1)",
+      "expect": "['MathBench', 'CodeBench', 'LawBench', 'ChemBench', 'FinBench']",
+      "compare": "equal"
+     },
+     {
+      "call": "significant_benchmarks(ROWS, 0.05)",
+      "expect": "['MathBench', 'LawBench', 'ChemBench', 'FinBench']",
+      "compare": "equal"
+     },
+     {
+      "call": "significant_benchmarks([('A', 0.05, 0.02), ('B', -0.05, 0.02), ('C', 0.001, 0.02)], 0.05)",
+      "expect": "['A', 'B']",
+      "compare": "equal"
+     },
+     {
+      "call": "significant_benchmarks([('X', 0.03, 0.01), ('Y', 0.01, 0.005), ('Z', 0.0, 0.01), ('W', 0.026, 0.01)], 0.1)",
+      "expect": "['X', 'Y', 'W']",
+      "compare": "equal"
+     },
+     {
+      "call": "significant_benchmarks([('only', 0.0, 0.01)], 0.05)",
+      "expect": "[]",
+      "compare": "equal"
+     }
+    ],
+    "how": "Submit runs 5 hidden tests; each list of names must match exactly. `ROWS` is the table shown (invented benchmarks).",
+    "mutants": [
+     {
+      "source": "import math\n\n\ndef significant_benchmarks(rows, q):\n    p = [0.5 * math.erfc(abs(g / s) / math.sqrt(2)) for _, g, s in rows]\n    m = len(p)\n    order = sorted(range(m), key=lambda i: p[i])\n    k = 0\n    for rank, i in enumerate(order, start=1):\n        if p[i] <= rank * q / m:\n            k = rank\n    keep = set(order[:k])\n    return [rows[i][0] for i in range(m) if i in keep]\n",
+      "test": 2,
+      "symptom": "Uses a one-sided p-value."
+     },
+     {
+      "source": "import math\n\n\ndef significant_benchmarks(rows, q):\n    p = [math.erfc(abs(g / s) / math.sqrt(2)) for _, g, s in rows]\n    m = len(p)\n    order = sorted(range(m), key=lambda i: p[i])\n    k = 0\n    for rank, i in enumerate(order, start=1):\n        if p[i] <= rank * q / m:\n            k = rank\n    keep = set(order[:k])\n    return [rows[i][0] for i in order[:k]]\n",
+      "test": 1,
+      "symptom": "Returns the names in p-value order, not table order."
+     },
+     {
+      "source": "import math\n\n\ndef significant_benchmarks(rows, q):\n    p = [math.erfc(abs(g / s) / math.sqrt(2)) for _, g, s in rows]\n    m = len(p)\n    order = sorted(range(m), key=lambda i: p[i])\n    k = 0\n    for rank, i in enumerate(order, start=1):\n        if p[i] > rank * q / m:\n            break\n        k = rank\n    keep = set(order[:k])\n    return [rows[i][0] for i in range(m) if i in keep]\n",
+      "test": 2,
+      "symptom": "Stops at the first rank that fails."
+     },
+     {
+      "source": "import math\n\n\ndef significant_benchmarks(rows, q):\n    p = [math.erfc(g / s / math.sqrt(2)) for _, g, s in rows]\n    m = len(p)\n    order = sorted(range(m), key=lambda i: p[i])\n    k = 0\n    for rank, i in enumerate(order, start=1):\n        if p[i] <= rank * q / m:\n            k = rank\n    keep = set(order[:k])\n    return [rows[i][0] for i in range(m) if i in keep]\n",
+      "test": 3,
+      "symptom": "Drops the absolute value, so a loss never counts."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "At $q = 0.1$ the table keeps MathBench, CodeBench, LawBench, ChemBench, FinBench.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 wants the kept names in table order, not sorted by p-value.",
+     "test-2": "Test 2 uses $q = 0.05$: the p-value is two-sided, $\\operatorname{erfc}(|z|/\\sqrt 2)$, and the largest passing rank wins even past a rank that fails.",
+     "test-3": "Test 3 has a large loss: a significant change either way counts, so use $|z|$."
+    }
+   },
+   "explain": {
+    "text": "Turning gains into p-values and correcting them is the step most model cards skip. A loss can be significant too."
+   }
+  },
+  {
+   "id": "h4-order",
+   "difficulty": 3,
+   "skills": [
+    "post-eval"
+   ],
+   "question": "Put the steps from two models' per-question results to a paired $z$ in order. Leave out the two that do not belong.",
+   "widget": {
+    "kind": "order",
+    "lines": [
+     {
+      "id": "s1",
+      "text": "Line up both models' 0/1 results question by question"
+     },
+     {
+      "id": "s2",
+      "text": "Form each difference $d_i = a_i - b_i$"
+     },
+     {
+      "id": "s3",
+      "text": "Average them: $\\bar d$"
+     },
+     {
+      "id": "s4",
+      "text": "Take their sample standard deviation $s_d$, dividing by $n - 1$"
+     },
+     {
+      "id": "s5",
+      "text": "Divide by $\\sqrt n$ for the standard error"
+     },
+     {
+      "id": "s6",
+      "text": "$z = \\bar d$ over that standard error"
+     },
+     {
+      "id": "d1",
+      "text": "Add the two models' own standard errors",
+      "why": "That treats the scores as independent and loses the pairing."
+     },
+     {
+      "id": "d2",
+      "text": "Check whether the two 95% intervals overlap",
+      "why": "Overlap is not a test of the gap."
+     }
+    ],
+    "answer": [
+     "s1",
+     "s2",
+     "s3",
+     "s4",
+     "s5",
+     "s6"
+    ],
+    "distractors": [
+     "d1",
+     "d2"
+    ]
+   },
+   "feedback": {
+    "correct": "Differences first, then their mean and spread, then $z$.",
+    "generic": "Not quite. Everything is computed from the differences.",
+    "byKey": {
+     "d1": "That is the independent formula; the paired test never uses each model's own error.",
+     "d2": "Overlapping intervals are not a test of the gap.",
+     "left-out": "Every step from the differences to $z$ is needed."
+    }
+   },
+   "explain": {
+    "text": "The paired test is a one-sample test on $d_i$: its mean over its standard error."
+   }
+  },
+  {
+   "id": "h4-critique",
+   "difficulty": 4,
+   "skills": [
+    "post-eval"
+   ],
+   "title": "State of the art on 12 of 20",
+   "question": "A model release says: \"State of the art on 12 of 20 benchmarks.\" Each benchmark was run once, with no error bars; several are scored by an AI judge from the same model family; two of the 20 were published years before the training data was collected. Critique the claim and say what the release should report.",
+   "widget": {
+    "kind": "longform",
+    "prompt": "Critique the claim \"state of the art on 12 of 20 benchmarks\" and list what the release should report instead.",
+    "model": "Each score is an estimate from a sample of questions, so each needs a standard error: about $\\sqrt{p(1-p)/n}$, 0.016 for a score of 0.8 on 600 questions, larger when questions share passages. \"Best\" on a benchmark means a higher point estimate, often by less than one standard error.\n\nThe comparison with the previous model should be paired: same questions, per-question differences, a paired $z$ or McNemar's test. With 20 benchmarks, some wins come by chance: at 5% each, the chance of at least one false win is $1 - 0.95^{20} = 0.64$. The release should correct (Bonferroni, or Benjamini-Hochberg for the share of false wins) and report all 20, not only the wins.\n\nOne run each ignores sampling noise from decoding at temperature: average several runs or decode greedily. A judge from the same family can prefer its own family's answers; swapping the order removes position bias, not that. Use a judge from another family or check it against human labels.\n\nThe two old benchmarks may be in the training data. Run an n-gram overlap check and report clean and flagged scores separately.\n\nFor every benchmark the release should give the score with a clustered standard error, and the paired gain with its interval and $p$. It should also give the corrected decision, the number of runs, the judge and its bias checks, and the clean-subset score.",
+    "rubric": [
+     {
+      "points": 2,
+      "text": "Says each score needs a standard error, with the formula or a figure, and that ranking by small gaps is ranking by noise",
+      "required": true
+     },
+     {
+      "points": 2,
+      "text": "Asks for a paired comparison on the same questions (per-question differences, paired z or McNemar)",
+      "required": true
+     },
+     {
+      "points": 2,
+      "text": "Names multiple testing over 20 benchmarks (about 0.64 chance of a false win at 5% each) and a correction; all 20 reported",
+      "required": true
+     },
+     {
+      "points": 1,
+      "text": "Names run-to-run sampling noise from one run each, and averaging runs"
+     },
+     {
+      "points": 1,
+      "text": "Names judge bias: self-preference survives swapping; another family or human checks"
+     },
+     {
+      "points": 2,
+      "text": "Names contamination of the old benchmarks, an n-gram overlap check, and separate clean scores",
+      "required": true
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Your critique covers the statistics a release owes its readers.",
+    "generic": "Compare your answer with the model answer and tick the rubric."
+   }
+  },
+  {
+   "id": "h4-passages",
+   "difficulty": 3,
+   "skills": [
+    "post-eval"
+   ],
+   "question": "A benchmark has 1,200 questions in 300 passages of 4, with within-passage correlation 0.25. A model scores 0.7. What is the clustered standard error of its score, from the design effect? Give a decimal to 4 places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.0175,
+    "tol": {
+     "abs": 0.0001
+    },
+    "wrong": [
+     {
+      "id": "naive",
+      "value": 0.0132,
+      "tol": {
+       "abs": 0.0001
+      }
+     },
+     {
+      "id": "var",
+      "value": 0.0232,
+      "tol": {
+       "abs": 0.0001
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Design effect $1 + 3 \\times 0.25 = 1.75$; $\\sqrt{0.21/1200 \\times 1.75} = 0.0175$.",
+    "generic": "Not quite. Multiply the variance by $1 + (m-1)\\rho$, then take the root.",
+    "byKey": {
+     "naive": "That ignores the passages.",
+     "var": "You multiplied the standard error by 1.75; the factor is on the variance, so the error grows by $\\sqrt{1.75}$."
+    }
+   },
+   "explain": {
+    "text": "$\\sqrt{0.000175 \\times 1.75} = 0.0175$, against 0.0132 if the questions were independent."
+   }
+  },
+  {
+   "id": "h4-zero-overlap",
+   "difficulty": 4,
+   "skills": [
+    "post-eval"
+   ],
+   "question": "A lab reports that no test question shares a single 13-word run with its training text. Which conclusion is safe?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "copies",
+      "text": "Near-verbatim copies are unlikely; paraphrases and short questions are not ruled out",
+      "correct": true
+     },
+     {
+      "id": "clean",
+      "text": "The benchmark is clean, so the score measures skill alone",
+      "why": "A 13-word window misses paraphrases, reformatted copies with words changed, and questions under 13 words."
+     },
+     {
+      "id": "useless",
+      "text": "Nothing at all, because overlap checks never find contamination",
+      "why": "They find verbatim and lightly edited copies well; they miss what is reworded."
+     },
+     {
+      "id": "short",
+      "text": "Questions shorter than 13 words are the most likely to be clean",
+      "why": "A question under 13 words has no 13-gram at all, so the check says nothing about it."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Long windows rule out near-verbatim copies only.",
+    "generic": "Not quite. What can a 13-word window miss?"
+   },
+   "explain": {
+    "text": "A long window keeps false alarms down but misses paraphrases and every question shorter than the window. Pair it with a canary, a fresh test set, or a shorter window checked by eye."
+   }
+  }
+ ]
+}
