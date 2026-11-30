@@ -541,9 +541,14 @@
             "call": "fp32_sum_to_bf16([0.25] * 4000)",
             "expect": "1000.0",
             "compare": "equal"
+          },
+          {
+            "call": "fp32_sum_to_bf16([1.0] * 1001)",
+            "expect": "1000.0",
+            "compare": "equal"
           }
         ],
-        "how": "Submit runs 9 hidden tests, compared exactly. First bf16 values near 1 (two of them ties), four more values and a negative. Then the bf16 running total of a thousand 1s and of ten halves, and the float32 total of a thousand 1s and of four thousand quarters.",
+        "how": "Submit runs 10 hidden tests, compared exactly. First bf16 values near 1 (two of them ties), four more values and a negative. Then the bf16 running total of a thousand 1s and of ten halves, and the float32 total of a thousand 1s and of four thousand quarters. The last test totals 1,001 ones, which must still be rounded to bf16.",
         "mutants": [
           {
             "source": "import numpy as np\n\n\ndef to_bf16(x):\n    bits = int(np.array(x, dtype=np.float32).view(np.uint32))\n    bits = (bits + 0x8000) & 0xFFFF0000\n    return float(np.array(bits, dtype=np.uint32).view(np.float32))\n\n\ndef bf16_sum(xs):\n    total = 0.0\n    for x in xs:\n        total = to_bf16(total + x)\n    return total\n\n\ndef fp32_sum_to_bf16(xs):\n    total = np.float32(0.0)\n    for x in xs:\n        total = np.float32(total + np.float32(x))\n    return to_bf16(float(total))\n",
@@ -564,6 +569,11 @@
             "source": "import numpy as np\n\n\ndef to_bf16(x):\n    bits = int(np.array(x, dtype=np.float32).view(np.uint32))\n    bits = (bits + 0x7FFF + ((bits >> 16) & 1)) & 0xFFFF0000\n    return float(np.array(bits, dtype=np.uint32).view(np.float32))\n\n\ndef bf16_sum(xs):\n    total = 0.0\n    for x in xs:\n        total = to_bf16(total + x)\n    return total\n\n\ndef fp32_sum_to_bf16(xs):\n    total = np.float32(0.0)\n    for x in xs:\n        total = to_bf16(float(total) + x)\n    return total\n",
             "test": 8,
             "symptom": "Rounds the float32 total to bf16 at every step, so it stalls at 256 again."
+          },
+          {
+            "source": "import numpy as np\n\n\ndef to_bf16(x):\n    bits = int(np.array(x, dtype=np.float32).view(np.uint32))\n    bits = (bits + 0x7FFF + ((bits >> 16) & 1)) & 0xFFFF0000\n    return float(np.array(bits, dtype=np.uint32).view(np.float32))\n\n\ndef bf16_sum(xs):\n    total = 0.0\n    for x in xs:\n        total = to_bf16(total + x)\n    return total\n\n\ndef fp32_sum_to_bf16(xs):\n    total = np.float32(0.0)\n    for x in xs:\n        total = np.float32(total + np.float32(x))\n    return float(total)\n",
+            "test": 10,
+            "symptom": "Never rounds the float32 total to bf16, so 1,001 stays 1,001."
           }
         ]
       },
@@ -588,7 +598,8 @@
           "test-2": "Test 2 is the tie $1 + 2^{-8}$. Adding a flat half rounds every tie up; add 0x7FFF plus bit 16 instead.",
           "test-3": "Test 3 is a tie that rounds up. Clearing the low bits alone truncates; add 0x7FFF plus bit 16 first.",
           "test-6": "Test 6 must stall at 256: round the total to bf16 after every add.",
-          "test-8": "Test 8 keeps the total in float32 and rounds once at the end, so it reaches 1,000."
+          "test-8": "Test 8 keeps the total in float32 and rounds once at the end, so it reaches 1,000.",
+          "test-10": "Test 10 sums 1,001 in float32, which is not a bf16 number: round the total to bf16 once at the end, giving 1,000."
         }
       },
       "explain": {
@@ -946,7 +957,7 @@
         }
       },
       "explain": {
-        "text": "Scaling by 4,096 lifts the gradient to $8.192 \\times 10^{-5}$, inside fp16's normal range; the update divides by 4,096 again in float32. bf16 needs none of this: its range is float32's.",
+        "text": "Scaling by 4,096 lifts the gradient to $8.192 \\times 10^{-5}$, inside fp16's normal range; the update divides by 4,096 again in float32. Too large an $S$ overflows past 65,504, so trainers check for infinities, skip that step and halve $S$. bf16 needs none of this: its range is float32's.",
         "canvas": {
           "highlight": {
             "rows": [

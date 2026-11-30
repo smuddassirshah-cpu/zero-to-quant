@@ -123,10 +123,13 @@ two('7B decode', D7 * 1e3, 14 / 3.3, covers=[D7 * 1e3, 4.24, 2.12, 1 / D7, 236, 
 lv.claim(round(128 / 1e15 * 1e9, 6) == 0.000128 and round(96 / BW * 1e9, 3) == 0.029 and (16 + 16 + 16) * 2 == 96 and 2 * 4 ** 3 == 128 and round(128 / 96, 2) == 1.33,
          '4 by 4 matmul', covers=[0.000128, 0.029, 96, 128, 1.33, 5000, 5])
 lv.claim(50 * 3.3 == 165 and round(1000 / 165, 2) == 6.06, 'intensity 50 reaches 165', covers=[165, 6.06, 50])
-lv.claim(close(1.6e10 / 50e9, 0.32) and close(2e9 / 100e9, 0.02) and 2 / 16 == 0.125 and close(0.32 / 2, 0.16) and sys.getsizeof(1.0) == 24 and 24 + 8 == 32,
-         'signal over a billion returns', covers=[0.32, 0.02, 0.125, 0.16, 1.6e10, 2e9, 1e9, 5e10, 1e11, 50, 100, 16, 24, 8, 32])
+lv.claim(close(1.6e10 / 50e9, 0.32) and close(2e9 / 100e9, 0.02) and 2 / 16 == 0.125 and close(0.32 / 2, 0.16),
+         'signal over a billion returns', covers=[0.32, 0.02, 0.125, 0.16, 1.6e10, 2e9, 1e9, 5e10, 1e11, 50, 100, 16])
+# float32 returns alone: 4 + 8 = 12 bytes a pair, 0.24 s, a quarter saved; both arrays in float32: 8 bytes, 0.16 s, half saved
+lv.claim(4 + 8 == 12 and close(1e9 * 12 / 50e9, 0.24) and close(1 - 0.24 / 0.32, 0.25) and close(1e9 * (4 + 4) / 50e9, 0.16) and close(1 - 0.16 / 0.32, 0.5)
+         and 0.24 > 0.02, 'float32 returns alone: 12 bytes a pair, 0.24 s, a quarter saved; both arrays: 0.16 s', covers=[12, 0.24, 0.25, 8])
 lv.claim(400 / 2 == 200 and close(2 * 128 ** 3 / 2.1e9 * 1e3, 1.997, 1e-3) and close(128 ** 3 / 2.1e9 * 1e3, 1.0, 2e-3), 'quiz: ridge 200, 128 matmul about 2.0 ms', covers=[200, 400, 2.0, 1.0, 0.005, 2.1, 0.7, 1.997, 2.1e9])
-lv.claim(PEAK == 1e15 and BW == 3.3e12 and 2000 / 1000 == 2 and 4.24 / 4 < 1.1, 'the chip in powers of ten; a second chip of twice the peak', covers=[1e15, 3.3e12, 0.25])
+lv.claim(PEAK == 1e15 and BW == 3.3e12 and 2000 / 1000 == 2, 'the chip in powers of ten; a second chip of twice the peak', covers=[1e15, 3.3e12])
 LIT('a third', why='an ordinal ("a third cost"), not a fraction')
 E('l17', 'quiz[2].widget.answer', 2.0)
 
@@ -148,10 +151,11 @@ lv.claim(round(2 ** -14 / 1e-5, 2) == 6.10 and 1 + 10 == 11 and 2 ** 7 - 1 == 12
 lv.claim(float(np.float32(20000.01)) != 20000.01 and 12345678 < 12345678.91 < 12345679, 'the numerics l1 example near 20,000 and the two neighbours', covers=[20000, 12345678])
 
 # ---------------- l19 ----------------
-two('7B in bf16', 7e9 * 2 / 1e9, 14, covers=[14, 7, 28, 1.4e10, 7e9])
-lv.claim(2 + 2 + 4 + 4 + 4 == 16 == 4 + 4 + 4 + 4 and 2 + 2 + 2 == 6, 'sixteen bytes either way', covers=[16, 6, 8, 2, 4])
-two('7B training', 7e9 * 16 / 1e9, 112, covers=[112, 98, 1.12e11, 1.12e12])
-two('70B', 70e9 * 16 / 1e9, 1120, covers=[1120, 140, 70e9 * 2 / 1e9])
+two('7B in bf16', 7e9 * 2 / 1e9, sum([2] * 7), covers=[14, 7, 28, 1.4e10, 7e9])
+lv.claim(2 + 2 + 4 + 4 + 4 == 16 == 4 + 4 + 4 + 4 and 2 + 4 == 6 and 2 + 2 + 4 == 8 and 2 + 4 + 4 == 10 and 16 - 6 == 10,
+         'sixteen bytes either way; option six is weights and master copy, 2 + 4, with 10 more for gradients and moments', covers=[16, 6, 8, 2, 4, 10])
+two('7B training', 7e9 * 16 / 1e9, 7 * sum([2, 2, 4, 4, 4]), covers=[112, 98, 1.12e11, 1.12e12])
+two('70B', 70e9 * 16 / 1e9, 70 * sum([2, 2, 4, 4, 4]), covers=[1120, 140, 70e9 * 2 / 1e9])
 TINY_N = G5.n_params(65, 32, 32, 1, 128, False)
 lv.claim(TINY_N == 18017 == sum(int(np.prod(s)) for _, s in G2.shapes()), 'tiny GPT 18,017 parameters', covers=[18017])
 two('tiny training state', TINY_N * 32, 576544, covers=[576544, 144136, 432408, 577, 0.58, 32])
@@ -161,17 +165,17 @@ ACT2 = sum(v.size for v in G2.forward_cache(W, np.zeros((16, 32), dtype=int)).va
 two('activation floats', ACT, ACT2, covers=[ACT, 705, 512, 180480, 7 * 32, 224, 96, 128, 64, 65])
 two('activation bytes', ACT * 8, 512 * 705 * 8, covers=[ACT * 8, 2.9, ACT * 8 / 576544])
 lv.claim(round(ACT * 8 / 576544) == 5, 'about five times', covers=[5])
-two('34B', 34e9 * 16 / 1e9, 544, covers=[544, 68, 6.8, 7, 480, 80])
+two('34B', 34e9 * 16 / 1e9, 34 * sum([2, 2, 4, 4, 4]), covers=[544, 68, 6.8, 7, 480, 80])
 lv.claim(math.ceil(544 / 80) == 7, 'seven chips')
-two('70B at 4 bits', 70e9 * 0.5 / 1e9, 35, covers=[35, 70, 280, 0.5, 3.5e10])
-two('fine-tune 7B', 112 + 40, 152, covers=[152, 40, 54, 160, 8])
-two('1.5B training', 1.5e9 * 16 / 1e9, 24, covers=[24, 3, 1.5])
+two('70B at 4 bits', 70e9 * 0.5 / 1e9, 70e9 * 4 / 8 / 1e9, covers=[35, 70, 280, 0.5, 3.5e10])
+two('fine-tune 7B', 112 + 40, 7 * sum([2, 2, 4, 4, 4]) + 40, covers=[152, 40, 54, 160, 8])
+two('1.5B training', 1.5e9 * 16 / 1e9, 1.5 * sum([2, 2, 4, 4, 4]), covers=[24, 3, 1.5])
 lv.claim(13 + 3 == 16 and 26 + 3 == 29, 'q-int8', covers=[16, 29, 13])
 E('l19', 'screens[5].widget.answer', ACT * 8)
 E('l19', 'screens[4].widget.answer', TINY_N * 32)
 E('l19', 'quiz[2].widget.answer', TINY_N * 8)
 two('16 GB check for 2 GiB', 1.4e10 + 2 ** 31, 16147483648, covers=[2 ** 31, 1.4e10 + 2 ** 31])
-lv.claim(0.125 / 4 < 0.05, 'a scale per group: a few per cent', covers=[])
+lv.claim(close(16 / (4 * 128), 0.03125) and 16 / (4 * 128) < 0.05, 'a 16-bit scale per 128 four-bit weights: 3.1 per cent, a few per cent', covers=[0.05])
 lv.claim(70e9 * 16 == 1.12e12 and 34e9 * 16 == 5.44e11 and 1.5e9 * 16 == 2.4e10 and 35 / 140 == 0.25 and round(144136 / 1000) == 144, 'parameter counts in powers of ten; a quarter; 144 KB',
          covers=[70e9, 34e9, 1.5e9, 0.25, 144])
 
@@ -198,14 +202,12 @@ lv.claim(ok == 50, 'generate_cached equals sample_text on 50 seeds past the wind
 lv.claim(len('Before we proceed any further, hear me speak.\n') == 46 and 32 - 1 == 31 and GC == 2 * 12 * 768 * 1024 * 2, 'a 46-character prompt; 31 rows kept; width 768', covers=[46, 31, 768])
 
 # ---------------- review, homework, problems ----------------
-two('r-verdict', 600 / 2, 300, covers=[300, 600, 240, 120])
+two('r-verdict', 600e12 / 2e12, 600 / 2, covers=[300, 600, 240, 120])
 two('r-master', 2 ** -8 / 2, 0.001953125, covers=[0.001953125, 0.0015, 0.5015, 0.50390625])
-two('r-13b', 13e9 * 16 / 1e9, 208, covers=[208, 26, 156])
+two('r-13b', 13e9 * 16 / 1e9, 13 * sum([2, 2, 4, 4, 4]), covers=[208, 26, 156])
 two('r-kv', G5.kv_cache_bytes(24, 2048, 2048, 2, 8) / 2 ** 30, 3, covers=[3, 1.5, 0.375, 3 * 2 ** 30])
-two('r-decode-20b', 3.3e12 / 4e10, 82.5, covers=[82.5, 4e10 / 3.3e12 * 1e3, 12.1, 41.3, 4e10, 12.12])
+two('r-decode-20b', 3.3e12 / 4e10, 1 / (4e10 / 3.3e12), covers=[82.5, 4e10 / 3.3e12 * 1e3, 12.1, 41.3, 4e10, 12.12])
 lv.claim(close(70 * 1, 70) and 80 - 70 == 10 and 80 - 35 == 45, 'r-quant', covers=[10, 45, 35])
-for name, cfg in [('tiny', 'TINY'), ('gpt2', 'GPT2'), ('seven', 'SEVEN')]:
-    pass
 HW = F('homework')
 w = HW['items'][0]['widget']
 ns0 = {}
@@ -218,6 +220,10 @@ two('h-vanish half gap', 2 ** -5 / 2, 0.015625, covers=[0.015625, 0.03125, 2 ** 
 LF = 2 * 80 * 8192 * 2
 two('longform cache per token', LF, 2621440, covers=[LF, 140, 160, 20, 20e9 / LF, 7600, 2.62])
 lv.claim(round(20e9 / LF, -2) == 7600, 'about 7,600 tokens')
+ROOM8 = 160e9 - 70e9
+two('8-bit cache room', ROOM8 / 1e9, 160 - 70, covers=[90, 70, 160])
+lv.claim(close(ROOM8 / (160e9 - 140e9), 4.5) and round(ROOM8 / LF, -3) == 34000 and ROOM8 / LF > 4 * 20e9 / LF, 'in 8 bits: 4.5 times the room, about 34,000 tokens against 7,600',
+         covers=[4.5, 34000, 7600])
 two('longform ms per token', 140e9 / 6.6e12 * 1e3, 21.21, 1e-3, covers=[21, 6.6e12, 47, 1300, 28, 94, 1120])
 lv.claim(round(6.6e12 / 140e9) == 47 and round(1300 / 47) == 28 and round(6.6e12 / 70e9) == 94, 'longform rates')
 two('p1 cache GB', G5.kv_cache_bytes(40, 5120, 3000, 2) / 1e9, 2.4576, covers=[2.4576, 2.46, 2457600000, 1.23, 2.29, 3000, 5120])
@@ -226,11 +232,11 @@ P1 = (26e9 + G5.kv_cache_bytes(40, 5120, 3000, 2)) / 2e12 * 1e3
 two('p1 ms', P1, 28.4576 / 2, covers=[P1, 14.23, 28.46, 13, 0.01, 52])
 two('p1 tokens', 1000 / P1, 1000 / 14.2288, covers=[70.3, 76.9, 1000 / 13])
 lv.claim(round(1000 / 14.23, 1) == 70.3 and round(28.46 / 2, 2) == 14.23, 'p1 from printed figures')
-two('p2', 3e9 * 16 / 1e9, 48, covers=[48, 6, 12, 30, 78, 1.95, 49, 7])
+two('p2', 3e9 * 16 / 1e9, 3 * sum([2, 2, 4, 4, 4]), covers=[48, 6, 12, 30, 78, 1.95, 49, 7])
 lv.claim(round((48 + 30) / 40, 2) == 1.95 and math.ceil(78 / 40) == 2, 'p2 chips')
 lv.claim(13e9 * 2 == 2.6e10 and 3e9 * 16 == 4.8e10 and 26e9 + 2.46e9 == 28.46e9 and 2e12 == 2 * 1e12 and 3e38 < B16MAX, 'powers of ten in the sets',
          covers=[13e9, 3e9, 28.46e9, 2e12, 3e38])
-two('p3 gap', 2 ** (2 - 7), 0.03125, covers=[0.03125, 0.0078125, 0.015625])
+two('p3 gap', 2 ** (2 - 7), 1 / 32, covers=[0.03125, 0.0078125, 0.015625])
 two('p3 update', bf16_frexp(6.02), 6.03125, covers=[6.03125, 6.02, 0.01125, 0.02, 6.0])
 two('p3 excess', (0.03125 - 0.02) / 0.02, 0.5625, covers=[0.5625, 56.25, 1.5625])
 wp = 6.03125

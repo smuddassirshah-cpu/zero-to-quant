@@ -1110,3 +1110,35 @@ def to_bf16(x):
 def to_fp16(x):
     return round_float(x, 11, 15)
 ```
+
+## Fix pass
+
+Recomputed before writing: 160 - 70 = 90 GB, 90e9 / 2,621,440 = 34,332 tokens against 7,600, 4.5 times the room; float32 returns alone 12 bytes a pair, 12e9 / 50e9 = 0.24 s (a quarter saved), both arrays 0.16 s; 1,001 in bf16 rounds to 1,000 (gap 4); a cache for context 1,000 is 524,288,000 bytes. Number script: CI runner 1 of 1 passed, direct strict run 279 of 279.
+
+1. gpt_ops_l5.py (3 notes): deferred, module frozen (v1.0, SHA unchanged); recorded in `docs/reports/gpt-L5.md` for the next importer.
+2. l17 s9 explain, "nearly halves": fixed. Returns alone leave 12 bytes a pair and 0.24 s, a quarter saved; both arrays 0.16 s. Checked in the script.
+3. l17 s9 explain, Python loop: fixed. Interpreter overhead, screen 7's fixed cost, not bandwidth.
+4. l17 s3 explain: fixed, "can approach the peak".
+5. l18 s8 loss scaling: fixed, overflow past 65,504 and dynamic S added.
+6. l18 s4 tests: fixed. Test 10 `fp32_sum_to_bf16([1.0] * 1001)` = 1000.0, a mutant with no final rounding, and a `test-10` line.
+7. l18 s4 float64 accumulator: declined. A float64 total is a defensible fix and the task does not forbid it.
+8. l19 s1 'six' why: fixed (2 + 4; gradients and moments add 10); script checks the sums.
+9. l19 s11 shards: fixed, "if the state is split between them".
+10. l20 s11 prose: fixed, context stated as 32,768.
+11. l20 s8 'quad' why: fixed.
+12. l20 s2 feedback.correct: fixed, "in exact arithmetic".
+13. l20 s8 and s10 careful claims: fixed, shared keys and values on s8; batching shares the weight read, not the cache read, on s10.
+14. homework-5 items[3] "twice the room": fixed, 90 GB, about 34,000 tokens against 7,600; checked in the script.
+15. homework-5 items[3] two chips: fixed, both chips read their half of every layer at once.
+16. homework-5 items[0] master key: fixed in the question.
+17. homework-5 items[0] tests: fixed. Test 9 (context 1,000) with a `T` mutant and a `test-9` line.
+18. homework-5 items[0] activations: fixed in the question.
+19. homework-5 items[1] "six ties": fixed, five ties plus the largest fp16.
+20. homework-5 items[1] negative overflow: fixed. Test 11 `to_fp16(-65520) == -math.inf`, an unsigned-return mutant and a `test-11` line.
+21. review-5, problems-5: no finding.
+22. Script dead loop: fixed, deleted.
+23. Script second routes: fixed for the listed figures (written-out sums and products).
+24. Script fiat claims: fixed (3.1% scale cost, quarter, option-6 sums replaced by computations).
+25. Script prose claims: fixed, checks for 90 / 20, 12 / 16 and the option sums added.
+
+Graded answers changed: none (hidden tests added, no answer value changed).

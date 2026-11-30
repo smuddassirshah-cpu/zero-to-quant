@@ -12,7 +12,7 @@
       ],
       "title": "A memory plan for any GPT",
       "prose": "From a blank start, write `memory_plan(config, mode)` for `mode` `'train'` or `'infer'`. `config` holds `V`, `T`, `d`, `n_layer`, `mlp`, `tied`, `bytes` (each weight and gradient), `adam_bytes` (each of Adam's two moments), `master` (bytes of a master copy, 0 for none), `batch` and `context`. Count parameters as in level 4: $Vd + Td$, then $4d^2 + 2d \\cdot \\text{mlp} + 9d + \\text{mlp}$ per block, $2d$ for the final norm, and an untied head $dV + V$.",
-      "question": "Return a dict with the keys `weights`, `grads`, `optimizer` and `kv_cache`, each in bytes. Training holds weights, gradients and optimiser state, no cache; inference holds weights and the cache only.",
+      "question": "Return a dict with the keys `weights`, `grads`, `optimizer` and `kv_cache`, each in bytes. Training holds weights, gradients and optimiser state, no cache; inference holds weights and the cache only. `optimizer` counts Adam's two moments and the master copy. Activations are left out: they depend on the batch, not the parameters.",
       "widget": {
         "kind": "code",
         "language": "python",
@@ -71,9 +71,14 @@
             "call": "memory_plan({**GPT2, 'tied': False}, 'train')['weights']",
             "expect": "326174882",
             "compare": "equal"
+          },
+          {
+            "call": "memory_plan({**SEVEN, 'context': 1000}, 'infer')['kv_cache']",
+            "expect": "524288000",
+            "compare": "equal"
           }
         ],
-        "how": "Submit runs 8 hidden tests, compared exactly. Six are training and inference plans for the tiny GPT, the 7B-like model and GPT-2 small (`TINY`, `SEVEN`, `GPT2` are defined for you). Then the 7B-like cache at a batch of 16, and GPT-2 with an untied head.",
+        "how": "Submit runs 9 hidden tests, compared exactly. Six are training and inference plans for the tiny GPT, the 7B-like model and GPT-2 small (`TINY`, `SEVEN`, `GPT2` are defined for you). Then the 7B-like cache at a batch of 16, GPT-2 with an untied head, and the 7B-like cache for a context of 1,000, below its limit of 4,096.",
         "mutants": [
           {
             "source": "def n_params(c):\n    V, T, d, L, m = c[\"V\"], c[\"T\"], c[\"d\"], c[\"n_layer\"], c[\"mlp\"]\n    n = V * d + T * d + L * (4 * d * d + 2 * d * m + 9 * d + m) + 2 * d\n    return n if c[\"tied\"] else n + d * V + V\n\n\ndef memory_plan(config, mode):\n    N, b = n_params(config), config[\"bytes\"]\n    if mode == \"train\":\n        opt = N * (2 * config[\"adam_bytes\"] + config[\"master\"])\n        return {\"weights\": N * b, \"grads\": N * b, \"optimizer\": opt, \"kv_cache\": 2 * config[\"n_layer\"] * config[\"d\"] * config[\"context\"] * b}\n    L, d = config[\"n_layer\"], config[\"d\"]\n    kv = 2 * L * d * config[\"context\"] * b * config[\"batch\"]\n    return {\"weights\": N * b, \"grads\": 0, \"optimizer\": 0, \"kv_cache\": kv}\n",
@@ -104,6 +109,11 @@
             "source": "def n_params(c):\n    V, T, d, L, m = c[\"V\"], c[\"T\"], c[\"d\"], c[\"n_layer\"], c[\"mlp\"]\n    n = V * d + T * d + L * (4 * d * d + 2 * d * m + 9 * d + m) + 2 * d\n    return n if c[\"tied\"] else n + d * V + V\n\n\ndef memory_plan(config, mode):\n    N, b = n_params(config), config[\"bytes\"]\n    if mode == \"train\":\n        opt = N * (2 * config[\"adam_bytes\"] + config[\"master\"])\n        return {\"weights\": N * b, \"grads\": N * b, \"optimizer\": opt, \"kv_cache\": 0}\n    L, d = config[\"n_layer\"], config[\"d\"]\n    kv = 2 * L * d * config[\"context\"] * b\n    return {\"weights\": N * b, \"grads\": 0, \"optimizer\": 0, \"kv_cache\": kv}\n",
             "test": 7,
             "symptom": "Sizes one sequence's cache whatever the batch."
+          },
+          {
+            "source": "def n_params(c):\n    V, T, d, L, m = c[\"V\"], c[\"T\"], c[\"d\"], c[\"n_layer\"], c[\"mlp\"]\n    n = V * d + T * d + L * (4 * d * d + 2 * d * m + 9 * d + m) + 2 * d\n    return n if c[\"tied\"] else n + d * V + V\n\n\ndef memory_plan(config, mode):\n    N, b = n_params(config), config[\"bytes\"]\n    if mode == \"train\":\n        opt = N * (2 * config[\"adam_bytes\"] + config[\"master\"])\n        return {\"weights\": N * b, \"grads\": N * b, \"optimizer\": opt, \"kv_cache\": 0}\n    L, d = config[\"n_layer\"], config[\"d\"]\n    kv = 2 * L * d * config[\"T\"] * b * config[\"batch\"]\n    return {\"weights\": N * b, \"grads\": 0, \"optimizer\": 0, \"kv_cache\": kv}\n",
+            "test": 9,
+            "symptom": "Sizes the cache by the model's limit T, not the context in use."
           }
         ]
       },
@@ -115,7 +125,8 @@
           "test-2": "Test 2 is the tiny GPT serving: its cache is $2 \\times 1 \\times 32 \\times 32 \\times 8$ bytes, keys and values.",
           "test-3": "Test 3 trains the untied 7B-like model: count its head ($dV + V$), and add the 4-byte master copy to Adam's two moments.",
           "test-5": "Test 5 serves the tied GPT-2: a tied head reuses the embedding and has no bias of its own.",
-          "test-7": "Test 7 has a batch of 16: every sequence has its own cache."
+          "test-7": "Test 7 has a batch of 16: every sequence has its own cache.",
+          "test-9": "Test 9 serves 1,000 tokens of context on a model that allows 4,096: size the cache by `context`, not by `T`."
         }
       },
       "explain": {
@@ -200,9 +211,14 @@
             "call": "[to_bf16(v) for v in (257.0, 1000.3, 3e38)]",
             "expect": "[256.0, 1000.0, 3.00405527047391e+38]",
             "compare": "equal"
+          },
+          {
+            "call": "to_fp16(-65520) == -math.inf",
+            "expect": "True",
+            "compare": "equal"
           }
         ],
-        "how": "Submit runs 10 hidden tests, compared exactly. Six test ties: two in bf16 near 1, two in fp16 near 2,048, the largest fp16 and the tie that overflows. Then a negative, three fp16 values, zero, and three bf16 values up to $3 \\times 10^{38}$.",
+        "how": "Submit runs 11 hidden tests, compared exactly. Five test ties: two in bf16 near 1, two in fp16 near 2,048 and the tie that overflows, with the largest fp16 beside it. Then a negative, three fp16 values, zero, three bf16 values up to $3 \\times 10^{38}$, and a negative overflow.",
         "mutants": [
           {
             "source": "import math\n\n\ndef round_float(x, bits, emax):\n    if x == 0 or not math.isfinite(x):\n        return float(x)\n    m, e = math.frexp(abs(x))\n    q = m * 2 ** bits\n    r = math.floor(q)\n    f = q - r\n    if f >= 0.5:\n        r += 1\n    y = math.ldexp(r, e - bits)\n    if y >= 2.0 ** (emax + 1):\n        y = math.inf\n    return math.copysign(y, x)\n\n\ndef to_bf16(x):\n    return round_float(x, 8, 127)\n\n\ndef to_fp16(x):\n    return round_float(x, 11, 15)\n",
@@ -223,6 +239,11 @@
             "source": "import math\n\n\ndef round_float(x, bits, emax):\n    if x == 0 or not math.isfinite(x):\n        return float(x)\n    m, e = math.frexp(abs(x))\n    q = m * 2 ** bits\n    r = math.floor(q)\n    f = q - r\n    if f > 0.5 or (f == 0.5 and r % 2 == 1):\n        r += 1\n    y = math.ldexp(r, e - bits)\n    if y >= 2.0 ** (emax + 1):\n        y = math.inf\n    return y\n\n\ndef to_bf16(x):\n    return round_float(x, 8, 127)\n\n\ndef to_fp16(x):\n    return round_float(x, 11, 15)\n",
             "test": 7,
             "symptom": "Drops the sign."
+          },
+          {
+            "source": "import math\n\n\ndef round_float(x, bits, emax):\n    if x == 0 or not math.isfinite(x):\n        return float(x)\n    m, e = math.frexp(x)\n    q = m * 2 ** bits\n    r = math.floor(q)\n    f = q - r\n    if f > 0.5 or (f == 0.5 and r % 2 == 1):\n        r += 1\n    y = math.ldexp(r, e - bits)\n    if y >= 2.0 ** (emax + 1):\n        y = math.inf\n    return y\n\n\ndef to_bf16(x):\n    return round_float(x, 8, 127)\n\n\ndef to_fp16(x):\n    return round_float(x, 11, 15)\n",
+            "test": 11,
+            "symptom": "Rounds the signed value and returns it as is, so a large negative never overflows."
           }
         ]
       },
@@ -233,7 +254,8 @@
           "test-1": "Test 1 is a tie: $1 + 2^{-8}$ goes to the even neighbour, 1.",
           "test-2": "Test 2 is a tie that rounds up, to 1.015625. Round, do not cut.",
           "test-6": "Test 6: 65,520 is a tie whose even neighbour, 65,536, is past fp16's range, so the answer is infinity.",
-          "test-7": "Test 7 is negative: round the size and put the sign back."
+          "test-7": "Test 7 is negative: round the size and put the sign back.",
+          "test-11": "Test 11 is $-65{,}520$: overflow is symmetric, so the answer is negative infinity."
         }
       },
       "explain": {
@@ -312,7 +334,7 @@
       "widget": {
         "kind": "longform",
         "prompt": "A team wants to run a 70B model for research summaries on one machine with two chips, each with 80 GB of memory and 3.3 TB/s of bandwidth (round, hypothetical figures). The model has 80 layers of width 8,192. What do memory, bandwidth and precision say about the plan, and what should the team try?",
-        "model": "The plan can work, but only at reduced precision, and memory bandwidth will set the speed.\n\n**Memory.** 70 billion parameters in bf16 are 140 GB. The machine's two chips hold 160 GB, leaving about 20 GB for the KV cache and working space. With 80 layers of width 8,192 the cache adds $2 \\times 80 \\times 8{,}192 \\times 2 = 2{,}621{,}440$ bytes per token in bf16. So 20 GB holds about 7,600 tokens in all: one long document, or a few short ones.\n\n**Bandwidth.** At a batch of 1 every token reads all the weights. Split over two chips that each move 3.3 TB/s, 140 GB take about 21 ms: about 47 tokens a second at best. A summary of 1,300 tokens then takes about 28 s, plus the time to read the document in.\n\n**Precision.** In 8 bits the weights are 70 GB: twice the room for the cache and about twice the speed, near 94 tokens a second. In 4 bits, 35 GB fits on one chip. Each step down costs some accuracy, which we must measure on our own summaries, not assume.\n\n**What to try.**\n- Quantise to 8 bits, then 4, and score the summaries against the bf16 model on a fixed set of research documents.\n- Batch the documents: the weights are read once per step for every document in the batch, so throughput rises while each token's latency hardly changes.\n- Cap the context, or summarise long documents in chunks, to keep the cache small.\n- Compare with a smaller model fine-tuned for summaries; it may be good enough and several times faster.\n- Do not train it there: training would need about 1,120 GB.",
+        "model": "The plan can work, but only at reduced precision, and memory bandwidth will set the speed.\n\n**Memory.** 70 billion parameters in bf16 are 140 GB. The machine's two chips hold 160 GB, leaving about 20 GB for the KV cache and working space. With 80 layers of width 8,192 the cache adds $2 \\times 80 \\times 8{,}192 \\times 2 = 2{,}621{,}440$ bytes per token in bf16. So 20 GB holds about 7,600 tokens in all: one long document, or a few short ones.\n\n**Bandwidth.** At a batch of 1 every token reads all the weights. Split over two chips that each move 3.3 TB/s, both reading their half of every layer at once, 140 GB take about 21 ms: about 47 tokens a second at best. A summary of 1,300 tokens then takes about 28 s, plus the time to read the document in.\n\n**Precision.** In 8 bits the weights are 70 GB: 90 GB left for the cache, about 34,000 tokens against 7,600, and about twice the speed, near 94 tokens a second. In 4 bits, 35 GB fits on one chip. Each step down costs some accuracy, which we must measure on our own summaries, not assume.\n\n**What to try.**\n- Quantise to 8 bits, then 4, and score the summaries against the bf16 model on a fixed set of research documents.\n- Batch the documents: the weights are read once per step for every document in the batch, so throughput rises while each token's latency hardly changes.\n- Cap the context, or summarise long documents in chunks, to keep the cache small.\n- Compare with a smaller model fine-tuned for summaries; it may be good enough and several times faster.\n- Do not train it there: training would need about 1,120 GB.",
         "rubric": [
           {
             "points": 2,
