@@ -1,0 +1,618 @@
+{
+  "id": "problems-4",
+  "course": "interp",
+  "level": 4,
+  "title": "Testing what a part does",
+  "minutes": 40,
+  "items": [
+    {
+      "id": "p-card-heads",
+      "difficulty": 4,
+      "skills": [
+        "ip-causal"
+      ],
+      "prose": "A small model of card transactions predicts the next merchant category at a validation loss of 0.420 nats. The table gives its loss with each of three heads ablated, by zeroing the head's output and by setting it to its mean output.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Head",
+            "Zeroed",
+            "Mean"
+          ],
+          "rows": [
+            [
+              "H1",
+              "1.250",
+              "1.180"
+            ],
+            [
+              "H2",
+              "0.415",
+              "0.421"
+            ],
+            [
+              "H3",
+              "0.980",
+              "0.458"
+            ]
+          ],
+          "align": "center"
+        },
+        "state": {}
+      },
+      "parts": [
+        {
+          "question": "How much loss does H1 protect under zero ablation? Give 3 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.83,
+            "tol": {
+              "abs": 0.0005
+            },
+            "wrong": [
+              {
+                "id": "raw",
+                "value": 1.25,
+                "tol": {
+                  "abs": 0.0005
+                }
+              },
+              {
+                "id": "mean",
+                "value": 0.76,
+                "tol": {
+                  "abs": 0.0005
+                },
+                "slip": "1.180 - 0.420"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$1.250 - 0.420 = 0.830$ nats.",
+            "generic": "Not quite. The protected loss is the ablated loss minus the full model's.",
+            "byKey": {
+              "raw": "That is the loss with H1 zeroed. Subtract the full model's 0.420.",
+              "mean": "That is H1 under mean ablation. The question asks about zeroing."
+            }
+          },
+          "explain": {
+            "text": "The protected loss is what the head is worth to the task: $1.250 - 0.420 = 0.830$ nats."
+          }
+        },
+        {
+          "question": "And H3 under mean ablation? Give 3 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.038,
+            "tol": {
+              "abs": 0.0005
+            },
+            "wrong": [
+              {
+                "id": "zero",
+                "value": 0.56,
+                "tol": {
+                  "abs": 0.0005
+                },
+                "slip": "0.980 - 0.420"
+              },
+              {
+                "id": "raw",
+                "value": 0.458,
+                "tol": {
+                  "abs": 0.0005
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$0.458 - 0.420 = 0.038$ nats, against $0.980 - 0.420 = 0.560$ when zeroed.",
+            "generic": "Not quite. Take the mean-ablation column for H3.",
+            "byKey": {
+              "zero": "That is H3 zeroed. Read the mean column.",
+              "raw": "That is the loss with H3 at its mean. Subtract 0.420."
+            }
+          },
+          "explain": {
+            "text": "At its mean, H3 costs only $0.458 - 0.420 = 0.038$ nats. Zeroed it costs 0.560: the two baselines tell different stories."
+          }
+        },
+        {
+          "question": "H3 protects 0.560 zeroed and 0.038 at its mean. What share of the zero-ablation damage comes from deleting its average write? Give 3 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.932,
+            "tol": {
+              "abs": 0.0005
+            },
+            "wrong": [
+              {
+                "id": "kept",
+                "value": 0.068,
+                "tol": {
+                  "abs": 0.0005
+                },
+                "slip": "0.038/0.56"
+              },
+              {
+                "id": "rawshare",
+                "value": 0.533,
+                "tol": {
+                  "abs": 0.0005
+                },
+                "slip": "0.522/0.980"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$(0.560 - 0.038)/0.560 = 0.522/0.560 \\approx 0.932$.",
+            "generic": "Not quite. Mean ablation keeps the average write, so the gap between the two is what deleting it adds.",
+            "byKey": {
+              "kept": "That is the share that survives at the mean. Subtract it from 1.",
+              "rawshare": "You divided by the raw zeroed loss. Divide by the protected loss, 0.560."
+            }
+          },
+          "explain": {
+            "text": "Mean ablation keeps the head's average write and removes only what it moves. So $0.560 - 0.038 = 0.522$ of the damage comes from the stream losing a write it always had, a share of $0.522 / 0.560 \\approx 0.932$."
+          }
+        },
+        {
+          "question": "What loss does H2 protect under zero ablation? Give 3 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": -0.005,
+            "tol": {
+              "abs": 0.0005
+            },
+            "wrong": [
+              {
+                "id": "abs",
+                "value": 0.005,
+                "tol": {
+                  "abs": 0.0005
+                }
+              },
+              {
+                "id": "mean",
+                "value": 0.001,
+                "tol": {
+                  "abs": 0.0005
+                },
+                "slip": "0.421 - 0.420"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$0.415 - 0.420 = -0.005$: zeroing H2 lowers the loss.",
+            "generic": "Not quite. Keep the sign of the difference.",
+            "byKey": {
+              "abs": "Check the sign. Zeroing H2 lowers the loss, so it protects a negative amount.",
+              "mean": "That is H2 at its mean. The question asks about zeroing."
+            }
+          },
+          "explain": {
+            "text": "$0.415 - 0.420 = -0.005$ nats. A ranking that lists only sizes would hide that H2 works slightly against the task here."
+          }
+        },
+        {
+          "question": "Back to H1. A clean prompt gives a logit difference of 3.2 and its corrupted twin $-1.8$. With H1's clean output pasted into the corrupted run it is 2.05. What share is recovered? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.77,
+            "tol": {
+              "abs": 0.005
+            },
+            "wrong": [
+              {
+                "id": "noc",
+                "value": 0.64,
+                "tol": {
+                  "abs": 0.005
+                },
+                "slip": "2.05/3.2"
+              },
+              {
+                "id": "left",
+                "value": 0.23,
+                "tol": {
+                  "abs": 0.005
+                },
+                "slip": "(3.2 - 2.05)/5"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$(2.05 + 1.8)/(3.2 + 1.8) = 3.85/5 = 0.77$.",
+            "generic": "Not quite. Measure both the patch and the clean run from the corrupted run.",
+            "byKey": {
+              "noc": "You measured the patch against the clean run alone. Count both from the corrupted $-1.8$.",
+              "left": "That is the share still missing. The share recovered runs from the corrupted run towards the clean one."
+            }
+          },
+          "explain": {
+            "text": "The share recovered is $(LD_{patch} - LD_{corrupt})/(LD_{clean} - LD_{corrupt}) = 3.85 / 5 = 0.77$. H1 is both needed (ablation) and carries most of the difference on this pair (patching)."
+          }
+        }
+      ]
+    },
+    {
+      "id": "p-trade-sweep",
+      "difficulty": 5,
+      "skills": [
+        "ip-causal"
+      ],
+      "prose": "A three-block model reads trade messages of 24 characters, positions 0 to 23. A clean and a corrupted message differ only at position 17. The logit difference at the last position is 5.6 clean and $-2.4$ corrupted. We patch the clean residual stream into the corrupted run at one stage and one position; the stages are before block 0 and after each block.",
+      "parts": [
+        {
+          "question": "Positions before 17 hold the same stream in both runs, so patching them recovers exactly 0. How many patched runs does the sweep need for positions 17 to 23 at every stage?",
+          "widget": {
+            "kind": "numeric",
+            "answer": 28,
+            "tol": {
+              "abs": 0
+            },
+            "wrong": [
+              {
+                "id": "all",
+                "value": 96,
+                "tol": {
+                  "abs": 0
+                },
+                "slip": "4*24"
+              },
+              {
+                "id": "excl",
+                "value": 24,
+                "tol": {
+                  "abs": 0
+                },
+                "slip": "4*6"
+              },
+              {
+                "id": "three",
+                "value": 21,
+                "tol": {
+                  "abs": 0
+                },
+                "slip": "3*7"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "4 stages times 7 positions (17 to 23) is 28 runs.",
+            "generic": "Not quite. Count the stages, then the positions from 17 to 23.",
+            "byKey": {
+              "all": "That sweeps all 24 positions. The 17 before the change are exactly 0 and need no run.",
+              "excl": "Positions 17 to 23 are 7 positions, not 6: count both ends.",
+              "three": "Three blocks give 4 stages: before block 0 and after each of the three."
+            }
+          },
+          "explain": {
+            "text": "Before position 17 the stream depends only on earlier tokens, which match in both runs. That leaves 7 positions at each of the 4 stages: $4 \\times 7 = 28$ runs."
+          }
+        },
+        {
+          "question": "After block 1, patching position 23 alone gives a logit difference of 4.8. What share does it recover? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.9,
+            "tol": {
+              "abs": 0.005
+            },
+            "wrong": [
+              {
+                "id": "noc",
+                "value": 0.86,
+                "tol": {
+                  "abs": 0.005
+                },
+                "slip": "4.8/5.6"
+              },
+              {
+                "id": "removed",
+                "value": 0.1,
+                "tol": {
+                  "abs": 0.005
+                },
+                "slip": "(5.6 - 4.8)/8"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$(4.8 + 2.4)/(5.6 + 2.4) = 7.2 / 8 = 0.90$.",
+            "generic": "Not quite. Measure the patch and the clean run from the corrupted $-2.4$.",
+            "byKey": {
+              "noc": "You divided by the clean difference alone. The gap to close runs from $-2.4$ to 5.6, which is 8.",
+              "removed": "That is the share still missing. The share recovered is $7.2 / 8$."
+            }
+          },
+          "explain": {
+            "text": "The gap between the runs is $5.6 - (-2.4) = 8$. The patch closes $4.8 + 2.4 = 7.2$ of it, a share of $7.2 / 8 = 0.90$."
+          }
+        },
+        {
+          "question": "Block 1's three heads, patched one at a time, recover 0.35, 0.42 and 0.08; all three together recover 0.95. By how much does the whole exceed the sum of the three alone? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.1,
+            "tol": {
+              "abs": 0.005
+            },
+            "wrong": [
+              {
+                "id": "sum",
+                "value": 0.85,
+                "tol": {
+                  "abs": 0.005
+                },
+                "slip": "0.35 + 0.42 + 0.08"
+              },
+              {
+                "id": "sign",
+                "value": -0.1,
+                "tol": {
+                  "abs": 0.005
+                },
+                "slip": "0.85 - 0.95"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The three alone add to 0.85, so the whole exceeds them by $0.95 - 0.85 = 0.10$.",
+            "generic": "Not quite. Add the three single shares, then compare with 0.95.",
+            "byKey": {
+              "sum": "That is the sum of the single shares. Subtract it from the 0.95 they recover together.",
+              "sign": "Check the order: the whole, 0.95, is the larger."
+            }
+          },
+          "explain": {
+            "text": "Alone the heads recover $0.35 + 0.42 + 0.08 = 0.85$; together 0.95, which is $0.95 - 0.85 = 0.10$ more. Heads act through later norms and blocks, so their shares need not add."
+          }
+        },
+        {
+          "question": "The gap from part 2 is 8. What logit difference does the patch of the head with share 0.42 give? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.96,
+            "tol": {
+              "abs": 0.005
+            },
+            "wrong": [
+              {
+                "id": "noc",
+                "value": 2.35,
+                "tol": {
+                  "abs": 0.005
+                },
+                "slip": "0.42*5.6"
+              },
+              {
+                "id": "fromclean",
+                "value": 2.24,
+                "tol": {
+                  "abs": 0.005
+                },
+                "slip": "5.6 - 0.42*8"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$-2.4 + 0.42 \\times 8 = -2.4 + 3.36 = 0.96$.",
+            "generic": "Not quite. Start from the corrupted difference and add the share of the gap.",
+            "byKey": {
+              "noc": "You took 0.42 of the clean 5.6. The share is of the gap, measured from $-2.4$.",
+              "fromclean": "You subtracted from the clean run. The share recovered is counted up from the corrupted run."
+            }
+          },
+          "explain": {
+            "text": "Rearranging the share, $LD_{patch} = LD_{corrupt} + \\text{share} \\times (LD_{clean} - LD_{corrupt})$. Here $-2.4 + 0.42 \\times 8 = 0.96$: the model still leans to the clean answer, but weakly."
+          }
+        }
+      ]
+    },
+    {
+      "id": "p-yen-graph",
+      "difficulty": 4,
+      "skills": [
+        "ip-causal"
+      ],
+      "prose": "After 'The currency of the country whose capital is Tokyo is', a model says 'yen'. An illustrative attribution graph, with our own weights, gives the node 'say yen' four inputs. They are 0.48 from a 'Japan' feature, 0.30 from 'say a currency', 0.12 from a 'Tokyo' feature and 0.18 from the error node.",
+      "parts": [
+        {
+          "question": "What share of the input to 'say yen' comes from the error node? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.1667,
+            "tol": {
+              "abs": 0.0001
+            },
+            "wrong": [
+              {
+                "id": "raw",
+                "value": 0.18,
+                "tol": {
+                  "abs": 0.0001
+                }
+              },
+              {
+                "id": "features",
+                "value": 0.2,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "0.18/0.9"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The inputs add to 1.08, so the error node's share is $0.18 / 1.08 \\approx 0.1667$.",
+            "generic": "Not quite. Divide the error node's input by the total of all four.",
+            "byKey": {
+              "raw": "That is the error node's weight. Divide it by the total, 1.08.",
+              "features": "You divided by the three features' 0.90. The total includes the error node: 1.08."
+            }
+          },
+          "explain": {
+            "text": "The four inputs add to $0.48 + 0.30 + 0.12 + 0.18 = 1.08$. The error node's share is $0.18 / 1.08 \\approx 0.1667$: a sixth of what reaches 'say yen' is not explained by features."
+          }
+        },
+        {
+          "question": "What share comes from the 'Japan' feature? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.4444,
+            "tol": {
+              "abs": 0.0001
+            },
+            "wrong": [
+              {
+                "id": "raw",
+                "value": 0.48,
+                "tol": {
+                  "abs": 0.0001
+                }
+              },
+              {
+                "id": "features",
+                "value": 0.5333,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "0.48/0.9"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$0.48 / 1.08 \\approx 0.4444$.",
+            "generic": "Not quite. Divide by the total of all four inputs.",
+            "byKey": {
+              "raw": "That is the edge's weight. As a share it is divided by 1.08.",
+              "features": "You left the error node out of the total. It is part of what reaches the node."
+            }
+          },
+          "explain": {
+            "text": "Scaled to a share of the node's total, the edge from 'Japan' is $0.48 / 1.08 \\approx 0.4444$."
+          }
+        },
+        {
+          "question": "Take 0.4444 from part 2 for the 'Japan' edge. The path runs from the Tokyo token through the 'Tokyo' feature, 'Japan' and 'say yen' to yen. Its other three shares are 0.9, 0.75 and 0.85. What is the product of the four? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.255,
+            "tol": {
+              "abs": 0.0001
+            },
+            "wrong": [
+              {
+                "id": "raw",
+                "value": 0.2754,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "0.9*0.75*0.48*0.85"
+              },
+              {
+                "id": "three",
+                "value": 0.3,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "0.9*0.75*0.4444"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$0.9 \\times 0.75 \\times 0.4444 \\times 0.85 \\approx 0.2550$.",
+            "generic": "Not quite. Multiply the four shares along the path.",
+            "byKey": {
+              "raw": "You used the raw weight 0.48. The rough ranking multiplies shares, so use 0.4444.",
+              "three": "You stopped at 'say yen'. The path ends at the output yen, through the share 0.85."
+            }
+          },
+          "explain": {
+            "text": "The path has four edges, with shares 0.9, 0.75, 0.4444 and 0.85. Their product, $0.9 \\times 0.75 \\times 0.4444 \\times 0.85 \\approx 0.2550$, is one rough way to rank the path against others."
+          }
+        },
+        {
+          "question": "We test the path on the real model: suppressing 'Japan' moves the logit difference, yen minus dollar, from 6.0 to 3.3. Against a baseline of 0, what share is removed? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.45,
+            "tol": {
+              "abs": 0.005
+            },
+            "wrong": [
+              {
+                "id": "left",
+                "value": 0.55,
+                "tol": {
+                  "abs": 0.005
+                },
+                "slip": "3.3/6.0"
+              },
+              {
+                "id": "diff",
+                "value": 2.7,
+                "tol": {
+                  "abs": 0.005
+                },
+                "slip": "6.0 - 3.3"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$(6.0 - 3.3)/6.0 = 2.7 / 6.0 = 0.45$, close to the graph's 0.4444.",
+            "generic": "Not quite. Divide the fall by the distance from the clean difference to the baseline.",
+            "byKey": {
+              "left": "That is the share left. The share removed is the fall over the clean difference.",
+              "diff": "That is the fall in nats. Divide it by 6.0 to get a share."
+            }
+          },
+          "explain": {
+            "text": "The difference falls by $6.0 - 3.3 = 2.7$, and measured against 0 that is $2.7 / 6.0 = 0.45$. That lands close to the graph's 0.4444 for 'Japan' on 'say yen', which supports the path."
+          }
+        },
+        {
+          "question": "Now measure it against a corrupted prompt whose capital is Washington, where the difference is $-2.4$. What share of the gap does the suppression remove? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.32,
+            "tol": {
+              "abs": 0.005
+            },
+            "wrong": [
+              {
+                "id": "zero",
+                "value": 0.45,
+                "tol": {
+                  "abs": 0.005
+                },
+                "slip": "2.7/6.0"
+              },
+              {
+                "id": "flip",
+                "value": 0.75,
+                "tol": {
+                  "abs": 0.005
+                },
+                "slip": "2.7/3.6"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$(6.0 - 3.3)/(6.0 + 2.4) = 2.7 / 8.4 \\approx 0.32$.",
+            "generic": "Not quite. The gap now runs from 6.0 down to $-2.4$.",
+            "byKey": {
+              "zero": "That is the share against 0, from part 4. Against the corrupted run the gap is 8.4.",
+              "flip": "You added $-2.4$ to 6.0. The gap is $6.0 - (-2.4) = 8.4$."
+            }
+          },
+          "explain": {
+            "text": "The gap from the clean run to the corrupted run is $6.0 + 2.4 = 8.4$, so the share removed is $2.7 / 8.4 \\approx 0.32$. The same suppression reads as 0.45 or 0.32: a share means little until its baseline is stated."
+          }
+        }
+      ]
+    }
+  ]
+}

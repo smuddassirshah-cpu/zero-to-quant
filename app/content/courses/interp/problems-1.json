@@ -1,0 +1,640 @@
+{
+  "id": "problems-1",
+  "course": "interp",
+  "level": 1,
+  "title": "Streams, lenses and attributions",
+  "minutes": 40,
+  "items": [
+    {
+      "id": "p-fx-lens",
+      "difficulty": 3,
+      "skills": [
+        "ip-stream"
+      ],
+      "prose": "A toy FX model has a residual stream 2 wide and three output tokens: up, flat and down. At the last position the embedding is $\\mathbf x_0 = (1, 0)$. Two heads of width 1 output $\\mathbf z = (3, -1)$ through $\\mathbf W_O$ with rows $(0.5, 0.5)$ and $(1, -1)$; head $h$ owns row $h$. The MLP then writes $(1, -2)$. The unembedding columns are up $(1, 0)$, flat $(0, 1)$ and down $(-1, 0.5)$, and there is no final norm.",
+      "parts": [
+        {
+          "question": "What is the first coordinate of the stream after attention? Give a decimal.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 1.5,
+            "tol": {
+              "abs": 0.001
+            },
+            "wrong": [
+              {
+                "id": "noemb",
+                "value": 0.5,
+                "tol": {
+                  "abs": 0.001
+                },
+                "slip": "3*0.5 - 1*1"
+              },
+              {
+                "id": "onehead",
+                "value": 2.5,
+                "tol": {
+                  "abs": 0.001
+                },
+                "slip": "1 + 3*0.5"
+              },
+              {
+                "id": "sign",
+                "value": 3.5,
+                "tol": {
+                  "abs": 0.001
+                },
+                "slip": "1 + 3*0.5 + 1*1"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$1 + 3 \\times 0.5 - 1 \\times 1 = 1.5$, so the stream after attention is $(1.5, 2.5)$.",
+            "generic": "Not quite. Add each head's write to the embedding.",
+            "byKey": {
+              "noemb": "You added the two head writes but left out the embedding's 1. The stream keeps every write, the embedding included.",
+              "onehead": "You left out head 2. Its write, $-1 \\times (1, -1) = (-1, 1)$, takes 1 off the first coordinate.",
+              "sign": "You took head 2's output as $+1$. It is $-1$, so head 2 writes $(-1, 1)$, not $(1, -1)$."
+            }
+          },
+          "explain": {
+            "text": "Head 1 writes $3 \\times (0.5, 0.5) = (1.5, 1.5)$ and head 2 writes $-1 \\times (1, -1) = (-1, 1)$. Added to the embedding, the first coordinate is $1 + 1.5 - 1 = 1.5$."
+          }
+        },
+        {
+          "question": "Using the stream $(1.5, 2.5)$ after attention, what chance does the lens give flat? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.6984,
+            "tol": {
+              "abs": 0.0001
+            },
+            "wrong": [
+              {
+                "id": "two",
+                "value": 0.7311,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "1/(1 + exp(-1))"
+              },
+              {
+                "id": "ratio",
+                "value": 0.6667,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "2.5/3.75"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The logits are up 1.5, flat 2.5 and down $-0.25$, so flat gets $1/(1 + e^{-1} + e^{-2.75}) \\approx 0.6984$.",
+            "generic": "Not quite. Dot the stream with each column, then take the softmax.",
+            "byKey": {
+              "two": "You left out down. Its logit, $-0.25$, is small but still takes a share of the softmax.",
+              "ratio": "You divided flat's logit by the sum of the logits. The lens takes the softmax: exponentiate first."
+            }
+          },
+          "explain": {
+            "text": "The logits are up 1.5, flat 2.5 and down $-1.5 + 1.25 = -0.25$. The softmax gives flat $e^{2.5}/(e^{1.5} + e^{2.5} + e^{-0.25}) \\approx 0.6984$."
+          }
+        },
+        {
+          "question": "What chance does the lens give up after the MLP? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.8741,
+            "tol": {
+              "abs": 0.0001
+            },
+            "wrong": [
+              {
+                "id": "attn",
+                "value": 0.2569,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "1/(1 + exp(1) + exp(-1.75))"
+              },
+              {
+                "id": "two",
+                "value": 0.8808,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "1/(1 + exp(-2))"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The final stream is $(2.5, 0.5)$, with logits 2.5, 0.5 and $-2.25$, so up gets $1/(1 + e^{-2} + e^{-4.75}) \\approx 0.8741$.",
+            "generic": "Not quite. Add the MLP's write to the stream, then read it.",
+            "byKey": {
+              "attn": "That is up's chance after attention. Add the MLP's write $(1, -2)$ before reading.",
+              "two": "You left out down. Its logit, $-2.25$, still takes a small share."
+            }
+          },
+          "explain": {
+            "text": "Add the MLP's write: $(1.5, 2.5) + (1, -2) = (2.5, 0.5)$. The logits are up 2.5, flat 0.5 and down $-2.25$, and the softmax gives up $1/(1 + e^{-2} + e^{-4.75}) \\approx 0.8741$."
+          }
+        },
+        {
+          "question": "Number the readings 0 after the embedding, 1 after attention and 2 after the MLP. With up as the final top guess from part 3, what is the first agreeing reading?",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0,
+            "tol": {
+              "abs": 0
+            },
+            "wrong": [
+              {
+                "id": "stays",
+                "value": 2,
+                "tol": {
+                  "abs": 0
+                }
+              },
+              {
+                "id": "middle",
+                "value": 1,
+                "tol": {
+                  "abs": 0
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "After the embedding the logits are up 1, flat 0 and down $-1$, so the lens already guesses up: reading 0.",
+            "generic": "Not quite. Read the top guess after the embedding first.",
+            "byKey": {
+              "stays": "You looked for the reading from which the lens never changes its mind. The first agreeing reading is the first match, even if a later reading disagrees.",
+              "middle": "After attention the lens puts flat on top, not up, so reading 1 does not agree."
+            }
+          },
+          "explain": {
+            "text": "The embedding alone gives up 1, flat 0 and down $-1$, so up leads. Attention moves the lead to flat and the MLP gives it back to up. The first agreeing reading is 0, though the lens changed its mind in between."
+          }
+        }
+      ]
+    },
+    {
+      "id": "p-frozen-divisor",
+      "difficulty": 5,
+      "skills": [
+        "ip-stream"
+      ],
+      "prose": "A small model's stream at one position is the sum of three writes: the embedding $(1, 0, 2)$, then an MLP's $(2, -1, -1)$, then last a head's $(0, 3, 0)$. Nothing reads the stream after the head except the final norm. The norm subtracts the mean of the three entries and divides by their standard deviation (gain 1, shift 0, no epsilon). Logit $a$ minus logit $b$ reads the normed stream along $\\mathbf w = (2, -1, 0)$, plus a bias term of 0.25.",
+      "parts": [
+        {
+          "question": "What is the divisor $s$, the standard deviation of the final stream? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.8165,
+            "tol": {
+              "abs": 0.0001
+            },
+            "wrong": [
+              {
+                "id": "sample",
+                "value": 1.0,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "sqrt(2/2)"
+              },
+              {
+                "id": "var",
+                "value": 0.6667,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "2/3"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The stream is $(3, 2, 1)$ with mean 2, so $s = \\sqrt{(1 + 0 + 1)/3} \\approx 0.8165$.",
+            "generic": "Not quite. Add the three writes, then take the spread of the sum.",
+            "byKey": {
+              "sample": "You divided by 2, as for a sample. The norm divides by the number of entries, 3.",
+              "var": "That is the variance. The norm divides by its square root."
+            }
+          },
+          "explain": {
+            "text": "Add the writes: $(1, 0, 2) + (2, -1, -1) + (0, 3, 0) = (3, 2, 1)$. Its deviations from the mean 2 are $(1, 0, -1)$, so $s = \\sqrt{2/3} \\approx 0.8165$."
+          }
+        },
+        {
+          "question": "With $s$ frozen at 0.8165, what is the head's direct contribution to $a$ minus $b$? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": -4.899,
+            "tol": {
+              "abs": 0.0001
+            },
+            "wrong": [
+              {
+                "id": "nocentre",
+                "value": -3.6742,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "-3/0.8165"
+              },
+              {
+                "id": "times",
+                "value": -3.266,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "-4*0.8165"
+              },
+              {
+                "id": "sign",
+                "value": 4.899,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "4/0.8165"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Centred, the head's write is $(-1, 2, -1)$. Along $\\mathbf w$ that is $-2 - 2 = -4$, and $-4 / 0.8165 \\approx -4.8990$.",
+            "generic": "Not quite. Centre the head's write, dot it with $\\mathbf w$, then divide by $s$.",
+            "byKey": {
+              "nocentre": "You skipped the centring. The head's write has mean 1, and the norm takes it off before the unembedding reads.",
+              "times": "You multiplied by $s$. The norm divides by it.",
+              "sign": "Check the sign: along $\\mathbf w$ the centred write gives $-2 - 2 = -4$, so the head pushes against $a$."
+            }
+          },
+          "explain": {
+            "text": "Centre the write by its own mean 1: $(-1, 2, -1)$. Its dot product with $(2, -1, 0)$ is $-4$, and dividing by the frozen $s$ gives $-4 / 0.8165 \\approx -4.8990$."
+          }
+        },
+        {
+          "question": "Adding the bias term 0.25, what is logit $a$ minus logit $b$? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 2.6995,
+            "tol": {
+              "abs": 0.0001
+            },
+            "wrong": [
+              {
+                "id": "nobias",
+                "value": 2.4495,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "2/0.8165"
+              },
+              {
+                "id": "uncentred",
+                "value": 5.149,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "4/0.8165 + 0.25"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The centred stream is $(1, 0, -1)$, which gives $2 / 0.8165 + 0.25 \\approx 2.6995$.",
+            "generic": "Not quite. Add the three contributions, then the bias term.",
+            "byKey": {
+              "nobias": "That is the three writes' contributions alone. Add the bias term 0.25.",
+              "uncentred": "You read the stream before centring it. The norm takes off the mean 2 first."
+            }
+          },
+          "explain": {
+            "text": "The embedding contributes 1.2247 and the MLP 6.1237, and the head $-4.8990$: together 2.4495. With the bias, $2.4495 + 0.25 = 2.6995$."
+          }
+        },
+        {
+          "question": "Now zero the head's write and run the norm again. What is logit $a$ minus logit $b$? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 3.9242,
+            "tol": {
+              "abs": 0.0001
+            },
+            "wrong": [
+              {
+                "id": "frozen",
+                "value": 7.5985,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "6/0.8165 + 0.25"
+              },
+              {
+                "id": "nobias",
+                "value": 3.6742,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "6/1.633"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Without the head the stream is $(3, -1, 1)$, with mean 1 and $s' = \\sqrt{8/3} \\approx 1.6330$. Centred it is $(2, -2, 0)$, so the difference is $6 / 1.6330 + 0.25 \\approx 3.9242$.",
+            "generic": "Not quite. Without the head the stream changes, and so does its spread.",
+            "byKey": {
+              "frozen": "You kept $s = 0.8165$. Zeroing a write changes the stream, so the norm's divisor must be computed again.",
+              "nobias": "You left out the bias term. It is 0.25 in this run too."
+            }
+          },
+          "explain": {
+            "text": "The stream becomes $(3, -1, 1)$: centred $(2, -2, 0)$, with $s' = \\sqrt{8/3} \\approx 1.6330$. Along $\\mathbf w$ the centred stream gives 6, so the difference is $6 / 1.6330 + 0.25 \\approx 3.9242$."
+          }
+        },
+        {
+          "question": "Zeroing the head raises $a$ minus $b$ from 2.6995 to 3.9242. That rise of 1.2247 is far short of the 4.8990 its direct contribution suggested. Why?",
+          "widget": {
+            "kind": "choice",
+            "layout": "stack",
+            "options": [
+              {
+                "id": "divisor",
+                "text": "The divisor doubles to 1.6330, which halves what the other two writes contribute.",
+                "correct": true
+              },
+              {
+                "id": "later",
+                "text": "Later parts in the model make up for the lost head.",
+                "why": "Nothing but the final norm reads the stream after the head. No later part can make up for it."
+              },
+              {
+                "id": "bias",
+                "text": "Direct attribution leaves out the bias term of 0.25.",
+                "why": "The bias term is 0.25 in both runs, so it cancels in the change."
+              },
+              {
+                "id": "centre",
+                "text": "The other two writes are centred differently once the head is gone.",
+                "why": "Each write is centred by its own mean, which does not change. What changes is the spread of the whole stream."
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The frozen divisor is what made the split exact. Change the stream and the divisor moves with it.",
+            "generic": "Not quite. Compare $s$ in the two runs."
+          },
+          "explain": {
+            "text": "Direct attribution holds $s$ at its value in this run. Zeroing the head doubles $s$, so the embedding's and the MLP's contributions halve, from 7.3485 together to 3.6742."
+          }
+        }
+      ]
+    },
+    {
+      "id": "p-six-blocks",
+      "difficulty": 4,
+      "skills": [
+        "ip-stream"
+      ],
+      "prose": "A six-block model of broker notes is read with the logit lens at 2,000 held-out positions. Reading $k$ is the stream after block $k$, and reading 0 is the embedding. The table gives how many positions first agree with the final top guess at each reading, and the mean lens chance of the true next token.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Reading",
+            "First agree",
+            "Mean chance"
+          ],
+          "rows": [
+            [
+              "0",
+              "120",
+              "0.05"
+            ],
+            [
+              "1",
+              "180",
+              "0.10"
+            ],
+            [
+              "2",
+              "260",
+              "0.16"
+            ],
+            [
+              "3",
+              "340",
+              "0.28"
+            ],
+            [
+              "4",
+              "380",
+              "0.37"
+            ],
+            [
+              "5",
+              "300",
+              "0.42"
+            ],
+            [
+              "6",
+              "420",
+              "0.45"
+            ]
+          ],
+          "align": "center"
+        },
+        "state": {}
+      },
+      "parts": [
+        {
+          "question": "Which block raises the mean chance the most in absolute terms? Give the block's number.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 3,
+            "tol": {
+              "abs": 0
+            },
+            "wrong": [
+              {
+                "id": "factor",
+                "value": 1,
+                "tol": {
+                  "abs": 0
+                }
+              },
+              {
+                "id": "top",
+                "value": 6,
+                "tol": {
+                  "abs": 0
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Block 3 adds 0.28 minus 0.16, which is 0.12. That is the largest rise of the six.",
+            "generic": "Not quite. Subtract each reading from the next.",
+            "byKey": {
+              "factor": "Block 1 doubles a small chance, the largest factor, but adds only 0.05.",
+              "top": "Block 6 ends highest, at 0.45, but adds only 0.03 to what block 5 left."
+            }
+          },
+          "explain": {
+            "text": "The rises for blocks 1 to 6 are 0.05, 0.06, 0.12, 0.09, 0.05 and 0.03. The largest, 0.12, comes in block 3."
+          }
+        },
+        {
+          "question": "By what factor does block 3, from part 1, multiply the mean chance? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 1.75,
+            "tol": {
+              "abs": 0.005
+            },
+            "wrong": [
+              {
+                "id": "gap",
+                "value": 0.12,
+                "tol": {
+                  "abs": 0.005
+                },
+                "slip": "0.28 - 0.16"
+              },
+              {
+                "id": "inv",
+                "value": 0.57,
+                "tol": {
+                  "abs": 0.005
+                },
+                "slip": "0.16/0.28"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$0.28 / 0.16 = 1.75$.",
+            "generic": "Not quite. Divide the chance after block 3 by the chance before it.",
+            "byKey": {
+              "gap": "That is the rise, not the factor. Divide instead of subtracting.",
+              "inv": "You divided the earlier chance by the later one. Put the later chance on top."
+            }
+          },
+          "explain": {
+            "text": "Block 3 takes the mean chance from 0.16 to 0.28, so its factor is $0.28 / 0.16 = 1.75$."
+          }
+        },
+        {
+          "question": "Compared with part 2's 1.75, what is the largest factor any one block gives? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 2.0,
+            "tol": {
+              "abs": 0.005
+            },
+            "wrong": [
+              {
+                "id": "b3",
+                "value": 1.75,
+                "tol": {
+                  "abs": 0.005
+                },
+                "slip": "0.28/0.16"
+              },
+              {
+                "id": "whole",
+                "value": 9.0,
+                "tol": {
+                  "abs": 0.005
+                },
+                "slip": "0.45/0.05"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Block 1 takes 0.05 to 0.10: $0.10 / 0.05 = 2.00$.",
+            "generic": "Not quite. Work out the factor for each block.",
+            "byKey": {
+              "b3": "That is block 3's factor. Block 1 multiplies by more, though it adds less.",
+              "whole": "That is the whole model, from the embedding to block 6. Take one block at a time."
+            }
+          },
+          "explain": {
+            "text": "The factors are 2.00, 1.60, 1.75, 1.32, 1.14 and 1.07. The largest rise and the largest factor sit in different blocks, so say which one you mean: $0.10 / 0.05 = 2.00$."
+          }
+        },
+        {
+          "question": "By which reading have at least half of the 2,000 positions first agreed? Give the reading's number.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 4,
+            "tol": {
+              "abs": 0
+            },
+            "wrong": [
+              {
+                "id": "mode",
+                "value": 6,
+                "tol": {
+                  "abs": 0
+                }
+              },
+              {
+                "id": "middle",
+                "value": 3,
+                "tol": {
+                  "abs": 0
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The running totals are 120, 300, 560, 900 and 1,280, so the 1,000th position first agrees at reading 4.",
+            "generic": "Not quite. Add the counts up from reading 0 until you pass 1,000.",
+            "byKey": {
+              "mode": "Reading 6 has the largest single count, 420, but by reading 4 the running total has already passed 1,000.",
+              "middle": "By reading 3 the running total is 900, short of half."
+            }
+          },
+          "explain": {
+            "text": "Add the counts from reading 0: 120, 300, 560, 900, then 1,280 at reading 4. Half of the 2,000 is 1,000, first passed at reading 4."
+          }
+        },
+        {
+          "question": "At 420 positions the final guess shows only at reading 6. A colleague concludes that blocks 0 to 5 do nothing for those predictions. Which reply is right?",
+          "widget": {
+            "kind": "choice",
+            "layout": "stack",
+            "options": [
+              {
+                "id": "cause",
+                "text": "The lens shows when an answer becomes readable, not which blocks it needed; ablation tests that.",
+                "correct": true
+              },
+              {
+                "id": "right",
+                "text": "She is right: a stream the head cannot read yet holds nothing that the model uses later.",
+                "why": "Earlier writes can feed block 6 without being readable by the head."
+              },
+              {
+                "id": "early",
+                "text": "She is right for blocks 0 to 2 only, where the mean chance of the true token is low.",
+                "why": "A low mean chance says the head cannot read the answer yet, not that the writes go unused."
+              },
+              {
+                "id": "nonorm",
+                "text": "Drop the final norm from the lens to see the early blocks' share.",
+                "why": "The final norm belongs in every reading; without it the lens reads worse, not better."
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "A lens reading is a reading of one run, not a cause.",
+            "generic": "Not quite. What does the lens measure, and what does it not?"
+          },
+          "explain": {
+            "text": "The first agreeing reading says when the head could first read the answer. Whether earlier blocks were needed is a causal question, for ablation and patching."
+          }
+        }
+      ]
+    }
+  ]
+}

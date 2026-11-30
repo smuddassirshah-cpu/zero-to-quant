@@ -332,6 +332,99 @@ for fid, doc in lv.files.items():
             lv.claim(got == mu['test'], f'{lab}: mutant "{mu["symptom"][:48]}" first fails test {mu["test"]} (got {got})')
 print(f'code widgets {nw}, mutants {nm}')
 
+# ---------------- problem set (problems-2.json): hand cases, route A NumPy matrices, route B closed forms and plain loops
+def pw(i, j):
+    return f'items[{i}].parts[{j}].widget'
+
+
+# problem 1: a previous-token head with one-back score 2 on 7 positions
+T7 = 7
+SC = np.where(np.eye(T7, k=-1) > 0, 2.0, 0.0) + np.triu(np.full((T7, T7), -np.inf), 1)
+PAT = np.exp(SC - SC.max(1, keepdims=True))
+PAT = PAT / PAT.sum(1, keepdims=True)
+one_back = [float(PAT[i, i - 1]) for i in range(1, T7)]
+one_back_b = [math.exp(2) / (math.exp(2) + i) for i in range(1, T7)]
+lv.claim(np.allclose(one_back, one_back_b, rtol=0, atol=1e-12), 'problem 1 one-back weights: masked softmax and e^2/(e^2 + i)', covers=[round(v, 4) for v in one_back] + [round(math.exp(2), 4), round(math.exp(2) + 3, 4)])
+E('problems', pw(0, 0) + '.answer', round(one_back[2], 4))
+nomask = math.exp(2) / (math.exp(2) + T7 - 1)
+E('problems', pw(0, 0) + '.wrong[0].value', round(nomask, 4)); E('problems', pw(0, 0) + '.wrong[1].value', round(math.exp(2) / (math.exp(2) + 4), 4))
+PREV = two('problem 1 previous-token score', float(np.mean(one_back)), sum(one_back_b) / 6)
+lv.claim(abs(float(PAT[0, 0]) - 1.0) < 1e-15, 'problem 1 row 0 puts weight 1 on itself')
+E('problems', pw(0, 1) + '.answer', round(PREV, 4))
+E('problems', pw(0, 1) + '.wrong[0].value', round(one_back[2], 4)); E('problems', pw(0, 1) + '.wrong[1].value', round(nomask, 4))
+lv.claim(abs(sum(one_back) - 4.1761) < 5e-5, 'problem 1 the six weights add to 4.1761', covers=[round(sum(one_back), 4)])
+W0 = two('problem 1 score with row 0 counted', float(np.mean([PAT[0, 0]] + one_back)), (6 * PREV + 1) / 7)
+E('problems', pw(0, 2) + '.answer', round(W0, 4))
+lv.shown_route('problems', pw(0, 2), lambda a: (6 * a + 1) / 7, (0.6960,), exact_inputs=(PREV,))
+E('problems', pw(0, 2) + '.wrong[0].value', round(6 * 0.6960 / 7, 4)); E('problems', pw(0, 2) + '.wrong[1].value', round((0.6960 + 1) / 2, 4))
+S95 = math.log(0.95 * 6 / 0.05)
+lv.claim(abs(math.exp(S95) / (math.exp(S95) + 6) - 0.95) < 1e-12 and abs(0.95 * 6 / 0.05 - 114) < 1e-9, 'problem 1 e^s = 114 gives row 6 the weight 0.95', covers=[114, round(S95, 4)])
+C2 = two('problem 1 c^2 = 3 ln 114', 3 * S95, math.sqrt(9) * math.log(114))
+E('problems', pw(0, 3) + '.answer', round(C2, 2))
+E('problems', pw(0, 3) + '.wrong[0].value', round(S95, 2)); E('problems', pw(0, 3) + '.wrong[1].value', round(3 * math.log(0.95 * 1 / 0.05), 2))
+lv.shown_route('problems', pw(0, 3), lambda a: 3 * a, (4.7362,), exact_inputs=(S95,))
+
+# problem 2: five tokens repeated, the induction column and the in-context learning score
+tb = [[float(c) for c in r[1:]] for r in lv.files['problems-2']['items'][1]['canvas']['params']['rows']]
+COPY, AFTER, BOSW = (np.array([r[k] for r in tb]) for k in range(3))
+lv.claim(all(sum(r) <= 1 for r in tb), 'problem 2 each row of weights sums to at most 1', covers=[float(v) for r in tb for v in r])
+HALF5, N11 = 5, 11
+pred = [i for i in range(N11 - 1) if i > HALF5]                 # positions whose current token appeared in the first half
+pred_b = [i for i in range(N11 - 1) if any(j < i and j >= 1 and (j % HALF5) == (i % HALF5) for j in range(1, HALF5 + 1)) and i >= HALF5 + 1]
+two('problem 2 predictable positions', len(pred), len(pred_b))
+lv.claim(pred == [6, 7, 8, 9], 'problem 2 positions 6 to 9 are the predictable ones')
+E('problems', pw(1, 0) + '.answer', len(pred))
+E('problems', pw(1, 0) + '.wrong[0].value', len(pred) + 1); E('problems', pw(1, 0) + '.wrong[1].value', N11 - 1)
+E('problems', pw(1, 1) + '.answer', round(float(AFTER.mean()), 2))
+E('problems', pw(1, 1) + '.wrong[0].value', round(float(COPY.mean()), 2)); E('problems', pw(1, 1) + '.wrong[1].value', round(float(BOSW.mean()), 2))
+lv.claim(abs(float(AFTER.sum()) - 3.6) < 1e-12, 'problem 2 induction column adds to 3.6', covers=[3.6])
+LOSS = [-math.log(w) for w in AFTER]
+LATE = two('problem 2 late loss', float(np.mean(-np.log(AFTER))), sum(LOSS) / 4)
+lv.claim(np.allclose([round(v, 4) for v in LOSS], [0.0834, 0.1278, 0.0513, 0.1625]) and abs(round(sum(LOSS), 4) - 0.4250) < 1e-12, 'problem 2 the four losses and their sum',
+         covers=[round(v, 4) for v in LOSS] + [round(sum(LOSS), 4)])
+E('problems', pw(1, 2) + '.answer', round(LATE, 4))
+E('problems', pw(1, 2) + '.wrong[0].value', round(-math.log(float(AFTER.mean())), 4)); E('problems', pw(1, 2) + '.wrong[1].value', round(LATE / math.log(2), 4))
+EARLY = two('problem 2 uniform early loss', math.log(20), -math.log(1 / 20))
+ICL = LATE - EARLY
+E('problems', pw(1, 3) + '.answer', round(ICL, 3))
+lv.shown_route('problems', pw(1, 3), lambda a, b: a - b, (0.1063, 2.9957), exact_inputs=(LATE, EARLY))
+E('problems', pw(1, 3) + '.wrong[0].value', round(-ICL, 3)); E('problems', pw(1, 3) + '.wrong[1].value', round(0.1063 - math.log(10), 3))
+lv.claim(ICL < 0, 'problem 2 the score is late minus early, negative for a model that learns in context', covers=[round(EARLY, 4)])
+
+# problem 3: a rank-one OV circuit and two K-composition scores
+WVp, WOp = np.array([[1.0], [2.0], [2.0]]), np.array([[0.0, 0.6, 0.8]])
+A_ = WVp @ WOp
+B1, B2 = np.diag([0.0, 1, 1]), np.diag([1.0, 0, 1])
+wr = np.array([0.0, 0, 1]) @ A_
+E('problems', pw(2, 0) + '.answer', float(wr[2]))
+two('problem 3 the write by rows of W_V', float(wr[2]), float(WVp[2, 0] * WOp[0, 2]))
+E('problems', pw(2, 0) + '.wrong[0].value', float(WOp[0, 2]))
+lv.claim(np.allclose(wr, [0, 1.2, 1.6]) and np.allclose(A_[0], [0, 0.6, 0.8]), 'problem 3 rows of A', covers=[1.2, 1.6, 0.6, 0.8])
+FA = two('problem 3 Frobenius norm of A', float(np.linalg.norm(A_)), float(np.linalg.norm(WVp)) * float(np.linalg.norm(WOp)))
+E('problems', pw(2, 1) + '.answer', round(FA, 6))
+E('problems', pw(2, 1) + '.wrong[0].value', round(FA ** 2, 6)); E('problems', pw(2, 1) + '.wrong[1].value', round(float(A_.sum()), 6))
+
+
+def comp(Am, Bm):
+    return float(np.linalg.norm(Am @ Bm) / (np.linalg.norm(Am) * np.linalg.norm(Bm)))
+
+
+def comp_b(Am, Bm):                       # loops over entries, plain floats
+    AB = [[sum(Am[i][k] * Bm[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+    fro = lambda M: math.sqrt(sum(v * v for r in M for v in r))  # noqa: E731
+    return fro(AB) / (fro(Am) * fro(Bm))
+
+
+S1 = two('problem 3 score with B1', comp(A_, B1), comp_b(A_.tolist(), B1.tolist()))
+S2 = two('problem 3 score with B2', comp(A_, B2), comp_b(A_.tolist(), B2.tolist()))
+E('problems', pw(2, 2) + '.answer', round(S1, 4))
+E('problems', pw(2, 2) + '.wrong[0].value', round(float(np.linalg.norm(A_ @ B1) / np.linalg.norm(A_)), 4)); E('problems', pw(2, 2) + '.wrong[1].value', round(S1 ** 2, 4))
+E('problems', pw(2, 3) + '.answer', round(S2, 4))
+E('problems', pw(2, 3) + '.wrong[0].value', round(float(np.linalg.norm(A_ @ B2) / np.linalg.norm(A_)), 4)); E('problems', pw(2, 3) + '.wrong[1].value', round(S1, 4))
+lv.claim(np.allclose(A_ @ B1, A_) and abs(float(np.linalg.norm(A_ @ B2)) - 2.4) < 1e-12 and np.allclose((A_ @ B2)[:, 2], [0.8, 1.6, 1.6]),
+         'problem 3 A B1 = A; A B2 keeps the third column, length 2.4', covers=[2.4, 0.64, 2.56, round(S1, 4), round(S2, 4)])
+lv.check_slips('problems')
+
 lv.check_wrongs()
 print("ALL AGREE" if all(r[0] for r in lv.results) else "DISAGREE")
 lv.report()

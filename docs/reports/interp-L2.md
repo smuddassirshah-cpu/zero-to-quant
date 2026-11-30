@@ -85,3 +85,15 @@ Two bullets under "Raised later (interp level 2)" in `docs/BACKLOG-INBOX.md`.
 ## Note for later users of `interp_ops_l2.py`
 
 A replacement stored by `run_model` through `np.broadcast_to` leaves `cache["out"][(l, h)]` of a hooked head a read-only view: writing to it raises `ValueError`, while unhooked heads give writeable arrays. Reading it, and patching from it, are unaffected. A widget in `interp` L4 or `ai-safety` L3 that edits a cached output in place must copy it first (`.copy()`). The module is frozen and unchanged.
+
+## Problem set
+
+Added later (branch `ai-ps-interp`): `problems-2.json`, "Patterns, copies and compositions", 40 minutes, skill `ip-circuits`. Hand cases only; no model file is read.
+
+| Item | Difficulty | Parts | Lessons drawn on |
+|---|---|---|---|
+| `p-one-back`: a previous-token head with one-back score 2, its pattern, its score with and without row 0, and the $c^2$ for a 0.95 weight | 4 | 4 numeric | l5, l6 |
+| `p-repeat-five`: BOS, 5 tokens and the repeat over a vocabulary of 20; induction column, late loss, in-context learning score (late minus early) | 5 | 4 numeric | l5, l7 |
+| `p-rank-one`: a rank-one OV circuit, its Frobenius norm and two K-composition scores, then "could, not does" | 4 | 4 numeric, 1 choice | l6, l8 |
+
+12 of 13 parts are typed. Checks: validator 0 errors and no warning on the file; voice scan adds nothing over 35 words and no explanation over three sentences; `fresh-check --file` 0 hits; `same-course-reuse --all` no interp error; `grade-all --strict-feedback` 0 failures; playthrough with and without `--mobile` green, shots read at 440 px. Numbers: `interp-L2-numbers.py` gained a problems section (route A a masked softmax and NumPy matrices, route B closed forms and loops over entries; `shown_route` on the keys carried from 0.6960, 4.7362, 0.1063 and 2.9957; `check_slips` on the set); strict, 0 uncovered.

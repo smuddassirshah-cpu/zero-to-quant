@@ -81,3 +81,15 @@ None. (The wave prompt called the level "Circuits and attribution"; `course.json
 ## Backlog
 
 Two bullets under "Raised later (interp level 4)" in `docs/BACKLOG-INBOX.md`.
+
+## Problem set
+
+Added later (branch `ai-ps-interp`): `problems-4.json`, "Testing what a part does", 40 minutes, skill `ip-causal`. Hand cases only; no model file is read.
+
+| Item | Difficulty | Parts | Lessons drawn on |
+|---|---|---|---|
+| `p-card-heads`: three heads under zero and mean ablation (protected loss, the share due to the average write, a negative protected loss), then one patch | 4 | 5 numeric | l13, l14 |
+| `p-trade-sweep`: a residual sweep on 24-character messages; runs needed, a share, heads that overlap, a patched difference from its share | 5 | 4 numeric | l14, l15 |
+| `p-yen-graph`: an illustrative graph (error share, edge share, path product), then the suppression measured against two baselines (0.45 against 0, 0.32 against a corrupted prompt) | 4 | 5 numeric | l16, l13, l14 |
+
+14 of 14 parts are typed. The review's points are built in: protected loss and shares are signed, and the last part shows that a share depends on its baseline. Checks: validator 0 errors and no warning on the file; voice scan adds nothing over 35 words and no explanation over three sentences; `fresh-check --file` 0 hits; `same-course-reuse --all` no interp error (one part was reworded after it matched a review-4 sentence); `grade-all --strict-feedback` 0 failures; playthrough with and without `--mobile` green, shots read at 440 px. Numbers: `interp-L4-numbers.py` gained a problems section (route A `interp_ops_l4.share_recovered` and floats, route B exact fractions; `shown_route` on the path product worked from 0.4444; `check_slips` on the set; the stem's givens are literals with a reason); strict, 0 uncovered.

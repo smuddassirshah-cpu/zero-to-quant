@@ -91,3 +91,15 @@ None.
 ## Backlog
 
 Two bullets under "Raised later (interp level 3)" in `docs/BACKLOG-INBOX.md`.
+
+## Problem set
+
+Added later (branch `ai-ps-interp`): `problems-3.json`, "Features in few dimensions", 40 minutes, skill `ip-features`. Hand cases only; no model file is read and nothing is trained.
+
+| Item | Difficulty | Parts | Lessons drawn on |
+|---|---|---|---|
+| `p-four-signals`: four signals in two numbers; interference, a leak through the ReLU, the weighted loss, the bias that filters it | 4 | 4 numeric | l9, l10 |
+| `p-hexagon`: six features as a hexagon and one dropped; $D_i = 1/3$, the sum 2, the best constant 0.05 and its cost | 4 | 5 numeric | l9, l11 (and l10's weighted loss) |
+| `p-sae-three`: a 3-latent autoencoder on a three-feature toy; encode, error, loss, mean maximum cosine, a mis-aimed latent's error | 5 | 5 numeric | l10, l12 |
+
+14 of 14 parts are typed. Checks: validator 0 errors and no warning on the file; voice scan adds nothing over 35 words and no explanation over three sentences; `fresh-check --file` 0 hits and one advisory (the definition of $D_i$ shared with l11, a formula, judged fine); `same-course-reuse --all` no interp error; `grade-all --strict-feedback` 0 failures; playthrough with and without `--mobile` green, shots read at 440 px. Numbers: `interp-L3-numbers.py` gained a problems section (route A `interp_ops_l3`'s `toy_forward`, `feature_dimensionality`, `sae_encode`, `sae_loss_grad` and `mean_max_cosine`; route B exact fractions, loops, a grid search for the best constant and a 2-million-draw simulation of its error; `shown_route` on the key worked from 0.03083; `check_slips` on the set); strict, 0 uncovered.

@@ -361,6 +361,117 @@ for fid, doc in lv.files.items():
             lv.claim(got == mu['test'], f'{lab}: mutant "{mu["symptom"][:48]}" first fails test {mu["test"]} (got {got})')
 print(f'code widgets {nw}, mutants {nm}')
 
+# ---------------- problem set (problems-3.json): hand cases, route A interp_ops_l3 in NumPy, route B exact fractions and plain loops
+from fractions import Fraction as Fq  # noqa: E402
+
+
+def pw(i, j):
+    return f'items[{i}].parts[{j}].widget'
+
+
+# problem 1: four signals in two numbers
+WP = np.array([[1.0, 0, -0.6, 0.6], [0, 1.0, -0.8, -0.8]])
+BP, IMP4 = np.full(4, -0.2), np.array([1, 0.9, 0.81, 0.729])
+cols_q = [(Fq(1), Fq(0)), (Fq(0), Fq(1)), (Fq(-3, 5), Fq(-4, 5)), (Fq(3, 5), Fq(-4, 5))]
+inter = float(WP[:, 2] @ WP[:, 3] / (np.linalg.norm(WP[:, 2]) * np.linalg.norm(WP[:, 3])))
+inter_q = cols_q[2][0] * cols_q[3][0] + cols_q[2][1] * cols_q[3][1]
+two('problem 1 interference of features 3 and 4', inter, float(inter_q))
+E('problems', pw(0, 0) + '.answer', round(inter, 2))
+E('problems', pw(0, 0) + '.wrong[0].value', round(float(-abs(cols_q[2][0] * cols_q[3][0]) - abs(cols_q[2][1] * cols_q[3][1])), 2)); E('problems', pw(0, 0) + '.wrong[1].value', float(cols_q[2][0] * cols_q[3][0]))
+X3 = np.array([[0, 0, 1.0, 0]])
+OUT1 = I3.toy_forward(WP, BP, X3)[0]
+out_b = [max(Fq(0), sum(cols_q[j][c] * cols_q[2][c] for c in range(2)) - Fq(1, 5)) for j in range(4)]
+lv.claim(np.allclose(OUT1, [float(v) for v in out_b]) and np.allclose(OUT1, [0, 0, 0.8, 0.08]), 'problem 1 outputs (0, 0, 0.8, 0.08): toy_forward and fractions', covers=[float(v) for v in out_b] + [-0.6, -0.8])
+E('problems', pw(0, 1) + '.answer', round(float(OUT1[3]), 2))
+E('problems', pw(0, 1) + '.wrong[0].value', round(inter, 2)); E('problems', pw(0, 1) + '.wrong[1].value', 0.0)
+L1q = sum(Fq(str(IMP4[j])) * (Fq(int(X3[0, j])) - out_b[j]) ** 2 for j in range(4))
+L1 = two('problem 1 weighted loss', float(np.sum(IMP4 * (X3[0] - OUT1) ** 2)), float(L1q))
+E('problems', pw(0, 2) + '.answer', round(L1, 4))
+E('problems', pw(0, 2) + '.wrong[0].value', round(float(np.sum((X3[0] - OUT1) ** 2)), 4)); E('problems', pw(0, 2) + '.wrong[1].value', round(float(IMP4[2] * (1 - OUT1[2]) ** 2), 4))
+lv.claim(abs(float(IMP4[2] * (1 - OUT1[2]) ** 2) - 0.0324) < 1e-12 and abs(round(float(IMP4[3] * OUT1[3] ** 2), 4) - 0.0047) < 1e-12 and abs(0.08 ** 2 - 0.0064) < 1e-15,
+         'problem 1 terms 0.0324 and 0.0047', covers=[0.0324, round(float(IMP4[3] * OUT1[3] ** 2), 4), float(OUT1[3] ** 2), float((1 - OUT1[2]) ** 2), float(1 - OUT1[2])])
+BMAX = -float(inter_q)
+E('problems', pw(0, 3) + '.answer', round(BMAX, 2))
+lv.claim(max(Fq(0), inter_q + Fq(-7, 25)) == 0 and max(Fq(0), inter_q + Fq(-7, 25) + Fq(1, 10 ** 6)) > 0 and abs(BMAX + 0.28) < 1e-12,
+         'problem 1 a bias of -0.28 is the largest that filters the leak (fractions)')
+lv.claim(I3.toy_forward(WP, np.array([-0.2, -0.2, -0.2, BMAX - 1e-9]), X3)[0][3] == 0 and I3.toy_forward(WP, np.array([-0.2, -0.2, -0.2, BMAX + 1e-6]), X3)[0][3] > 0,
+         'problem 1 the same edge through toy_forward')
+E('problems', pw(0, 3) + '.wrong[0].value', round(-BMAX, 2)); E('problems', pw(0, 3) + '.wrong[1].value', float(BP[3]))
+
+# problem 2: a hexagon and a dropped feature
+ang = np.deg2rad(60 * np.arange(6))
+HEX = np.hstack([np.vstack([np.cos(ang), np.sin(ang)]), np.zeros((2, 1))])
+DIM = I3.feature_dimensionality(HEX)
+dots = HEX[:, 0] @ HEX[:, :6]
+two('problem 2 dot product at 120 degrees', float(dots[2]), math.cos(2 * math.pi / 3))
+E('problems', pw(1, 0) + '.answer', round(float(dots[2]), 6))
+E('problems', pw(1, 0) + '.wrong[0].value', round(float(dots[1]), 6)); E('problems', pw(1, 0) + '.wrong[1].value', round(float(dots[3]), 6))
+D_b = 1 / sum(float(d) ** 2 for d in dots)
+two('problem 2 dimensionality of a hexagon corner', float(DIM[0]), D_b)
+lv.claim(np.allclose(DIM[:6], 1 / 3) and DIM[6] == 0 and abs(sum(float(d) ** 2 for d in dots) - 3) < 1e-12, 'problem 2 each corner 1/3, the dropped feature 0; squares add to 3',
+         covers=[3, 0.25, round(float(dots[1]) ** 2, 6)])
+E('problems', pw(1, 1) + '.answer', round(float(DIM[0]), 4))
+E('problems', pw(1, 1) + '.wrong[0].value', round(1 / (sum(float(d) ** 2 for d in dots) - 1), 4)); E('problems', pw(1, 1) + '.wrong[1].value', round(1 / sum(abs(float(d)) for d in dots), 4))
+SUMD = two('problem 2 the dimensionalities add to m = 2', float(DIM.sum()), 6 * float(Fq(1, 3)))
+lv.claim(I3.count_represented(HEX) == 6 and abs(float(np.rad2deg(ang[1])) - 60) < 1e-9 and abs(float(np.rad2deg(ang[2])) - 120) < 1e-9, 'problem 2 six stored columns, 60 degrees apart',
+         covers=[I3.count_represented(HEX), float(np.rad2deg(ang[1])), float(np.rad2deg(ang[2]))])
+E('problems', pw(1, 2) + '.answer', round(SUMD, 6))
+E('problems', pw(1, 2) + '.wrong[0].value', round(7 / 3, 4)); E('problems', pw(1, 2) + '.wrong[1].value', round(5 / 3, 4))
+lv.claim(abs(5 * 0.4 - 2) < 1e-12, 'problem 2 the pentagon also shares out 5 x 2/5 = 2', covers=[2 / 5])
+EX, EX2 = Fq(1, 10) * Fq(1, 2), Fq(1, 10) * Fq(1, 3)
+grid = np.linspace(0, 0.2, 20001)
+mse = [float(EX2) - 2 * c * float(EX) + c * c for c in grid]
+two('problem 2 the best constant: mean by fractions and by a grid search', float(EX), float(grid[int(np.argmin(mse))]), tol=1e-6)
+E('problems', pw(1, 3) + '.answer', round(float(EX), 2))
+E('problems', pw(1, 3) + '.wrong[0].value', 0.5); E('problems', pw(1, 3) + '.wrong[1].value', 0.1)
+VAR = EX2 - EX ** 2
+rng_ = np.random.default_rng(5)
+xs7 = np.where(rng_.random(2_000_000) < 0.1, rng_.random(2_000_000), 0.0)
+lv.claim(abs(float(np.mean((xs7 - 0.05) ** 2)) - float(VAR)) < 2e-4, f'problem 2 simulated error at 0.05 ({float(np.mean((xs7 - 0.05) ** 2)):.5f}) agrees with 37/1200')
+E('problems', pw(1, 4) + '.answer', round(0.5 * float(VAR), 4))
+lv.shown_route('problems', pw(1, 4), lambda a: 0.5 * a, (0.03083,), exact_inputs=(float(VAR),))
+E('problems', pw(1, 4) + '.wrong[0].value', round(0.5 * float(EX2), 4)); E('problems', pw(1, 4) + '.wrong[1].value', round(float(VAR), 4))
+lv.claim(VAR == Fq(37, 1200) and abs(round(float(VAR), 5) - 0.03083) < 1e-12, 'problem 2 variance 37/1200 = 0.03083', covers=[round(float(VAR), 5), float(EX ** 2), round(float(EX2), 4)])
+
+# problem 3: a sparse autoencoder on a three-feature toy
+TD = np.array([[1.0, 0, -0.6], [0, 1.0, -0.8]])
+WD = np.array([[1.0, 0.6, -0.8], [0, 0.8, -0.6]])
+WE, BE, BD = WD.T.copy(), np.full(3, -0.1), np.zeros(2)
+H3 = 0.5 * TD[:, 2]
+F3 = I3.sae_encode(H3[None], WE, BE, BD)[0]
+f_b = [max(0.0, sum(WD[c][k] * H3[c] for c in range(2)) - 0.1) for k in range(3)]
+lv.claim(np.allclose(F3, f_b) and np.allclose(F3, [0, 0, 0.38]) and np.allclose(WD.T @ H3, [-0.3, -0.5, 0.48]), 'problem 3 latents (0, 0, 0.38); pre-activations -0.3, -0.5, 0.48',
+         covers=[-0.3, -0.4, -0.5, 0.48, 0.24])
+E('problems', pw(2, 0) + '.answer', round(float(F3[2]), 2))
+E('problems', pw(2, 0) + '.wrong[0].value', round(float(WD[:, 2] @ H3), 2)); E('problems', pw(2, 0) + '.wrong[1].value', round(float(WD[:, 2] @ TD[:, 2]) - 0.1, 2))
+HH = I3.sae_decode(F3[None], WD, BD)[0]
+ERR = two('problem 3 reconstruction error', float(np.sum((HH - H3) ** 2)), sum((f_b[2] * WD[c][2] - H3[c]) ** 2 for c in range(2)))
+lv.claim(np.allclose(HH, [-0.304, -0.228]) and np.allclose(np.abs(HH - H3), [0.004, 0.172]), 'problem 3 rebuilt h and the misses', covers=[-0.304, -0.228, 0.004, 0.172, 0.000016, 0.029584])
+E('problems', pw(2, 1) + '.answer', round(ERR, 4))
+E('problems', pw(2, 1) + '.wrong[0].value', round(ERR / 2, 4))
+tdir = float(F3[2]) * TD[:, 2]
+E('problems', pw(2, 1) + '.wrong[1].value', round(float(np.sum((tdir - H3) ** 2)), 4))
+lv.claim(np.allclose(np.abs(tdir - H3), [0.072, 0.096]), 'problem 3 slip "truedir" misses 0.072 and 0.096', covers=[0.072, 0.096])
+P_ = [WE, BE, WD, BD]
+LOSS3 = two('problem 3 loss with the penalty', float(I3.sae_loss_grad(P_, H3[None], 0.3)[0]), ERR + 0.3 * f_b[2])
+E('problems', pw(2, 2) + '.answer', round(LOSS3, 4))
+E('problems', pw(2, 2) + '.wrong[0].value', round(ERR, 4)); E('problems', pw(2, 2) + '.wrong[1].value', round(ERR + f_b[2], 4))
+lv.claim(abs(0.3 * f_b[2] - 0.114) < 1e-12, 'problem 3 the penalty is 0.114', covers=[0.114])
+MMC = two('problem 3 mean maximum cosine', I3.mean_max_cosine(TD, WD), sum(max(sum(TD[c][i] * WD[c][k] for c in range(2)) for k in range(3)) for i in range(3)) / 3)
+E('problems', pw(2, 3) + '.answer', round(MMC, 3))
+cosT = TD.T @ WD
+E('problems', pw(2, 3) + '.wrong[0].value', round(float(np.abs(cosT).max(1).mean()), 3)); E('problems', pw(2, 3) + '.wrong[1].value', 1.0)
+lv.claim(np.allclose(cosT.max(1), [1, 0.8, 0.96]) and abs(float(cosT[2, 1]) + 1) < 1e-12 and abs(float(cosT.max(1).sum()) - 2.76) < 1e-12, 'problem 3 best cosines 1, 0.8, 0.96; t3 against d2 is -1',
+         covers=[0.96, 2.76, 0.8])
+H2 = np.array([0.0, 1.0])
+F2 = I3.sae_encode(H2[None], WE, BE, BD)[0]
+ERR2 = two('problem 3 error with feature 2 on', float(np.sum((I3.sae_decode(F2[None], WD, BD)[0] - H2) ** 2)), (0.7 * 0.6) ** 2 + (1 - 0.7 * 0.8) ** 2)
+lv.claim(np.allclose(F2, [0, 0.7, 0]) and np.allclose(WD.T @ H2, [0, 0.8, -0.6]), 'problem 3 only latent 2 fires, at 0.7', covers=[0.7, 0.42, 0.56, 0.44, 0.1764, 0.1936])
+E('problems', pw(2, 4) + '.answer', round(ERR2, 4))
+E('problems', pw(2, 4) + '.wrong[0].value', round(float(np.sum((0.8 * WD[:, 1] - H2) ** 2)), 4)); E('problems', pw(2, 4) + '.wrong[1].value', 0.0)
+lv.claim(abs((0.8 * 0.6) ** 2 - 0.2304) < 1e-12 and abs((1 - 0.64) ** 2 - 0.1296) < 1e-12, 'problem 3 slip "nobias" terms 0.48 and 0.36 squared', covers=[0.36, 0.2304, 0.1296, 0.64])
+lv.check_slips('problems')
+
 lv.check_wrongs()
 print("ALL AGREE" if all(r_[0] for r_ in lv.results) else "DISAGREE")
 lv.report()

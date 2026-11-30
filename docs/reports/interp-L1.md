@@ -66,3 +66,15 @@ None.
 ## Backlog
 
 Two bullets under "Raised later (interp level 1)" in `docs/BACKLOG-INBOX.md`.
+
+## Problem set
+
+Added later (branch `ai-ps-interp`): `problems-1.json`, "Streams, lenses and attributions", 40 minutes, skill `ip-stream`. Hand cases only (no code parts in a set); no model file is read.
+
+| Item | Difficulty | Parts | Lessons drawn on |
+|---|---|---|---|
+| `p-fx-lens`: a 2-wide FX stream, two heads and an MLP, read by the lens | 3 | 4 numeric | l1, l2, l4 |
+| `p-frozen-divisor`: frozen-divisor attribution against zeroing a head and rerunning the norm | 5 | 4 numeric, 1 choice | l1, l3 |
+| `p-six-blocks`: lens curve and first-agreeing counts of a six-block model | 4 | 4 numeric, 1 choice | l2, l4 |
+
+12 of 14 parts are typed. Checks: validator 0 errors and no warning on the file; voice scan 0 over 35 words and 0 explanations over three sentences in this file (the course folder's 3 sentences over 35 words are in `homework-4.json` and `l14`, unchanged here); `fresh-check --file` 0 hits; `same-course-reuse --all` no interp error; `grade-all --strict-feedback` 0 failures (14 widgets); playthrough with and without `--mobile` green, shots read at 440 px. Numbers: `interp-L1-numbers.py` gained a problems section (route A NumPy, route B fractions and plain loops; `shown_route` on the three keys worked from 0.8165 and 1.6330; `slip` on the frozen-divisor part); strict, 0 uncovered.

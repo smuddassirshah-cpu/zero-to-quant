@@ -435,6 +435,127 @@ for fid, doc in lv.files.items():
             lv.claim(got == mu['test'], f'{lab}: mutant "{mu["symptom"][:48]}" first fails test {mu["test"]} (got {got})')
 print(f'code widgets {nw}, mutants {nm}')
 
+# ---------------- problem set (problems-1.json): hand cases, route A NumPy, route B exact fractions and plain loops
+from fractions import Fraction as Fr  # noqa: E402
+
+
+def pw(i, j):
+    return f'items[{i}].parts[{j}].widget'
+
+
+def soft(z, k):
+    zz = np.array(z, float)
+    e = np.exp(zz - zz.max())
+    return float(e[k] / e.sum())
+
+
+def soft_b(z, k):                     # route B: the closed form 1 / sum_j e^(z_j - z_k), plain floats
+    return 1.0 / sum(math.exp(v - z[k]) for v in z)
+
+
+# problem 1: the FX stream, the lens, the first agreeing reading
+x0p, zp, WOp, mlp_p = np.array([1.0, 0.0]), np.array([3.0, -1.0]), np.array([[0.5, 0.5], [1.0, -1.0]]), np.array([1.0, -2.0])
+WUp = np.array([[1.0, 0.0, -1.0], [0.0, 1.0, 0.5]])             # columns up, flat, down
+heads_p = [zp[h] * WOp[h] for h in range(2)]
+s_att = x0p + zp @ WOp
+two('problem 1 split heads add to z W_O', float(np.abs(sum(heads_p) - zp @ WOp).max()), 0.0)
+s_fin = s_att + mlp_p
+st_b = [[Fr(1), Fr(0)]]
+st_b.append([st_b[0][c] + Fr(3) * Fr(WOp[0][c]).limit_denominator() + Fr(-1) * Fr(WOp[1][c]).limit_denominator() for c in range(2)])
+st_b.append([st_b[1][c] + Fr(mlp_p[c]).limit_denominator() for c in range(2)])
+lg = [x @ WUp for x in (x0p, s_att, s_fin)]
+lg_b = [[sum(float(v[c]) * WUp[c][t] for c in range(2)) for t in range(3)] for v in st_b]
+two('problem 1 stream after attention', float(s_att[0]), float(st_b[1][0]))
+E('problems', pw(0, 0) + '.answer', float(s_att[0]))
+E('problems', pw(0, 0) + '.wrong[0].value', float((zp @ WOp)[0])); E('problems', pw(0, 0) + '.wrong[1].value', float((x0p + heads_p[0])[0]))
+E('problems', pw(0, 0) + '.wrong[2].value', float((x0p + heads_p[0] - heads_p[1])[0]))
+lv.claim(np.allclose(s_att, [1.5, 2.5]) and np.allclose(heads_p[0], [1.5, 1.5]) and np.allclose(heads_p[1], [-1, 1]) and np.allclose(s_fin, [2.5, 0.5]),
+         'problem 1 head writes (1.5, 1.5), (-1, 1); streams (1.5, 2.5), (2.5, 0.5)', covers=list(heads_p[0]) + list(heads_p[1]) + list(s_att) + list(s_fin))
+lv.claim(np.allclose(lg[0], [1, 0, -1]) and np.allclose(lg[1], [1.5, 2.5, -0.25]) and np.allclose(lg[2], [2.5, 0.5, -2.25]) and np.allclose(lg, lg_b),
+         'problem 1 lens logits by stage, two routes', covers=[float(v) for r in lg for v in r] + [float(-WUp[0][2] * s_att[0]), float(WUp[1][2] * s_att[1]), 3.75, 2.75, 4.75, 1.75])
+P_att = two('problem 1 lens flat after attention', soft(lg[1], 1), soft_b(lg_b[1], 1))
+E('problems', pw(0, 1) + '.answer', round(P_att, 4))
+E('problems', pw(0, 1) + '.wrong[0].value', round(soft(lg[1][:2], 1), 4)); E('problems', pw(0, 1) + '.wrong[1].value', round(float(lg[1][1] / lg[1].sum()), 4))
+P_fin = two('problem 1 lens up after the MLP', soft(lg[2], 0), soft_b(lg_b[2], 0))
+E('problems', pw(0, 2) + '.answer', round(P_fin, 4))
+E('problems', pw(0, 2) + '.wrong[0].value', round(soft(lg[1], 0), 4)); E('problems', pw(0, 2) + '.wrong[1].value', round(soft(lg[2][:2], 0), 4))
+tops = [int(np.argmax(r)) for r in lg]
+first = next(k for k, t in enumerate(tops) if t == tops[-1])
+E('problems', pw(0, 3) + '.answer', first)
+lv.claim(tops == [0, 1, 0] and first == 0, 'problem 1 top guesses up, flat, up: first agreeing reading 0 though reading 1 disagrees')
+lv.claim(lv.files['problems-1']['items'][0]['parts'][3]['widget']['wrong'][0]['value'] == len(tops) - 1, 'problem 1 slip "stays" is the last reading')
+
+# problem 2: the frozen divisor against a real removal
+e_, m_, g_ = np.array([1.0, 0, 2]), np.array([2.0, -1, -1]), np.array([0.0, 3, 0])
+wv, BIAS = np.array([2.0, -1, 0]), 0.25
+
+
+def ln_c(v):
+    return v - v.mean()
+
+
+xs = e_ + m_ + g_
+s_ = float(np.std(xs))
+s_b = math.sqrt(sum((float(v) - sum(map(float, xs)) / 3) ** 2 for v in xs) / 3)
+two('problem 2 divisor', s_, s_b)
+two('problem 2 divisor is sqrt(2/3)', s_, math.sqrt(2 / 3))
+E('problems', pw(1, 0) + '.answer', round(s_, 4))
+E('problems', pw(1, 0) + '.wrong[0].value', round(float(np.std(xs, ddof=1)), 4)); E('problems', pw(1, 0) + '.wrong[1].value', round(float(np.var(xs)), 4))
+contrib = [float(ln_c(p) @ wv / s_) for p in (e_, m_, g_)]
+contrib_b = [sum((float(p[c]) - sum(map(float, p)) / 3) * float(wv[c]) for c in range(3)) / s_b for p in (e_, m_, g_)]
+lv.claim(np.allclose(contrib, contrib_b), 'problem 2 contributions two routes', covers=contrib + [float(ln_c(g_) @ wv), float(ln_c(xs) @ wv), float(xs.mean()), float(g_.mean())])
+D1 = two('problem 2 parts add to the normed difference', sum(contrib), float(ln_c(xs) @ wv / s_))
+E('problems', pw(1, 1) + '.answer', round(contrib[2], 4))
+E('problems', pw(1, 1) + '.wrong[0].value', round(float(g_ @ wv / s_), 4)); E('problems', pw(1, 1) + '.wrong[1].value', round(float(ln_c(g_) @ wv * s_), 4))
+E('problems', pw(1, 1) + '.wrong[2].value', round(-contrib[2], 4))
+lv.shown_route('problems', pw(1, 1), lambda a, b: a / b, (-4, 0.8165), exact_inputs=(-4, s_))
+E('problems', pw(1, 2) + '.answer', round(D1 + BIAS, 4))
+E('problems', pw(1, 2) + '.wrong[0].value', round(D1, 4)); E('problems', pw(1, 2) + '.wrong[1].value', round(float(xs @ wv) / 0.8165 + BIAS, 4))
+lv.shown_route('problems', pw(1, 2), lambda a, b, c: a / b + c, (2, 0.8165, 0.25), exact_inputs=(2, s_, BIAS))
+lv.shown_route('problems', pw(1, 2), lambda a, b, c, d: a + b + c + d, (1.2247, 6.1237, -4.8990, 0.25), label='the three printed contributions plus the bias')
+xz = e_ + m_
+s2_ = float(np.std(xz))
+two('problem 2 divisor without the head', s2_, math.sqrt(8 / 3))
+D2 = float(ln_c(xz) @ wv / s2_ + BIAS)
+D2b = sum((float(xz[c]) - float(xz.mean())) * float(wv[c]) for c in range(3)) / math.sqrt(sum((float(v) - 1.0) ** 2 for v in xz) / 3) + BIAS
+two('problem 2 difference without the head', D2, D2b)
+E('problems', pw(1, 3) + '.answer', round(D2, 4))
+E('problems', pw(1, 3) + '.wrong[0].value', round(float(ln_c(xz) @ wv / s_ + BIAS), 4)); E('problems', pw(1, 3) + '.wrong[1].value', round(D2 - BIAS, 4))
+lv.shown_route('problems', pw(1, 3), lambda a, b, c: a / b + c, (6, 1.6330, 0.25), exact_inputs=(6, s2_, BIAS))
+for wid, route in (('frozen', 6 / 0.8165 + 0.25), ('nobias', 6 / 1.633)):
+    lv.slip('problems', 'items[1].parts[3]', wid, ('printed', route))
+lv.claim(np.allclose(xz, [3, -1, 1]) and np.allclose(ln_c(xz), [2, -2, 0]) and abs(s2_ / s_ - 2) < 1e-12,
+         'problem 2 stream (3, -1, 1), centred (2, -2, 0); the divisor doubles', covers=[float(ln_c(xz) @ wv), round(s2_, 4), round(D2 - (D1 + BIAS), 4)])
+lv.claim(abs((contrib[0] + contrib[1]) / 2 - (D2 - BIAS)) < 1e-12, 'problem 2 the other writes halve: together 7.3485 to 3.6742',
+         covers=[round(contrib[0] + contrib[1], 4), round(D2 - BIAS, 4)])
+
+# problem 3: the six-block table
+cnt = [int(r[1].replace(',', '')) for r in lv.files['problems-1']['items'][2]['canvas']['params']['rows']]
+chs = [float(r[2]) for r in lv.files['problems-1']['items'][2]['canvas']['params']['rows']]
+lv.claim(sum(cnt) == 2000 and cnt == [120, 180, 260, 340, 380, 300, 420], 'problem 3 counts add to the 2,000 positions', covers=cnt + [2000])
+rise = [chs[k] - chs[k - 1] for k in range(1, 7)]
+fac = [chs[k] / chs[k - 1] for k in range(1, 7)]
+best = 1 + int(np.argmax(rise))
+best_b = max(range(1, 7), key=lambda k: chs[k] - chs[k - 1])
+two('problem 3 largest rise', best, best_b)
+E('problems', pw(2, 0) + '.answer', best)
+E('problems', pw(2, 0) + '.wrong[0].value', 1 + int(np.argmax(fac))); E('problems', pw(2, 0) + '.wrong[1].value', 1 + int(np.argmax(chs[1:])))
+lv.claim(np.allclose(rise, [0.05, 0.06, 0.12, 0.09, 0.05, 0.03]), 'problem 3 rises by block', covers=[round(r, 2) for r in rise] + chs)
+E('problems', pw(2, 1) + '.answer', round(chs[3] / chs[2], 2))
+E('problems', pw(2, 1) + '.wrong[0].value', round(chs[3] - chs[2], 2)); E('problems', pw(2, 1) + '.wrong[1].value', round(chs[2] / chs[3], 2))
+E('problems', pw(2, 2) + '.answer', round(max(fac), 2))
+E('problems', pw(2, 2) + '.wrong[0].value', round(fac[2], 2)); E('problems', pw(2, 2) + '.wrong[1].value', round(chs[6] / chs[0], 2))
+lv.claim([round(f, 2) for f in fac] == [2.0, 1.6, 1.75, 1.32, 1.14, 1.07] and int(np.argmax(fac)) + 1 == 1, 'problem 3 factors by block; the largest is block 1',
+         covers=[round(f, 2) for f in fac])
+cum = np.cumsum(cnt)
+med = int(np.argmax(cum >= sum(cnt) / 2))
+med_b = next(k for k in range(7) if sum(cnt[:k + 1]) >= 1000)
+two('problem 3 median first agreeing reading', med, med_b)
+E('problems', pw(2, 3) + '.answer', med)
+E('problems', pw(2, 3) + '.wrong[0].value', int(np.argmax(cnt))); E('problems', pw(2, 3) + '.wrong[1].value', 3)
+lv.claim(list(cum[:5]) == [120, 300, 560, 900, 1280] and cum[3] < 1000 <= cum[4], 'problem 3 running totals', covers=[int(c) for c in cum[:5]] + [1000])
+lv.claim(cnt[6] == 420, 'problem 3 positions first agreeing only at reading 6', covers=[420])
+
 lv.check_wrongs()
 lv.check_slips()
 lv.report()
