@@ -989,3 +989,34 @@ def report(a, b, clusters, train_text, items):
     return {"score_a": sa, "se_a": sea, "score_b": sb, "se_b": seb, "diff": m, "se_diff": se,
             "p_mcnemar": p, "diff_clean": dc}
 ```
+
+## Fix pass
+
+Every corrected number was recomputed before writing it: the expected best of 12, 20, 50 and 200 normals by quadrature (1.629, 1.868, 2.249, 2.745; a seeded simulation agrees to 0.004), the problems-4 chain at 50 prompts (0.0246 x 2.7971 = 0.0688, 0.5212, 0.86 standard errors; with the expected best, 2.249, 1.41: "No" on both routes), review-4 items[3] (1.4156, nobar 1.4128), and the new tests' expected values (module, solution and mutants run through the number script's harness). Number script through the CI runner and directly with `ZQ_NUMBERS_STRICT=1`: both exit 0 (566 of 566 checks, 0 uncovered, 7 literals). The 24 findings are numbered below in a grouped order (module, errors, warnings, notes).
+
+1. post_ops_l4.py `paired_diff` (all differences equal): recorded in `docs/reports/post-train-L4.md` contract notes; module unchanged.
+2. post_ops_l4.py edge cases (CR0 with few clusters, $n = 1$, `selection_inflation` is the rule of thumb): recorded in the same section; module unchanged.
+3. problems-4 items[2] parts 3 and 4: fixed with 50 prompts. Part 3 reads "At most about how much can that choice inflate the win rate?", key 0.0688 (slips: factor 2.7971, se 0.0246); part 4 key "No" (0.521, 0.86 standard errors); the explain adds that even the average best of 50 (2.25) leaves 1.41. Graded answers changed: part 3 0.0548 to 0.0688.
+4. l16 screens[7], [10], [11], summary.ideas[1], review-4 items[8]: fixed as a ceiling ("rarely sits more than", "up to about", "a little under", "at most about"); keys unchanged (0.0387, 1.63, 0.0336). s7 explain says the checkpoints share their questions, so the true figure is lower. The ceiling and the expected bests (1.63, 1.87, 2.25, 2.75) are computed twice in the script.
+5. l16 screens[2], [8], [10], quiz[0], summary, homework-4 items[3], starter comment: fixed, "false alarm" (a significant change either way) wherever the 0.05, 0.6415 or 0.4013 figure is used; s8's "three wins in 20" claim replaced by the one-false-alarm-in-20 line. Kept "false win" only in screens[1]'s explain, where the test counts an upward interval, as the review allows.
+6. l13 screens[10] explain: fixed, "a coin lands this far from 0.5, either way, about one time in seventeen".
+7. l15 screens[7] options[1].why: fixed, now lists the dropped word.
+8. Invented benchmark names: fixed, "Bench A" to "Bench H" in homework-4 items[1] (table, prelude, tests, feedback), l16 screens[8] and the number script; the prose and `how` say "invented ... figures". Hidden-test expected lists changed with the names (same kept benchmarks).
+9. review-4 items[3]: fixed, 3 places: key 1.416 (tol 0.001), `nobar` 1.413 (tol 0.001), feedback with SE 0.014128. Graded answer changed 1.42 to 1.416.
+10. l13 screens[6] and homework-4 items[0], non-contiguous cluster ids: fixed. l13 test 8 (0.11785113019775793) and homework test 9 (reordered report, `setup` plus call); `byKey` lines; each added as a `groupby` mutant; `how` counts updated (9 and 10 tests).
+11. l15 screens[5] and homework-4 items[0], distinct n-grams and substring search: fixed. l15 tests 9 and 10; homework test 10 (a planted item "a b c d e a b c d e", 0.5 by position, 0.4 over distinct 5-grams); `byKey` lines; three l15 mutants and two homework mutants.
+12. l16 screens[5], Bonferroni over the wrong count: fixed, test 9 and a mutant, `byKey` line.
+13. number script line 182: fixed, route B is now `statsmodels` `proportions_ztest(140, 250, value=0.5, prop_var=0.5)` (1.8974).
+14. number script, `shown_route`: fixed, 19 calls (l13 screens[3], [5], [8], [10]; l14 [2], [3], [6], [8], [11]; l16 [7], [11]; review items[0], [3], [8]; homework items[4]; problems items[0].parts[2], items[1].parts[2], items[2].parts[1], parts[2]), each with the printed inputs and the exact ones, all inside their bands.
+15. number script line 229: fixed, parenthesised `A and (B or C)`.
+16. number script line 189: fixed, the slip is `0.09 / 400` and holds within the stored band (0.000225 against 0.0002 +-0.00005).
+17. numbers_lib typed-operand detector: deferred, an engine item for the lead (not a content file).
+18. l15 screens[11] hints[1]: fixed, highlights `r0`.
+19. l16 screens[4] prose: fixed, "at or below $q$".
+20. l14 screens[10] prose: fixed, "draw all their evidence from the questions where the models disagree".
+21. l14 screens[7] explain: fixed, "significant at 5%, only just". The option text carries no "significant", so it is unchanged.
+22. l16 screens[7] feedback.generic: fixed, single braces.
+23. problems-4 items[2] parts[1]: fixed, "the upper bound $\sqrt{p(1-p)/n}$ on its standard error"; the explain says why it is an upper bound. No number changes.
+24. Untested corners (empty subset, strict `<` twice, `int(x) + 1`): all four added, not only the empty subset. l15 test 11 (`str(...[1])` equals `'nan'`, because the page's `isclose` does not compare a `nan` inside a list), l16 test 10 (p exactly at alpha/m), homework test 6 (two p-values of 1.0 at q = 1), l13 test 9 (`questions_needed(0.5, 0.1, 0.5, 1.0)` is 0, since `int(x) + 1` gives 1); each a mutant with its `byKey` line.
+
+Declined: none. Mutants after the fix pass: 44 (34 before), all first failing their named test; `grade-all --code --strict-feedback` 0 failures on the seven files.

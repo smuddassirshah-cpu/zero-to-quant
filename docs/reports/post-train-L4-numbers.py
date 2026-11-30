@@ -19,7 +19,8 @@ import numpy as np
 from scipy import stats
 from statsmodels.stats.contingency_tables import mcnemar as sm_mcnemar
 from statsmodels.stats.multitest import multipletests
-from statsmodels.stats.proportion import proportion_confint
+from statsmodels.stats.proportion import proportion_confint, proportions_ztest
+from scipy import integrate
 import statsmodels.api as sm
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -114,6 +115,16 @@ def share_a(item, text, n):
     return P.overlap_share(item, set(P.ngrams(P.words(text), n)), n)
 
 
+def emax(N):
+    """E[max of N independent standard normals] by quadrature: N x phi(x) Phi(x)^(N - 1), integrated over the line."""
+    return float(integrate.quad(lambda x: x * N * nd.pdf(x) * nd.cdf(x) ** (N - 1), -12, 12, limit=200)[0])
+
+
+def emax_mc(N, reps=200000, seed=7):
+    """The same mean by seeded simulation (a second tool: NumPy draws)."""
+    return float(np.random.default_rng(seed).standard_normal((reps, N)).max(axis=1).mean())
+
+
 def qn_b(p, delta, power, alpha):
     return math.ceil(2 * p * (1 - p) * (nd.ppf(1 - alpha / 2) + nd.ppf(power)) ** 2 / delta ** 2)
 
@@ -179,14 +190,14 @@ slip(L13, 'screens.8.widget', 'se', 0.985 + wse)
 lv.claim(abs(wse - 0.008595) < 5e-7 and abs(1.96 * wse - 0.0168) < 5e-5 and abs(0.985 + 1.96 * wse - 1.0018) < 5e-5, 'Wald working: 0.008595, 0.0168, 1.0018', covers=[0.008595, 0.0086, 0.0168, 1.0018, 0.015])
 lv.claim(abs(2 ** 0.5 - 1.41) < 0.005, 'twice the questions cut the error by 1.41', covers=[1.41])
 zh = 0.06 / math.sqrt(0.25 / 250)
-two('hit-rate z', zh, stats.binomtest(140, 250).proportion_estimate * 0 + (140 / 250 - 0.5) / math.sqrt(0.25 / 250), covers=[zh, 0.0316, 0.031623, 140, 250, 0.56, 0.06])
+two('hit-rate z (formula vs statsmodels proportions_ztest, null variance 0.25)', zh, float(proportions_ztest(140, 250, value=0.5, prop_var=0.5)[0]), 1e-9, covers=[zh, 0.0316, 0.031623, 140, 250, 0.56, 0.06])
 key(L13, 'screens.10.widget', zh)
 slip(L13, 'screens.10.widget', 'gap', 0.56 - 0.5)
 slip(L13, 'screens.10.widget', 'var', 0.06 / (0.25 / 250))
 lv.claim(abs(1 / (2 * nd.sf(zh)) - 17) < 0.5, 'a coin does this about one time in seventeen (two-sided)', covers=[1 / (2 * nd.sf(zh))])
 LIT('seventeen', why='one over the two-sided tail at z = 1.90, checked above as a number')
 key(L13, 'quiz.0.widget', math.sqrt(0.09 / 400))
-slip(L13, 'quiz.0.widget', 'var', 0.09 / 400 - 0.000025)
+slip(L13, 'quiz.0.widget', 'var', 0.09 / 400)
 slip(L13, 'quiz.0.widget', 'one', 0.3)
 lv.claim(abs(0.3 / 20 - 0.015) < 1e-12, 'quiz: 0.3/20 = 0.015', covers=[0.015, 0.09, 0.9, 400])
 key(L13, 'quiz.1.widget', math.sqrt(1 + 4 * 0.2))
@@ -197,6 +208,11 @@ lv.claim(abs(g3 - 0.024) < 0.0005 and abs(0.91 * 0.09 / 300 - 0.000273) < 5e-7 a
          'quiz: gap SE 0.024, z 0.82', covers=[g3, 0.000273, 0.000326, 0.82, 0.91, 0.89, 300, 1 - 0.89])
 key(L13, 'quiz.3.widget', P.questions_needed(0.8, 0.04, 0.8, 0.05))
 slip(L13, 'quiz.3.widget', 'twice', 6280 / 2)
+
+lv.shown_route(L13, 'screens[3]', lambda se: 1.96 * se, (0.0179,), exact_inputs=(se500,))
+lv.shown_route(L13, 'screens[5]', lambda a, b: math.ceil(a * b / 0.0004), (0.32, 7.849), exact_inputs=(0.32, (1.96 + nd.ppf(0.8)) ** 2))
+lv.shown_route(L13, 'screens[8]', lambda p, s_: p + 1.96 * s_, (0.985, 0.0086), exact_inputs=(0.985, wse))
+lv.shown_route(L13, 'screens[10]', lambda g, s_: g / s_, (0.06, 0.0316), exact_inputs=(0.06, math.sqrt(0.25 / 250)))
 
 # ======================= l14: comparing two models =======================
 L14 = 'l14-comparing-two-models'
@@ -226,7 +242,7 @@ lv.claim(abs(hu - 0.0344) < 5e-5 and abs(hp - 0.0196) < 5e-5 and abs(0.02 - hu +
 key(L14, 'screens.2.widget', se_p)
 slip(L14, 'screens.2.widget', 'indep', se_u)
 slip(L14, 'screens.2.widget', 'nobar', math.sqrt(0.1 / 999))
-lv.claim(abs(99.6 / 999 - 0.0997) < 5e-5 and 1000 * 0.02 ** 2 == 0.4 or abs(1000 * 0.02 ** 2 - 0.4) < 1e-12, 's^2 = 99.6/999 = 0.0997; n d^2 = 0.4', covers=[99.6, 0.0997, 0.4, 999])
+lv.claim(abs(99.6 / 999 - 0.0997) < 5e-5 and (1000 * 0.02 ** 2 == 0.4 or abs(1000 * 0.02 ** 2 - 0.4) < 1e-12), 's^2 = 99.6/999 = 0.0997; n d^2 = 0.4', covers=[99.6, 0.0997, 0.4, 999])
 key(L14, 'screens.3.widget', z_u)
 slip(L14, 'screens.3.widget', 'paired', z_p)
 slip(L14, 'screens.3.widget', 'se', se_u)
@@ -271,6 +287,12 @@ slip(L14, 'quiz.1.widget', 'inv', 0.006 / 0.015)
 lv.claim(abs(0.015 / 0.006 - 2.5) < 1e-12, 'quiz: 0.015/0.006 = 2.50', covers=[0.006])
 LIT('2/45', why='the square in (30 - 15)^2/45 read as a fraction; the statistic 5.0 is checked above')
 
+lv.shown_route(L14, 'screens[2]', lambda v: math.sqrt(v / 1000), (0.0997,), exact_inputs=(99.6 / 999,))
+lv.shown_route(L14, 'screens[3]', lambda g, s_: g / s_, (0.02, 0.01754), exact_inputs=(0.02, se_u))
+lv.shown_route(L14, 'screens[6]', lambda a, b: a / b, (0.00927, 0.01858), exact_inputs=(sse, sus))
+lv.shown_route(L14, 'screens[8]', lambda sd: sd / math.sqrt(5), (0.0047,), exact_inputs=(srun,))
+lv.shown_route(L14, 'screens[11]', lambda m, s_: m / s_, (0.9, 0.4002), exact_inputs=(0.9, 3.1 / math.sqrt(60)))
+
 # ======================= l15: has it seen the test? =======================
 L15 = 'l15-has-it-seen-the-test'
 T = 'the quarterly report shows revenue rose eight per cent while costs fell'
@@ -279,6 +301,7 @@ for n, want in ((3, 0.7), (5, 0.625), (8, 0.4), (1, 0.75), (2, 8 / 11)):
     two(f'planner overlap at n = {n}', share_a(T, TR, n), share_b(T, TR, n), covers=[share_a(T, TR, n)])
     lv.claim(close(share_a(T, TR, n), want), f'n = {n}: {want}')
 lv.claim(len(P.ngrams(P.words(T), 3)) == 10 and len(P.ngrams(P.words(T), 5)) == 8 and len(P.ngrams(P.words(T), 8)) == 5, 'counts 10, 8, 5 of 3-, 5-, 8-grams', covers=[0.70, 0.40])
+lv.claim(len(P.words(T)) == 12 and len(P.words(TR)) == 14, 'the question has 12 words, the training line 14', covers=[12])
 key(L15, 'screens.1.widget', 0.625)
 slip(L15, 'screens.1.widget', 'words', 9 / 12)
 slip(L15, 'screens.1.widget', 'all', 5 / 10)
@@ -394,6 +417,15 @@ key(L16, 'quiz.1.widget', 0.05 / 25)
 slip(L16, 'quiz.1.widget', 'times', 0.05 * 25)
 lv.claim(abs(0.05 / 25 - 0.002) < 1e-15, 'quiz: 0.05/25 = 0.002', covers=[25, 0.002])
 
+lv.shown_route(L16, 'screens[7]', lambda se, f: se * f, (0.0158, 2.4477), exact_inputs=(0.0158, fac))
+lv.shown_route(L16, 'screens[11]', lambda x, t: x / t, (3.2552, 2), exact_inputs=(math.sqrt(2 * math.log(200)), 2))
+# the rule is a ceiling: the expected best of N normals sits below sqrt(2 ln N) (quadrature and a seeded simulation)
+EM = {}
+for N_, mc_tol in ((12, 0.01), (20, 0.01), (50, 0.01), (200, 0.01)):
+    EM[N_] = two(f'expected best of {N_} normals (quadrature vs seeded simulation)', emax(N_), emax_mc(N_), 0.004, covers=[emax(N_)])
+    lv.claim(EM[N_] < math.sqrt(2 * math.log(N_)), f'E[max of {N_}] = {EM[N_]:.3f} is under sqrt(2 ln {N_}) = {math.sqrt(2 * math.log(N_)):.3f}: a ceiling, not "about"')
+lv.claim(abs(EM[12] - 1.63) < 0.005 and abs(EM[20] - 1.87) < 0.005 and abs(EM[50] - 2.25) < 0.005 and abs(EM[200] - 2.75) < 0.005, 'expected best of 12, 20, 50, 200: 1.63, 1.87, 2.25, 2.75', covers=[1.63, 1.87, 2.25, 2.75])
+
 # ======================= review-4 =======================
 R = 'review'
 r1 = two('review SE 0.65 on 800', math.sqrt(0.65 * 0.35 / 800), se_b([1] * 520 + [0] * 280), covers=[0.65, 0.35, 800, 0.2275, 0.000284])
@@ -433,6 +465,10 @@ slip(R, 'items.9.widget', 'one', 0.62)
 slip(R, 'items.9.widget', 'noflip', (0.62 + 0.58) / 2)
 lv.claim(abs(1 - 0.58 - 0.42) < 1e-12, 'review: B first at 0.58 leaves A 0.42', covers=[0.58, 0.42])
 
+lv.shown_route(R, 'items[0]', lambda v, n: math.sqrt(v / n), (0.2275, 800), exact_inputs=(0.65 * 0.35, 800))
+lv.shown_route(R, 'items[3]', lambda se: 0.02 / se, (0.014128,), exact_inputs=(P.paired_diff(ar, br)[1],))
+lv.shown_route(R, 'items[8]', lambda se, f: se * f, (0.012, 2.797), exact_inputs=(0.012, math.sqrt(2 * math.log(50))))
+
 # ======================= homework-4 =======================
 HW = 'homework'
 w1 = F(HW)['items'][0]['widget']
@@ -462,7 +498,7 @@ lv.claim([(n, round(g, 3), round(s, 3)) for n, g, s in nh2['ROWS']] == rows_h2, 
 pv2 = [2 * nd.sf(abs(g / s)) for _, g, s in nh2['ROWS']]
 lv.claim(all(close(p, math.erfc(abs(g / s) / math.sqrt(2))) for p, (_, g, s) in zip(pv2, nh2['ROWS'])), 'erfc p equals 2 x normal tail')
 kept = [r[0] for r, k in zip(nh2['ROWS'], multipletests(pv2, alpha=0.1, method='fdr_bh')[0]) if k]
-lv.claim(kept == ['MathBench', 'CodeBench', 'LawBench', 'ChemBench', 'FinBench'], f'BH at 0.1 keeps {kept}')
+lv.claim(kept == ['Bench A', 'Bench B', 'Bench C', 'Bench E', 'Bench G'], f'BH at 0.1 keeps {kept}')
 deffh = 1 + 3 * 0.25
 seh = two('homework clustered SE from the design effect', math.sqrt(0.21 / 1200 * deffh), math.sqrt(0.7 * 0.3 / 1200) * math.sqrt(deffh), covers=[1.75, 0.21, 1200, 0.000175, 0.7, 0.25])
 key(HW, 'items.4.widget', seh)
@@ -471,6 +507,8 @@ slip(HW, 'items.4.widget', 'var', math.sqrt(0.21 / 1200) * 1.75)
 lv.claim(abs(math.sqrt(0.8 * 0.2 / 600) - 0.016) < 5e-4 and abs(fe - 0.64) < 0.005, 'model answer: 0.016 at 0.8 on 600; 0.64 family error', covers=[0.016, 0.64, 600])
 LIT('13-word', why='the window length named in the question, not a computed figure')
 LIT('13 words', why='the window length named in the question, not a computed figure')
+
+lv.shown_route(HW, 'items[4]', lambda v, dd: math.sqrt(v * dd), (0.000175, 1.75), exact_inputs=(0.21 / 1200, deffh))
 
 # ======================= problems-4 =======================
 PR = 'problems'
@@ -509,12 +547,18 @@ lv.claim(abs(1 - 0.48 - 0.52) < 1e-12, 'problem 3: 1 - 0.48 = 0.52', covers=[0.5
 dse = two('problem 3 SE', math.sqrt(0.59 * 0.41 / 400), se_b([1] * 236 + [0] * 164), covers=[math.sqrt(0.59 * 0.41 / 400), 0.41, 400])
 key(PR, 'items.2.parts.1.widget', dse)
 slip(PR, 'items.2.parts.1.widget', 'var', 0.59 * 0.41 / 400)
-pin = two('problem 3 inflation', P.selection_inflation(12, dse), dse * float(np.sqrt(2 * np.log(12))), covers=[P.selection_inflation(12, dse), 2.2293, 2.23, 12])
+pin = two('problem 3 inflation, 50 prompts', P.selection_inflation(50, dse), dse * float(np.sqrt(2 * np.log(50))), covers=[P.selection_inflation(50, dse), 2.7971, 2.80, 50])
 key(PR, 'items.2.parts.2.widget', pin)
-slip(PR, 'items.2.parts.2.widget', 'factor', math.sqrt(2 * math.log(12)))
+slip(PR, 'items.2.parts.2.widget', 'factor', math.sqrt(2 * math.log(50)))
 slip(PR, 'items.2.parts.2.widget', 'se', dse)
 zl = (deb - pin - 0.5) / dse
-lv.claim(zl < 2 and abs((0.59 - 0.5) / dse - 3.66) < 0.005, f'after the inflation {deb - pin:.4f} is {zl:.2f} SE above 0.5; uninflated 3.66', covers=[zl, deb - pin, 3.66])
+lv.claim(zl < 2 and abs(zl - 0.86) < 0.005 and abs((0.59 - 0.5) / dse - 3.66) < 0.005, f'after the ceiling {deb - pin:.4f} is {zl:.2f} SE above 0.5; uninflated 3.66', covers=[zl, deb - pin, 0.5212, 0.521, 0.86, 3.66, 2])
+zexp = (deb - EM[50] * dse - 0.5) / dse
+lv.claim(zexp < 2 and abs(zexp - 1.41) < 0.005, f'even the expected best of 50 ({EM[50]:.3f} SE) leaves {zexp:.2f} SE above 0.5: the answer is No on either route', covers=[zexp, 1.41, 2.25])
+lv.shown_route(PR, 'items[0].parts[2]', lambda d_, s_: d_ / s_, (0.03, 0.00772), exact_inputs=(0.03, P.paired_diff(pa, pb)[1]))
+lv.shown_route(PR, 'items[1].parts[2]', lambda p, n: math.sqrt(p * (1 - p) / n), (0.7588, 510), exact_inputs=(pc, 510))
+lv.shown_route(PR, 'items[2].parts[1]', lambda p: math.sqrt(p * (1 - p) / 400), (0.59,), exact_inputs=(0.59,))
+lv.shown_route(PR, 'items[2].parts[2]', lambda se, f: se * f, (0.0246, 2.7971), exact_inputs=(dse, math.sqrt(2 * math.log(50))))
 
 
 # ======================= code widgets =======================
@@ -573,6 +617,8 @@ def check_expects(w, lab):
     exec((w.get('prelude') or '') + '\n', ns)
     exec(w['solution'], ns)
     for i, c in enumerate(w['tests']):
+        if c.get('setup'):
+            exec(c['setup'], ns)
         got = eval(c['call'], ns)
         exp = eval(c['expect'], {'nan': float('nan')})
         lv.claim(judge(got, exp, c.get('compare', 'isclose')), f'{lab} test {i + 1}: {c["call"][:60]} = {c["expect"][:40]}')
@@ -606,12 +652,13 @@ for fid, path, fns in ((L13, 6, ('accuracy_se', 'clustered_se', 'questions_neede
     exec((w.get('prelude') or '') + '\n', ns)
     for f in fns:
         ns[f] = getattr(P, f)
-    ok = all(judge(eval(c['call'], ns), eval(c['expect']), c.get('compare', 'isclose')) for c in w['tests'])
+    ok = all(judge(eval(c['call'], ns), eval(c['expect'], {'nan': float('nan')}), c.get('compare', 'isclose')) for c in w['tests'])
     lv.claim(ok, f'{fid}: post_ops_l4 passes the hidden tests of screen {path}')
 h1w = F(HW)['items'][0]['widget']
 nsr = {'__name__': '__zq__'}
 exec(h1w['prelude'], nsr)
 nsr['report'] = P.eval_report
+exec(h1w['tests'][8]['setup'], nsr)
 lv.claim(all(judge(eval(c['call'], nsr), eval(c['expect'], {'nan': float('nan')}), c.get('compare', 'isclose')) for c in h1w['tests']), 'post_ops_l4.eval_report passes the homework tests')
 print(f'code widgets {nw}, mutants {nm}')
 lv.claim(os.path.getsize(os.path.join(DATA, 'post_ops_l4.py')) < 262144, 'post_ops_l4.py under 256 KB')

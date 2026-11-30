@@ -711,9 +711,19 @@
       "call": "questions_needed(0.5, 0.05, 0.9, 0.01)",
       "expect": "2976",
       "compare": "equal"
+     },
+     {
+      "call": "clustered_se([1, 0, 1, 1, 0, 0], [0, 1, 0, 1, 0, 1])",
+      "expect": "0.11785113019775793",
+      "compare": "isclose"
+     },
+     {
+      "call": "questions_needed(0.5, 0.1, 0.5, 1.0)",
+      "expect": "0",
+      "compare": "equal"
      }
     ],
-    "how": "Submit runs 7 hidden tests, each exact (relative $10^{-9}$, whole numbers equal). `CLUS` holds 500 seeded results, 10 questions to each of 50 passages, and `IDS` their passage numbers. Pure Python: `statistics.NormalDist().inv_cdf` gives the normal quantiles.",
+    "how": "Submit runs 9 hidden tests, each exact (relative $10^{-9}$, whole numbers equal). `CLUS` holds 500 seeded results, 10 questions to each of 50 passages, and `IDS` their passage numbers. Pure Python: `statistics.NormalDist().inv_cdf` gives the normal quantiles.",
     "mutants": [
      {
       "source": "import math\nfrom statistics import NormalDist\n\n\ndef accuracy_se(results):\n    n = len(results)\n    p = sum(results) / n\n    return math.sqrt(p * (1 - p) / (n - 1))\n\n\ndef clustered_se(results, cluster_ids):\n    n = len(results)\n    p = sum(results) / n\n    sums = {}\n    for y, g in zip(results, cluster_ids):\n        sums[g] = sums.get(g, 0.0) + (y - p)\n    return math.sqrt(sum(s * s for s in sums.values())) / n\n\n\ndef questions_needed(p, delta, power, alpha):\n    nd = NormalDist()\n    z = nd.inv_cdf(1 - alpha / 2) + nd.inv_cdf(power)\n    return math.ceil(2 * p * (1 - p) * z * z / delta ** 2)\n",
@@ -744,6 +754,16 @@
       "source": "import math\nfrom statistics import NormalDist\n\n\ndef accuracy_se(results):\n    n = len(results)\n    p = sum(results) / n\n    return math.sqrt(p * (1 - p) / n)\n\n\ndef clustered_se(results, cluster_ids):\n    n = len(results)\n    p = sum(results) / n\n    sums = {}\n    for y, g in zip(results, cluster_ids):\n        sums[g] = sums.get(g, 0.0) + (y - p)\n    return math.sqrt(sum(s * s for s in sums.values())) / n\n\n\ndef questions_needed(p, delta, power, alpha):\n    nd = NormalDist()\n    z = nd.inv_cdf(1 - alpha) + nd.inv_cdf(power)\n    return math.ceil(2 * p * (1 - p) * z * z / delta ** 2)\n",
       "test": 6,
       "symptom": "Uses a one-sided quantile."
+     },
+     {
+      "source": "import math\nfrom itertools import groupby\nfrom statistics import NormalDist\n\n\ndef accuracy_se(results):\n    n = len(results)\n    p = sum(results) / n\n    return math.sqrt(p * (1 - p) / n)\n\n\ndef clustered_se(results, cluster_ids):\n    n = len(results)\n    p = sum(results) / n\n    total = 0.0\n    for _, grp in groupby(zip(results, cluster_ids), key=lambda t: t[1]):\n        s = sum(y - p for y, _ in grp)\n        total += s * s\n    return math.sqrt(total) / n\n\n\ndef questions_needed(p, delta, power, alpha):\n    nd = NormalDist()\n    z = nd.inv_cdf(1 - alpha / 2) + nd.inv_cdf(power)\n    return math.ceil(2 * p * (1 - p) * z * z / delta ** 2)\n",
+      "test": 8,
+      "symptom": "Adds up runs of equal passage numbers, so a passage whose questions are not next to each other is split."
+     },
+     {
+      "source": "import math\nfrom statistics import NormalDist\n\n\ndef accuracy_se(results):\n    n = len(results)\n    p = sum(results) / n\n    return math.sqrt(p * (1 - p) / n)\n\n\ndef clustered_se(results, cluster_ids):\n    n = len(results)\n    p = sum(results) / n\n    sums = {}\n    for y, g in zip(results, cluster_ids):\n        sums[g] = sums.get(g, 0.0) + (y - p)\n    return math.sqrt(sum(s * s for s in sums.values())) / n\n\n\ndef questions_needed(p, delta, power, alpha):\n    nd = NormalDist()\n    z = nd.inv_cdf(1 - alpha / 2) + nd.inv_cdf(power)\n    return int(2 * p * (1 - p) * z * z / delta ** 2) + 1\n",
+      "test": 9,
+      "symptom": "Rounds up with int(x) + 1, which asks for one question when none are needed."
      }
     ]
    },
@@ -772,7 +792,9 @@
      "test-1": "Test 1 expects 0.2165 for three right of four: divide $\\hat p(1-\\hat p)$ by $n$, not $n - 1$.",
      "test-3": "Test 3 is the clustered error: sum the deviations inside a cluster first, then square the sum. Squaring each deviation gives the naive error back.",
      "test-4": "Test 4 has clusters of 3, 2 and 3 questions: work with the deviations $y_i - \\hat p$ of every question, not the spread of the cluster means.",
-     "test-6": "Test 6 expects 6,280: the gap between two scores has variance $2p(1-p)/n$, the quantile is two-sided, and the count is rounded up."
+     "test-6": "Test 6 expects 6,280: the gap between two scores has variance $2p(1-p)/n$, the quantile is two-sided, and the count is rounded up.",
+     "test-8": "Test 8 has passages whose questions are not next to each other: sum by passage number, not by runs of equal numbers.",
+     "test-9": "Test 9 needs no questions at all (a test that always rejects): round up with `math.ceil`, not `int(x) + 1`, which asks for one."
     }
    },
    "explain": {
@@ -1154,7 +1176,7 @@
     }
    },
    "explain": {
-    "text": "$z = 1.90$, under 1.96, so a coin would do this well about one time in seventeen. Days also cluster in regimes, which would widen the error further."
+    "text": "$z = 1.90$, under 1.96: a coin lands this far from 0.5, either way, about one time in seventeen. Days also cluster in regimes, which would widen the error further."
    }
   }
  ],

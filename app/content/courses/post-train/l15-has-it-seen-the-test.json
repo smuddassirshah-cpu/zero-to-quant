@@ -677,9 +677,24 @@
       "call": "split_by_contamination(ITEMS, TRAIN, 8, 0.5)",
       "expect": "[0.5714285714285714, 1.0]",
       "compare": "isclose"
+     },
+     {
+      "call": "overlap_share(\"a b a b a b\", {(\"a\", \"b\")}, 2)",
+      "expect": "0.6",
+      "compare": "isclose"
+     },
+     {
+      "call": "overlap_share(\"quarterly repo\", {(\"the\", \"quarterly\"), (\"quarterly\", \"report\")}, 2)",
+      "expect": "0.0",
+      "compare": "isclose"
+     },
+     {
+      "call": "str(split_by_contamination([(\"a b c\", 1)], \"x y z\", 2, 0.5)[1])",
+      "expect": "'nan'",
+      "compare": "equal"
      }
     ],
-    "how": "Submit runs 8 hidden tests, exact (relative $10^{-9}$). `T` and `TR` are the question and training text of the last screens. `G3`, `G5` and `G8` are the sets of their training n-grams. `ITEMS` holds 10 planted questions with the model's 0/1 results, and `TRAIN` a short training text.",
+    "how": "Submit runs 11 hidden tests, exact (relative $10^{-9}$). `T` and `TR` are the question and training text of the last screens. `G3`, `G5` and `G8` are the sets of their training n-grams. `ITEMS` holds 10 planted questions with the model's 0/1 results, and `TRAIN` a short training text.",
     "mutants": [
      {
       "source": "import re\n\n\ndef words(text):\n    return re.findall(r\"[a-z0-9]+\", text.lower())\n\n\ndef ngrams(tokens, n):\n    return [tuple(tokens[i:i + n]) for i in range(len(tokens) - n)]\n\n\ndef overlap_share(test_item, train_ngrams, n):\n    grams = ngrams(words(test_item), n)\n    if not grams:\n        return 0.0\n    return sum(1 for g in grams if g in train_ngrams) / len(grams)\n\n\ndef split_by_contamination(items, train_text, n, threshold):\n    train = set(ngrams(words(train_text), n))\n    clean, dirty = [], []\n    for text, r in items:\n        if overlap_share(text, train, n) >= threshold:\n            dirty.append(r)\n        else:\n            clean.append(r)\n    mean = lambda xs: sum(xs) / len(xs) if xs else float(\"nan\")\n    return (mean(clean), mean(dirty))\n",
@@ -710,6 +725,21 @@
       "source": "import re\n\n\ndef words(text):\n    return re.findall(r\"[a-z0-9]+\", text.lower())\n\n\ndef ngrams(tokens, n):\n    return [tuple(tokens[i:i + n]) for i in range(len(tokens) - n + 1)]\n\n\ndef overlap_share(test_item, train_ngrams, n):\n    grams = ngrams(words(test_item), n)\n    if not grams:\n        return 0.0\n    return sum(1 for g in grams if g in train_ngrams) / len(grams)\n\n\ndef split_by_contamination(items, train_text, n, threshold):\n    train = set(ngrams(words(train_text), n))\n    clean, dirty = [], []\n    for text, r in items:\n        if overlap_share(text, train, n) >= threshold:\n            dirty.append(r)\n        else:\n            clean.append(r)\n    mean = lambda xs: sum(xs) / len(xs) if xs else float(\"nan\")\n    return (mean(dirty), mean(clean))\n",
       "test": 7,
       "symptom": "Returns the two scores the wrong way round."
+     },
+     {
+      "source": "import re\n\n\ndef words(text):\n    return re.findall(r\"[a-z0-9]+\", text.lower())\n\n\ndef ngrams(tokens, n):\n    return [tuple(tokens[i:i + n]) for i in range(len(tokens) - n + 1)]\n\n\ndef overlap_share(test_item, train_ngrams, n):\n    grams = set(ngrams(words(test_item), n))\n    if not grams:\n        return 0.0\n    return sum(1 for g in grams if g in train_ngrams) / len(grams)\n\n\ndef split_by_contamination(items, train_text, n, threshold):\n    train = set(ngrams(words(train_text), n))\n    clean, dirty = [], []\n    for text, r in items:\n        if overlap_share(text, train, n) >= threshold:\n            dirty.append(r)\n        else:\n            clean.append(r)\n    mean = lambda xs: sum(xs) / len(xs) if xs else float(\"nan\")\n    return (mean(clean), mean(dirty))\n",
+      "test": 9,
+      "symptom": "Counts each distinct n-gram once, so a repeated window is lost."
+     },
+     {
+      "source": "import re\n\n\ndef words(text):\n    return re.findall(r\"[a-z0-9]+\", text.lower())\n\n\ndef ngrams(tokens, n):\n    return [tuple(tokens[i:i + n]) for i in range(len(tokens) - n + 1)]\n\n\ndef overlap_share(test_item, train_ngrams, n):\n    grams = ngrams(words(test_item), n)\n    if not grams:\n        return 0.0\n    blob = ' | '.join(' '.join(g) for g in train_ngrams)\n    return sum(1 for g in grams if ' '.join(g) in blob) / len(grams)\n\n\ndef split_by_contamination(items, train_text, n, threshold):\n    train = set(ngrams(words(train_text), n))\n    clean, dirty = [], []\n    for text, r in items:\n        if overlap_share(text, train, n) >= threshold:\n            dirty.append(r)\n        else:\n            clean.append(r)\n    mean = lambda xs: sum(xs) / len(xs) if xs else float(\"nan\")\n    return (mean(clean), mean(dirty))\n",
+      "test": 10,
+      "symptom": "Searches the joined words as text, so a part of a word matches."
+     },
+     {
+      "source": "import re\n\n\ndef words(text):\n    return re.findall(r\"[a-z0-9]+\", text.lower())\n\n\ndef ngrams(tokens, n):\n    return [tuple(tokens[i:i + n]) for i in range(len(tokens) - n + 1)]\n\n\ndef overlap_share(test_item, train_ngrams, n):\n    grams = ngrams(words(test_item), n)\n    if not grams:\n        return 0.0\n    return sum(1 for g in grams if g in train_ngrams) / len(grams)\n\n\ndef split_by_contamination(items, train_text, n, threshold):\n    train = set(ngrams(words(train_text), n))\n    clean, dirty = [], []\n    for text, r in items:\n        if overlap_share(text, train, n) >= threshold:\n            dirty.append(r)\n        else:\n            clean.append(r)\n    mean = lambda xs: sum(xs) / len(xs) if xs else 0.0\n    return (mean(clean), mean(dirty))\n",
+      "test": 11,
+      "symptom": "Returns 0.0 for a subset with no questions, which reads as a score."
      }
     ]
    },
@@ -739,7 +769,10 @@
      "test-2": "Test 2 expects 0.7: divide by the number of 3-grams, 10, not the 12 words.",
      "test-5": "Test 5 is the question with capitals and punctuation added. Tokenise with `words`, so it still matches.",
      "test-6": "Test 6 has 2 words and $n = 3$: no n-grams, so return 0.0 rather than divide by zero.",
-     "test-7": "Test 7 has a question with exactly half its 5-grams found: \"at least the threshold\" flags it. Return (clean, contaminated) in that order."
+     "test-7": "Test 7 has a question with exactly half its 5-grams found: \"at least the threshold\" flags it. Return (clean, contaminated) in that order.",
+     "test-9": "Test 9 repeats a window: count every position, $L - n + 1$ of them, even when two windows are the same.",
+     "test-10": "Test 10 compares whole words: \"repo\" is not \"report\".",
+     "test-11": "Test 11 has no contaminated question: that subset has no score, so return `nan`, not 0.0."
     }
    },
    "explain": {
@@ -880,7 +913,7 @@
      {
       "id": "yes",
       "text": "Yes: no exact match means the questions were not trained on",
-      "why": "The table shows copies that differ only in case, numbering and punctuation."
+      "why": "The table shows copies that differ in case, numbering, punctuation and one dropped word."
      },
      {
       "id": "half",
@@ -1147,7 +1180,7 @@
      "rung": "point",
      "text": "The years she looked at are contaminated.",
      "highlight": [
-      "r1"
+      "r0"
      ]
     },
     {
