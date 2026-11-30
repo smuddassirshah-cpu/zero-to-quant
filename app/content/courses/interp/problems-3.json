@@ -1,0 +1,576 @@
+{
+  "id": "problems-3",
+  "course": "interp",
+  "level": 3,
+  "title": "Features in few dimensions",
+  "minutes": 40,
+  "items": [
+    {
+      "id": "p-four-signals",
+      "difficulty": 4,
+      "skills": [
+        "ip-features"
+      ],
+      "prose": "A toy model stores four rare signals in two hidden numbers, with $\\mathbf x' = \\text{ReLU}(\\mathbf W^\\top \\mathbf W \\mathbf x + \\mathbf b)$. Its columns are $\\mathbf W_1 = (1, 0)$, $\\mathbf W_2 = (0, 1)$, $\\mathbf W_3 = (-0.6, -0.8)$ and $\\mathbf W_4 = (0.6, -0.8)$. Every bias is $-0.2$, and the importances are $(1, 0.9, 0.81, 0.729)$.",
+      "parts": [
+        {
+          "question": "What is the interference between features 3 and 4, the dot product of their unit columns? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.28,
+            "tol": {
+              "abs": 0.005
+            },
+            "wrong": [
+              {
+                "id": "sign",
+                "value": -1.0,
+                "tol": {
+                  "abs": 0.005
+                },
+                "slip": "-0.36 - 0.64"
+              },
+              {
+                "id": "first",
+                "value": -0.36,
+                "tol": {
+                  "abs": 0.005
+                },
+                "slip": "-0.6*0.6"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Both columns have length 1, so the interference is $(-0.6)(0.6) + (-0.8)(-0.8) = -0.36 + 0.64 = 0.28$.",
+            "generic": "Not quite. Multiply coordinate by coordinate and add.",
+            "byKey": {
+              "sign": "Check the second product: $(-0.8)(-0.8)$ is $+0.64$.",
+              "first": "You stopped after the first coordinate. Add $(-0.8)(-0.8) = 0.64$ too."
+            }
+          },
+          "explain": {
+            "text": "Both columns are unit length already. Their dot product is $-0.36 + 0.64 = 0.28$, a positive leak: reading feature 4 picks up 0.28 of feature 3."
+          }
+        },
+        {
+          "question": "Feature 3 is on at 1 and the rest are off. Using the interference 0.28 from part 1, what does the model output for feature 4? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.08,
+            "tol": {
+              "abs": 0.005
+            },
+            "wrong": [
+              {
+                "id": "nobias",
+                "value": 0.28,
+                "tol": {
+                  "abs": 0.005
+                },
+                "slip": "0.28"
+              },
+              {
+                "id": "relu",
+                "value": 0,
+                "tol": {
+                  "abs": 0.005
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$\\mathbf h = \\mathbf W_3$, so feature 4 reads $\\text{ReLU}(0.28 - 0.2) = 0.08$.",
+            "generic": "Not quite. Read feature 4 off $\\mathbf h$, add its bias, then apply the ReLU.",
+            "byKey": {
+              "nobias": "You left out the bias $-0.2$. It removes part of the leak before the ReLU.",
+              "relu": "The ReLU only zeroes negatives, and $0.28 - 0.2 = 0.08$ is positive. The bias is too small to filter this leak."
+            }
+          },
+          "explain": {
+            "text": "With only feature 3 on, $\\mathbf h = \\mathbf W_3 = (-0.6, -0.8)$, and feature 4 reads $\\mathbf W_4 \\cdot \\mathbf h = 0.28$. After the bias and the ReLU, $\\text{ReLU}(0.28 - 0.2) = 0.08$ leaks through."
+          }
+        },
+        {
+          "question": "On the same input, features 1 and 2 output 0 and feature 3 outputs 0.8. Using feature 4's 0.08, what is the importance-weighted loss? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.0371,
+            "tol": {
+              "abs": 0.0001
+            },
+            "wrong": [
+              {
+                "id": "noimp",
+                "value": 0.0464,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "0.2^2 + 0.08^2"
+              },
+              {
+                "id": "f3only",
+                "value": 0.0324,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "0.81*0.2^2"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Feature 3 misses by 0.2 and feature 4 by 0.08: $0.81 \\times 0.04 + 0.729 \\times 0.0064 \\approx 0.0371$.",
+            "generic": "Not quite. Square each feature's error, weight it by its importance and add.",
+            "byKey": {
+              "noimp": "You left out the importances. Each squared error is weighted by its feature's importance.",
+              "f3only": "You counted feature 3 only. Feature 4's leak of 0.08 is an error too: its true value is 0."
+            }
+          },
+          "explain": {
+            "text": "The errors are 0, 0, $1 - 0.8 = 0.2$ and $0 - 0.08 = -0.08$. Weighted by importance, $0.81 \\times 0.04 + 0.729 \\times 0.0064 = 0.0324 + 0.0047 \\approx 0.0371$."
+          }
+        },
+        {
+          "question": "What is the largest bias on feature 4 that would filter this leak completely? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": -0.28,
+            "tol": {
+              "abs": 0.005
+            },
+            "wrong": [
+              {
+                "id": "pos",
+                "value": 0.28,
+                "tol": {
+                  "abs": 0.005
+                }
+              },
+              {
+                "id": "now",
+                "value": -0.2,
+                "tol": {
+                  "abs": 0.005
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The ReLU outputs 0 once $0.28 + b_4 \\le 0$, so the largest such bias is $-0.28$.",
+            "generic": "Not quite. Find the bias at which the leak plus the bias reaches 0.",
+            "byKey": {
+              "pos": "Check the sign. A positive bias adds to the leak; the bias must cancel it.",
+              "now": "That is the bias it has, which lets 0.08 through."
+            }
+          },
+          "explain": {
+            "text": "Feature 4's output is $\\text{ReLU}(0.28 + b_4)$, which is 0 when $b_4 \\le -0.28$. A more negative bias filters more, but it also cuts feature 4's own reading when feature 4 is on."
+          }
+        }
+      ]
+    },
+    {
+      "id": "p-hexagon",
+      "difficulty": 4,
+      "skills": [
+        "ip-features"
+      ],
+      "prose": "A 2-dimensional toy model of 7 features stores six of them as unit columns 60 degrees apart, a regular hexagon. It drops the seventh: that column is 0, so feature 7's output is $\\text{ReLU}(b_7)$ on every input. Feature 7 is on with probability 0.1, and then uniform on (0, 1); its importance is 0.5.",
+      "parts": [
+        {
+          "question": "What is the dot product of two stored columns 120 degrees apart? Give a decimal.",
+          "widget": {
+            "kind": "numeric",
+            "answer": -0.5,
+            "tol": {
+              "abs": 0.001
+            },
+            "wrong": [
+              {
+                "id": "sixty",
+                "value": 0.5,
+                "tol": {
+                  "abs": 0.001
+                }
+              },
+              {
+                "id": "anti",
+                "value": -1,
+                "tol": {
+                  "abs": 0.001
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$\\cos 120^\\circ = -0.5$.",
+            "generic": "Not quite. For unit columns the dot product is the cosine of the angle.",
+            "byKey": {
+              "sixty": "That is $\\cos 60^\\circ$, for neighbours. Two steps round the hexagon is 120 degrees.",
+              "anti": "That is the opposite column, 180 degrees away."
+            }
+          },
+          "explain": {
+            "text": "Each stored column sees two neighbours at 60 degrees ($0.5$), two at 120 ($-0.5$) and one opposite ($-1$). For unit columns the dot product is $\\cos 120^\\circ = -0.5$."
+          }
+        },
+        {
+          "question": "Using the dot products of part 1, what is a stored feature's dimensionality $D_i = \\|\\mathbf W_i\\|^2 / \\sum_j (\\hat{\\mathbf W}_i \\cdot \\mathbf W_j)^2$? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.3333,
+            "tol": {
+              "abs": 0.0001
+            },
+            "wrong": [
+              {
+                "id": "noself",
+                "value": 0.5,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "1/(0.25 + 0.25 + 0.25 + 0.25 + 1)"
+              },
+              {
+                "id": "abs",
+                "value": 0.25,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "1/(1 + 0.5 + 0.5 + 0.5 + 0.5 + 1)"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$D_i = 1 / (1 + 2 \\times 0.25 + 2 \\times 0.25 + 1) = 1/3 \\approx 0.3333$.",
+            "generic": "Not quite. Square each dot product, the feature's own 1 included, and add.",
+            "byKey": {
+              "noself": "You left out $j = i$. The sum runs over every feature, the feature itself included.",
+              "abs": "You added the sizes of the dot products. $D_i$ squares each one."
+            }
+          },
+          "explain": {
+            "text": "The squared dot products are 1 for itself, 0.25 for four neighbours and 1 for the opposite column. The dropped column adds 0, so they sum to 3 and $D_i = 1/3 \\approx 0.3333$."
+          }
+        },
+        {
+          "question": "Taking $D_i = 1/3$ for each stored feature and 0 for the dropped one, what do the seven dimensionalities add to?",
+          "widget": {
+            "kind": "numeric",
+            "answer": 2,
+            "tol": {
+              "abs": 0.001
+            },
+            "wrong": [
+              {
+                "id": "seven",
+                "value": 2.3333,
+                "tol": {
+                  "abs": 0.001
+                },
+                "slip": "7/3"
+              },
+              {
+                "id": "five",
+                "value": 1.6667,
+                "tol": {
+                  "abs": 0.001
+                },
+                "slip": "5/3"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$6 \\times \\tfrac{1}{3} + 0 = 2$, the model's two dimensions.",
+            "generic": "Not quite. Six features at a third each, and one at 0.",
+            "byKey": {
+              "seven": "You gave the dropped feature a third as well. Its column is 0, so its $D$ is 0.",
+              "five": "You counted five stored features. The hexagon has six corners."
+            }
+          },
+          "explain": {
+            "text": "Six stored features at a third each give $6 \\times \\tfrac{1}{3} = 2$. The hexagon shares the plane's two dimensions out exactly, as the pentagon does at $5 \\times \\tfrac{2}{5} = 2$."
+          }
+        },
+        {
+          "question": "Feature 7's output is the constant $\\text{ReLU}(b_7)$. What constant minimises its expected squared error? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.05,
+            "tol": {
+              "abs": 0.005
+            },
+            "wrong": [
+              {
+                "id": "half",
+                "value": 0.5,
+                "tol": {
+                  "abs": 0.005
+                }
+              },
+              {
+                "id": "onemean",
+                "value": 0.1,
+                "tol": {
+                  "abs": 0.005
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The best constant is the mean, $E[x_7] = 0.1 \\times 0.5 = 0.05$.",
+            "generic": "Not quite. A constant's squared error is least at the mean of the target.",
+            "byKey": {
+              "half": "That is the mean when the feature is on. It is off nine times in ten, at 0.",
+              "onemean": "That is the chance it is on. Multiply it by the mean when on, 0.5."
+            }
+          },
+          "explain": {
+            "text": "The squared error of a constant $c$ is least at $c = E[x_7]$. Here $E[x_7] = 0.1 \\times 0.5 = 0.05$, so the model sets $b_7 = 0.05$."
+          }
+        },
+        {
+          "question": "Using the constant 0.05 from part 4, what does feature 7 cost, its importance times the expected squared error? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.0154,
+            "tol": {
+              "abs": 0.0001
+            },
+            "wrong": [
+              {
+                "id": "zero",
+                "value": 0.0167,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "0.5*0.1/3"
+              },
+              {
+                "id": "noimp",
+                "value": 0.0308,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "0.1/3 - 0.05^2"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The error is the variance, $E[x_7^2] - 0.05^2 = 0.1/3 - 0.0025 \\approx 0.03083$, so the cost is $0.5 \\times 0.03083 \\approx 0.0154$.",
+            "generic": "Not quite. At the mean, the expected squared error is the variance.",
+            "byKey": {
+              "zero": "That is the cost of outputting 0, which is $0.5 \\times E[x_7^2]$. The constant 0.05 does a little better.",
+              "noimp": "That is the expected squared error before the importance 0.5 weights it."
+            }
+          },
+          "explain": {
+            "text": "On, $x_7$ is uniform on (0, 1), so $E[x_7^2] = 0.1 \\times \\tfrac{1}{3}$. The variance is $0.1/3 - 0.05^2 \\approx 0.03083$, and weighted by 0.5 the cost is $0.5 \\times 0.03083 \\approx 0.0154$."
+          }
+        }
+      ]
+    },
+    {
+      "id": "p-sae-three",
+      "difficulty": 5,
+      "skills": [
+        "ip-features"
+      ],
+      "prose": "A toy model holds three features in two dimensions, along $\\mathbf t_1 = (1, 0)$, $\\mathbf t_2 = (0, 1)$ and $\\mathbf t_3 = (-0.6, -0.8)$. A sparse autoencoder with 3 latents has decoder columns $\\mathbf d_1 = (1, 0)$, $\\mathbf d_2 = (0.6, 0.8)$ and $\\mathbf d_3 = (-0.8, -0.6)$, and its encoder rows are the same vectors. Every encoder bias is $-0.1$ and $\\mathbf b_{dec} = \\mathbf 0$. Its loss is the squared error summed over both coordinates plus $\\lambda = 0.3$ times the sum of the latents.",
+      "parts": [
+        {
+          "question": "Feature 3 is on at 0.5, so $\\mathbf h = 0.5\\,\\mathbf t_3$. What is latent 3, $f_3$? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.38,
+            "tol": {
+              "abs": 0.005
+            },
+            "wrong": [
+              {
+                "id": "nobias",
+                "value": 0.48,
+                "tol": {
+                  "abs": 0.005
+                },
+                "slip": "0.24 + 0.24"
+              },
+              {
+                "id": "full",
+                "value": 0.86,
+                "tol": {
+                  "abs": 0.005
+                },
+                "slip": "0.48 + 0.48 - 0.1"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$\\mathbf h = (-0.3, -0.4)$, so $f_3 = \\text{ReLU}(0.24 + 0.24 - 0.1) = 0.38$.",
+            "generic": "Not quite. Dot $\\mathbf h$ with encoder row 3, add the bias, apply the ReLU.",
+            "byKey": {
+              "nobias": "You left out the encoder bias $-0.1$.",
+              "full": "You used $\\mathbf t_3$ itself. Feature 3 is on at 0.5, so $\\mathbf h$ is half of it."
+            }
+          },
+          "explain": {
+            "text": "$\\mathbf h = 0.5 \\times (-0.6, -0.8) = (-0.3, -0.4)$, and row 3 gives $(-0.8)(-0.3) + (-0.6)(-0.4) = 0.48$. Latents 1 and 2 read $-0.3$ and $-0.5$ before the bias, so only latent 3 fires: $f_3 = \\text{ReLU}(0.48 - 0.1) = 0.38$."
+          }
+        },
+        {
+          "question": "Using $f_3 = 0.38$ with latents 1 and 2 at 0, what is the squared reconstruction error? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.0296,
+            "tol": {
+              "abs": 0.0001
+            },
+            "wrong": [
+              {
+                "id": "mean",
+                "value": 0.0148,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "0.0296/2"
+              },
+              {
+                "id": "truedir",
+                "value": 0.0144,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "0.072^2 + 0.096^2"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$\\hat{\\mathbf h} = 0.38 \\times (-0.8, -0.6) = (-0.304, -0.228)$, so the error is $0.004^2 + 0.172^2 \\approx 0.0296$.",
+            "generic": "Not quite. Rebuild $\\hat{\\mathbf h} = f_3 \\mathbf d_3$, then square and add the two misses.",
+            "byKey": {
+              "mean": "You averaged over the two coordinates. The loss here sums them.",
+              "truedir": "You rebuilt along $\\mathbf t_3$. The autoencoder rebuilds with its own decoder column, $\\mathbf d_3$."
+            }
+          },
+          "explain": {
+            "text": "$\\hat{\\mathbf h} = 0.38\\,\\mathbf d_3 = (-0.304, -0.228)$ against $\\mathbf h = (-0.3, -0.4)$. The misses are $0.004$ and $0.172$, so the error is $0.000016 + 0.029584 \\approx 0.0296$."
+          }
+        },
+        {
+          "question": "Using the error 0.0296 from part 2, what is the autoencoder's loss on this input? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.1436,
+            "tol": {
+              "abs": 0.0001
+            },
+            "wrong": [
+              {
+                "id": "nopen",
+                "value": 0.0296,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "0.0296"
+              },
+              {
+                "id": "nolam",
+                "value": 0.4096,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "0.0296 + 0.38"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$0.0296 + 0.3 \\times 0.38 = 0.0296 + 0.114 \\approx 0.1436$.",
+            "generic": "Not quite. Add $\\lambda$ times the sum of the latents to the error.",
+            "byKey": {
+              "nopen": "That is the error alone. The sparsity penalty $\\lambda \\sum f$ is part of the loss.",
+              "nolam": "You added the latent without $\\lambda$. The penalty is $0.3 \\times 0.38$."
+            }
+          },
+          "explain": {
+            "text": "Only latent 3 is active, so the penalty is $0.3 \\times 0.38 = 0.114$. The loss is $0.0296 + 0.114 \\approx 0.1436$: most of it is the penalty, not the error."
+          }
+        },
+        {
+          "question": "Taking for each true direction its best cosine with any decoder column, what is the mean maximum cosine? Give 3 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.92,
+            "tol": {
+              "abs": 0.0005
+            },
+            "wrong": [
+              {
+                "id": "abs",
+                "value": 0.933,
+                "tol": {
+                  "abs": 0.0005
+                },
+                "slip": "(1 + 0.8 + 1)/3"
+              },
+              {
+                "id": "one",
+                "value": 1.0,
+                "tol": {
+                  "abs": 0.0005
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The best cosines are 1 for $\\mathbf t_1$, 0.8 for $\\mathbf t_2$ and 0.96 for $\\mathbf t_3$: mean $2.76 / 3 = 0.920$.",
+            "generic": "Not quite. For each true direction, take the largest cosine over the three decoder columns.",
+            "byKey": {
+              "abs": "You took $\\mathbf d_2$'s $-1$ with $\\mathbf t_3$ as a perfect match. A latent pointing the opposite way fires on the opposite input, so take the signed cosine.",
+              "one": "Only $\\mathbf t_1$ has a perfect match. Check $\\mathbf t_2$ against $\\mathbf d_2$: $0.8$."
+            }
+          },
+          "explain": {
+            "text": "All the vectors have length 1, so cosines are dot products. $\\mathbf t_1$ matches $\\mathbf d_1$ at 1, $\\mathbf t_2$ matches $\\mathbf d_2$ at 0.8, and $\\mathbf t_3$ matches $\\mathbf d_3$ at $0.48 + 0.48 = 0.96$, so the mean is $2.76 / 3 = 0.920$."
+          }
+        },
+        {
+          "question": "Now feature 2 is on at 1, so $\\mathbf h = (0, 1)$. What is the squared reconstruction error? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.37,
+            "tol": {
+              "abs": 0.0001
+            },
+            "wrong": [
+              {
+                "id": "nobias",
+                "value": 0.36,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "0.48^2 + 0.36^2"
+              },
+              {
+                "id": "perfect",
+                "value": 0,
+                "tol": {
+                  "abs": 0.0001
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Only $f_2 = \\text{ReLU}(0.8 - 0.1) = 0.7$ fires, so $\\hat{\\mathbf h} = (0.42, 0.56)$ and the error is $0.42^2 + 0.44^2 = 0.37$.",
+            "generic": "Not quite. Encode $\\mathbf h$, rebuild it from the latent that fires, and compare.",
+            "byKey": {
+              "nobias": "You left out the encoder bias, so $f_2 = 0.8$. With the bias it is 0.7.",
+              "perfect": "Latent 2 fires, but its decoder column points at $(0.6, 0.8)$, not at feature 2's $(0, 1)$."
+            }
+          },
+          "explain": {
+            "text": "Latent 2 reads $0.8$, latents 1 and 3 read 0 and $-0.6$, so after the bias only $f_2 = 0.7$ fires. It rebuilds $0.7 \\times (0.6, 0.8) = (0.42, 0.56)$, off $\\mathbf h$ by $(0.42, -0.44)$: the cosine of 0.8 costs an error of $0.1764 + 0.1936 = 0.37$."
+          }
+        }
+      ]
+    }
+  ]
+}
