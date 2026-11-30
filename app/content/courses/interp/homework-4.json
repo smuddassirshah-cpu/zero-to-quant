@@ -13,7 +13,7 @@
    ],
    "performance": "code",
    "pace": 1500,
-   "prose": "Combine both tests of this level into one search. A head belongs to the circuit when its clean output, patched into the corrupted run, recovers a mean share of at least `min_share`, and zeroing it raises the second-half loss by at least `min_rise` nats. Only `interp_ops_l2` is given.",
+   "prose": "Combine both tests of this level into one search. A head belongs to the circuit when its clean output, patched into the corrupted run, recovers a mean of the per-pair shares of at least `min_share`, and zeroing it raises the second-half loss by at least `min_rise` nats. Only `interp_ops_l2` is given.",
    "question": "Write `find_circuit(model, seqs, pairs, min_share=0.4, min_rise=1.0)`.",
    "widget": {
     "kind": "code",
@@ -58,9 +58,14 @@
       "call": "find_circuit(MODEL, SEQS, PAIRS, min_share=-1, min_rise=0.005)",
       "expect": "[(0, 0), (1, 0)]",
       "compare": "equal"
+     },
+     {
+      "call": "find_circuit(MODEL, SEQS, PAIRS, min_share=0.51)",
+      "expect": "[(1, 0)]",
+      "compare": "equal"
      }
     ],
-    "how": "Submit runs 5 hidden tests on the 200 sequences and 100 pairs (`MODEL`, `SEQS`, `PAIRS` are defined): the default thresholds, then four other settings that each turn on one rule, the signs included. Each test may take a few seconds.",
+    "how": "Submit runs 6 hidden tests on the 200 sequences and 100 pairs (`MODEL`, `SEQS`, `PAIRS` are defined): the default thresholds, then four other settings that each turn on one rule, the signs included, and a share bar of 0.51 that tells the mean of the per-pair shares from a ratio of means. Each test may take a few seconds.",
     "mutants": [
      {
       "source": "import numpy as np\nfrom interp_ops_l2 import run_model, half_losses\n\n\ndef find_circuit(model, seqs, pairs, min_share=0.4, min_rise=1.0):\n    heads = [(l, h) for l in range(len(model['layers'])) for h in range(len(model['layers'][l]))]\n    full = half_losses(model, seqs)[1]\n    runs = [(run_model(model, c), run_model(model, x)[0], t, o) for c, x, t, o in pairs]\n    found = []\n    for k in heads:\n        zero = lambda l, h, out: np.zeros_like(out) if (l, h) == k else None\n        rise = half_losses(model, seqs, zero)[1] - full\n        shares = []\n        for ((lc, cache), lx, t, o), (c, x, _, _) in zip(runs, pairs):\n            src = run_model(model, x)[1]['out'][k]\n            lp = run_model(model, c, lambda l, h, out: src if (l, h) == k else None)[0]\n            dc, dx, dp = lc[15, t] - lc[15, o], lx[15, t] - lx[15, o], lp[15, t] - lp[15, o]\n            shares.append((dp - dx) / (dc - dx))\n        if np.mean(shares) >= min_share and rise >= min_rise:\n            found.append(k)\n    return sorted(found)\n",
@@ -81,6 +86,11 @@
       "source": "import numpy as np\nfrom interp_ops_l2 import run_model, half_losses\n\n\ndef find_circuit(model, seqs, pairs, min_share=0.4, min_rise=1.0):\n    heads = [(l, h) for l in range(len(model['layers'])) for h in range(len(model['layers'][l]))]\n    full = half_losses(model, seqs)[1]\n    runs = [(run_model(model, c), run_model(model, x)[0], t, o) for c, x, t, o in pairs]\n    found = []\n    for k in heads:\n        zero = lambda l, h, out: np.zeros_like(out) if (l, h) == k else None\n        rise = half_losses(model, seqs, zero)[1] - full\n        shares = []\n        for ((lc, cache), lx, t, o), (c, x, _, _) in zip(runs, pairs):\n            src = cache['out'][k]\n            lp = run_model(model, x, lambda l, h, out: src if (l, h) == k else None)[0]\n            dc, dx, dp = lc[15, t] - lc[15, o], lx[15, t] - lx[15, o], lp[15, t] - lp[15, o]\n            shares.append((dp - dx) / (dc - dx))\n        if np.mean(shares) >= min_share and abs(rise) >= min_rise:\n            found.append(k)\n    return sorted(found)\n",
       "test": 5,
       "symptom": "Drops the sign of the rise, so a head whose removal helps passes."
+     },
+     {
+      "source": "import numpy as np\nfrom interp_ops_l2 import run_model, half_losses\n\n\ndef find_circuit(model, seqs, pairs, min_share=0.4, min_rise=1.0):\n    heads = [(l, h) for l in range(len(model['layers'])) for h in range(len(model['layers'][l]))]\n    full = half_losses(model, seqs)[1]\n    runs = [(run_model(model, c), run_model(model, x)[0], t, o) for c, x, t, o in pairs]\n    found = []\n    for k in heads:\n        zero = lambda l, h, out: np.zeros_like(out) if (l, h) == k else None\n        rise = half_losses(model, seqs, zero)[1] - full\n        dcs, dxs, dps = [], [], []\n        for ((lc, cache), lx, t, o), (c, x, _, _) in zip(runs, pairs):\n            src = cache['out'][k]\n            lp = run_model(model, x, lambda l, h, out: src if (l, h) == k else None)[0]\n            dc, dx, dp = lc[15, t] - lc[15, o], lx[15, t] - lx[15, o], lp[15, t] - lp[15, o]\n            dcs.append(dc)\n            dxs.append(dx)\n            dps.append(dp)\n        if (np.mean(dps) - np.mean(dxs)) / (np.mean(dcs) - np.mean(dxs)) >= min_share and rise >= min_rise:\n            found.append(k)\n    return sorted(found)\n",
+      "test": 6,
+      "symptom": "Takes the share of the means, not the mean of the per-pair shares."
      }
     ]
    },
@@ -91,7 +101,8 @@
      "test-1": "Test 1 wants the clean output pasted into the corrupted run, with the share measured from the corrupted difference.",
      "test-2": "Test 2 raises the share bar to 0.9: a head must pass both rules, not either.",
      "test-3": "Test 3 raises the loss bar to 2.35: the rise is the ablated loss minus the full model's 0.0104.",
-     "test-5": "Test 5 keeps the sign: a head whose removal lowers the loss has a negative rise."
+     "test-5": "Test 5 keeps the sign: a head whose removal lowers the loss has a negative rise.",
+     "test-6": "Test 6 sets the share bar at 0.51: average the per-pair shares, do not divide the means."
     }
    },
    "explain": {

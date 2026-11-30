@@ -848,3 +848,38 @@ def patch_into_clean(model, clean, corrupt, layer, head):
     return run_model(model, clean, hook)[0]
 ```
 
+
+## Fix pass
+
+I recomputed every new figure in `docs/reports/interp-L4-numbers.py` (two routes each: resample ablation 5.6655 and 6.5336, reverse share removed 1.0000, ratio of means 0.5127 against 0.5083, stream difference at position 29, run counts 96, 256 and 12) before writing it. The script passes through the CI runner and directly with `ZQ_NUMBERS_STRICT=1` (370 of 370, ALL AGREE). Status: fixed 22, deferred 1 (the typed-operands half of item 4), declined 0 (one clause of item 9 reworded, see there); no graded answer changed (new tests and mutants only; every existing key, wrong value and tolerance is as before).
+
+Module (2 notes)
+1. `ablation_hook` mean mode without `means`: fixed in `docs/reports/interp-L4.md` signature list; the frozen module is untouched.
+2. `patching_table` fixed `HEADS` and ValueError on equal pairs: fixed in the same list; module untouched.
+
+Number script (2 notes)
+3. Nine keys without `shown_route`: fixed, nine `lv.shown_route` calls with the printed and the exact inputs (largest drift 0.00007, l15 screens[6]); all inside their bands.
+4. Typed operands inside `close(...)`: partly fixed, deferred. The `len(...) and 4 * 16` literal is now `4 * 16`, and the l15 sweep sizes are computed from the grid and model shape; the hypothetical-model operands (transfer screens, quizzes, review r3 and r10) stay as stated inputs, which the reviewer checked, and the detector gap is the engine item already raised in `review-interp-23.md`.
+
+Lessons (9 warnings, 10 notes)
+5. l15 "moved" (screens[1] explain and question, summary.ideas[1], quiz[0] `mid` why, review-4 `diag` why): fixed. The text now says attention copies the letter, the stream at 29 still differs after block 0 (script: norm 3.18), and restoring 29 alone recovers 0.0036 while 31 recovers 0.9985. The `diag` option's position 12 is the review item's own pair (12 of 20), so its figure is unchanged.
+6. l15 screens[8] cost comparison: fixed as proposed: 96 + 12 against 8 x 32 = 256, formula with live positions, hint "96 then 12"; the script computes 3, 32, 8, 4 and the 3 live positions.
+7. l15 screens[0] Kate evidence: fixed; only 0.029 and 'r' on top are claimed, the 0.028 claim is dropped from text and script.
+8. l14 screens[7] "17 draws": fixed; the table row now reads "token 15 last in the first half".
+9. l13 baseline (screens[6] explain, screens[8] explain, summary formula note): fixed. Resample ablation gives 5.67 for L0H0 against 2.40 zeroed and 2.39 at the mean (6.53 for L1H0, in the script). I did not repeat the review's "worse than guessing": zero ablation is also above ln 10 = 2.30.
+10. l16 screens[3] product of edge weights: fixed as the review's first option (shares of each node's total); quiz[0] prose says "edge shares". The answers 0.3024 and 0.2 are unchanged.
+11. l16 screens[8] "correlations": fixed.
+12. l14 screens[3] share tests: fixed; test 6 is `[share_recovered(5.0, 1.0, 3.0), share_recovered(-2.0, 2.0, -1.0)]` = `[0.5, 0.75]`; two mutants (absolute denominator, |clean| + |corrupted|) first fail test 6; byKey test-6 and the `how` text added.
+13. l15 screens[4] grid test: fixed; test 6 swaps the prompts and expects exactly 1 at stage 0, position 29; the |clean| + |corrupted| mutant first fails test 6.
+14. homework-4 `find_circuit`: fixed; prose says "mean of the per-pair shares"; test 6 is `min_share=0.51` expecting `[(1, 0)]` (0.5083 fails, the ratio of means 0.5127 would pass); a ratio-of-means mutant first fails test 6. The other 11 harmless variants (W4, W8, W11, W16, W17, W18, W22, W24, W31, W33, W40) still pass: none of them changes a number these tests read.
+15. l14 screens[8] reverse share: fixed; display is share removed from the clean run, L1H0's mean 1.0000 from the script.
+16. l14 screens[3] `how` count: fixed, "a hand case", now six tests.
+17. l13 quiz[2] "level 4 also patches": fixed, "the next lesson".
+18. l15 screens[7] `l0h2` why: fixed, "about as large, at 0.4428".
+19. l16 screens[1] transcoders: fixed, "cross-layer transcoders". Taken from the reviewer's memory of the paper; not checked here.
+20. l16 screens[10] ARENA: fixed; the library is named as circuit-tracer, ARENA as teaching the PyTorch and hooks it builds on. Same caveat as 19.
+21. l16 quiz[2] option `many`: fixed.
+22. l13 screens[9] transfer deviation: fixed by recording it in `docs/reports/interp-L4.md` Brief deviations; the screen is kept.
+23. Read-only cached outputs: fixed once, in l14 screens[5] prose (where `patch_head` is written), as the review proposed; l13 and the homework do not edit cached outputs.
+
+Checks: validator 0 errors, no `[ai-mutants]` or `[source-ban]` line on interp; voice scan 0 and 0; `same-course-reuse.mjs --all` lists nothing for interp; `grade-all.mjs --code --strict-feedback` 0 failures on each of the six files alone; playthrough green with and without `--mobile` for l13 to l16, `homework-4` and `review-4`. `interp/problems-4` does not exist in this tree, so `--problems interp/problems-4` has nothing to play.

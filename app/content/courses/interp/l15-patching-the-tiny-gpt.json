@@ -83,7 +83,7 @@
     }
    },
    "explain": {
-    "text": "Clean predicts 'd' (0.9725) and corrupted predicts a space (0.6918). A repeated-name pair shows nothing here: after 'Kate, sweet Kate, my Ka' the chance of 't' is 0.029, and changing the first Kate to Kale leaves it at 0.028, so this model copies no names."
+    "text": "Clean predicts 'd' (0.9725) and corrupted predicts a space (0.6918). A repeated-name pair shows nothing here: after 'Kate, sweet Kate, my Ka' the chance of 't' is only 0.029 ('r' is on top), so on this prompt the model does not copy the name."
    }
   },
   {
@@ -281,7 +281,7 @@
      }
     ]
    },
-   "question": "After block 0, which position carries the change?",
+   "question": "After block 0, which single position must you restore to recover the answer?",
    "widget": {
     "kind": "choice",
     "options": [
@@ -293,7 +293,7 @@
      {
       "id": "changed",
       "text": "Position 29, the changed letter",
-      "why": "Before block 0 it is there; after block 0 patching 29 restores only 0.004."
+      "why": "Before block 0 restoring 29 recovers everything; after block 0 the last position has already read the corrupted letter, so 29 gives only 0.004."
      },
      {
       "id": "all",
@@ -321,7 +321,7 @@
     }
    ],
    "feedback": {
-    "correct": "Position 31: block 0 moved the change there.",
+    "correct": "Position 31: block 0 has already copied the letter into it.",
     "generic": "Read the middle row.",
     "byKey": {
      "changed": "That was true before block 0.",
@@ -330,7 +330,7 @@
     }
    },
    "explain": {
-    "text": "Before block 0 the change sits at position 29. After block 0 it sits at the last position, so block 0's attention moved it two places forward."
+    "text": "Before block 0 the change sits at position 29. Block 0's attention copies it into the last position, so after block 0 restoring 29 alone recovers only 0.0036, while restoring 31 gives 0.9985."
    }
   },
   {
@@ -723,9 +723,17 @@
       "tol": {
        "abs": 1e-06
       }
+     },
+     {
+      "call": "float(np.asarray(residual_patch_grid(W, CORRUPT, CLEAN, D, SPACE))[0, 29])",
+      "expect": "1.0",
+      "compare": "isclose",
+      "tol": {
+       "abs": 1e-09
+      }
      }
     ],
-    "how": "Submit runs 5 hidden tests; `W`, `CLEAN`, `CORRUPT` and the ids `D`, `SPACE`, `A` are defined. They check the shape (3, 32), the two exact 1s and the exact 0s to $10^{-9}$, and the stage-1 row at positions 29 to 31 to $10^{-6}$. The last test repeats that row on a second pair, 'citizens are' against 'citizens gre'.",
+    "how": "Submit runs 6 hidden tests; `W`, `CLEAN`, `CORRUPT` and the ids `D`, `SPACE`, `A` are defined. They check the shape (3, 32), the two exact 1s and the exact 0s to $10^{-9}$, and the stage-1 row at positions 29 to 31 to $10^{-6}$. Test 5 repeats that row on a second pair, 'citizens are' against 'citizens gre'. Test 6 swaps the two prompts, so the clean difference is negative, and the first cell must still be exactly 1.",
     "mutants": [
      {
       "source": "import numpy as np\nfrom interp_ops_l4 import gpt_stages, gpt_finish\n\n\ndef residual_patch_grid(weights, clean, corrupt, target, other):\n    sc, sx = gpt_stages(weights, clean), gpt_stages(weights, corrupt)\n\n    def ld(z):\n        return z[-1, target] - z[-1, other]\n    ld_clean = ld(gpt_finish(weights, sc[0], 0))\n    ld_corrupt = ld(gpt_finish(weights, sx[0], 0))\n    grid = np.zeros((len(sc), len(clean)))\n    for s in range(len(sc)):\n        for p in range(len(clean)):\n            x = sx[s].copy()\n            x[p] = sc[s][p]\n            grid[s, p] = (ld(gpt_finish(weights, x, s + 1)) - ld_corrupt) / (ld_clean - ld_corrupt)\n    return grid\n",
@@ -741,6 +749,11 @@
       "source": "import numpy as np\nfrom interp_ops_l4 import gpt_stages, gpt_finish\n\n\ndef residual_patch_grid(weights, clean, corrupt, target, other):\n    sc, sx = gpt_stages(weights, clean), gpt_stages(weights, corrupt)\n\n    def ld(z):\n        return z[-1, target] - z[-1, other]\n    ld_clean = ld(gpt_finish(weights, sc[0], 0))\n    ld_corrupt = ld(gpt_finish(weights, sx[0], 0))\n    grid = np.zeros((len(sc), len(clean)))\n    for s in range(len(sc)):\n        for p in range(len(clean)):\n            x = sx[s].copy()\n            x = sc[s].copy()\n            grid[s, p] = (ld(gpt_finish(weights, x, s)) - ld_corrupt) / (ld_clean - ld_corrupt)\n    return grid\n",
       "test": 3,
       "symptom": "Pastes the whole clean stream at the stage, not one position."
+     },
+     {
+      "source": "import numpy as np\nfrom interp_ops_l4 import gpt_stages, gpt_finish\n\n\ndef residual_patch_grid(weights, clean, corrupt, target, other):\n    sc, sx = gpt_stages(weights, clean), gpt_stages(weights, corrupt)\n\n    def ld(z):\n        return z[-1, target] - z[-1, other]\n    ld_clean = ld(gpt_finish(weights, sc[0], 0))\n    ld_corrupt = ld(gpt_finish(weights, sx[0], 0))\n    grid = np.zeros((len(sc), len(clean)))\n    for s in range(len(sc)):\n        for p in range(len(clean)):\n            x = sx[s].copy()\n            x[p] = sc[s][p]\n            grid[s, p] = (ld(gpt_finish(weights, x, s)) - ld_corrupt) / (abs(ld_clean) + abs(ld_corrupt))\n    return grid\n",
+      "test": 6,
+      "symptom": "Divides by |clean| + |corrupted|, right only when the two differences have opposite signs."
      }
     ]
    },
@@ -767,7 +780,8 @@
     "generic": "Not quite. Check the first failing test.",
     "byKey": {
      "test-2": "Test 2 wants exactly 1 where the patch restores the clean run: paste clean into corrupted, then finish from the same stage.",
-     "test-3": "Test 3 wants 0 at positions the prompts share: paste one row, not the whole stream."
+     "test-3": "Test 3 wants 0 at positions the prompts share: paste one row, not the whole stream.",
+     "test-6": "Test 6 swaps the prompts, so the clean difference is negative: divide by `ld_clean - ld_corrupt`, not by the sum of their sizes."
     }
    },
    "explain": {
@@ -1004,7 +1018,7 @@
      {
       "id": "l0h2",
       "text": "L0H2 is the head that completes 'are'.",
-      "why": "L0H2 alone recovers 0.4466, less than half; L0H0 is as large."
+      "why": "L0H2 alone recovers 0.4466, less than half; L0H0 is about as large, at 0.4428."
      },
      {
       "id": "broken",
@@ -1053,7 +1067,7 @@
    "type": "generalise",
    "difficulty": 2,
    "title": "Layers, then heads",
-   "prose": "A sweep of the stream costs one run per stage and position: $3 \\times 32 = 96$ runs. Only then patch the heads of the block that matters, four more runs. Patching every head at every position first would cost $8 \\times 32 = 256$.\n$$\\text{runs} = (\\text{stages} \\times \\text{positions}) + \\text{heads in the chosen block}$$",
+   "prose": "A sweep of the stream costs $3 \\times 32 = 96$ runs and finds the change at positions 29 to 31 of block 0. Patching each of the 8 heads at each of 32 positions would cost $8 \\times 32 = 256$. After the sweep, block 0's 4 heads at those 3 positions cost 12 more.\n$$\\text{runs} = (\\text{stages} \\times \\text{positions}) + (\\text{heads in the chosen block} \\times \\text{live positions})$$",
    "question": "Why patch the stream by layer before patching heads?",
    "widget": {
     "kind": "choice",
@@ -1087,7 +1101,7 @@
     },
     {
      "rung": "point",
-     "text": "96 then 4, against 256."
+     "text": "96 then 12, against 256."
     },
     {
      "rung": "step",
@@ -1196,12 +1210,12 @@
  "summary": {
   "ideas": [
    "A good pair changes one behaviour and keeps every position aligned: 'my lor' against 'my for', one letter apart.",
-   "Patch the stream at each stage and position first: before block 0 the change sits at position 29, after block 0 at the last position (0.9985).",
+   "Patch the stream at each stage and position first: before block 0, position 29 restores everything; after block 0 only the last position does (0.9985).",
    "Then patch heads inside the block that matters: their shares need not add up, and a behaviour can be spread over overlapping heads."
   ],
   "formula": {
    "name": "Search size",
-   "tex": "(\\text{stages} \\times \\text{positions}) + \\text{heads in the chosen block}",
+   "tex": "(\\text{stages} \\times \\text{positions}) + (\\text{heads in the chosen block} \\times \\text{live positions})",
    "note": "Coarse to fine keeps the search small."
   },
   "trap": "A corrupted prompt of another length, so positions no longer line up."
@@ -1227,7 +1241,7 @@
      {
       "id": "mid",
       "text": "The middle stage at the changed position",
-      "why": "Block 0 has already moved most of the change away from there."
+      "why": "After block 0 the last position has already read the corrupted letter, so restoring 29 there gives only 0.004."
      },
      {
       "id": "any",
