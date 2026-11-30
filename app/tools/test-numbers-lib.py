@@ -217,4 +217,31 @@ with contextlib.redirect_stdout(io.StringIO()):
 ok_f = (not fiat) and real
 print(f"{'PASS' if ok_f else 'FAIL'} claim(True, covers=...) fails; a computed condition with covers passes")
 
+# ENGINE-BACKLOG 1270: shown_route (key reached from the rounded inputs on screen) and the shown-arithmetic aid
+def _syn(tol, explain='Divide: 0.0414/0.0079 = 5.26.'):
+    x = Level('odes', 3)
+    x.files = {'lx': {'screens': [{'explain': explain, 'widget': {'kind': 'numeric', 'answer': 5.2603, 'tol': tol}}]}}
+    return x
+def _route(x, inputs, **kw):
+    with contextlib.redirect_stdout(io.StringIO()):
+        return x.shown_route('lx', 'screens[0]', lambda a, b: a / b, inputs, **kw)
+r_bad = _route(_syn({'abs': 0.005}), (0.0414, 0.0079), exact_inputs=(0.04155, 0.0079))      # 5.2405 against 5.2603 +- 0.005
+r_wide = _route(_syn({'abs': 0.03}), (0.0414, 0.0079))                                        # widened band
+r_more = _route(_syn({'abs': 0.005}), (0.04155, 0.0079))                                      # more places shown: 5.2595
+buf = io.StringIO()
+x = _syn({'abs': 0.005})
+with contextlib.redirect_stdout(buf):
+    x.shown_route('lx', 'screens[0]', lambda a, b: a / b, (0.0414, 0.0079), exact_inputs=(0.04155, 0.0079))
+ok_s = (not r_bad) and r_wide and r_more and '5.24051' in buf.getvalue() and '5.2603' in buf.getvalue() and 'exact inputs give 5.25949' in buf.getvalue()
+print(f"{'PASS' if ok_s else 'FAIL'} shown_route fails a key unreachable from rounded inputs, passes with a wider band or more places, names both and the exact route")
+with contextlib.redirect_stdout(io.StringIO()):
+    w_flag = _syn({'abs': 0.005}).check_shown_arithmetic()
+    w_wide = _syn({'abs': 0.03}).check_shown_arithmetic()
+    w_skip = _syn({'abs': 0.005}, 'Divide the (a+b) by 5.24 and get 5.26, using x * 3 = 5.26 or the ratio of the two rates.').check_shown_arithmetic()
+    w_exp = _syn({'abs': 0.005}, 'Here e^{1.65} = 5.26 on the page.').check_shown_arithmetic()
+ok_a = len(w_flag) == 1 and '0.0414/0.0079' in w_flag[0] and not w_wide and not w_skip and len(w_exp) == 1
+print(f"{'PASS' if ok_a else 'FAIL'} check_shown_arithmetic flags a constructed example, stays silent when the band holds or the text cannot be parsed")
+if not (ok_s and ok_a):
+    sys.exit(1)
+
 sys.exit(0 if ok and ok_f else 1)

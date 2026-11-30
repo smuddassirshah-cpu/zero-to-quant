@@ -21,6 +21,7 @@ Use from docs/reports/<course>-L<n>-numbers.py:
     lv.claim(abs(a - b) < 0.01, "a and b agree")                # a claim that is not one number: an inequality, a coverage statement (ENGINE-BACKLOG 606)
     lv.stated("l7", "screens[2].prose", "is always positive", x > 0)    # tied to its wording: fails while the sentence is in the text and false, passes once reworded
     lv.claim_text("l7", "screens[2].prose", "phrase", ok, "label")      # the same with your own label
+    lv.shown_route("problems", "items[1].parts[0]", lambda a, b: a / b, (0.0414, 0.0079))   # the key reached from the figures the screen prints, rounded as shown (ENGINE-BACKLOG 1270)
     lv.report()                                                   # prints the count, exits 1 on any failure
 `file` is a lesson id or a unique prefix ("l10"), "review", "homework" or "problems" (the level's problems-<n>.json, when it exists:
 paths read items[i].parts[j].widget...). `lv.text(file, path)` returns the string
@@ -237,6 +238,36 @@ def _stated(s):
         strong = (not whole) or pct or abs(v) > 100 or before.endswith('\x01') or bool(_UNIT.match(after)) \
             or bool(_ARITH_BEFORE.search(before)) or bool(_ARITH_AFTER.match(after))
         out.append((v, tol + 1e-9, pct, raw, strong))
+    return out
+
+
+_AT = r'(?:e\^-?\d+(?:\.\d+)?|\d+(?:\.\d+)?)'
+_OP = r'(?:[-+*/×÷]|\\times|\\cdot|\\div)'
+_SHOWN = re.compile(rf'({_AT}(?:\s*{_OP}\s*{_AT})*)\s*(?:=|≈|\\approx|\\simeq)\s*(-?\d+(?:\.\d+)?)(?![\d.]*\s*(?:{_OP}|\^))')
+
+
+def _shown_sums(text):
+    """(expression, value, stated result, result decimals) for each plain `a op b ... = r` in a string (numbers, + - * /, e^x); anything with brackets,
+    letters or other functions beside it is skipped, as is an expression whose left neighbour is an operator, a bracket, an exponent mark or a one-letter symbol."""
+    t = normalise(_CODE.sub(' ', text)).replace('\\left', '').replace('\\right', '')
+    t = re.sub(r'e\^\s*(-?[\d.]+)', r'e^\1', t)
+    out = []
+    for m in _SHOWN.finditer(t):
+        before = t[:m.start(1)].rstrip()
+        if before and (before[-1] in ')(^_.*/+-×÷' or before[-1].isdigit() or (before[-1].isalpha() and len(re.findall(r'[A-Za-z]+$', before)[0]) == 1)):
+            continue
+        py = m.group(1).replace('×', '*').replace('÷', '/').replace('\\times', '*').replace('\\cdot', '*').replace('\\div', '/')
+        py = re.sub(r'e\^(-?[\d.]+)', r'math.exp(\1)', py)
+        if not re.fullmatch(r'[\d.+\-*/() ]*', py.replace('math.exp', '')):
+            continue
+        try:
+            val, res = float(eval(py, {'__builtins__': {}, 'math': math})), float(m.group(2))
+        except Exception:
+            continue
+        out.append((m.group(1).strip(), val, res, len(m.group(2).split('.')[1]) if '.' in m.group(2) else 0))
+    return out
+
+
     return out
 
 
@@ -530,6 +561,78 @@ class Level:
                 visit(doc, '', fid)
         return n[0]
 
+    def shown_route(self, ref, path, fn, shown_inputs, label=None, exact_inputs=None):
+        """ENGINE-BACKLOG 1270: the key as a learner reaches it from the figures the screen prints. `path` selects the widget (or the part holding it); `fn(*shown_inputs)` is the
+        working with the inputs exactly as printed (rounded as the screen rounds them); the result must lie inside the key's band (answer and tol, as grade.js within()).
+        A miss names both. `exact_inputs` (the unrounded inputs) adds how far the exact route and the rounded route each sit from the key, so a run reports the drift.
+        Pattern: lv.shown_route("problems", "items[2].parts[0]", lambda a, b: a / b, (0.0414, 0.0079), exact_inputs=(0.04137, 0.00790))"""
+        label = f'{ref} {path} reached from the shown inputs' + (f' ({label})' if label else '')
+        try:
+            node = _walk(self._file(ref)[1], path)
+        except KeyError as e:
+            return self._rec(False, label, str(e))
+        if len(node) != 1:
+            return self._rec(False, label, f'the path selects {len(node)} nodes, not one')
+        part = node[0]
+        w = part.get('widget') if isinstance(part, dict) and isinstance(part.get('widget'), dict) else part
+        ans = w.get('answer') if isinstance(w, dict) else None
+        if not isinstance(ans, (int, float)) or isinstance(ans, bool):
+            return self._rec(False, label, 'no numeric answer at this path')
+        ha = _half(ans, w.get('tol'))
+        try:
+            v = fn(*shown_inputs)
+        except (ArithmeticError, ValueError, TypeError) as e:
+            return self._rec(False, label, f'the working failed on {tuple(shown_inputs)!r}: {e}')
+        self._cover(ans, at=(self._file(ref)[0], path))
+        ok = abs(v - ans) <= ha
+        note = f'shown inputs {tuple(shown_inputs)!r} give {v:.6g}, key {ans!r} +-{ha:.6g}'
+        if exact_inputs is not None:
+            try:
+                x = fn(*exact_inputs)
+                note += f'; exact inputs give {x:.6g} (off the key by {abs(x - ans):.3g}, rounded route by {abs(v - ans):.3g})'
+            except (ArithmeticError, ValueError, TypeError) as e:
+                note += f'; exact route failed: {e}'
+        return self._rec(ok, label, note if (not ok or exact_inputs is not None) else '')
+
+    def check_shown_arithmetic(self, verbose=False):
+        """ENGINE-BACKLOG 1270 (b): for each numeric key, find arithmetic the on-screen text shows with numbers and operators ("0.0414/0.0079 = 5.24", "e^{2.2737} = 9.71")
+        whose stated result is the key (to within 1%), evaluate it, and list "check by hand" when the shown working falls outside the key's band. Only a plain expression (numbers,
+        + - * / and e^x) directly followed by = or an approximation sign and a result is read; anything else is skipped. Never fails the run."""
+        warns = []
+
+        def own(d):
+            out = [x for k, x in d.items() if k in _TEXT_KEYS and k != 'byKey' and isinstance(x, str)]
+            return out + [h for k, x in d.items() if k in ('hints', 'objectives') and isinstance(x, list) for h in x if isinstance(h, str)]
+
+        def visit(node, path, fid, up):
+            if isinstance(node, list):
+                for i, x in enumerate(node):
+                    visit(x, f'{path}[{i}]', fid, up)
+                return
+            if not isinstance(node, dict):
+                return
+            texts = up + own(node)
+            ans = node.get('answer')
+            if isinstance(ans, (int, float)) and not isinstance(ans, bool):
+                ha = _half(ans, node.get('tol'))
+                for t in texts:
+                    for expr, val, res, dec in _shown_sums(t):
+                        if abs(res - ans) <= max(ha + 0.5 * 10 ** -dec, 0.01 * abs(ans)) + 1e-9 and abs(val - ans) > ha:
+                            warns.append(f'check by hand: {fid} {path}: text shows {expr} = {res:g}, which evaluates to {val:.6g}, outside key {ans!r} +-{ha:.6g}')
+            for k, x in node.items():
+                if k not in ('answer', 'wrong', 'solution', 'starter', 'tests'):
+                    visit(x, f'{path}.{k}' if path else k, fid, texts)
+        for fid, doc in self.files.items():
+            visit(doc, '', fid, [])
+        warns = sorted(set(warns))
+        if verbose:
+            for w in warns:
+                print(w)
+        elif warns:
+            print(f'numbers_lib: check by hand: {len(warns)} key(s) whose shown arithmetic falls outside the band (not failures; --verbose lists them)')
+        self.shown_warnings = warns
+        return warns
+
     def _rec(self, ok, label, note):
         self.results.append((ok, label, note))
         print(f"{'ok ' if ok else 'BAD'} {label}" + (f'  ({note})' if note else ''))
@@ -552,6 +655,7 @@ class Level:
 
     def report(self):
         self._coverage()
+        self.check_shown_arithmetic('--verbose' in sys.argv or '-v' in sys.argv)
         cc = getattr(self, '_const_claims', [])
         if cc:
             print(f'numbers_lib: check by hand: {len(cc)} claim(s) with typed operands cover numbers; confirm each operand is the figure on screen:')

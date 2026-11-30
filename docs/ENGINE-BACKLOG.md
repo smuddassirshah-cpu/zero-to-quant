@@ -3024,5 +3024,8 @@ Source: finding class in `docs/reviews/review-exam-2.8.md`, `review-nn-train-4.m
 
 1269. [Must] Feedback no learner can see: `grade-all.mjs --code` warns for a `byKey["test-N"]` line no mutant first fails and for a test a mutant first fails with no line (`--strict-feedback` fails them); validator check for slips on numeric and choice widgets only if cheap and precise; AUTHORING section 9.
 
+1270. [Must] A key the screen cannot reach: `numbers_lib.Level.shown_route(ref, path, fn, shown_inputs, label=None, exact_inputs=None)` evaluates the working on the inputs exactly as printed and fails when the result falls outside the key's band (naming both; `exact_inputs` reports the drift of the rounded route); `report()` also runs `check_shown_arithmetic`, which reads plain `a op b = r` and `e^x = r` working in the text, where r is the key to within 1%, and prints "check by hand" when the working falls outside the band (never a failure); tests in `tools/test-numbers-lib.py`; LEVEL-BRIEF and AUTHORING section 9. Seen in review-sequence, review-ml-int, review-post-train-3.
+
 Status block (engine pass AK, reachable):
 - 1269: done. See the report.
+- 1270: done. See the report.
