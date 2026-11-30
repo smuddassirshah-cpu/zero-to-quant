@@ -23,7 +23,7 @@
     ["interpolation", "Interpolation"], ["group-regression", "Group regression"], ["rank-one-update", "Rank-one update"],
     ["data-cleaning", "Data cleaning"], ["cache", "Caches"], ["rate-limiter", "Rate limiters"],
     ["two-pointers", "Two pointers"], ["binary-search", "Binary search"], ["trees", "Trees"], ["graphs", "Graphs"],
-    ["dp", "Dynamic programming"], ["backtracking", "Backtracking"], ["greedy", "Greedy"]
+    ["dp", "Dynamic programming"], ["backtracking", "Backtracking"], ["greedy", "Greedy"], ["ml-from-scratch", "ML from scratch"]
   ];
   const LANGS = [['python', 'Python'], ['cpp', 'C++']];
   const SESSION_MINUTES = 60;

@@ -244,4 +244,40 @@ print(f"{'PASS' if ok_a else 'FAIL'} check_shown_arithmetic flags a constructed 
 if not (ok_s and ok_a):
     sys.exit(1)
 
+# ENGINE-BACKLOG 1272: the typed-operand listing covers claims over literals only (abs(...), and/or, multi-line calls), not claims that read a figure
+def _typed(fn):
+    x = Level('odes', 3)
+    x.files = {'lx': {'screens': [{'prose': 'It is 0.7 and 0.55.'}]}}
+    fn(x)
+    return len(getattr(x, '_const_claims', []))
+def _t1(x):
+    x.claim(abs(0.70 - 0.55 - 0.15) < 1e-12, 'abs of literals', covers=(0.7,))
+def _t2(x):
+    x.claim((6 * 11 + 2 * 2) / 8 == 8.75, 'grouped literals', covers=(8.75,))
+def _t3(x):
+    x.claim(
+        abs(0.3 / 20 - 0.015) < 1e-12 and 225 / 45 == 5.0,
+        'multi-line and-claim', covers=(0.015,))
+def _t4(x):
+    v = 0.7
+    x.claim(abs(v - 0.55 - 0.15) < 1e-12, 'a variable is a computed figure', covers=(0.7,))
+def _t5(x):
+    x.claim_text('lx', 'screens[0].prose', 'It is', abs(1 - 0.58 - 0.42) < 1e-12, covers=(0.7,))
+n = [_typed(f) for f in (_t1, _t2, _t3, _t4, _t5)]
+ok_t = n == [1, 1, 1, 0, 1]
+print(f"{'PASS' if ok_t else 'FAIL'} typed-operand listing: literal-only claims are listed, a claim with a variable is not ({n})")
+if not ok_t:
+    sys.exit(1)
+
+# ENGINE-BACKLOG 1274: a power of ten past float range is skipped, not an OverflowError
+import numbers_lib as _nl
+try:
+    _big = _nl._stated('So $10^{434}$ digits, $2 \\times 10^{-400}$ and 1e500, but $10^{3}$ stays.')
+    ok_o = any(abs(v - 1000) < 1e-6 for v, *_ in _big) and not any(v > 1e300 for v, *_ in _big)
+except OverflowError:
+    ok_o = False
+print(f"{'PASS' if ok_o else 'FAIL'} _stated survives 10^434 and keeps 10^3")
+if not ok_o:
+    sys.exit(1)
+
 sys.exit(0 if ok and ok_f else 1)

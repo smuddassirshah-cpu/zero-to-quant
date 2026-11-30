@@ -20,8 +20,8 @@
    examples, the starter must fail one, and each `mutants` entry ({ source, test: N, timeout?, factor? }) must first fail test N (see the checks listed
    at checkCodeWidget in tools/code-runner.mjs; kinds solution-fails, examples-fail, starter-passes, mutant-passes, mutant-wrong-test,
    mutant-thin-margin). In ai-strand files each `byKey["test-N"]` line must be reached by a mutant that first fails test N (warning `feedback-unreachable`) and each test some mutant first fails needs a line (`feedback-missing`); --strict-feedback turns these warnings into failures (1269). A named file needs no other flag; without --file it runs all content (about an hour for the whole course set: use --shard or --strand ai).
-   --strand <s> keeps only the files of courses whose course.json has that strand. --local-cdn takes the pkgs layout (<dir>/pyodide-0.27.7/package) or fetch-vendor.sh's (<dir>/pyodide, <dir>/compute-engine).
-     node tools/grade-all.mjs [--local-cdn <pkgs>] [--file <json path>]... [--jobs 4] [--shard i/n] [--strand ai] [--fluency-seeds 2] [--root <app dir>] [--quiet] [--code [--strict-feedback]]
+   --timing (ENGINE-BACKLOG 1273, with --code) prints every graded case of each widget solution as `case N: <ms> ms of <limit> ms`, marking SLOW any over a third of its limit, then a summary line; read it from a --jobs 1 run. --strand <s> keeps only the files of courses whose course.json has that strand. --local-cdn takes the pkgs layout (<dir>/pyodide-0.27.7/package) or fetch-vendor.sh's (<dir>/pyodide, <dir>/compute-engine).
+     node tools/grade-all.mjs [--local-cdn <pkgs>] [--file <json path>]... [--jobs 4] [--shard i/n] [--strand ai] [--fluency-seeds 2] [--root <app dir>] [--quiet] [--code [--strict-feedback] [--timing]]
    The Compute Engine comes from --local-cdn (or ZQ_LOCAL_CDN) if given, else from ZQ_CE_URL or the CDN the app itself uses (cached in the temp
    folder), so CI needs no local copy. Output: one line per failure "file#path: kind: detail", then a count per kind. Exit 0 none, 1 failures, 2 setup. */
 import fs from 'node:fs';
@@ -292,18 +292,34 @@ const codePhase = async (only, nJobs, ce) => {
   const { makeRunner, checkCodeWidget } = await import('./code-runner.mjs');
   const { jobs, cpp } = collectCode(only);
   const runner = makeRunner({ pkgs: cdnDir, root: ROOT, jobs: nJobs });
-  const out = []; let next = 0;
+  const out = [], times = [], timing = argv.includes('--timing'); let next = 0;
   const lane = async () => {
     for (;;) {
       const j = jobs[next++]; if (!j) return;
       let fails;
-      try { fails = await checkCodeWidget(runner, j.spec, j.byKey); } catch (e) { fails = [['error', String(e && e.message || e).split('\n')[0].slice(0, 120)]]; }
+      const tm = timing ? [] : null;
+      try { fails = await checkCodeWidget(runner, j.spec, j.byKey, tm); } catch (e) { fails = [['error', String(e && e.message || e).split('\n')[0].slice(0, 120)]]; }
       fails.forEach(([kind, detail]) => out.push({ file: j.file, path: j.path, kind, detail: tail(detail), course: j.course }));
+      if (tm && tm[0]) times.push({ file: j.file, path: j.path, ...tm[0] });
     }
   };
   await Promise.all(Array.from({ length: Math.min(nJobs, Math.max(1, jobs.length)) }, lane));
   await runner.close();
-  return { out, n: jobs.length, cpp };
+  return { out, n: jobs.length, cpp, times };
+};
+/* ENGINE-BACKLOG 1273: --timing prints the solution's Pyodide time for each hidden case against the case's limit, marking any over a third of it (the budget rule).
+   Cases run in parallel jobs share the CPU, so read the figures from a --jobs 1 run. */
+const SLOW_FRACTION = 1 / 3;
+const timingLines = (times) => {
+  const lines = []; let slow = 0, cases = 0;
+  for (const t of [...times].sort((a, b) => (a.file + a.path).localeCompare(b.file + b.path))) {
+    (t.times || []).forEach((ms, k) => {
+      if (ms == null) return;
+      cases++; const lim = (t.limits || [])[k], over = lim > 0 && ms > lim * SLOW_FRACTION; if (over) slow++;
+      lines.push(`${t.file}#${t.path}: case ${k + 1}: ${Math.round(ms)} ms of ${lim != null ? lim + ' ms' : '?'}${over ? `  SLOW (over a third of the limit)` : ''}`);
+    });
+  }
+  return { lines, slow, cases };
 };
 
 /* ---------- worker and master ---------- */
@@ -347,6 +363,7 @@ if (process.env.ZQ_GA_WORKER) {
     if (warns.length) { const pc = {}; warns.forEach((f) => { const k = `${f.course || '?'} ${f.kind.replace('feedback-', '')}`; pc[k] = (pc[k] || 0) + 1; }); console.log(`grade-all: ${warns.length} feedback warning${warns.length === 1 ? '' : 's'} (${Object.entries(pc).map(([k, n]) => `${k} ${n}`).join(', ')}); --strict-feedback makes them fail`); }
     const counts = {}; fails.forEach((f) => { counts[f.kind] = (counts[f.kind] || 0) + 1; });
     if (!quiet || fails.length) console.log(`grade-all: ${widgets} widgets checked (${Object.entries(byKind).map(([k, n]) => `${k} ${n}`).join(', ')}), ${skipped.carry} carried answers and ${skipped.template} Fluency family templates (drawn at ${seeds} seeds instead)${coincide ? `, ${coincide} coinciding Fluency draws noted` : ''}, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+    if (codeN && argv.includes('--timing')) { const t = timingLines(codeN.times); t.lines.forEach((l) => console.log(l)); console.log(`grade-all: timing: ${t.cases} case(s) timed, ${t.slow} over a third of their limit`); }
     if (codeN && !quiet) console.log(`grade-all: ${codeN.n} Python code widgets run (${codeN.cpp} C++ ones skipped)`);
     console.log(fails.length ? `grade-all: ${fails.length} failure${fails.length === 1 ? '' : 's'}: ${Object.entries(counts).map(([k, n]) => `${k} ${n}`).join(', ')}` : 'grade-all: 0 failures');
     process.exit(fails.length ? 1 : 0);

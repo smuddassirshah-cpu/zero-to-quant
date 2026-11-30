@@ -25,5 +25,18 @@ say(a.code === 0 && !/cannot return the key/.test(a.out), 'cell wrong id as byKe
 edit((s) => { wrong(s); s.feedback.byKey['not-a-key'] = 'You counted n squared over two.'; });
 const b = run();
 say(b.code === 1 && /cannot return the key "not-a-key"/.test(b.out), 'unknown byKey key: still refused');
+/* ENGINE-BACKLOG 1276: text: true on a cell whose answer reads as a number */
+const cell = (fn) => edit((s) => { const c = s.widget.rows[1][2]; fn(c); });
+cell((c) => { c.answer = '1'; delete c.tol; c.text = true; });
+say(run().code === 0, 'text: true with the answer "1": accepted');
+cell((c) => { c.answer = '1'; delete c.tol; });
+const t1 = run();
+say(t1.code === 1 && /rows\[1\]\[2\]\.tol|editable cell needs a tol/.test(t1.out), 'the answer "1" without text: true is still a number and needs a tol');
+cell((c) => { c.text = true; });
+const t2 = run();
+say(t2.code === 1 && /text is true only/.test(t2.out), 'text: true on a numeric answer: refused');
+cell((c) => { c.answer = '1'; c.text = 'yes'; });
+const t3 = run();
+say(t3.code === 1 && /text is true only/.test(t3.out), 'text that is not true: refused');
 fs.rmSync(tmp, { recursive: true, force: true });
 process.exit(fails ? 1 : 0);

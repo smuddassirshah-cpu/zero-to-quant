@@ -572,6 +572,25 @@ const main = async () => {
       return bad ? `${lang} could not load, so the code tests did not run (pass --local-cdn without CDN access): ${bad}` : null;
     };
 
+    /* ENGINE-BACKLOG 1271: press Run on every trainer on the screen and read how the run ended (the widget shows an error as `.wd-res-err`, a failed load or a crash in `.wd-tr-live`) */
+    const trainerSeen = new Set();
+    const runTrainers = async () => {
+      const budget = Math.max(1, +process.env.ZQ_TRAINER_SECONDS || 8) * 1000;
+      const n = await page.evaluate(() => document.querySelectorAll('.wd-trainer').length);
+      for (let k = 0; k < n; k++) {
+        const t = page.locator('.wd-trainer').nth(k);
+        try { await t.locator('.wd-run').click({ timeout: 5000 }); } catch { return 'could not press Run (Python not ready)'; }
+        const done = () => t.locator('.wd-run').isEnabled();
+        const t0 = Date.now();
+        while (!(await done()) && Date.now() - t0 < budget) await page.waitForTimeout(150);
+        if (!(await done())) { await t.locator('.wd-stop').click({ timeout: 3000 }).catch(() => {}); const t1 = Date.now(); while (!(await done()) && Date.now() - t1 < 20000) await page.waitForTimeout(150); }
+        const r = await t.evaluate((el) => ({ err: (el.querySelector('.wd-res-err') || {}).textContent || '', live: (el.querySelector('.wd-tr-live') || {}).textContent || '', res: (el.querySelector('.wd-res') || {}).textContent || '' }));
+        if (r.err.trim()) return 'raised an error: ' + r.err.trim().split('\n').slice(-2).join(' | ').slice(0, 220);
+        if (/could not be loaded|could not be downloaded|Python stopped|without finishing/.test(r.live + ' ' + r.res)) return 'did not run: ' + (r.live + ' ' + r.res).trim().slice(0, 200);
+      }
+      return null;
+    };
+
     /* Prerequisite gating (ENGINE-BACKLOG 490): before a lesson, review, homework or mock is played, every prerequisite of it is marked met
        (ZQ.prereq.unlock), so the locked card never stands in the way of a playthrough */
     /* ENGINE-BACKLOG 593: a paper with `tracks` is left out for a learner off those tracks, so the playthrough sits such an exam with the route flag "all" (every paper, the off-track ones optional) */
@@ -605,6 +624,17 @@ const main = async () => {
           if (same >= 3) { fails.push(`stuck at ${c.phase} ${c.screenIndex} (${c.kind}, state ${c.state})`); break; }
           if (++guard > 200) { fails.push('more than 200 steps without reaching the end'); break; }
           if (opt.shots && same === 0) await shot(`${id}-${c.phase}-${String(c.screenIndex).padStart(2, '0')}-${c.kind}`);
+          /* ENGINE-BACKLOG 1271: a trainer widget is never graded, so its supplied loop is run here for a short budget (ZQ_TRAINER_SECONDS, default 8);
+             a traceback, a data file that will not load or a package that will not download fails the screen. A loop still reporting at the budget is stopped and passes. */
+          if (!trainerSeen.has(`${id}:${c.phase}:${c.screenIndex}`) && await page.evaluate(() => !!document.querySelector('.wd-trainer'))) {
+            trainerSeen.add(`${id}:${c.phase}:${c.screenIndex}`);
+            const py1 = await waitPython();
+            if (py1) { fails.push(`${c.phase} ${c.screenIndex} (${c.kind}): ${py1}`); break; }
+            const bad = await runTrainers();
+            if (bad) { fails.push(`${c.phase} ${c.screenIndex} (${c.kind}): trainer ${bad}`); }
+            const py2 = await waitPython();
+            if (py2) { fails.push(`${c.phase} ${c.screenIndex} (${c.kind}): ${py2}`); break; }
+          }
           if (c.state === 'idle' || c.state === 'engaged') {
             const py = await waitPython();
             if (py) { fails.push(`${c.phase} ${c.screenIndex} (${c.kind}): ${py}`); break; }

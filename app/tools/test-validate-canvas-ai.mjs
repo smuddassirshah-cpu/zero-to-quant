@@ -19,7 +19,7 @@ const run = (canvas) => {
   fs.writeFileSync(file, JSON.stringify(d, null, 2));
   return h.validate(['--no-manifest']);
 };
-const mine = (r) => r.errors.filter((l) => /params\.(valueLines|edgeWidth|matrices\[\d+\]\.heat|edges)|state\.(values2?|arrows)/.test(l));
+const mine = (r) => r.errors.filter((l) => /params\.(valueLines|edgeWidth|matrices\[\d+\]\.heat|edges|hlines)|state\.(values2?|arrows)/.test(l));
 
 const GN = [{ id: 'a', label: 'a', x: 0.2, y: 0.5 }, { id: 'b', label: 'b', x: 0.8, y: 0.5 }];
 const graph = (params, state = {}) => ({ kind: 'graph', params: { directed: true, nodes: GN, edges: [{ from: 'a', to: 'b', w: -0.5 }], ...params }, state });
@@ -32,6 +32,8 @@ const GOOD = [
   ['matrix heat true', mat(true)], ['matrix heat diverging with range', mat({ mode: 'div', range: [-1, 1], decimals: 1 }, [[-1, 0.5], [0.2, 1]])],
   ['matrix heat signed rows, mode auto', mat({ legend: false }, [[-1, 0.5], [0.2, 1]])],
   ['grid arrows 2D', grid({ arrows: [['up', 'down', 'left'], ['right', 'none', 'up']] })],
+  ['graph labelAt 0 to 1 (1277)', graph({ edges: [{ from: 'a', to: 'b', w: 1, labelAt: 0.3 }] })],
+  ['distribution hlines (1277)', { kind: 'distribution', params: { family: 'binomial', params: { n: 10, p: 0.3 }, hlines: [{ id: 't', y: 0.05, label: 'target' }] }, state: {} }],
   ['grid arrows by id', grid({ arrows: { r1c1: 'up', r2c3: { dir: 'left', colour: 2 } } })],
 ];
 for (const [name, c] of GOOD) { const r = run(c); say(mine(r).length === 0, `good: ${name}`, r.errors.slice(0, 3).join(' | ')); }
@@ -57,6 +59,9 @@ const BAD = [
   ['arrows bad id', grid({ arrows: { A1: 'up' } }), 'state.arrows.A1'],
   ['arrows bad direction in a map', grid({ arrows: { r1c1: 'sideways' } }), 'state.arrows.r1c1'],
   ['arrows bad colour', grid({ arrows: { r1c1: { dir: 'up', colour: 7 } } }), 'state.arrows.r1c1'],
+  ['labelAt above 1', graph({ edges: [{ from: 'a', to: 'b', w: 1, labelAt: 1.5 }] }), 'params.edges[0].labelAt'],
+  ['labelAt text', graph({ edges: [{ from: 'a', to: 'b', w: 1, labelAt: 'mid' }] }), 'params.edges[0].labelAt'],
+  ['distribution hline without y', { kind: 'distribution', params: { family: 'binomial', params: { n: 10, p: 0.3 }, hlines: [{ id: 't' }] }, state: {} }, 'params.hlines[0]'],
   ['arrows text', grid({ arrows: 'up' }), 'state.arrows'],
 ];
 for (const [name, c, sub] of BAD) { const r = run(c); say(r.errors.some((l) => l.includes(sub)), `bad: ${name} names ${sub}`, r.errors.slice(0, 3).join(' | ')); }

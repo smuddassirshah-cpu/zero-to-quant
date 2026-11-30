@@ -47,11 +47,12 @@ const good = write('good.json', [
   { kind: 'choice', shuffle: false, options: [{ id: 'a', text: 'A', correct: true }, { id: 'b', text: 'B', why: 'No.' }, { id: 'c', text: 'C' }] },
   { kind: 'multi', shuffle: false, options: [{ id: 'a', text: 'A', correct: true }, { id: 'b', text: 'B', correct: true }, { id: 'c', text: 'C', why: 'No.' }] },
   { kind: 'table', columns: ['k', 'v'], rows: [['a', { edit: true, answer: 3, tol: { abs: 0.01 }, wrong: [{ id: 'four', value: 4 }] }], ['b', { edit: true, answer: 'O(n log n)', accept: ['n log n'], wrong: [{ id: 'lin', text: 'O(n)' }] }]] },
+  { kind: 'table', columns: ['class', 'v'], rows: [['a', { edit: true, answer: '1', text: true, accept: ['one'], wrong: [{ id: 'zero-one', text: '01' }] }]] },   // ENGINE-BACKLOG 1276: a text cell that reads as a number
   { kind: 'longform', prompt: 'Not covered, so skipped.' },
 ]);
 const g = run(good);
 say(g.code === 0 && /grade-all: 0 failures/.test(g.out), 'a clean file of every covered kind passes', g.out.split('\n').slice(-6).join(' | '));
-say(/7 widgets checked/.test(g.out), 'the seven covered widgets are counted and the longform is not', g.out.split('\n').slice(-3).join(' | '));
+say(/8 widgets checked/.test(g.out), 'the eight covered widgets are counted and the longform is not', g.out.split('\n').slice(-3).join(' | '));
 const missing = run(path.join(tmp, 'nope.json'));
 say(missing.code === 2, 'a named file that is missing is a setup problem (exit 2)', `exit ${missing.code}`);
 const sh = spawnSync('node', [path.join(HERE, 'grade-all.mjs'), ...cdn, '--shard', '3/2'], { encoding: 'utf8' });

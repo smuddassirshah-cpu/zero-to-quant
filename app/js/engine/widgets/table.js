@@ -3,7 +3,8 @@
    tolerance; key is the first wrong cell id r{i}c{j} (zero-based, as the table canvas). After grading each
    editable cell is marked: right cells take green, wrong ones amber, so a retry only touches what is wrong.
    Item 118: a cell whose answer is text ("True", "AAPL") is graded as text, ignoring case and outer spaces;
-   accept: [..] lists other spellings.
+   accept: [..] lists other spellings. ENGINE-BACKLOG 1276: `text: true` on a cell with a string answer that reads as a number ("1", "2") grades it as
+   text (case and outer spaces ignored, so "01" is not "1") and gives the field a text keyboard.
    Pass 7: a cell's wrong: [{ id, value, tol } | { id, text }] names a specific wrong entry, and the key is that id
    (items 356, 360); an answer written O(...) is compared as big-O, ignoring the O, spaces, case and the log base, so
    "n log n" matches "O(n log n)" (item 390); deps: [canvas ids] highlights the cells a cell depends on while it has
@@ -21,9 +22,9 @@
       ${cols.length ? `<thead><tr>${cols.map(c => `<th scope="col">${Z.grade.inline(c)}</th>`).join('')}</tr></thead>` : ''}
       <tbody>${rows.map((row, i) => `<tr>${row.map((c, j) => {
         if (c && typeof c === 'object' && c.edit) {
-          cells.push({ id: `r${i}c${j}`, spec: c, text: typeof c.answer === 'string' && (!Number.isFinite(Z.grade.parseNum(c.answer)) || c.compare === 'bigO'), bigO: c.compare === 'bigO' || (typeof c.answer === 'string' && /^\s*O\s*\(.*\)\s*$/i.test(c.answer)) });
+          cells.push({ id: `r${i}c${j}`, spec: c, text: typeof c.answer === 'string' && (c.text === true || !Number.isFinite(Z.grade.parseNum(c.answer)) || c.compare === 'bigO'), bigO: c.compare === 'bigO' || (typeof c.answer === 'string' && /^\s*O\s*\(.*\)\s*$/i.test(c.answer)) });
           const label = `${cols[j] ? String(cols[j]).replace(/\$/g, '') : 'Column ' + (j + 1)}, row ${i + 1}`;
-          return `<td class="wd-td-edit${c.unit === '%' ? ' has-unit' : ''}"><input type="text" inputmode="${typeof c.answer === 'string' && !Number.isFinite(Z.grade.parseNum(c.answer)) ? 'text' : 'decimal'}" autocomplete="off" spellcheck="false" data-cell="r${i}c${j}" aria-label="${Z.esc(label)}${c.unit === '%' ? ', in percent' : ''}" placeholder="${Z.esc(c.placeholder || '?')}">${c.unit === '%' ? '<span class="wd-td-unit" aria-hidden="true">%</span>' : ''}</td>`;
+          return `<td class="wd-td-edit${c.unit === '%' ? ' has-unit' : ''}"><input type="text" inputmode="${typeof c.answer === 'string' && (c.text === true || !Number.isFinite(Z.grade.parseNum(c.answer))) ? 'text' : 'decimal'}" autocomplete="off" spellcheck="false" data-cell="r${i}c${j}" aria-label="${Z.esc(label)}${c.unit === '%' ? ', in percent' : ''}" placeholder="${Z.esc(c.placeholder || '?')}">${c.unit === '%' ? '<span class="wd-td-unit" aria-hidden="true">%</span>' : ''}</td>`;
         }
         const t = fixedCell(c); // item 234: numbers and negative-number text use the minus sign
         return j === 0 ? `<th scope="row">${t}</th>` : `<td>${t}</td>`;
