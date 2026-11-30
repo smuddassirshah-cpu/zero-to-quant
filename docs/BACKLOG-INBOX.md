@@ -297,3 +297,7 @@ Raised later (interp level 1):
 Raised later (interp level 2):
 - `matrix` canvas: `canvas.maxHeight` on a 17 by 17 heat matrix scales the whole drawing down to unreadable cells and leaves the rest of the frame blank (tried at 380 px on `interp/l6-previous-token-heads` screens[1] and `l7-induction-heads` screens[1]). Workaround: no cap, cells rounded to one decimal place, so the canvas is tall on a laptop. Ask: an option that scrolls a large matrix inside a capped frame at full cell size.
 - (interp-2, data README) `app/content/data/ai/interp-induction-2l.json` (hand-built weights, written by `docs/reports/interp-L2-numbers.py --write`) and `interp_ops_l2.py` (code written for this course) need lines in `app/content/data/ai/README.md`, which content agents do not edit. Ask: the main session adds them.
+
+Raised later (interp level 3):
+- `scatter` canvas with `groups`: the legend sits in the top right over the points, so in `interp/l12-sparse-autoencoders` screens[0] the "two or more" points and the f1 spoke run under it. Workaround: none beyond a wider range. Ask: a `legend` position option (outside the plot, or bottom).
+- (interp-3, data README) `app/content/data/ai/interp-toy-sparsity.json`, `interp-sae-pentagon.json` (trained by `docs/reports/interp-L3-numbers.py --write`, no outside data) and `interp_ops_l3.py` (code written for this course) need lines in `app/content/data/ai/README.md`, which content agents do not edit. Ask: the main session adds them.

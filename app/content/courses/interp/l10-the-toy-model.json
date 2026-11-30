@@ -1,0 +1,1197 @@
+{
+ "id": "l10-the-toy-model",
+ "course": "interp",
+ "title": "The toy model of superposition",
+ "minutes": 15,
+ "objectives": [
+  "Build and train the ReLU toy model of superposition in NumPy, with its gradient checked."
+ ],
+ "skills": [
+  "ip-features"
+ ],
+ "screens": [
+  {
+   "type": "problem",
+   "difficulty": 1,
+   "title": "One input through the model",
+   "prose": "The **toy model** squeezes $n$ features into $m$ hidden numbers and back: $\\mathbf h = \\mathbf W\\mathbf x$, then $\\mathbf x' = \\text{ReLU}(\\mathbf W^\\top \\mathbf h + \\mathbf b)$. Take $n = 3$, $m = 2$, $\\mathbf W$ with rows $(1, 0, -1)$ and $(0, 1, 1)$, $\\mathbf b = (0, 0, -0.5)$ and $\\mathbf x = (1, 0, 0.5)$.",
+   "canvas": {
+    "kind": "matrix",
+    "params": {
+     "matrices": [
+      {
+       "id": "W",
+       "rows": [
+        [
+         1,
+         0,
+         -1
+        ],
+        [
+         0,
+         1,
+         1
+        ]
+       ],
+       "label": "$\\mathbf W$"
+      }
+     ]
+    }
+   },
+   "question": "Fill in $\\mathbf h$ and $\\mathbf x'$.",
+   "widget": {
+    "kind": "table",
+    "columns": [
+     "",
+     "1",
+     "2",
+     "3"
+    ],
+    "rows": [
+     [
+      "$\\mathbf h = \\mathbf W \\mathbf x$",
+      {
+       "edit": true,
+       "answer": 0.5,
+       "tol": {
+        "abs": 0.005
+       }
+      },
+      {
+       "edit": true,
+       "answer": 0.5,
+       "tol": {
+        "abs": 0.005
+       }
+      },
+      "·"
+     ],
+     [
+      "$\\mathbf x'$",
+      {
+       "edit": true,
+       "answer": 0.5,
+       "tol": {
+        "abs": 0.005
+       }
+      },
+      {
+       "edit": true,
+       "answer": 0.5,
+       "tol": {
+        "abs": 0.005
+       }
+      },
+      {
+       "edit": true,
+       "answer": 0,
+       "tol": {
+        "abs": 0.005
+       },
+       "wrong": [
+        {
+         "id": "norelu",
+         "value": -0.5,
+         "tol": {
+          "abs": 0.005
+         }
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "$\\mathbf h$: each row of $\\mathbf W$ dotted with $\\mathbf x$."
+    },
+    {
+     "rung": "point",
+     "text": "$\\mathbf h = (0.5, 0.5)$; then $\\mathbf W^\\top \\mathbf h = (0.5, 0.5, 0)$.",
+     "highlight": [
+      "W"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Add $\\mathbf b$: $(0.5, 0.5, -0.5)$; the ReLU gives $(0.5, 0.5, 0)$."
+    }
+   ],
+   "feedback": {
+    "correct": "$\\mathbf h = (0.5, 0.5)$ and $\\mathbf x' = (0.5, 0.5, 0)$.",
+    "generic": "Compress, expand, add the bias, then the ReLU.",
+    "byKey": {
+     "norelu": "You forgot the ReLU: $-0.5$ becomes 0."
+    }
+   },
+   "explain": {
+    "text": "Three features went through two numbers and came back imperfectly: the third, at 0.5, is read as 0. The loss will measure that."
+   }
+  },
+  {
+   "type": "explore",
+   "title": "Watch it learn",
+   "prose": "Run 1,000 Adam steps of the toy model with $n = 5$, $m = 2$, sparsity $S = 0.9$ and importance $0.9^i$. Each batch is 256 fresh samples. The loss is reported every 10 steps; the column lengths print at the end.",
+   "canvas": {
+    "kind": "series",
+    "params": {
+     "series": [
+      {
+       "id": "loss",
+       "label": "batch loss",
+       "values": []
+      }
+     ],
+     "y": [
+      0,
+      0.15
+     ],
+     "length": 100,
+     "xLabel": "step / 10",
+     "yLabel": "loss"
+    }
+   },
+   "widget": {
+    "kind": "trainer",
+    "starter": "import numpy as np\nfrom interp_ops_l3 import toy_batch, toy_loss_grad, adam_update\n\nrng = np.random.default_rng(4)\nIMP = 0.9 ** np.arange(5)\nW = rng.normal(0, np.sqrt(2 / 7), (2, 5))\nb = np.zeros(5)\nmW, vW, mb, vb = np.zeros_like(W), np.zeros_like(W), np.zeros_like(b), np.zeros_like(b)\nfor t in range(1, 1001):\n    loss, dW, db = toy_loss_grad(W, b, toy_batch(rng, 256, 5, 0.9), IMP)\n    adam_update(W, dW, mW, vW, t, 0.01)\n    adam_update(b, db, mb, vb, t, 0.01)\n    if t % 10 == 0:\n        report(t, loss)\nprint('column lengths', np.round(np.linalg.norm(W, axis=0), 3))\n",
+    "steps": 100,
+    "maxSeconds": 60,
+    "series": [
+     "loss"
+    ],
+    "data": {
+     "interp_ops_l3.py": "content/data/ai/interp_ops_l3.py"
+    },
+    "how": "Not graded. The run is seeded (seed 4), so it ends the same way each time."
+   }
+  },
+  {
+   "type": "problem",
+   "difficulty": 2,
+   "title": "The loss on one input",
+   "prose": "The loss weights each feature's squared error by its **importance** $I_i$: $L = \\sum_i I_i (x_i - x'_i)^2$, averaged over a batch. With $I = (1, 0.9, 0.81)$, use the hand case: $\\mathbf x = (1, 0, 0.5)$ and $\\mathbf x' = (0.5, 0.5, 0)$.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "feature",
+      "$x_i$",
+      "$x'_i$",
+      "$I_i$"
+     ],
+     "rows": [
+      [
+       "1",
+       "1",
+       "0.5",
+       "1"
+      ],
+      [
+       "2",
+       "0",
+       "0.5",
+       "0.9"
+      ],
+      [
+       "3",
+       "0.5",
+       "0",
+       "0.81"
+      ]
+     ]
+    }
+   },
+   "question": "What is the loss?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.6775,
+    "tol": {
+     "abs": 0.0005
+    },
+    "accept": "0.6775: 0.25 + 0.225 + 0.2025",
+    "wrong": [
+     {
+      "id": "noimp",
+      "value": 0.75,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "abs",
+      "value": 1.355,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Each error is 0.5 in size."
+    },
+    {
+     "rung": "point",
+     "text": "Squares: 0.25 each.",
+     "highlight": [
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "$0.25 \\times (1 + 0.9 + 0.81) = 0.6775$."
+    }
+   ],
+   "feedback": {
+    "correct": "$0.25 + 0.225 + 0.2025 = 0.6775$.",
+    "generic": "Square each error, weight it, add.",
+    "byKey": {
+     "noimp": "You left out the importance weights.",
+     "abs": "You used absolute errors, not squares: square 0.5 to 0.25."
+    }
+   },
+   "explain": {
+    "text": "Every error is $\\pm 0.5$, so $L = 0.25 (1 + 0.9 + 0.81) = 0.6775$. Important features cost more to get wrong, so the model favours them."
+   }
+  },
+  {
+   "type": "derive",
+   "difficulty": 3,
+   "title": "The backward pass",
+   "prose": "Derive the gradient once. Write $\\mathbf M = \\mathbf W^\\top \\mathbf W$, so a batch of rows gives $\\mathbf z = \\mathbf x \\mathbf M + \\mathbf b$. Put the steps in order and leave out the wrong one.",
+   "question": "Order the derivation.",
+   "widget": {
+    "kind": "order",
+    "lines": [
+     {
+      "id": "s1",
+      "text": "$\\mathbf z = \\mathbf x \\mathbf M + \\mathbf b$, $\\mathbf e = \\text{ReLU}(\\mathbf z) - \\mathbf x$"
+     },
+     {
+      "id": "s2",
+      "text": "$L = \\frac{1}{B} \\sum_{\\text{rows}} \\sum_i I_i e_i^2$"
+     },
+     {
+      "id": "s3",
+      "text": "$d\\mathbf z = \\frac{2}{B} \\mathbf I \\odot \\mathbf e \\odot [\\mathbf z > 0]$, by the chain rule through the ReLU"
+     },
+     {
+      "id": "s4",
+      "text": "$d\\mathbf b = \\sum_{\\text{rows}} d\\mathbf z$, since $\\mathbf b$ is added to every row"
+     },
+     {
+      "id": "s5",
+      "text": "$d\\mathbf M = \\mathbf x^\\top d\\mathbf z$, as for any $\\mathbf x \\mathbf M$"
+     },
+     {
+      "id": "s6",
+      "text": "$d\\mathbf W = \\mathbf W (d\\mathbf M + d\\mathbf M^\\top)$, since $\\mathbf M = \\mathbf W^\\top \\mathbf W$ uses $\\mathbf W$ twice"
+     },
+     {
+      "id": "d1",
+      "text": "$d\\mathbf W = \\mathbf W\\, d\\mathbf M$, from the second $\\mathbf W$ alone",
+      "why": "That differentiates only one copy of W; the other copy adds the transpose term."
+     }
+    ],
+    "answer": [
+     "s1",
+     "s2",
+     "s3",
+     "s4",
+     "s5",
+     "s6"
+    ],
+    "distractors": [
+     "d1"
+    ],
+    "after": {
+     "s2": [
+      "s1"
+     ],
+     "s3": [
+      "s2"
+     ],
+     "s4": [
+      "s3"
+     ],
+     "s5": [
+      "s3"
+     ],
+     "s6": [
+      "s5"
+     ]
+    }
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Start from the forward pass, then the loss."
+    },
+    {
+     "rung": "point",
+     "text": "Go backwards: $\\mathbf z$, then $\\mathbf b$ and $\\mathbf M$, then $\\mathbf W$."
+    },
+    {
+     "rung": "step",
+     "text": "$\\mathbf W$ appears twice in $\\mathbf M$, so both copies contribute."
+    }
+   ],
+   "feedback": {
+    "correct": "Forward, loss, $d\\mathbf z$, then $d\\mathbf b$ and $d\\mathbf M$, then $d\\mathbf W$ with both terms.",
+    "generic": "Each line uses the one before.",
+    "byKey": {
+     "d1": "That is the one-copy slip: $\\mathbf M = \\mathbf W^\\top \\mathbf W$ needs both terms.",
+     "left-out": "Every line but one belongs."
+    }
+   },
+   "explain": {
+    "text": "Perturbing $\\mathbf W$ changes $\\mathbf M$ by $d\\mathbf W^\\top \\mathbf W + \\mathbf W^\\top d\\mathbf W$; collecting terms gives $\\mathbf W (d\\mathbf M + d\\mathbf M^\\top)$."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Write the forward pass",
+   "prose": "Write `toy_forward(W, b, x)` for a batch of rows: $\\text{ReLU}(\\mathbf x \\mathbf W^\\top \\mathbf W + \\mathbf b)$.",
+   "canvas": {
+    "kind": "matrix",
+    "params": {
+     "matrices": [
+      {
+       "id": "W",
+       "rows": [
+        [
+         1,
+         0,
+         -1
+        ],
+        [
+         0,
+         1,
+         1
+        ]
+       ],
+       "label": "$\\mathbf W$"
+      }
+     ]
+    }
+   },
+   "question": "Write `toy_forward`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import numpy as np\n\n\ndef toy_forward(W, b, x):\n    # W: (m, n), b: (n,), x: (B, n) rows of features. Return ReLU(x W^T W + b).\n    ...\n",
+    "solution": "import numpy as np\n\n\ndef toy_forward(W, b, x):\n    return np.maximum(x @ W.T @ W + b, 0.0)\n",
+    "prelude": "import numpy as np\nWH = np.array([[1., 0., -1.], [0., 1., 1.]])\nBH = np.array([0., 0., -0.5])\n",
+    "examples": [
+     {
+      "call": "toy_forward(WH, BH, np.array([[0., 0., 1.]])).tolist()",
+      "expect": "[[0.0, 1.0, 1.5]]",
+      "compare": "isclose"
+     }
+    ],
+    "tests": [
+     {
+      "call": "toy_forward(WH, BH, np.array([[1., 0., 0.5]])).tolist()",
+      "expect": "[[0.5, 0.5, 0.0]]",
+      "compare": "isclose"
+     },
+     {
+      "call": "toy_forward(WH, BH, np.array([[0., 0., 0.], [0., 1., 0.]])).tolist()",
+      "expect": "[[0.0, 0.0, 0.0], [0.0, 1.0, 0.5]]",
+      "compare": "isclose"
+     },
+     {
+      "call": "list(toy_forward(np.ones((2, 5)), np.zeros(5), np.ones((7, 5))).shape)",
+      "expect": "[7, 5]",
+      "compare": "equal"
+     }
+    ],
+    "how": "Submit runs 3 hidden tests: the hand case above, two more rows of it, and the shape for a batch of 7. Each must match exactly.",
+    "mutants": [
+     {
+      "source": "import numpy as np\n\n\ndef toy_forward(W, b, x):\n    return x @ W.T @ W + b\n",
+      "test": 1,
+      "symptom": "Forgets the ReLU, so a negative output stays negative."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef toy_forward(W, b, x):\n    return np.maximum(x @ W.T @ W, 0.0)\n",
+      "test": 2,
+      "symptom": "Forgets the bias."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef toy_forward(W, b, x):\n    return np.maximum(x @ W @ W.T + b, 0.0)\n",
+      "test": 1,
+      "symptom": "Multiplies in the wrong order, which fails for a non-square W."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Rows are samples, so compress with `x @ W.T`."
+    },
+    {
+     "rung": "point",
+     "text": "Expand with `@ W`, add `b`.",
+     "highlight": [
+      "W"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "`np.maximum(..., 0.0)`."
+    }
+   ],
+   "feedback": {
+    "correct": "Your forward pass matches the hand case.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 is the hand case: `x @ W.T @ W + b`, then the ReLU.",
+     "test-2": "Test 2 has a zero input: only the bias remains, so add `b`."
+    }
+   },
+   "explain": {
+    "text": "`x @ W.T` is $\\mathbf h$ for each row; `@ W` expands it back to $n$ features."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Write the gradient",
+   "prose": "Write `toy_loss_grad(W, b, x, importance)` from the derivation. The tests check it against **central differences**: $(L(w + h) - L(w - h))/2h$ for each weight, with $h = 10^{-6}$.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "quantity",
+      "formula"
+     ],
+     "rows": [
+      [
+       "$d\\mathbf z$",
+       "2 I ⊙ e ⊙ [z > 0] / B"
+      ],
+      [
+       "$d\\mathbf b$",
+       "sum over rows of dz"
+      ],
+      [
+       "$d\\mathbf W$",
+       "W (dM + dMᵀ), dM = xᵀ dz"
+      ]
+     ]
+    }
+   },
+   "question": "Write `toy_loss_grad`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import numpy as np\n\n\ndef toy_loss_grad(W, b, x, importance):\n    # Return (loss, dW, db): loss = mean over rows of sum_i importance_i (x'_i - x_i)^2,\n    # with x' = ReLU(x W^T W + b), and the gradients of that loss.\n    ...\n",
+    "solution": "import numpy as np\n\n\ndef toy_loss_grad(W, b, x, importance):\n    M = W.T @ W\n    z = x @ M + b\n    e = np.maximum(z, 0.0) - x\n    loss = float(np.mean(np.sum(importance * e * e, 1)))\n    dz = 2 * importance * e * (z > 0) / len(x)\n    dM = x.T @ dz\n    return loss, W @ (dM + dM.T), dz.sum(0)\n",
+    "prelude": "import numpy as np\nIMP = 0.9 ** np.arange(5)\nW5 = np.array([[-0.8019314252534474, -1.324358995628145, -0.24836162209524854, 0.4204452380655215, 1.1360465324896427], [0.10970639932180819, -0.5526473205362324, -0.7847803553442784, 0.7487457707345911, 1.6347830429585775]])\nB5 = np.array([0.027276877584472177, -0.12333286640307717, -0.09582652054360888, 0.16000190889991117, 0.02028824405086084])\nX5 = np.array([[0.0, 0.39240466433477816, 0.0, 0.676689351831066, 0.0], [0.0, 0.27145160453010153, 0.8796511733349222, 0.0, 0.679181533021365], [0.8700885023275033, 0.2273185251609081, 0.895448239414126, 0.0, 0.01851721767021075], [0.7074955673371773, 0.0, 0.5033639655536645, 0.4366670521756527, 0.2032528361145648], [0.32494264457560607, 0.0, 0.0, 0.1490385835335558, 0.0], [0.0, 0.0, 0.0, 0.3197846543182863, 0.0], [0.0, 0.0, 0.0, 0.01453628036381327, 0.9332239002254337], [0.08582579108682997, 0.0, 0.0, 0.0, 0.3994252615788064], [0.0, 0.5561597755338971, 0.24013532830277584, 0.7414216700278128, 0.0], [0.0, 0.46382436008336725, 0.2218885591644547, 0.0, 0.0], [0.6922222746448299, 0.6353867998907108, 0.3765125255876922, 0.0, 0.0], [0.0, 0.797933886097021, 0.3804753706433236, 0.7132578641244521, 0.6125178041653119], [0.0, 0.9916767169901963, 0.7236762546507963, 0.8088438090346699, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0], [0.9585229997993715, 0.3172778402767157, 0.0, 0.0009197891108657652, 0.0], [0.0, 0.0, 0.0, 0.0, 0.9888610256190192], [0.1876749402345188, 0.0, 0.0, 0.40509865286115954, 0.0], [0.8580389311980173, 0.8287980709765224, 0.13978929854271627, 0.0, 0.2581414969163064], [0.0, 0.0, 0.0, 0.0, 0.278696319034312], [0.0, 0.05725859671574873, 0.0027452064082378325, 0.19515952159698624, 0.34167518411834064], [0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.337297505748699, 0.0, 0.0, 0.0], [0.7374669827902269, 0.5013572044171262, 0.0, 0.6973134823588011, 0.00571268992791818], [0.03906553325581441, 0.14903831081554952, 0.21363513434923254, 0.0, 0.04896558175294963], [0.21721140224977986, 0.6009473694002969, 0.0, 0.0, 0.3664047989063822], [0.0, 0.0, 0.7852739522088118, 0.9409580823095943, 0.3757000414797116], [0.706774204473923, 0.0, 0.8240017986428428, 0.23064890373883828, 0.0], [0.0, 0.7253440316687976, 0.0, 0.0, 0.0], [0.05045041365802094, 0.04299256490461367, 0.0, 0.4771744759028156, 0.0], [0.02012261791256087, 0.556883810698336, 0.0, 0.0, 0.7295786241277247], [0.0, 0.5630382203563717, 0.0, 0.6152069989105056, 0.0], [0.5526134291115301, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.261438554478015, 0.04669161537192479], [0.0, 0.24674784115974802, 0.8612625322502753, 0.0, 0.0], [0.0, 0.06558293665733816, 0.0, 0.0, 0.501656204783526], [0.0, 0.0, 0.0, 0.4883478310464564, 0.9224461272890361], [0.0, 0.7327341053629872, 0.0, 0.19341604794630696, 0.0], [0.0, 0.0, 0.0, 0.1758376731438397, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0], [0.8904772096978109, 0.0, 0.6115452373176543, 0.0, 0.0], [0.8540389353865468, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.3743096357283394, 0.8796188144638107, 0.41857405254944124], [0.0, 0.0, 0.0, 0.277318609307478, 0.22948012640141724], [0.06234436049109626, 0.5415686409685118, 0.0, 0.025108339322997386, 0.15591910712277546], [0.9187073932897831, 0.0, 0.37332821932937776, 0.9507765881800887, 0.0], [0.0, 0.0, 0.01908346122436233, 0.0678240445223286, 0.0], [0.6842315974268082, 0.26103792877225485, 0.48023921170188555, 0.24894788840437487, 0.0], [0.0, 0.07102689433780562, 0.0, 0.0, 0.4043822418687677], [0.7411945602791167, 0.0, 0.0, 0.0, 0.0], [0.0, 0.6821418587149134, 0.7883534307993358, 0.0, 0.4412165418123941], [0.0, 0.36680716291277893, 0.9469578932782217, 0.0, 0.5571904533793476], [0.0, 0.0, 0.0, 0.0, 0.0], [0.8868231001722563, 0.0, 0.9598375673046524, 0.13894230016296283, 0.0], [0.0, 0.47385012855520503, 0.8810753654030286, 0.0, 0.0], [0.24957634633686354, 0.0, 0.0, 0.3981608154465375, 0.0], [0.0, 0.0, 0.0, 0.6785007128570157, 0.19681481487657915], [0.0, 0.1902256370019063, 0.0, 0.03497752292528444, 0.07023100882944033], [0.15773683382407022, 0.18185524701400446, 0.8384486871657313, 0.0, 0.8254251571932038], [0.0, 0.057875518376584556, 0.0, 0.0, 0.0], [0.015579617650930522, 0.0, 0.2265448329784312, 0.0, 0.0], [0.20474956454600046, 0.9749289845896967, 0.0, 0.571059892992616, 0.5724955610674103], [0.0, 0.0, 0.0, 0.0, 0.0], [0.808055945841147, 0.6667924480417847, 0.0, 0.0, 0.0]])\nNW = np.array([[-0.5705034559211342, -0.8181999293643827, -0.2706994971513055, 0.371203723092961, 0.7645407105183466], [-0.22567492463654304, -0.24885395788487585, 0.036883337162230134, 0.5782527423559003, 1.2194149934252607]])\nNB = np.array([0.21090065005502368, 0.4703800782213108, 0.00038607661512202185, 0.2514621548765916, 0.5722562177457036])\n",
+    "examples": [
+     {
+      "call": "round(toy_loss_grad(np.eye(2, 5), np.zeros(5), np.zeros((1, 5)), IMP)[0], 6)",
+      "expect": "0.0",
+      "compare": "isclose"
+     }
+    ],
+    "tests": [
+     {
+      "call": "toy_loss_grad(W5, B5, X5, IMP)[0]",
+      "expect": "1.1729924380729098",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
+     },
+     {
+      "call": "float(np.abs(toy_loss_grad(W5, B5, X5, IMP)[2] - NB).max() / np.abs(NB).max()) < 1e-6",
+      "expect": "True",
+      "compare": "equal"
+     },
+     {
+      "call": "float(np.abs(toy_loss_grad(W5, B5, X5, IMP)[1] - NW).max() / np.abs(NW).max()) < 1e-6",
+      "expect": "True",
+      "compare": "equal"
+     }
+    ],
+    "how": "Submit runs 3 hidden tests on a batch of 64 (`W5`, `B5`, `X5`, `IMP` are defined): the loss to $10^{-9}$, then `db` and `dW` against central differences ($h = 10^{-6}$) to a relative $10^{-6}$.",
+    "mutants": [
+     {
+      "source": "import numpy as np\n\n\ndef toy_loss_grad(W, b, x, importance):\n    M = W.T @ W\n    z = x @ M + b\n    e = np.maximum(z, 0.0) - x\n    loss = float(np.mean(np.sum(importance * e * e, 1)))\n    dz = 2 * importance * e * (z > 0) / len(x)\n    dM = x.T @ dz\n    return loss, W @ dM, dz.sum(0)\n",
+      "test": 3,
+      "symptom": "Differentiates only one of the two W's in W^T W."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef toy_loss_grad(W, b, x, importance):\n    M = W.T @ W\n    z = x @ M + b\n    e = np.maximum(z, 0.0) - x\n    loss = float(np.mean(np.sum(importance * e * e, 1)))\n    dz = 2 * e * (z > 0) / len(x)\n    dM = x.T @ dz\n    return loss, W @ (dM + dM.T), dz.sum(0)\n",
+      "test": 2,
+      "symptom": "Leaves the importance weights out of the gradient."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef toy_loss_grad(W, b, x, importance):\n    M = W.T @ W\n    z = x @ M + b\n    e = np.maximum(z, 0.0) - x\n    loss = float(np.mean(np.sum(importance * e * e, 1)))\n    dz = 2 * importance * e / len(x)\n    dM = x.T @ dz\n    return loss, W @ (dM + dM.T), dz.sum(0)\n",
+      "test": 2,
+      "symptom": "Forgets that the ReLU passes no gradient where z is negative."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Forward: `M = W.T @ W`, `z = x @ M + b`, `e = np.maximum(z, 0) - x`."
+    },
+    {
+     "rung": "point",
+     "text": "`dz = 2 * importance * e * (z > 0) / len(x)`.",
+     "highlight": [
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "`dM = x.T @ dz`; return `W @ (dM + dM.T)` and `dz.sum(0)`."
+    }
+   ],
+   "feedback": {
+    "correct": "Your gradient matches central differences (the reference agrees to 1.2e-10).",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-2": "Test 2 checks `db`: weight the error by the importance, and pass gradient only where z is positive.",
+     "test-3": "Test 3 checks `dW`: $\\mathbf W$ appears twice in $\\mathbf W^\\top \\mathbf W$, so use `W @ (dM + dM.T)`."
+    }
+   },
+   "explain": {
+    "text": "The reference gradient agrees with central differences to a relative 1.2e-10. That is the check that catches a missing term."
+   }
+  },
+  {
+   "type": "trap",
+   "difficulty": 3,
+   "title": "One copy of W",
+   "prose": "A colleague differentiates $\\mathbf W^\\top \\mathbf W$ as if only the second $\\mathbf W$ moved, so $d\\mathbf W = \\mathbf W\\, d\\mathbf M$. The gradient check on the batch of 64:",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "version",
+      "largest relative error against central differences"
+     ],
+     "rows": [
+      [
+       "$\\mathbf W (d\\mathbf M + d\\mathbf M^\\top)$",
+       "1.2e-10"
+      ],
+      [
+       "$\\mathbf W\\, d\\mathbf M$",
+       "0.53"
+      ]
+     ]
+    }
+   },
+   "question": "What does the check say?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "wrong",
+      "text": "The one-copy gradient is wrong: an error near 1 is no rounding.",
+      "correct": true
+     },
+     {
+      "id": "close",
+      "text": "Both are fine; the difference is rounding.",
+      "why": "Rounding gives errors near $10^{-10}$; 0.53 means a missing term."
+     },
+     {
+      "id": "check",
+      "text": "The check is unreliable for matrices.",
+      "why": "Central differences test each entry; they caught the missing term."
+     },
+     {
+      "id": "half",
+      "text": "The one-copy version is right up to a factor of 2.",
+      "why": "The two terms are $\\mathbf W d\\mathbf M$ and $\\mathbf W d\\mathbf M^\\top$; they differ unless $d\\mathbf M$ is symmetric."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Compare the two error sizes."
+    },
+    {
+     "rung": "point",
+     "text": "Rounding errors are tiny.",
+     "highlight": [
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "0.53 is not tiny."
+    }
+   ],
+   "feedback": {
+    "correct": "The one-copy version fails the check: it misses $\\mathbf W d\\mathbf M^\\top$.",
+    "generic": "Read the two errors.",
+    "byKey": {
+     "close": "That is the trap: an error this size means a wrong formula.",
+     "check": "The check is exactly what exposed it.",
+     "half": "The missing term is not the same as the kept one."
+    }
+   },
+   "explain": {
+    "text": "Both copies of $\\mathbf W$ contribute, so $d\\mathbf W$ has two terms. Dropping one leaves an error of 0.53, against 1.2e-10 with both."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Write the training run",
+   "prose": "Write `train_toy(n, m, S, importance, steps, batch, lr, seed)` with Adam (`nn-train` level 1). Follow the draw order in the starter exactly, so a seed gives one run. At $S = 0.9$, 1,000 steps of 256 should reach a loss under 0.025 with all 5 features stored.",
+   "canvas": {
+    "kind": "series",
+    "params": {
+     "series": [
+      {
+       "id": "loss",
+       "label": "batch loss, seed 4",
+       "values": [
+        0.0549,
+        0.0504,
+        0.0506,
+        0.0479,
+        0.0503,
+        0.0434,
+        0.0486,
+        0.0294,
+        0.0215,
+        0.0347,
+        0.036,
+        0.0225,
+        0.0256,
+        0.0286,
+        0.0273,
+        0.0341,
+        0.028,
+        0.0192,
+        0.0312,
+        0.0132,
+        0.024,
+        0.0185,
+        0.0192,
+        0.0128,
+        0.0192,
+        0.021,
+        0.0215,
+        0.0286,
+        0.0259,
+        0.026,
+        0.0281,
+        0.02,
+        0.0108,
+        0.0263,
+        0.0159,
+        0.0267,
+        0.017,
+        0.0175,
+        0.0174,
+        0.0122,
+        0.0163,
+        0.0153,
+        0.0147,
+        0.0255,
+        0.0271,
+        0.0239,
+        0.0135,
+        0.0191,
+        0.0097,
+        0.0151,
+        0.0178,
+        0.0344,
+        0.0258,
+        0.0183,
+        0.0234,
+        0.0171,
+        0.0117,
+        0.0168,
+        0.0285,
+        0.0213,
+        0.0182,
+        0.0366,
+        0.023,
+        0.0255,
+        0.0242,
+        0.0248,
+        0.0251,
+        0.0176,
+        0.0217,
+        0.0304,
+        0.0215,
+        0.0207,
+        0.0308,
+        0.0236,
+        0.0194,
+        0.0121,
+        0.0177,
+        0.0175,
+        0.0157,
+        0.0267,
+        0.0137,
+        0.0108,
+        0.0214,
+        0.0294,
+        0.0237,
+        0.0219,
+        0.0271,
+        0.0141,
+        0.0124,
+        0.0232,
+        0.0334,
+        0.0095,
+        0.0162,
+        0.0156,
+        0.0362,
+        0.0272,
+        0.0204,
+        0.0188,
+        0.0255,
+        0.0184
+       ]
+      }
+     ],
+     "y": [
+      0,
+      0.15
+     ],
+     "xLabel": "step / 10",
+     "yLabel": "loss"
+    }
+   },
+   "question": "Write `train_toy`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import numpy as np\n\n\ndef train_toy(n, m, S, importance, steps, batch, lr, seed):\n    # rng = np.random.default_rng(seed); W = rng.normal(0, sqrt(2 / (n + m)), (m, n)); b = zeros(n).\n    # Each step: x = toy_batch(rng, batch, n, S); loss and grads from toy_loss_grad;\n    # adam_update on W, then on b (each with its own m and v, step count t from 1).\n    # Return (W, b, losses), the loss of each step measured before its update.\n    ...\n",
+    "solution": "import numpy as np\n\n\ndef train_toy(n, m, S, importance, steps, batch, lr, seed):\n    rng = np.random.default_rng(seed)\n    W = rng.normal(0, np.sqrt(2 / (n + m)), (m, n))\n    b = np.zeros(n)\n    mW, vW, mb, vb = np.zeros_like(W), np.zeros_like(W), np.zeros_like(b), np.zeros_like(b)\n    losses = []\n    for t in range(1, steps + 1):\n        loss, dW, db = toy_loss_grad(W, b, toy_batch(rng, batch, n, S), importance)\n        adam_update(W, dW, mW, vW, t, lr)\n        adam_update(b, db, mb, vb, t, lr)\n        losses.append(loss)\n    return W, b, losses\n",
+    "prelude": "import numpy as np\n\n\ndef toy_batch(rng, B, n, S):\n    x = rng.random((B, n))\n    x[rng.random((B, n)) < S] = 0.0\n    return x\n\n\ndef toy_loss_grad(W, b, x, importance):\n    M = W.T @ W\n    z = x @ M + b\n    e = np.maximum(z, 0.0) - x\n    loss = float(np.mean(np.sum(importance * e * e, 1)))\n    dz = 2 * importance * e * (z > 0) / len(x)\n    dM = x.T @ dz\n    return loss, W @ (dM + dM.T), dz.sum(0)\n\n\ndef adam_update(p, g, m, v, t, lr, b1=0.9, b2=0.999, eps=1e-8):\n    m *= b1\n    m += (1 - b1) * g\n    v *= b2\n    v += (1 - b2) * g * g\n    p -= lr * (m / (1 - b1 ** t)) / (np.sqrt(v / (1 - b2 ** t)) + eps)\n    return p\n\n\nIMP = 0.9 ** np.arange(5)\nX20 = toy_batch(np.random.default_rng(99), 20000, 5, 0.9)\n",
+    "examples": [
+     {
+      "call": "len(train_toy(5, 2, 0.9, IMP, 3, 16, 0.01, 0)[2])",
+      "expect": "3",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "call": "train_toy(5, 2, 0.9, IMP, 5, 256, 0.01, 4)[2]",
+      "expect": "[0.05486975761845837, 0.06167670843498119, 0.06935973289207682, 0.07345381767649115, 0.06072770059071491]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-06
+      }
+     },
+     {
+      "setup": "R = train_toy(5, 2, 0.9, IMP, 1000, 256, 0.01, 4)",
+      "call": "toy_loss_grad(R[0], R[1], X20, IMP)[0] < 0.025",
+      "expect": "True",
+      "compare": "equal",
+      "budget": 10000
+     },
+     {
+      "call": "int(np.sum(np.linalg.norm(R[0], axis=0) > 0.5))",
+      "expect": "5",
+      "compare": "equal"
+     }
+    ],
+    "how": "Submit runs 3 hidden tests; `toy_batch`, `toy_loss_grad`, `adam_update` and `IMP` are defined. Test 1 compares the first 5 losses of seed 4 to a relative $10^{-6}$. Tests 2 and 3 run 1,000 steps (batch 256, seed 4, a few seconds): the loss on 20,000 fixed samples must be under 0.025 and all 5 columns longer than 0.5.",
+    "mutants": [
+     {
+      "source": "import numpy as np\n\n\ndef train_toy(n, m, S, importance, steps, batch, lr, seed):\n    rng = np.random.default_rng(seed)\n    W = rng.normal(0, np.sqrt(2 / (n + m)), (m, n))\n    b = np.zeros(n)\n    mW, vW, mb, vb = np.zeros_like(W), np.zeros_like(W), np.zeros_like(b), np.zeros_like(b)\n    losses = []\n    for t in range(1, steps + 1):\n        loss, dW, db = toy_loss_grad(W, b, toy_batch(rng, batch, n, S), importance)\n        adam_update(W, dW, mW, vW, t, lr)\n        losses.append(loss)\n    return W, b, losses\n",
+      "test": 1,
+      "symptom": "Never updates the bias."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef train_toy(n, m, S, importance, steps, batch, lr, seed):\n    rng = np.random.default_rng(seed)\n    W = rng.normal(0, np.sqrt(2 / (n + m)), (m, n))\n    b = np.zeros(n)\n    mW, vW, mb, vb = np.zeros_like(W), np.zeros_like(W), np.zeros_like(b), np.zeros_like(b)\n    losses = []\n    for t in range(1, steps + 1):\n        loss, dW, db = toy_loss_grad(W, b, toy_batch(rng, batch, n, S), importance)\n        adam_update(W, dW, np.zeros_like(W), np.zeros_like(W), t, lr)\n        adam_update(b, db, mb, vb, t, lr)\n        losses.append(loss)\n    return W, b, losses\n",
+      "test": 1,
+      "symptom": "Restarts Adam's running means for W at every step."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef train_toy(n, m, S, importance, steps, batch, lr, seed):\n    rng = np.random.default_rng(seed)\n    W = rng.normal(0, np.sqrt(2 / (n + m)), (m, n))\n    b = np.zeros(n)\n    mW, vW, mb, vb = np.zeros_like(W), np.zeros_like(W), np.zeros_like(b), np.zeros_like(b)\n    losses = []\n    x = toy_batch(rng, batch, n, S)\n    for t in range(1, steps + 1):\n        loss, dW, db = toy_loss_grad(W, b, x, importance)\n        adam_update(W, dW, mW, vW, t, lr)\n        adam_update(b, db, mb, vb, t, lr)\n        losses.append(loss)\n    return W, b, losses\n",
+      "test": 1,
+      "symptom": "Draws one batch and trains on it for every step."
+     }
+    ],
+    "budget": 10000
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Create `rng` once; draw `W` from it before any batch."
+    },
+    {
+     "rung": "point",
+     "text": "Keep `mW, vW, mb, vb` outside the loop; pass `t` from 1.",
+     "highlight": [
+      "loss"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Draw a fresh batch inside the loop and record the loss before updating."
+    }
+   ],
+   "feedback": {
+    "correct": "Your run reaches 0.0215 on the 20,000 fixed samples, with 5 features stored.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 compares the first 5 losses exactly: one generator, W drawn first, a fresh batch each step, Adam's means kept between steps, and both W and b updated."
+    }
+   },
+   "explain": {
+    "text": "Seed 4 ends at 0.0215 on 20,000 fixed samples, with every column longer than 0.5. The exact early losses pin down the loop; the thresholds check that it learns."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "A bias that never moves",
+   "prose": "At one step, feature 3's pre-activation $z_3$ is negative for every row of the batch.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "quantity",
+      "value"
+     ],
+     "rows": [
+      [
+       "$z_3$ in every row",
+       "< 0"
+      ],
+      [
+       "ReLU output",
+       "0"
+      ],
+      [
+       "$dz_3$",
+       "?"
+      ]
+     ]
+    }
+   },
+   "question": "What gradient does $b_3$ get at this step?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "zero",
+      "text": "Zero: no gradient passes a ReLU that is off",
+      "correct": true
+     },
+     {
+      "id": "neg",
+      "text": "A negative gradient, pushing it up",
+      "why": "The ReLU's slope is 0 where it is off, so nothing flows back."
+     },
+     {
+      "id": "pos",
+      "text": "A positive gradient, pushing it down",
+      "why": "With the ReLU off, the slope is 0."
+     },
+     {
+      "id": "imp",
+      "text": "Its importance, 0.81",
+      "why": "Importance scales the error, but the ReLU's zero slope wins."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "$dz = \\ldots \\odot [z > 0]$."
+    },
+    {
+     "rung": "point",
+     "text": "The indicator is 0 in every row.",
+     "highlight": [
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "So $db_3 = \\sum dz_3 = 0$."
+    }
+   ],
+   "feedback": {
+    "correct": "Zero: the indicator $[z > 0]$ is 0 in every row.",
+    "generic": "Look at the ReLU's indicator."
+   },
+   "explain": {
+    "text": "A dropped feature can sit at a constant output until some batch turns its ReLU on. Adam then has no gradient for its bias at that step."
+   }
+  },
+  {
+   "type": "generalise",
+   "difficulty": 2,
+   "title": "A tied autoencoder with a ReLU",
+   "prose": "The toy model is an autoencoder whose decoder is the transpose of its encoder, with a ReLU and a bias:\n$$\\mathbf x' = \\text{ReLU}(\\mathbf W^\\top \\mathbf W \\mathbf x + \\mathbf b)$$\nWithout the ReLU, `representations` level 2's linear autoencoder can only keep the top 2 principal directions. The ReLU and the bias let it filter interference and store more.",
+   "question": "What does the ReLU add over a linear autoencoder?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "filter",
+      "text": "It removes small negative leaks, so more than $m$ sparse features can be stored",
+      "correct": true
+     },
+     {
+      "id": "pca",
+      "text": "Nothing: it still finds the top principal components",
+      "why": "The linear case does; the ReLU lets it go past $m$ features."
+     },
+     {
+      "id": "speed",
+      "text": "Faster training",
+      "why": "The point is what it can represent, not speed."
+     },
+     {
+      "id": "dense",
+      "text": "Better storage of dense features",
+      "why": "Dense features collide whatever the ReLU does."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Recall l9's leak and bias."
+    },
+    {
+     "rung": "point",
+     "text": "A linear map keeps every leak."
+    },
+    {
+     "rung": "step",
+     "text": "The ReLU zeroes small negative ones."
+    }
+   ],
+   "feedback": {
+    "correct": "It filters interference, which lets sparse features share dimensions.",
+    "generic": "Compare with l9."
+   },
+   "explain": {
+    "text": "A linear autoencoder spans principal directions; the ReLU version can pack sparse features into a pentagon. That difference is l11's figure."
+   }
+  },
+  {
+   "type": "transfer",
+   "difficulty": 3,
+   "title": "A lab bench for a desk",
+   "prose": "A quant team wants to test a new tool that claims to find the hidden factors inside a trained model. They have no ground truth for the real model.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "option",
+      "ground truth known"
+     ],
+     "rows": [
+      [
+       "run the tool on the production model",
+       "no"
+      ],
+      [
+       "run it on a toy model with planted features",
+       "yes"
+      ]
+     ]
+    }
+   },
+   "question": "Why test it on a toy model first?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "truth",
+      "text": "The planted features are known, so the tool's answer can be checked",
+      "correct": true
+     },
+     {
+      "id": "fast",
+      "text": "Only because toy models are faster",
+      "why": "Speed helps, but the real gain is a known answer."
+     },
+     {
+      "id": "same",
+      "text": "Because toy results transfer exactly to large models",
+      "why": "They do not transfer exactly; they show the tool works where the truth is known."
+     },
+     {
+      "id": "none",
+      "text": "There is no reason; test on production directly",
+      "why": "Without ground truth, a wrong answer looks the same as a right one."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "What do you know about the toy that you do not know about production?"
+    },
+    {
+     "rung": "point",
+     "text": "You built its features.",
+     "highlight": [
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "So you can score the tool."
+    }
+   ],
+   "feedback": {
+    "correct": "Known ground truth: the tool can be scored.",
+    "generic": "Compare what you know in each case."
+   },
+   "explain": {
+    "text": "Toy models are the lab bench of interpretability: the answer is planted, so methods can be checked before they are trusted. l12 does this for sparse autoencoders."
+   }
+  }
+ ],
+ "summary": {
+  "ideas": [
+   "The toy model is $\\mathbf x' = \\text{ReLU}(\\mathbf W^\\top \\mathbf W \\mathbf x + \\mathbf b)$ with an importance-weighted squared error.",
+   "Its gradient is $d\\mathbf W = \\mathbf W(d\\mathbf M + d\\mathbf M^\\top)$; central differences confirm it to 1.2e-10 and reject the one-copy version (0.53).",
+   "Adam on fresh sparse batches (S = 0.9, 1,000 steps of 256, seed 4) reaches 0.0215 with all 5 features stored."
+  ],
+  "formula": {
+   "name": "Toy model gradient",
+   "tex": "d\\mathbf z = \\tfrac{2}{B}\\mathbf I \\odot \\mathbf e \\odot [\\mathbf z > 0],\\; d\\mathbf W = \\mathbf W(\\mathbf x^\\top d\\mathbf z + (\\mathbf x^\\top d\\mathbf z)^\\top)",
+   "note": "M = WᵀW uses W twice."
+  },
+  "trap": "Differentiating only one copy of W in WᵀW."
+ },
+ "quiz": [
+  {
+   "id": "q1",
+   "difficulty": 2,
+   "prose": "Errors $x_i - x'_i = (0.2, -0.4)$ with importance $(1, 0.5)$, one sample.",
+   "question": "What is the loss?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 0.12,
+    "tol": {
+     "abs": 0.0005
+    },
+    "accept": "0.12: 0.04 + 0.08",
+    "wrong": [
+     {
+      "id": "noimp",
+      "value": 0.2,
+      "tol": {
+       "abs": 0.0005
+      }
+     },
+     {
+      "id": "abs",
+      "value": 0.4,
+      "tol": {
+       "abs": 0.0005
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "$1 \\times 0.04 + 0.5 \\times 0.16 = 0.12$.",
+    "generic": "Square, weight, add.",
+    "byKey": {
+     "noimp": "You left out the importance.",
+     "abs": "Square the errors."
+    }
+   },
+   "explain": {
+    "text": "$0.04 + 0.08 = 0.12$."
+   }
+  },
+  {
+   "id": "q2",
+   "difficulty": 3,
+   "question": "Why does $d\\mathbf W$ have two terms, $\\mathbf W d\\mathbf M$ and $\\mathbf W d\\mathbf M^\\top$?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "a",
+      "text": "$\\mathbf W$ appears twice in $\\mathbf M = \\mathbf W^\\top \\mathbf W$",
+      "correct": true
+     },
+     {
+      "id": "b",
+      "text": "Because the ReLU passes no gradient when off",
+      "why": "The ReLU gives the indicator in $d\\mathbf z$."
+     },
+     {
+      "id": "c",
+      "text": "Because of the two importance weights",
+      "why": "Those scale $d\\mathbf z$."
+     },
+     {
+      "id": "d",
+      "text": "Because Adam needs two separate gradient terms",
+      "why": "Adam uses whatever gradient it is given."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Two copies of $\\mathbf W$.",
+    "generic": "Where does $\\mathbf W$ appear?"
+   },
+   "explain": {
+    "text": "Each copy contributes one term; together $\\mathbf W(d\\mathbf M + d\\mathbf M^\\top)$."
+   }
+  },
+  {
+   "id": "q3",
+   "difficulty": 2,
+   "prose": "A gradient check gives a largest relative error of $3 \\times 10^{-11}$.",
+   "question": "What does that suggest?",
+   "widget": {
+    "kind": "choice",
+    "options": [
+     {
+      "id": "a",
+      "text": "The analytic gradient is right; the gap is rounding",
+      "correct": true
+     },
+     {
+      "id": "b",
+      "text": "The gradient is missing a term",
+      "why": "A missing term gives errors near 1, not $10^{-11}$."
+     },
+     {
+      "id": "c",
+      "text": "The finite-difference step $h$ is too large",
+      "why": "A large $h$ gives errors near $h^2$, far above this."
+     },
+     {
+      "id": "d",
+      "text": "Nothing; such checks cannot tell either way",
+      "why": "This is exactly what a check tells."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Right up to rounding.",
+    "generic": "Compare with rounding size."
+   },
+   "explain": {
+    "text": "Errors near $10^{-10}$ come from floating-point rounding."
+   }
+  }
+ ]
+}
