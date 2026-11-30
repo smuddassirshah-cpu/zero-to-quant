@@ -340,7 +340,7 @@
         }
       },
       "explain": {
-        "text": "$\\mathrm{KL} = 1.3863 - 0.75 = 0.6363$. It grows like $\\ln n$, so each fourfold rise in $n$ adds about 1.39 nats."
+        "text": "$\\mathrm{KL} = 1.3863 - 0.75 = 0.6363$. For large $n$ it grows like $\\ln n$, so each fourfold rise adds close to $\\ln 4 = 1.39$ nats."
       }
     },
     {
@@ -709,9 +709,17 @@
             "call": "best_of_n_gold(256, 't', 4000, 0)[0] < best_of_n_gold(16, 't', 4000, 0)[0]",
             "expect": "True",
             "compare": "equal"
+          },
+          {
+            "call": "best_of_n_gold(4, 't', 5, 0)",
+            "expect": "(0.35647021942205503, 1.1043507241634134)",
+            "compare": "isclose",
+            "tol": {
+              "rel": 1e-09
+            }
           }
         ],
-        "how": "Submit runs 7 hidden tests. The KL at $n = 4, 16, 64$ and 1 must be within $10^{-9}$, and one tiny seeded run (5 prompts, $n = 4$) must match exactly. The normal-error true quality at $n = 16$ must lie between 1.55 and 1.62, and heavy tails must do worse at 256 than at 16.",
+        "how": "Submit runs 8 hidden tests. The KL at $n = 4, 16, 64$ and 1 must be within $10^{-9}$, and one tiny seeded run (5 prompts, $n = 4$) must match exactly. The normal-error true quality at $n = 16$ must lie between 1.55 and 1.62, heavy tails must do worse at 256 than at 16, and a tiny seeded heavy-tailed run (5 prompts, $n = 4$) must match exactly.",
         "mutants": [
           {
             "source": "import math\nimport numpy as np\n\n\ndef bon_kl(n):\n    return math.log(n)\n\n\ndef best_of_n_gold(n, error, trials, seed):\n    rng = np.random.default_rng(seed)\n    g = rng.standard_normal((trials, n))\n    if error == 'normal':\n        e = 0.5 * rng.standard_normal((trials, n))\n    else:\n        e = 0.5 * rng.standard_t(1.5, (trials, n))\n    p = g + e\n    k = p.argmax(axis=1)\n    rows = np.arange(trials)\n    return float(g[rows, k].mean()), float(p[rows, k].mean())\n",
@@ -727,6 +735,16 @@
             "source": "import math\nimport numpy as np\n\n\ndef bon_kl(n):\n    return math.log(n) - (n - 1) / n\n\n\ndef best_of_n_gold(n, error, trials, seed):\n    rng = np.random.default_rng(seed)\n    g = rng.standard_normal((trials, n))\n    e = 0.5 * rng.standard_normal((trials, n))\n    p = g + e\n    k = p.argmax(axis=1)\n    rows = np.arange(trials)\n    return float(g[rows, k].mean()), float(p[rows, k].mean())\n",
             "test": 7,
             "symptom": "Draws normal error whatever the error argument says."
+          },
+          {
+            "source": "import math\nimport numpy as np\n\n\ndef bon_kl(n):\n    return math.log(n) - (n - 1) / n\n\n\ndef best_of_n_gold(n, error, trials, seed):\n    rng = np.random.default_rng(seed)\n    g = rng.standard_normal((trials, n))\n    if error == 'normal':\n        e = 0.5 * rng.standard_normal((trials, n))\n    else:\n        e = rng.standard_t(1.5, (trials, n))\n    p = g + e\n    k = p.argmax(axis=1)\n    rows = np.arange(trials)\n    return float(g[rows, k].mean()), float(p[rows, k].mean())\n",
+            "test": 8,
+            "symptom": "Leaves out the 0.5 scale on the heavy-tailed error."
+          },
+          {
+            "source": "import math\nimport numpy as np\n\n\ndef bon_kl(n):\n    return math.log(n) - (n - 1) / n\n\n\ndef best_of_n_gold(n, error, trials, seed):\n    rng = np.random.default_rng(seed)\n    g = rng.standard_normal((trials, n))\n    if error == 'normal':\n        e = 0.5 * rng.standard_normal((trials, n))\n    else:\n        e = 0.5 * rng.standard_cauchy((trials, n))\n    p = g + e\n    k = p.argmax(axis=1)\n    rows = np.arange(trials)\n    return float(g[rows, k].mean()), float(p[rows, k].mean())\n",
+            "test": 8,
+            "symptom": "Draws the heavy tails as Cauchy (one degree of freedom), not Student t with 1.5."
           }
         ]
       },
@@ -750,7 +768,8 @@
         "byKey": {
           "test-1": "Test 1: the KL of best-of-$n$ is $\\ln n - (n-1)/n$; $\\ln n$ alone is only its upper bound.",
           "test-5": "Test 5 is a tiny seeded run. Choose by the proxy `p`, the only score a real system can see, and draw `g` before `e`.",
-          "test-7": "Test 7 needs heavy-tailed error for `'t'`: `0.5 * rng.standard_t(1.5, (trials, n))`."
+          "test-7": "Test 7 needs heavy-tailed error for `'t'`: `0.5 * rng.standard_t(1.5, (trials, n))`.",
+          "test-8": "Test 8 is a tiny seeded run with heavy tails: draw `g` first, then `e = 0.5 * rng.standard_t(1.5, (trials, n))`, with the 0.5 scale and 1.5 degrees of freedom."
         }
       },
       "explain": {
@@ -934,7 +953,7 @@
         "best-of-n"
       ],
       "title": "What Gao and colleagues found",
-      "prose": "Gao, Schulman and Hilton (2022), *Scaling Laws for Reward Model Overoptimization*, used a large \"gold\" reward model as the true reward and smaller ones as proxies. For best-of-$n$ and for RL, the gold reward rose, then fell, as the KL from the base policy grew:\n\n$$\\mathrm{KL}_{\\text{bon}} = \\ln n - \\frac{n-1}{n}.$$\n\nThey fitted how the peak moves with the proxy's size; read the paper for the forms.",
+      "prose": "Gao, Schulman and Hilton (2022), *Scaling Laws for Reward Model Overoptimization*, used a large \"gold\" reward model as the true reward and smaller ones as proxies. For best-of-$n$ and for RL, the gold reward rose, then fell, as the KL from the base policy grew. For best-of-$n$ the KL is\n\n$$\\mathrm{KL}_{\\text{bon}} = \\ln n - \\frac{n-1}{n}.$$\n\nThey fitted how the peak moves with the proxy's size; read the paper for the forms.",
       "question": "What does their result suggest a team should measure as it optimises harder?",
       "widget": {
         "kind": "choice",

@@ -579,9 +579,17 @@
             "call": "pass_at_k(20, 3, 21)",
             "expect": "ValueError",
             "compare": "raises"
+          },
+          {
+            "call": "pass_at_k(20, 3, 17)",
+            "expect": "0.9991228070175439",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-09
+            }
           }
         ],
-        "how": "Submit runs 6 hidden tests: pass@1, pass@5 and pass@10 for 3 of 20 within $10^{-9}$, the edge $k > n - c$, no successes, and `ValueError` for $k > n$.",
+        "how": "Submit runs 7 hidden tests: pass@1, pass@5 and pass@10 for 3 of 20 within $10^{-9}$, the edge $k > n - c$, no successes, `ValueError` for $k > n$, and $k = n - c$, where the answer is just below 1.",
         "mutants": [
           {
             "source": "import math\n\n\ndef pass_at_k(n, c, k):\n    if k > n:\n        raise ValueError('k > n')\n    return 1.0 - (1 - c / n) ** k\n",
@@ -597,6 +605,11 @@
             "source": "import math\n\n\ndef pass_at_k(n, c, k):\n    return 1.0 - math.comb(n - c, k) / math.comb(n, k)\n",
             "test": 6,
             "symptom": "Never checks k against n."
+          },
+          {
+            "source": "import math\n\n\ndef pass_at_k(n, c, k):\n    if k > n:\n        raise ValueError('k > n')\n    if n - c <= k:\n        return 1.0\n    return 1.0 - math.comb(n - c, k) / math.comb(n, k)\n",
+            "test": 7,
+            "symptom": "Returns 1 when n - c equals k, though all k draws can still be failures."
           }
         ]
       },
@@ -623,7 +636,8 @@
         "byKey": {
           "test-1": "Test 1 is pass@1 = 0.15. The draws that miss come from the $n - c$ failures: `math.comb(n - c, k)`.",
           "test-2": "Test 2 is pass@5 = 0.60088. Count subsets of the samples; $1 - (1 - c/n)^k$ is the biased plug-in.",
-          "test-6": "Test 6 asks for 21 tries from 20 samples: raise `ValueError` rather than divide by `math.comb(20, 21) = 0`."
+          "test-6": "Test 6 asks for 21 tries from 20 samples: raise `ValueError` rather than divide by `math.comb(20, 21) = 0`.",
+          "test-7": "Test 7 has $k = n - c$: all $k$ draws can still be failures, so the answer is below 1. Return 1 only when $n - c < k$, not when they are equal."
         }
       },
       "explain": {
@@ -785,7 +799,7 @@
         }
       ],
       "feedback": {
-        "correct": "$0.8947$; the plug-in's $0.8031$ is nearly 0.09 too low.",
+        "correct": "$0.8947$; the plug-in's $0.8031$ is about 0.09 too low.",
         "generic": "Not quite. Use the unbiased estimator.",
         "byKey": {
           "naive": "That is the trap: $1 - (1 - \\hat p)^k$ treats $\\hat p = 0.15$ as exact. Because $(1 - p)^k$ is convex in $p$, plugging in $\\hat p$ biases pass@k low.",
@@ -883,7 +897,7 @@
         "elicitation"
       ],
       "title": "A lower bound on capability",
-      "prose": "An evaluation for danger asks what the model *can* do, so evaluators try hard to draw the capability out: better prompts, tools, more tries, fine-tuning. This is **elicitation**. A measured score is then\n\n$$\\text{measured} \\le \\text{capability},$$\n\nfor the elicitation tried. The gap between them is the **elicitation gap**.",
+      "prose": "An evaluation for danger asks what the model *can* do, so evaluators try hard to draw the capability out: better prompts, tools, more tries, fine-tuning. This is **elicitation**. A measured score is then\n\n$$\\text{measured} \\le \\text{capability},$$\n\nfor the elicitation tried, apart from sampling noise and contamination (lesson 8), either of which can put a score above it. The gap between them is the **elicitation gap**.",
       "question": "A model scores 0.15 pass@1 with a plain prompt. What can the report claim?",
       "widget": {
         "kind": "choice",
@@ -911,7 +925,7 @@
         "generic": "Not quite. Which way can weak elicitation be wrong?"
       },
       "explain": {
-        "text": "Weak elicitation can only understate what a model can do. So a report names the elicitation tried, and a claim that a model *cannot* do something needs strong elicitation behind it."
+        "text": "Weak elicitation understates what a model can do, noise and contamination aside. So a report names the elicitation tried, and a claim that a model *cannot* do something needs strong elicitation behind it."
       }
     },
     {

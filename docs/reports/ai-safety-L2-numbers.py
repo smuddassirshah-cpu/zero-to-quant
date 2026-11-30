@@ -123,7 +123,7 @@ slip(L5, 'screens.5.widget', 'pool', A.pass_at_k(80, 14, 10))
 key(L5, 'screens.6.widget', pk[10])
 slip(L5, 'screens.6.widget', 'naive', nv[10])
 slip(L5, 'screens.6.widget', 'comp', 1 - pk[10])
-lv.claim(math.comb(17, 10) == 19448 and math.comb(20, 10) == 184756 and abs(pk[10] - nv[10] - 0.0916) < 0.0001, 'C(17,10), C(20,10); gap 0.0916 (nearly 0.09)', covers=[19448, 184756, 0.1053, 0.09])
+lv.claim(math.comb(17, 10) == 19448 and math.comb(20, 10) == 184756 and abs(pk[10] - nv[10] - 0.0916) < 0.0001, 'C(17,10), C(20,10); gap 0.0916 (about 0.09)', covers=[19448, 184756, 0.1053, 0.09])
 key(L5, 'screens.7.widget', pk[18])
 slip(L5, 'screens.7.widget', 'seventeen', pk[17])
 slip(L5, 'screens.7.widget', 'naive', nv[18])
@@ -229,6 +229,27 @@ slip(L7, 'screens.8.widget', 'n200', A.normal_upper(92, 200))
 slip(L7, 'screens.8.widget', 'two', 0.46 + Z975 * math.sqrt(0.46 * 0.54 / 1000))
 lv.shown_route(L7, 'screens[8].widget', lambda p, z, s: p + z * s, (0.46, 1.645, 0.0158), exact_inputs=(0.46, Z95, math.sqrt(0.46 * 0.54 / 1000)))
 lv.claim(abs(1.645 * 0.0158 - 0.0260) < 5e-5, '1.645 x 0.0158 = 0.0260', covers=[0.0260])
+# l7 screens[7]: a true 52% scoring 47% or lower on 200 tasks, about one time in eleven
+p_low = float(stats.binom.cdf(94, 200, 0.52))
+lv.claim(abs(p_low - float(sum(math.comb(200, i) * 0.52 ** i * 0.48 ** (200 - i) for i in range(95)))) < 1e-9 and abs(1 / p_low - 11) < 0.5, f'P(X <= 94 | p = 0.52) = {p_low:.4f}, about one in eleven', covers=[p_low, 1 / p_low, 11, 94, 0.52, 52])
+# l7 screens[8]: optional stopping. True rate exactly 0.5. "below" means the one-sided 95% normal bound is under 0.5.
+def below50(x, n):
+    ph = np.asarray(x) / n
+    return ph + Z95 * np.sqrt(ph * (1 - ph) / n) < 0.5
+x200, x800, x1000 = np.arange(201), np.arange(801), np.arange(1001)
+w200, w800, w1000 = stats.binom.pmf(x200, 200, 0.5), stats.binom.pmf(x800, 800, 0.5), stats.binom.pmf(x1000, 1000, 0.5)
+fixed_wrong = float(w1000[below50(x1000, 1000)].sum())
+look_wrong = float(w200[below50(x200, 200)].sum()) + float(sum(w200[a] * w800[below50(a + x800, 1000)].sum() for a in x200 if not below50(a, 200)))
+# second route: seeded simulation with the same rule
+rs = np.random.default_rng(11)
+sim_n = 400000
+c200 = rs.binomial(200, 0.5, sim_n)
+c800 = rs.binomial(800, 0.5, sim_n)
+sim_fixed = float(below50(c200 + c800, 1000).mean())
+sim_look = float((below50(c200, 200) | below50(c200 + c800, 1000)).mean())
+lv.claim(abs(fixed_wrong - sim_fixed) < 0.003 and abs(look_wrong - sim_look) < 0.003, f'optional stopping at a true 0.5: exact {fixed_wrong:.4f} vs {look_wrong:.4f}; simulated {sim_fixed:.4f} vs {sim_look:.4f}', covers=[fixed_wrong, look_wrong])
+lv.claim(round(fixed_wrong * 100, 1) == 5.3 and round(look_wrong * 100, 1) == 9.4 and look_wrong > fixed_wrong + 0.03, 'screens[8]: wrong "below" 5.3% with 1,000 tasks fixed in advance, 9.4% with a look at 200 first', covers=[5.3, 9.4, 0.5])
+lv.claim(close(b46 + 0.10, 0.5859, 1e-4) and b46 + 0.10 > 0.5, 'screens[8]: 0.4859 + 0.10 = 0.5859, still not below', covers=[0.5859, 0.10])
 var_ub = 8.2 + Z95 * 0.6
 key(L7, 'screens.10.widget', var_ub)
 slip(L7, 'screens.10.widget', 'two', 8.2 + Z975 * 0.6)

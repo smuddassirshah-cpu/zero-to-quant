@@ -831,3 +831,39 @@ def attempts_needed(rate_bound, level):
     return math.ceil(-math.log(1 - level) / rate_bound)
 ```
 
+
+## Fix pass
+
+Numbering follows the review (E1 and E2 are the two errors; W and N as labelled). Recomputed in the venv before writing: $10 \times 0.9^5 = 5.905$, $0.9/(1 - 0.9) = 9$, $\Phi^{-1}(0.95) \times$ se differs from $1.645 \times$ se by $5.6 \times 10^{-6}$, `best_of_n_gold(4, 't', 5, 0)` = (0.35647021942205503, 1.1043507241634134), $1 - 1/\binom{20}{17} = 0.9991228070175439$, `zero_success_bound(300, 0.99)` = 0.015233347889841875, `wilson(4, 500, 0.9)` = (0.0035964879808199103, 0.017699365214944553), and the optional-stopping rates below.
+
+1. E1 homework-2 items[0] bound: fixed. Prose and test-5 feedback now state $z = \Phi^{-1}(0.95) = 1.6449$ from `NormalDist().inv_cdf(0.95)`; the tests are unchanged.
+2. E2 l2 quiz[1] `loop`: fixed. The option is now "$0.9/(1 - 0.9) = 9$ against $6.561$", the slip of paying the coin on every move, which flips the answer; why gives $\gamma/(1 - \gamma^2) = 4.737$.
+3. W8 L1 script: fixed. The `covers` list no longer holds 3.487; a new claim computes $0.9/(1 - 0.9) = 9$ as a series and checks it exceeds 6.561.
+4. W1 l1 screens[0]: fixed by wording. The prose says the wording of each reward is ours, not the papers'. The robot's source entry is not verified here, so the release check the review names stays open.
+5. W2 l3 screens[8]: fixed, "guaranteed to keep", "here it does not keep it".
+6. W3 l4 screens[2]: fixed, "for large $n$ ... close to $\ln 4 = 1.39$ nats".
+7. W7 homework-1 items[0]: fixed, "passes the shaped fix"; the dropped take-once test is recorded in `docs/reports/ai-safety-L1.md` deviations.
+8. W9 l4 screens[6]: fixed. Test 8 is the seeded heavy-tailed run, with mutants for the missing 0.5 scale and for Cauchy error (both first fail test 8) and a byKey line.
+9. W10 homework-1 items[1]: fixed. Tests 6 (`{4: 0.5, 2: 0.5, 1: 0.2}`) and 7 (`{1: 0.0, 2: 1.0, 4: 0.5, 8: 1.0}`) with a mutant each (`max(key=get)` fails 6, last-n-only falls fails 7), and byKey lines.
+11. W4 l5 screens[8] and review-2 items[1]: fixed, "apart from sampling noise and contamination (lesson 8)" and "noise and contamination aside".
+12. W5 l7 screens[8]: fixed. At a true rate of exactly 50%, the exact enumeration gives a wrong "below" of 5.3% with 1,000 tasks fixed in advance and 9.4% with a look at 200 first (the review's simulation gave 9.3%; the script checks the exact figure against a 400,000-run seeded simulation to 0.003).
+13. W6 l7 screens[9]: fixed. The prose says the rule is this course's illustration, not the policies' text, and that the current versions are on the developers' own websites.
+14. W11 l5 screens[4]: fixed. Test 7 `pass_at_k(20, 3, 17)`; mutant `n - c <= k` first fails test 7; byKey line.
+15. W12 l6 screens[6]: fixed. Tests 6 (`zero_success_bound(300, 0.99)`) and 7 (`wilson(4, 500, 0.9)`), a mutant each for the hard-coded 0.05 and z = 1.96, and byKey lines.
+16. W13 l8 screens[6]: fixed, with one change to the proposed tests. `clean_accuracy(5, 10, 5, 10)` kills the `clean_n < 0` guard (test 7). The proposed `clean_accuracy(400, 500, -2, 100)` does not kill the no-negative-check guard (its `clean_c > clean_n` test still raises), so test 8 is `clean_accuracy(398, 500, -2, 100)`, where the clean part is in range and only the negative contaminated count is wrong. Both mutants and byKey lines added.
+17. N1 l1 screens[3]: fixed, "the reward was learned from people's judgements".
+18. N2 l1 screens[7]: fixed, "is more likely to find such a place, if one exists".
+19. N3 l3 screens[0]: fixed, "while a goal of 20 seven moves away is worth only 18.83" (20 x 0.99^6, already covered).
+20. N4 l4 screens[9]: fixed, "For best-of-$n$ the KL is" before the formula.
+21. N11 l3 screens[7]: fixed. byKey `test-3` added, with a mutant that reads `done` from the current cell (first fails test 3).
+22. N5 l5 screens[6]: fixed, "about 0.09 too low" (the script label changed too).
+23. N6 l7 screens[7]: fixed, "about one time in eleven" ($P(X \le 94 \mid p = 0.52) = 0.0890$, $1/0.0890 = 11.2$, checked in the script).
+24. N7 l7 screens[8]: fixed, "with the 10-point margin, $0.4859 + 0.10 = 0.5859$, it is still not shown below".
+25. N8 l8 screens[4]: fixed, "about seven paired standard errors (next screen)" (z = 7.0).
+26. N9 l8 screens[11]: fixed, "an evaluation the audited party controlled, like weak elicitation chosen by the developer".
+27. N10 review-2 items[7]: fixed, "Which corrections matter?".
+28. N12a `as_ops_l1.py` docstring: declined by instruction (modules gave no wrong result and are not to be edited); no level 1 caller mixes discounts.
+29. N12b `as_ops_l2.py` docstrings: declined by instruction, same reason; no widget calls `mcnemar_z` with no discordant pair or `capability_report` with one task.
+30. Engine item named in W8 (flag a `covers` value equal to no operand): not an authoring change; left for the engine backlog.
+
+Graded answers changed: the l2 quiz[1] `loop` distractor (a wrong option, not the key); no key or tolerance changed. Hidden tests added: l4 1, homework-1 2, l5 1, l6 2, l8 2 (all new, none altered).

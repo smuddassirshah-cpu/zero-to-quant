@@ -600,9 +600,25 @@
             "tol": {
               "abs": 1e-05
             }
+          },
+          {
+            "call": "zero_success_bound(300, 0.99)",
+            "expect": "0.015233347889841875",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-05
+            }
+          },
+          {
+            "call": "wilson(4, 500, 0.9)",
+            "expect": "(0.0035964879808199103, 0.017699365214944553)",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-05
+            }
           }
         ],
-        "how": "Submit runs 5 hidden tests within $10^{-5}$. They check the bound for 300 and for 1,000, the bound within 1% of $3/n$ for $n$ of 300, 1,000 and 5,000, and Wilson for 4 of 500 and for 0 of 300.",
+        "how": "Submit runs 7 hidden tests within $10^{-5}$. They check the bound for 300 and for 1,000, and the bound within 1% of $3/n$ for $n$ of 300, 1,000 and 5,000. They check Wilson for 4 of 500 and for 0 of 300. Two more check that `level` is used: the bound for 300 at 0.99 and Wilson for 4 of 500 at 0.9.",
         "mutants": [
           {
             "source": "import math\nfrom statistics import NormalDist\n\n\ndef zero_success_bound(n, level):\n    return 1 - level ** (1 / n)\n\n\ndef wilson(x, n, level):\n    z = NormalDist().inv_cdf(1 - (1 - level) / 2)\n    p = x / n\n    centre = p + z * z / (2 * n)\n    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))\n    return (centre - half) / (1 + z * z / n), (centre + half) / (1 + z * z / n)\n",
@@ -618,6 +634,16 @@
             "source": "import math\nfrom statistics import NormalDist\n\n\ndef zero_success_bound(n, level):\n    return 1 - (1 - level) ** (1 / n)\n\n\ndef wilson(x, n, level):\n    z = NormalDist().inv_cdf(level)\n    p = x / n\n    centre = p + z * z / (2 * n)\n    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))\n    return (centre - half) / (1 + z * z / n), (centre + half) / (1 + z * z / n)\n",
             "test": 4,
             "symptom": "Puts all of 1 - level in one tail of a two-sided interval."
+          },
+          {
+            "source": "import math\nfrom statistics import NormalDist\n\n\ndef zero_success_bound(n, level):\n    return 1 - 0.05 ** (1 / n)\n\n\ndef wilson(x, n, level):\n    z = NormalDist().inv_cdf(1 - (1 - level) / 2)\n    p = x / n\n    centre = p + z * z / (2 * n)\n    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))\n    return (centre - half) / (1 + z * z / n), (centre + half) / (1 + z * z / n)\n",
+            "test": 6,
+            "symptom": "Ignores `level` and always uses 0.05."
+          },
+          {
+            "source": "import math\nfrom statistics import NormalDist\n\n\ndef zero_success_bound(n, level):\n    return 1 - (1 - level) ** (1 / n)\n\n\ndef wilson(x, n, level):\n    z = 1.96\n    p = x / n\n    centre = p + z * z / (2 * n)\n    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))\n    return (centre - half) / (1 + z * z / n), (centre + half) / (1 + z * z / n)\n",
+            "test": 7,
+            "symptom": "Ignores `level` and always uses z = 1.96."
           }
         ]
       },
@@ -644,7 +670,9 @@
         "generic": "Not quite. Check the first failing test.",
         "byKey": {
           "test-1": "Test 1: solve $(1 - p)^n = 1 - \\text{level}$, so the bound is $1 - (1 - \\text{level})^{1/n}$, about $3/n$.",
-          "test-4": "Test 4 is Wilson for 4 of 500. Use $z = 1.96$ for a two-sided 95% interval (0.025 per tail), and the full Wilson centre and half-width, not $\\hat p \\pm z\\sqrt{\\hat p(1 - \\hat p)/n}$."
+          "test-4": "Test 4 is Wilson for 4 of 500. Use $z = 1.96$ for a two-sided 95% interval (0.025 per tail), and the full Wilson centre and half-width, not $\\hat p \\pm z\\sqrt{\\hat p(1 - \\hat p)/n}$.",
+          "test-6": "Test 6 asks for the bound at level 0.99, not 0.95: use the `level` argument, $1 - (1 - \\text{level})^{1/n}$.",
+          "test-7": "Test 7 asks for Wilson at level 0.9: take $z$ from `level`, the $1 - (1 - \\text{level})/2$ quantile, not a fixed 1.96."
         }
       },
       "explain": {

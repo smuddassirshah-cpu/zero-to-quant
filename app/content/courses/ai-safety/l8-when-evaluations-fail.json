@@ -502,7 +502,7 @@
         }
       },
       "explain": {
-        "text": "A gap of 0.28, 28 points, is larger than any sampling error here. Without the strong run, the evaluation would have reported 0.31."
+        "text": "A gap of 0.28, 28 points, is about seven paired standard errors (next screen). Without the strong run, the evaluation would have reported 0.31."
       }
     },
     {
@@ -668,9 +668,19 @@
             "tol": {
               "abs": 1e-12
             }
+          },
+          {
+            "call": "clean_accuracy(5, 10, 5, 10)",
+            "expect": "ValueError",
+            "compare": "raises"
+          },
+          {
+            "call": "clean_accuracy(398, 500, -2, 100)",
+            "expect": "ValueError",
+            "compare": "raises"
           }
         ],
-        "how": "Submit runs 6 hidden tests: two clean scores exactly, three impossible sets of counts that must raise `ValueError`, and a model that got nothing right.",
+        "how": "Submit runs 8 hidden tests: two clean scores exactly, five impossible sets of counts that must raise `ValueError`, and a model that got nothing right. The impossible sets include an empty clean set and a negative count.",
         "mutants": [
           {
             "source": "def clean_accuracy(total_correct, n, contaminated_correct, n_contaminated):\n    clean_n = n - n_contaminated\n    clean_c = total_correct - contaminated_correct\n    if clean_n <= 0 or not 0 <= contaminated_correct <= n_contaminated or not 0 <= clean_c <= clean_n:\n        raise ValueError('impossible counts')\n    return clean_c / n\n",
@@ -686,6 +696,16 @@
             "source": "def clean_accuracy(total_correct, n, contaminated_correct, n_contaminated):\n    clean_n = n - n_contaminated\n    clean_c = total_correct - contaminated_correct\n    if contaminated_correct > n_contaminated:\n        raise ValueError('impossible counts')\n    return clean_c / clean_n\n",
             "test": 4,
             "symptom": "Checks only the contaminated part."
+          },
+          {
+            "source": "def clean_accuracy(total_correct, n, contaminated_correct, n_contaminated):\n    clean_n = n - n_contaminated\n    clean_c = total_correct - contaminated_correct\n    if clean_n < 0 or not 0 <= contaminated_correct <= n_contaminated or not 0 <= clean_c <= clean_n:\n        raise ValueError('impossible counts')\n    return clean_c / clean_n\n",
+            "test": 7,
+            "symptom": "Lets an empty clean set through, then divides by zero."
+          },
+          {
+            "source": "def clean_accuracy(total_correct, n, contaminated_correct, n_contaminated):\n    clean_n = n - n_contaminated\n    clean_c = total_correct - contaminated_correct\n    if clean_n <= 0 or contaminated_correct > n_contaminated or clean_c > clean_n:\n        raise ValueError('impossible counts')\n    return clean_c / clean_n\n",
+            "test": 8,
+            "symptom": "Has no check for a negative count."
           }
         ]
       },
@@ -712,7 +732,9 @@
         "byKey": {
           "test-1": "Test 1 wants $302/400$. Divide by the clean items, $n - n_{\\text{contaminated}}$, not by $n$.",
           "test-3": "Test 3 claims 101 right out of 100 contaminated items: raise `ValueError`.",
-          "test-4": "Test 4 leaves 440 right for 400 clean items: check the clean part too."
+          "test-4": "Test 4 leaves 440 right for 400 clean items: check the clean part too.",
+          "test-7": "Test 7 leaves no clean items: raise `ValueError` when $n - n_{\\text{contaminated}}$ is 0, not only when it is negative.",
+          "test-8": "Test 8 has a negative count of right answers on the contaminated part. Check that each count is at least 0."
         }
       },
       "explain": {
@@ -1027,7 +1049,7 @@
         }
       },
       "explain": {
-        "text": "The desk's chosen sample is a sandbagged evaluation: the audited party controlled what was seen. A random sample gives $0.15 \\times 400 = 60$."
+        "text": "The desk's chosen sample is an evaluation the audited party controlled, like weak elicitation chosen by the developer. A random sample gives $0.15 \\times 400 = 60$."
       }
     }
   ],
