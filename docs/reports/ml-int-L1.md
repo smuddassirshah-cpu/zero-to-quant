@@ -49,3 +49,13 @@ None.
 ## Backlog bullets
 
 Two, under "Raised later (ml-int level 1):" in `docs/BACKLOG-INBOX.md`.
+
+## Problem set (`problems-1.json`, added on branch `ai-ps-ml-int`)
+
+| Item | Parts | Lessons drawn on | Difficulty |
+|---|---|---|---|
+| `p1-fill-model`: a fill model's log loss, $\partial L/\partial \hat{y}$, one $\mathbf{W}_1$ entry, then Adam's first and second steps on that weight | 5 numeric | l1, l2 | 5 |
+| `p2-score-scale`: one head's score sd, the saturated and the scaled two-key weight, the gradient ratio through $p(1-p)$ and the scale, the one-breath answer | 4 numeric, 1 choice | l4, l1 | 4 |
+| `p3-two-days`: the minimum-norm fit on one day, the unique fit at $p = n$ and its norm, its prediction, and which fit Adam heads for | 3 numeric, 1 choice | l3, l2 | 4 |
+
+Every later part restates the value it carries ("Using 0.6792 from part 2"). Numbers are checked in `ml-int-L1-numbers.py` (section "problems-1"): each key by two routes (hand chain rule against central differences; Adam's loop against its closed form; softmax against $\sigma$ and a central difference on the raw score; `pinv`/`lstsq` against fractions), `shown_route` for every key that carries a rounded figure (parts 1.3, 1.5, 2.4, 3.2), and `lv.slip` for all 19 numeric `wrong` entries from the printed and the unrounded inputs. Checks: validator 0 errors (three advisory `O2-long-sentence`); voice scan 0 and 0; the script passes through the CI runner and with `ZQ_NUMBERS_STRICT=1` (479 of 479, 0 uncovered); `same-course-reuse` no ml-int error; `fresh-check` 0 hits; `grade-all --code --strict-feedback` 0 failures (14 widgets); playthrough `--problems ml-int/problems-1` green with and without `--mobile` (440 px shots read).

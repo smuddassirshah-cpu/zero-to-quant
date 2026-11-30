@@ -48,3 +48,13 @@ None.
 ## Backlog bullets
 
 Five, under "Raised later (ml-int level 2):".
+
+## Problem set (`problems-2.json`, added on branch `ai-ps-ml-int`)
+
+| Item | Parts | Lessons drawn on | Difficulty |
+|---|---|---|---|
+| `p1-one-head`: one causal head's weight after scaling and the max shift, its output, $\partial o/\partial s_3$ through the softmax and the scale, the gradient check's relative error, and which bug gives exactly one half | 4 numeric, 1 choice | l6, l5, l8 | 5 |
+| `p2-vol-clusters`: k-means on six volatilities with a fixed start (first update, passes, inertia), then soft assignment of a far stock: the direct code's nan and the shifted log weight | 4 numeric, 1 choice | l7, l5 | 4 |
+| `p3-bucket-layer`: mean cross-entropy of a linear layer's logits, $\partial L/\partial \mathbf{Z}$, one $\mathbf{X}^\top d\mathbf{Z}$ entry, a bias column sum, and why the max shift carries no gradient | 4 numeric, 1 choice | l8, l5 | 4 |
+
+No part is code (AUTHORING refuses a `code` part in a problem set), so no mutants apply. Numbers in `ml-int-L2-numbers.py` (section "problems-2"): routes by hand against `scipy.special.softmax`/`logsumexp`, a coded forward pass, central differences, Fractions against the coded k-means loop; `shown_route` for the output (from the weights at five and at four places), the gradient (from 0.2595 and 1.4136) and the relative error; `lv.slip` for all 17 numeric `wrong` entries. A first draft took $\mathbf{X} = [[1, 2], [3, -1]]$, which `same-course-reuse` matched (up to a scalar and a transpose) to l8's matrix; it is now $[[1, 2], [4, -1]]$. Checks: validator 0 errors, no warning on the file; voice scan 0 and 0; script through the CI runner and with `ZQ_NUMBERS_STRICT=1` (451 of 451, 0 uncovered); `same-course-reuse` no ml-int error; `fresh-check` 0 hits; `grade-all --code --strict-feedback` 0 failures; playthrough green with and without `--mobile` (440 px shots read).

@@ -312,6 +312,133 @@ for fid, doc in lv.files.items():
             v = eval(w['tests'][0]['expect'])
             lv.claim(v == {('A', 0): 'boosting', ('A', 1): 'boosting', ('B', 0): 'network', ('B', 1): 'no change'}, 'case_report verdicts: boosting, boosting, network, no change')
             agree('case_report t values against the paired t of the file', eval(w['tests'][2]['expect']), [T[k] for k in sorted(RUNS)], 1e-9)
+# ------------------------------------------------------------------ problems-3 (problem set): each key by two routes, slips from the printed figures
+import statistics as _st
+from fractions import Fraction as _Fr
+
+PR = 'problems'
+
+
+def pp(i, j):
+    return f'items[{i}].parts[{j}]'
+
+
+# problem 1: overlapping 10-day labels. Route A closed forms; route B statsmodels HAC on a simulated overlapping series, and scipy.
+ntr = list(range(1000))[:1000 - 250 - (10 - 1)]
+lv.claim(len(ntr) == 741 and 1000 - 250 - 9 == 741, 'p1 training days 1000 - 250 - (10 - 1) = 741', covers=[741, 1000, 250, 9, 10])
+E(PR, pp(0, 0) + '.widget.answer', 741)
+se_p = 0.08 / math.sqrt(250)
+t_p = -0.013 / se_p
+t_pB = float(stats.ttest_1samp(np.array([-0.013 + 0.08 * z for z in (np.r_[np.ones(125), -np.ones(125)] * math.sqrt(249 / 250))]), 0).statistic)
+agree('p1 plain t: mean over sd/sqrt(n) against scipy on a series with that mean and sd', t_p, t_pB, 1e-9, covers=[round(se_p, 5), -0.013, 0.08])
+E(PR, pp(0, 1) + '.widget.answer', round(t_p, 2))
+lv.shown_route(PR, pp(0, 1), lambda m, se: m / se, (-0.013, 0.00506), exact_inputs=(-0.013, se_p))
+rho = [1 - k / 10 for k in range(1, 10)]
+fac_A = math.sqrt(1 + 2 * float(sum(_Fr(j * j, 100) for j in range(1, 10))))
+fac_loop = math.sqrt(1 + 2 * sum((1 - k / 10) * r for k, r in zip(range(1, 10), rho)))
+agree('p1 Newey-West factor: sum of j^2/100 against the Bartlett loop', fac_A, fac_loop, covers=[2.85, 6.7, 81, 64, 100])
+rs = np.random.default_rng(3)
+daily = rs.standard_normal(400009)
+ov = np.convolve(daily, np.ones(10), 'valid')            # overlapping 10-day sums of independent days
+ac = [float(np.corrcoef(ov[k:], ov[:-k])[0, 1]) for k in range(1, 10)]
+hac = sm.OLS(ov, np.ones(len(ov))).fit(cov_type='HAC', cov_kwds={'maxlags': 9, 'use_correction': False})
+plain = sm.OLS(ov, np.ones(len(ov))).fit()
+fac_B = float(hac.bse[0] / plain.bse[0])
+lv.claim(max(abs(a - r) for a, r in zip(ac, rho)) < 0.01 and abs(fac_B - fac_A) < 0.02,
+         f'p1 overlapping 10-day sums have rho_k = 1 - k/10 (max gap {max(abs(a - r) for a, r in zip(ac, rho)):.4f}) and statsmodels HAC(9) / plain = {fac_B:.4f} against {fac_A:.4f}')
+E(PR, pp(0, 2) + '.widget.answer', round(fac_A, 2))
+t_nw = t_p / fac_A
+E(PR, pp(0, 3) + '.widget.answer', round(t_nw, 2))
+lv.shown_route(PR, pp(0, 3), lambda t, f: t / f, (-2.57, 2.59), exact_inputs=(t_p, fac_A))
+lv.claim(round(-0.013 / 0.00506, 2) == -2.57 and round(math.sqrt(6.7), 2) == 2.59 and round(-2.57 / 2.59, 2) == -0.99 and round(t_nw) == -1 and math.sqrt(10) > fac_A,
+         'p1 printed working: 0.00506, -2.57, 2.59, -0.99 (about -1); the plain t overstates by about sqrt(h)', covers=[0.00506, -2.57, 2.59, -0.99, -1])
+lv.slip(PR, pp(0, 0), 'purge-h', ('printed', 1000 - 250 - 10), ('unrounded', 740))
+lv.slip(PR, pp(0, 0), 'no-purge', ('printed', 1000 - 250), ('unrounded', 750))
+lv.slip(PR, pp(0, 1), 'by-n', ('printed', -0.013 / (0.08 / 250)), ('unrounded', -0.013 / (0.08 / 250)))
+lv.slip(PR, pp(0, 1), 'sd-not-se', ('printed', -0.013 / 0.08), ('unrounded', -0.013 / 0.08))
+lv.slip(PR, pp(0, 1), 'sign', ('printed', 0.013 / 0.00506), ('unrounded', -t_p))
+lv.slip(PR, pp(0, 2), 'variance', ('printed', 1 + 2 * 2.85), ('unrounded', fac_A ** 2))
+lv.slip(PR, pp(0, 2), 'no-weights', ('printed', math.sqrt(1 + 2 * 4.5)), ('unrounded', math.sqrt(1 + 2 * sum(rho))))
+lv.slip(PR, pp(0, 2), 'one-sided', ('printed', math.sqrt(1 + 2.85)), ('unrounded', math.sqrt(1 + sum((1 - k / 10) * r for k, r in zip(range(1, 10), rho)))))
+lv.slip(PR, pp(0, 3), 'times', ('printed', -2.57 * 2.59), ('unrounded', t_p * fac_A))
+lv.slip(PR, pp(0, 3), 'by-variance', ('printed', -2.57 / 6.7), ('unrounded', t_p / fac_A ** 2))
+lv.slip(PR, pp(0, 3), 'sign', ('printed', 2.57 / 2.59), ('unrounded', -t_nw))
+
+# problem 2: a stump on a straight signal. Route A exact fractions; route B a seeded Monte Carlo of a million draws.
+sv = _Fr(4, 100) * _Fr(1, 3)
+tot = sv + _Fr(1, 4)
+r2_or, r2_st = sv / tot, _Fr(1, 100) / tot
+ru = np.random.default_rng(11)
+u_ = ru.uniform(-1, 1, 1_000_000)
+y_ = 0.2 * u_ + 0.5 * ru.standard_normal(1_000_000)
+mc_or = 1 - np.mean((y_ - 0.2 * u_) ** 2) / np.var(y_)
+mc_st = 1 - np.mean((y_ - np.where(u_ < 0, -0.1, 0.1)) ** 2) / np.var(y_)
+lv.claim(abs(mc_or - float(r2_or)) < 0.003 and abs(mc_st - float(r2_st)) < 0.003,
+         f'p2 oracle {float(r2_or):.6f} and stump {float(r2_st):.6f} R^2 exactly; Monte Carlo {mc_or:.4f} and {mc_st:.4f}', covers=[float(sv), float(tot), 0.04, 0.25, 0.01, 0.1])
+lv.claim(abs(np.mean(u_[u_ >= 0]) * 0.2 - 0.1) < 0.001, 'p2 the leaf means of 0.2u are +-0.1 (simulated)', covers=[0.1])
+E(PR, pp(1, 0) + '.widget.answer', round(float(r2_or), 4))
+E(PR, pp(1, 1) + '.widget.answer', round(float(r2_st), 4))
+share = r2_st / r2_or
+lv.claim(share == _Fr(3, 4) and 1 - _Fr(1, 4) == share, 'p2 share of the oracle 3/4 = 1 - 1/m^2 at m = 2', covers=[0.75])
+E(PR, pp(1, 2) + '.widget.answer', float(share))
+lv.shown_route(PR, pp(1, 2), lambda a, b: b / a, (0.0506, 0.0380), exact_inputs=(float(r2_or), float(r2_st)))
+
+
+def steps_share(m, n=200000):
+    """Route B for 1 - 1/m^2: the variance a staircase of m equal leaves keeps, on an even grid of u."""
+    uu = (np.arange(n) + 0.5) / n * 2 - 1
+    leaf = np.minimum((uu + 1) / 2 * m, m - 1).astype(int)
+    means = np.array([uu[leaf == j].mean() for j in range(m)])
+    return float(np.var(means[leaf]) / np.var(uu))
+
+
+mm = next(m for m in range(1, 200) if 1 - _Fr(1, m * m) >= _Fr(99, 100))
+lv.claim(mm == 10 and abs(steps_share(2) - 0.75) < 1e-4 and abs(steps_share(10) - 0.99) < 1e-4 and steps_share(9) < 0.99,
+         'p2 1 - 1/m^2 reaches 0.99 (99 per cent) first at m = 10 (staircase on a grid agrees at m = 2, 9, 10)', covers=[0.99, 99, 100, 2])
+lv.claim(abs(np.var(u_) - 1 / 3) < 0.002 and sv == _Fr(4, 100) * _Fr(1, 3), 'p2 a uniform on [-1, 1] has variance 1/3 (simulated within 0.002)', covers=[1 / 3])
+E(PR, pp(1, 3) + '.widget.answer', mm)
+lv.claim(round(float(sv), 5) == 0.01333 and round(float(tot), 5) == 0.26333 and round(0.01 / 0.26333, 4) == 0.038 and round(0.01333 / 0.26333, 4) == 0.0506,
+         'p2 printed working 0.01333 and 0.26333', covers=[0.01333, 0.26333, 0.2])
+lv.slip(PR, pp(1, 0), 'var-u-one', ('printed', 0.04 / (0.04 + 0.25)), ('unrounded', 0.04 / 0.29))
+lv.slip(PR, pp(1, 0), 'ratio', ('printed', 0.01333 / 0.25), ('unrounded', float(sv / _Fr(1, 4))))
+lv.slip(PR, pp(1, 1), 'noise-only', ('printed', 0.01 / 0.25), ('unrounded', 0.04))
+lv.slip(PR, pp(1, 2), 'inverse', ('printed', 0.0506 / 0.0380), ('unrounded', float(1 / share)))
+lv.slip(PR, pp(1, 3), 'no-square', ('printed', 100), ('unrounded', next(m for m in range(1, 1000) if 1 - _Fr(1, m) >= _Fr(99, 100))))
+
+# problem 3: five training seeds. Route A by hand (Fractions); route B statistics / scipy.
+gaps = [0.0021, 0.0004, 0.0035, -0.0008, 0.0018]
+gF = [_Fr(str(g)) for g in gaps]
+gm = sum(gF) / 5
+ssd = sum((g - gm) ** 2 for g in gF)
+s_A = math.sqrt(float(ssd / 4))
+agree('p3 sd of the gaps: Fractions against statistics.stdev', s_A, _st.stdev(gaps), covers=[float(gm), float(ssd), 1.09e-5, 0.0007, -0.001, 0.0021, -0.0022, 0.0004, 4])
+E(PR, pp(2, 0) + '.widget.answer', round(s_A, 5))
+lv.claim(gm == _Fr(14, 10000), 'p3 the mean gap is 0.0014', covers=[0.0014])
+tA = float(gm) / (s_A / math.sqrt(5))
+agree('p3 t: by hand against scipy ttest_1samp', tA, float(stats.ttest_1samp(gaps, 0).statistic), covers=[round(s_A / math.sqrt(5), 6)])
+E(PR, pp(2, 1) + '.widget.answer', round(tA, 2))
+lv.shown_route(PR, pp(2, 1), lambda m, s: m / (s / math.sqrt(5)), (0.0014, 0.00165), exact_inputs=(float(gm), s_A))
+lv.claim(round(0.00165 / math.sqrt(5), 6) == 0.000738 and round(0.0014 / 0.000738, 2) == 1.9, 'p3 printed working: 0.000738 and 1.90', covers=[0.000738, 1.9])
+need2 = (2 * s_A / float(gm)) ** 2
+k2 = math.ceil(need2)
+lv.claim(k2 == 6 == math.ceil((2 * 0.00165 / 0.0014) ** 2) and round((2 * 0.00165 / 0.0014) ** 2, 2) == 5.56 and round(2 * 0.00165 / 0.0014, 3) == 2.357,
+         'p3 rule of 2: (2 x 0.00165/0.0014)^2 = 5.56, so 6 (same from the unrounded figures)', covers=[5.56, 2.357, 2.36])
+E(PR, pp(2, 2) + '.widget.answer', k2)
+qs = {k: round(float(stats.t.ppf(0.975, k - 1)), 3) for k in range(6, 11)}
+lv.claim([qs[k] for k in range(6, 11)] == [2.571, 2.447, 2.365, 2.306, 2.262], 'p3 t quantiles for 5 to 9 degrees of freedom', covers=[2.571, 2.447, 2.365, 2.306, 2.262, 0.975])
+kt_shown = next(k for k in range(6, 11) if k >= (qs[k] * 0.00165 / 0.0014) ** 2)
+kt_exact = next(k for k in range(2, 100) if k >= (float(stats.t.ppf(0.975, k - 1)) * s_A / float(gm)) ** 2)
+lv.claim(kt_shown == kt_exact == 8, f'p3 smallest k with its own bar: {kt_shown} from the printed figures, {kt_exact} from scipy and the unrounded sd')
+E(PR, pp(2, 3) + '.widget.answer', kt_exact)
+lv.claim(round(0.00165 / 0.0014, 4) == 1.1786 and round((2.447 * 1.1786) ** 2, 2) == 8.32 and round((2.365 * 1.1786) ** 2, 2) == 7.77 and math.ceil((2.571 * 1.1786) ** 2) == 10,
+         'p3 printed working: s/g = 1.1786, needs 8.32 at k = 7 and 7.77 at k = 8; the k = 6 bar alone asks for 10', covers=[1.1786, 8.32, 7.77])
+lv.slip(PR, pp(2, 0), 'by-n', ('printed', math.sqrt(1.09e-5 / 5)), ('unrounded', _st.pstdev(gaps)))
+lv.slip(PR, pp(2, 1), 'no-sqrt', ('printed', 0.0014 / 0.00165), ('unrounded', float(gm) / s_A))
+lv.slip(PR, pp(2, 1), 'by-n', ('printed', 0.0014 / (0.00165 / 5)), ('unrounded', float(gm) / (s_A / 5)))
+lv.slip(PR, pp(2, 2), 'no-square', ('printed', math.ceil(2 * 0.00165 / 0.0014)), ('unrounded', math.ceil(2 * s_A / float(gm))))
+lv.slip(PR, pp(2, 2), 'round-down', ('printed', math.floor((2 * 0.00165 / 0.0014) ** 2)), ('unrounded', math.floor(need2)))
+lv.slip(PR, pp(2, 3), 'two', ('printed', 6), ('unrounded', k2))
+lv.slip(PR, pp(2, 3), 'first-bar', ('printed', math.ceil((2.571 * 0.00165 / 0.0014) ** 2)), ('unrounded', math.ceil((float(stats.t.ppf(0.975, 5)) * s_A / float(gm)) ** 2)))
 print(f'code widgets {nw}, mutants {nm}')
 lv.check_wrongs()
 lv.report()

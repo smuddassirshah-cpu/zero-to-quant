@@ -1,0 +1,629 @@
+{
+  "id": "problems-3",
+  "course": "ml-int",
+  "level": 3,
+  "title": "Case problems",
+  "minutes": 40,
+  "items": [
+    {
+      "id": "p1-overlap",
+      "difficulty": 5,
+      "skills": [
+        "mi-case"
+      ],
+      "prose": "Two models forecast 10-day stock returns, one forecast a day, over 1,000 days. The last 250 days are the test set. The comparison is each day's mean squared error, network minus boosting.",
+      "parts": [
+        {
+          "question": "With the purge of $h - 1$ days that `validation` l7 uses for an $h$-day label, how many days train both models?",
+          "widget": {
+            "kind": "numeric",
+            "answer": 741,
+            "tol": {
+              "abs": 0
+            },
+            "wrong": [
+              {
+                "id": "purge-h",
+                "value": 740,
+                "tol": {
+                  "abs": 0
+                }
+              },
+              {
+                "id": "no-purge",
+                "value": 750,
+                "tol": {
+                  "abs": 0
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "A 10-day label overlaps the test labels on $h - 1 = 9$ days, so $1000 - 250 - 9 = 741$ days train.",
+            "generic": "Not quite. Take the test days and the purged days off the total.",
+            "byKey": {
+              "purge-h": "You purged $h = 10$ days. The last training label overlaps the test period on only $h - 1 = 9$ days.",
+              "no-purge": "You kept every earlier day. The 9 days before the test set have labels that reach into it."
+            }
+          },
+          "explain": {
+            "text": "The label on the last training day must end before the first test day. With 10-day labels that drops 9 days, leaving $1000 - 250 - 9 = 741$."
+          }
+        },
+        {
+          "question": "The 250 daily differences have mean $-0.013$ and sd $0.08$. What is the plain paired $t$? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": -2.57,
+            "tol": {
+              "abs": 0.006
+            },
+            "wrong": [
+              {
+                "id": "by-n",
+                "value": -40.625,
+                "tol": {
+                  "abs": 0.005
+                }
+              },
+              {
+                "id": "sd-not-se",
+                "value": -0.1625,
+                "tol": {
+                  "abs": 0.003
+                }
+              },
+              {
+                "id": "sign",
+                "value": 2.57,
+                "tol": {
+                  "abs": 0.006
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The standard error is $0.08/\\sqrt{250} = 0.00506$, so $t = -0.013/0.00506 = -2.57$.",
+            "generic": "Not quite. Divide the mean by its standard error, the sd over $\\sqrt{n}$.",
+            "byKey": {
+              "by-n": "You divided the sd by 250. The standard error divides by $\\sqrt{250}$.",
+              "sd-not-se": "You divided by the sd of one day. The mean of 250 days is steadier: use $0.08/\\sqrt{250}$.",
+              "sign": "You dropped the sign. Network minus boosting is negative, so the network had the lower error."
+            }
+          },
+          "explain": {
+            "text": "The mean of 250 days has standard error $0.08/\\sqrt{250} = 0.00506$. So $t = -0.013/0.00506 = -2.57$, which looks like a clear win for the network."
+          }
+        },
+        {
+          "question": "The labels overlap, so suppose the differences have autocorrelation $\\rho_k = 1 - k/10$ at lags 1 to 9. Newey-West with $L = 9$ lags multiplies the plain variance by $1 + 2\\sum_{k=1}^{L} (1 - \\tfrac{k}{L + 1})\\rho_k$. By what factor does it multiply the plain standard error? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 2.59,
+            "tol": {
+              "abs": 0.006
+            },
+            "wrong": [
+              {
+                "id": "variance",
+                "value": 6.7,
+                "tol": {
+                  "abs": 0.005
+                }
+              },
+              {
+                "id": "no-weights",
+                "value": 3.16,
+                "tol": {
+                  "abs": 0.006
+                }
+              },
+              {
+                "id": "one-sided",
+                "value": 1.96,
+                "tol": {
+                  "abs": 0.006
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Here each weight equals $\\rho_k$, so the sum is $\\sum_{j=1}^{9} j^2/100 = 2.85$. The variance factor is $1 + 2 \\times 2.85 = 6.7$, and the standard error grows by $\\sqrt{6.7} = 2.59$.",
+            "generic": "Not quite. Add the weighted autocorrelations, double, add 1, then take the root.",
+            "byKey": {
+              "variance": "That is the factor on the variance. The standard error grows by its square root.",
+              "no-weights": "You left out the Bartlett weights $1 - k/10$. Newey-West shrinks the far lags.",
+              "one-sided": "You counted each lag once. The variance of a mean takes each lag on both sides, hence the 2."
+            }
+          },
+          "explain": {
+            "text": "With $L + 1 = 10$, the weights $1 - k/10$ equal the autocorrelations, so the sum is $(81 + 64 + \\dots + 1)/100 = 2.85$. The variance factor is $6.7$, so the standard error grows by $\\sqrt{6.7} = 2.59$."
+          }
+        },
+        {
+          "question": "Using $t = -2.57$ from part 2 and the factor $2.59$ from part 3, what is the Newey-West $t$? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": -0.99,
+            "tol": {
+              "abs": 0.006
+            },
+            "wrong": [
+              {
+                "id": "times",
+                "value": -6.655,
+                "tol": {
+                  "abs": 0.007
+                }
+              },
+              {
+                "id": "by-variance",
+                "value": -0.38,
+                "tol": {
+                  "abs": 0.006
+                }
+              },
+              {
+                "id": "sign",
+                "value": 0.99,
+                "tol": {
+                  "abs": 0.006
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "A larger standard error divides $t$: $-2.57/2.59 = -0.99$.",
+            "generic": "Not quite. The mean stays; only its standard error grows.",
+            "byKey": {
+              "times": "You multiplied. A larger standard error makes $t$ smaller.",
+              "by-variance": "You divided by the variance factor $6.7$. The $t$ divides by the standard error factor.",
+              "sign": "You dropped the sign. The correction shrinks $t$ towards 0 but keeps its sign."
+            }
+          },
+          "explain": {
+            "text": "The mean difference is unchanged and its standard error is $2.59$ times larger. So the Newey-West $t$ is $-2.57/2.59 = -0.99$."
+          }
+        },
+        {
+          "question": "What do you tell the head of research?",
+          "widget": {
+            "kind": "choice",
+            "layout": "stack",
+            "options": [
+              {
+                "id": "keep",
+                "text": "Keep boosting: once the overlap is priced in, $t$ is about $-1$, well within noise.",
+                "correct": true
+              },
+              {
+                "id": "switch",
+                "text": "Switch to the network, because the plain $t$ of $-2.57$ clears the usual bar of 2.",
+                "why": "That $t$ counts 250 overlapping days as 250 independent ones. Priced for the overlap, it is about $-1$."
+              },
+              {
+                "id": "one-lag",
+                "text": "Rerun Newey-West with a single lag, so the result is less conservative.",
+                "why": "A 10-day label overlaps on 9 days, so it needs at least $h - 1 = 9$ lags."
+              },
+              {
+                "id": "pool",
+                "text": "Pool all the stock-days into one $t$ test, so the test has more power.",
+                "why": "In real data stocks on one day share shocks, and pooling does nothing about the overlap."
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The burden of proof is on the change, and $t \\approx -1$ does not meet it.",
+            "generic": "Not quite. Read the Newey-West $t$, not the plain one.",
+            "byKey": {
+              "switch": "That $t$ counts 250 overlapping days as 250 independent ones. Priced for the overlap, it is about $-1$.",
+              "one-lag": "A 10-day label overlaps on 9 days, so it needs at least $h - 1 = 9$ lags.",
+              "pool": "In real data stocks on one day share shocks, and pooling does nothing about the overlap."
+            }
+          },
+          "explain": {
+            "text": "Overlapping labels make neighbouring days near copies, so the plain $t$ overstates the evidence by about $\\sqrt{h}$. With $t = -0.99$ the network's edge is within noise, so boosting stays and a longer or non-overlapping test comes next."
+          }
+        }
+      ]
+    },
+    {
+      "id": "p2-steps-on-a-slope",
+      "difficulty": 4,
+      "skills": [
+        "mi-case"
+      ],
+      "prose": "In a simulated panel the target is $y = 0.2u + \\varepsilon$, where $u$ is uniform on $[-1, 1]$ and $\\varepsilon$ has sd 0.5, independent of $u$. The interviewer asks how far a tree's steps get on this slope. Take the test set as large enough for sample figures to equal population ones.",
+      "parts": [
+        {
+          "question": "What is the oracle's $R^2$, the share of the variance of $y$ that $0.2u$ explains? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.0506,
+            "tol": {
+              "abs": 6e-05
+            },
+            "wrong": [
+              {
+                "id": "var-u-one",
+                "value": 0.1379,
+                "tol": {
+                  "abs": 5e-05
+                }
+              },
+              {
+                "id": "ratio",
+                "value": 0.0533,
+                "tol": {
+                  "abs": 5e-05
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$\\mathrm{Var}(0.2u) = 0.04/3 = 0.01333$, so $R^2 = 0.01333/(0.01333 + 0.25) = 0.0506$.",
+            "generic": "Not quite. A uniform on $[-1, 1]$ has variance $\\tfrac{1}{3}$.",
+            "byKey": {
+              "var-u-one": "You took $\\mathrm{Var}(u) = 1$. A uniform on $[-1, 1]$ has variance $\\tfrac{1}{3}$.",
+              "ratio": "You divided the signal variance by the noise variance. $R^2$ divides by the total, signal plus noise."
+            }
+          },
+          "explain": {
+            "text": "The signal has variance $0.2^2 \\times \\tfrac{1}{3} = 0.01333$ and the noise $0.25$. The oracle explains $0.01333/0.26333 = 0.0506$ of the total."
+          }
+        },
+        {
+          "question": "A stump splits at $u = 0$ and predicts each leaf's mean, $\\pm 0.1$. What is its $R^2$? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.038,
+            "tol": {
+              "abs": 6e-05
+            },
+            "wrong": [
+              {
+                "id": "noise-only",
+                "value": 0.04,
+                "tol": {
+                  "abs": 5e-05
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The stump's predictions have variance $0.1^2 = 0.01$, so $R^2 = 0.01/0.26333 = 0.0380$.",
+            "generic": "Not quite. The explained variance is the variance of the predictions.",
+            "byKey": {
+              "noise-only": "You divided by the noise variance alone. The total variance of $y$ also holds the signal, $0.26333$ in all."
+            }
+          },
+          "explain": {
+            "text": "A fit that predicts leaf means explains the variance of its predictions, here $0.1^2 = 0.01$. Over the total $0.26333$ that is $R^2 = 0.0380$."
+          }
+        },
+        {
+          "question": "Using $0.0506$ from part 1 and $0.0380$ from part 2, what share of the oracle does the stump reach? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.75,
+            "tol": {
+              "abs": 0.005
+            },
+            "wrong": [
+              {
+                "id": "inverse",
+                "value": 1.33,
+                "tol": {
+                  "abs": 0.006
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$0.0380/0.0506 = 0.75$.",
+            "generic": "Not quite. Divide the stump by the oracle.",
+            "byKey": {
+              "inverse": "You divided the oracle by the stump. The share is the stump over the oracle."
+            }
+          },
+          "explain": {
+            "text": "The stump reaches $0.0380/0.0506 = 0.75$ of the oracle, so a quarter of the signal is left in the steps."
+          }
+        },
+        {
+          "question": "With $m$ equal-width leaves on $u$, the steps keep a share $1 - 1/m^2$ of a straight line's variance, as part 3 found for $m = 2$. How many leaves does a tree need on $u$ to reach 99 per cent of the oracle?",
+          "widget": {
+            "kind": "numeric",
+            "answer": 10,
+            "tol": {
+              "abs": 0
+            },
+            "wrong": [
+              {
+                "id": "no-square",
+                "value": 100,
+                "tol": {
+                  "abs": 0
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$1 - 1/m^2 \\ge 0.99$ needs $m^2 \\ge 100$, so $m = 10$ leaves.",
+            "generic": "Not quite. Solve $1/m^2 \\le 0.01$.",
+            "byKey": {
+              "no-square": "You solved $1 - 1/m \\ge 0.99$. The share lost falls with $m^2$."
+            }
+          },
+          "explain": {
+            "text": "Each leaf of width $2/m$ leaves the within-leaf part of the slope unexplained, a share $1/m^2$. Losing at most 1 per cent needs $m^2 \\ge 100$, so $m = 10$."
+          }
+        },
+        {
+          "question": "Which model should the network have to beat first on this panel?",
+          "widget": {
+            "kind": "choice",
+            "layout": "stack",
+            "options": [
+              {
+                "id": "ridge",
+                "text": "Ridge on the features: one coefficient draws the slope that 10 leaves only approximate.",
+                "correct": true
+              },
+              {
+                "id": "deeper",
+                "text": "Deeper boosting with many more rounds, since enough leaves can follow any slope.",
+                "why": "Each leaf costs data, and on a noisy panel deep trees fit noise first. Ridge gets the whole slope with one coefficient."
+              },
+              {
+                "id": "net",
+                "text": "A wide network, since a smooth signal is exactly the case where networks always win.",
+                "why": "A straight line needs no hidden layer at all, and \"always\" ignores data size and noise."
+              },
+              {
+                "id": "stump",
+                "text": "The stump itself, since 0.75 of the oracle is as high as any model gets here.",
+                "why": "Ridge reaches the oracle on this panel, so the stump leaves a quarter of the signal behind."
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "A straight signal is drawn exactly by ridge, so ridge is the bar to clear.",
+            "generic": "Not quite. Ask which model draws a slope exactly.",
+            "byKey": {
+              "deeper": "Each leaf costs data, and on a noisy panel deep trees fit noise first. Ridge gets the whole slope with one coefficient.",
+              "net": "A straight line needs no hidden layer at all, and \"always\" ignores data size and noise.",
+              "stump": "Ridge reaches the oracle on this panel, so the stump leaves a quarter of the signal behind."
+            }
+          },
+          "explain": {
+            "text": "Steps are a costly way to draw a slope: 10 leaves for 99 per cent here. Ridge reaches the oracle in one coefficient, so on smooth, near-linear signals it is the baseline a network must beat."
+          }
+        }
+      ]
+    },
+    {
+      "id": "p3-five-seeds",
+      "difficulty": 4,
+      "skills": [
+        "mi-case"
+      ],
+      "prose": "A researcher trains the network and boosting on one fixed period with five training seeds. The table gives each seed's test $R^2$ gap, network minus boosting.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Seed",
+            "Gap"
+          ],
+          "rows": [
+            [
+              "1",
+              "0.0021"
+            ],
+            [
+              "2",
+              "0.0004"
+            ],
+            [
+              "3",
+              "0.0035"
+            ],
+            [
+              "4",
+              "-0.0008"
+            ],
+            [
+              "5",
+              "0.0018"
+            ]
+          ]
+        }
+      },
+      "parts": [
+        {
+          "question": "The gaps have mean $0.0014$. What is their sd, dividing by $n - 1$? Give 5 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.00165,
+            "tol": {
+              "abs": 6e-06
+            },
+            "wrong": [
+              {
+                "id": "by-n",
+                "value": 0.00148,
+                "tol": {
+                  "abs": 5e-06
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The squared deviations sum to $1.09 \\times 10^{-5}$; over 4 and rooted that is $0.00165$.",
+            "generic": "Not quite. Square the deviations from $0.0014$, add, divide by 4, take the root.",
+            "byKey": {
+              "by-n": "You divided by 5. With the mean estimated from the same seeds, divide by $n - 1 = 4$."
+            }
+          },
+          "explain": {
+            "text": "The deviations are $0.0007$, $-0.0010$, $0.0021$, $-0.0022$ and $0.0004$. Their squares sum to $1.09 \\times 10^{-5}$, so $s = \\sqrt{1.09 \\times 10^{-5}/4} = 0.00165$."
+          }
+        },
+        {
+          "question": "Using the mean $0.0014$ and $s = 0.00165$ from part 1, what is $t = \\bar{g}/(s/\\sqrt{5})$? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 1.9,
+            "tol": {
+              "abs": 0.006
+            },
+            "wrong": [
+              {
+                "id": "no-sqrt",
+                "value": 0.8485,
+                "tol": {
+                  "abs": 0.004
+                }
+              },
+              {
+                "id": "by-n",
+                "value": 4.24,
+                "tol": {
+                  "abs": 0.006
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$s/\\sqrt{5} = 0.000738$, so $t = 0.0014/0.000738 = 1.90$.",
+            "generic": "Not quite. The standard error is $s/\\sqrt{5}$.",
+            "byKey": {
+              "no-sqrt": "You divided by $s$ alone. The mean of 5 seeds has standard error $s/\\sqrt{5}$.",
+              "by-n": "You divided $s$ by 5. The standard error divides by $\\sqrt{5}$."
+            }
+          },
+          "explain": {
+            "text": "The standard error is $0.00165/\\sqrt{5} = 0.000738$. So $t = 0.0014/0.000738 = 1.90$, just short of 2."
+          }
+        },
+        {
+          "question": "Keeping $\\bar{g} = 0.0014$ and $s = 0.00165$, how many seeds $k$ does the rule $k \\ge (2s/\\bar{g})^2$ ask for?",
+          "widget": {
+            "kind": "numeric",
+            "answer": 6,
+            "tol": {
+              "abs": 0
+            },
+            "wrong": [
+              {
+                "id": "no-square",
+                "value": 3,
+                "tol": {
+                  "abs": 0
+                }
+              },
+              {
+                "id": "round-down",
+                "value": 5,
+                "tol": {
+                  "abs": 0
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$(2 \\times 0.00165/0.0014)^2 = 5.56$, so 6 seeds.",
+            "generic": "Not quite. Square $2s/\\bar{g}$, then round up.",
+            "byKey": {
+              "no-square": "You rounded $2s/\\bar{g} = 2.36$ up without squaring it. The seeds needed grow with its square.",
+              "round-down": "You rounded 5.56 down. Five seeds give less than the rule asks, so round up."
+            }
+          },
+          "explain": {
+            "text": "The rule asks for $k \\ge (2s/\\bar{g})^2 = 2.357^2 = 5.56$. A whole number of seeds at least that is 6."
+          }
+        },
+        {
+          "question": "With $k$ seeds the two-sided 5% bar is $t_{0.975,\\,k-1}$, not 2: 2.571, 2.447, 2.365, 2.306 and 2.262 for $k = 6$ to 10. With the same $\\bar{g}$ and $s$, what is the smallest $k$ with $k \\ge (t_{0.975,\\,k-1}\\, s/\\bar{g})^2$?",
+          "widget": {
+            "kind": "numeric",
+            "answer": 8,
+            "tol": {
+              "abs": 0
+            },
+            "wrong": [
+              {
+                "id": "two",
+                "value": 6,
+                "tol": {
+                  "abs": 0
+                }
+              },
+              {
+                "id": "first-bar",
+                "value": 10,
+                "tol": {
+                  "abs": 0
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$k = 7$ needs $(2.447 \\times 1.1786)^2 = 8.32$, too many. $k = 8$ needs $(2.365 \\times 1.1786)^2 = 7.77$, so 8 seeds.",
+            "generic": "Not quite. Try each $k$ with its own bar until $k$ covers the need.",
+            "byKey": {
+              "two": "You kept the bar at 2. With 6 seeds it is $2.571$, which asks for more than 6.",
+              "first-bar": "You used the bar for 6 seeds, $2.571$, for every $k$. The bar falls as $k$ grows, so fewer suffice."
+            }
+          },
+          "explain": {
+            "text": "Here $s/\\bar{g} = 1.1786$. At $k = 7$ the need is $(2.447 \\times 1.1786)^2 = 8.32 > 7$; at $k = 8$ it is $(2.365 \\times 1.1786)^2 = 7.77 \\le 8$, so 8 seeds."
+          }
+        },
+        {
+          "question": "Eight seeds clear the bar. What does that show?",
+          "widget": {
+            "kind": "choice",
+            "layout": "stack",
+            "options": [
+              {
+                "id": "noise",
+                "text": "The gap beats the model's own seed noise on this period; holding up needs fresh periods.",
+                "correct": true
+              },
+              {
+                "id": "future",
+                "text": "The network will beat boosting on future data, at about this size of gap.",
+                "why": "Training seeds redraw only the model's randomness. Every run sees the same test days."
+              },
+              {
+                "id": "markets",
+                "text": "The network beats boosting in eight different markets, one for each seed.",
+                "why": "A training seed is not a new market. The data and the test period stay fixed."
+              },
+              {
+                "id": "nothing",
+                "text": "Nothing at all, since tests across training seeds are not valid evidence.",
+                "why": "They measure something real: the gap is not luck of one initialisation."
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Seeds measure the model's own randomness; new periods test the gap.",
+            "generic": "Not quite. Ask what changes between two training seeds.",
+            "byKey": {
+              "future": "Training seeds redraw only the model's randomness. Every run sees the same test days.",
+              "markets": "A training seed is not a new market. The data and the test period stay fixed.",
+              "nothing": "They measure something real: the gap is not luck of one initialisation."
+            }
+          },
+          "explain": {
+            "text": "A seed changes the initialisation and the batches, not the market. So eight seeds settle that the gap is not optimisation luck on this period, and walk-forward folds or shadow days test whether it holds."
+          }
+        }
+      ]
+    }
+  ]
+}
