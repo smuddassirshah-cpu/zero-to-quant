@@ -1,0 +1,580 @@
+{
+  "id": "ml-1",
+  "name": "Machine learning interviews, set 1",
+  "description": "Questions of the kind asked in machine learning research interviews: a broadcasting bug, adapter counts, temperature, gradients, bias and variance, penalties, attention entropy and pipeline idle time, with one short coding task. Each item unlocks when the lesson that teaches its idea is finished.",
+  "items": [
+    {
+      "id": "ml1-broadcast-bug",
+      "difficulty": 3,
+      "skills": [
+        "bp-arrays"
+      ],
+      "tags": [
+        "bp-arrays",
+        "array-shapes",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 120,
+      "requires": [
+        "backprop/l14-broadcasting-backwards"
+      ],
+      "question": "A model returns predictions `pred` of shape (256, 1), and the targets `y` have shape (256,). A colleague computes the loss as `((pred - y) ** 2).mean()`. How many numbers does that mean average?",
+      "widget": {
+        "kind": "numeric",
+        "answer": 65536,
+        "tol": {
+          "abs": 0
+        },
+        "placeholder": "a whole number",
+        "label": "Count",
+        "wrong": [
+          {
+            "id": "intended",
+            "value": 256,
+            "tol": {
+              "abs": 0
+            }
+          },
+          {
+            "id": "added",
+            "value": 512,
+            "tol": {
+              "abs": 0
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "The shapes broadcast to (256, 256), so 65,536 squared gaps are averaged.",
+        "generic": "Line the shapes up from the right: (256, 1) against (1, 256).",
+        "byKey": {
+          "intended": "You counted what the loss should average. The two shapes broadcast to (256, 256) first.",
+          "added": "You added the two lengths. Broadcasting multiplies them: every prediction meets every target."
+        }
+      },
+      "explain": {
+        "text": "NumPy reads `y` as (1, 256), so `pred - y` is (256, 256): every prediction minus every target. The mean runs over 65,536 numbers and no error is raised. Flatten `pred` first."
+      }
+    },
+    {
+      "id": "ml1-lora-count",
+      "difficulty": 3,
+      "skills": [
+        "gpt-scale"
+      ],
+      "tags": [
+        "network-params",
+        "parameter-counts",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 150,
+      "requires": [
+        "gpt/l13-counting-parameters"
+      ],
+      "question": "You fine-tune a 24-layer model of width 1,024 with rank-8 low-rank adapters on the query and value projections of every layer. Each adapter adds a 1,024 by 8 and an 8 by 1,024 matrix beside a frozen 1,024 by 1,024 one. How many parameters do you train?",
+      "widget": {
+        "kind": "numeric",
+        "answer": 786432,
+        "tol": {
+          "abs": 0
+        },
+        "placeholder": "a whole number",
+        "label": "Parameters",
+        "wrong": [
+          {
+            "id": "one-factor",
+            "value": 393216,
+            "tol": {
+              "abs": 0
+            }
+          },
+          {
+            "id": "full",
+            "value": 50331648,
+            "tol": {
+              "abs": 0
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Each adapter trains $2 \\times 1024 \\times 8$ numbers.",
+        "generic": "Count one adapter, then multiply by 2 projections and 24 layers.",
+        "byKey": {
+          "one-factor": "You counted one of the two thin matrices. Each adapter has both, $1024 \\times 8$ and $8 \\times 1024$.",
+          "full": "You counted the frozen matrices. Only the adapters are trained."
+        }
+      },
+      "explain": {
+        "text": "One adapter holds $1024 \\times 8 + 8 \\times 1024 = 16{,}384$ parameters. Two per layer over 24 layers gives 786,432. That is about 1.6% of the 50,331,648 frozen numbers it sits beside."
+      }
+    },
+    {
+      "id": "ml1-temperature-loss",
+      "difficulty": 3,
+      "skills": [
+        "mk-loss"
+      ],
+      "tags": [
+        "cross-entropy",
+        "softmax-cross-entropy",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 150,
+      "requires": [
+        "makemore/l12-temperature"
+      ],
+      "question": "A two-class model outputs logits (2, 0), and the true class is the first. You divide the logits by a temperature of 2 before the softmax. What is the cross-entropy loss in nats? Give four decimals.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.3133,
+        "tol": {
+          "abs": 0.0005
+        },
+        "placeholder": "four decimals",
+        "label": "Your answer",
+        "wrong": [
+          {
+            "id": "no-temperature",
+            "value": 0.1269,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "multiplied",
+            "value": 0.0181,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "At temperature 2 the logits are (1, 0), and the loss is $\\ln(1 + e^{-1})$.",
+        "generic": "Divide each logit by 2 first.",
+        "byKey": {
+          "no-temperature": "You used the logits as they were. Divided by 2 they become (1, 0).",
+          "multiplied": "You multiplied by the temperature. Dividing by 2 flattens the softmax, so the loss rises."
+        }
+      },
+      "explain": {
+        "text": "The logits become (1, 0), so the true class has probability $1/(1 + e^{-1}) = 0.7311$. The loss is $\\ln(1 + e^{-1}) = 0.3133$ nats. At temperature 1 it would be 0.1269."
+      }
+    },
+    {
+      "id": "ml1-norm-gradient",
+      "difficulty": 3,
+      "skills": [
+        "bp-chain"
+      ],
+      "tags": [
+        "backprop-by-hand",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 120,
+      "requires": [
+        "backprop/l4-every-gradient-by-hand"
+      ],
+      "question": "A regulariser uses the length of a vector, $f = \\lVert \\mathbf{v} \\rVert = \\sqrt{v_1^2 + v_2^2}$. At $\\mathbf{v} = (3, 4)$, what is $\\partial f / \\partial v_1$?",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.6,
+        "tol": {
+          "abs": 0.005
+        },
+        "placeholder": "a decimal",
+        "label": "Your answer",
+        "wrong": [
+          {
+            "id": "squared-norm",
+            "value": 6,
+            "tol": {
+              "abs": 0.005
+            }
+          },
+          {
+            "id": "no-divide",
+            "value": 3,
+            "tol": {
+              "abs": 0.005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "The gradient of a length is the vector over its length: $3/5$.",
+        "generic": "Write $f = \\sqrt{s}$ with $s = v_1^2 + v_2^2$ and chain the two steps.",
+        "byKey": {
+          "squared-norm": "You differentiated the squared length, $2v_1$. The square root divides by $2\\lVert\\mathbf{v}\\rVert$.",
+          "no-divide": "You gave $v_1$ alone. The chain rule through the root divides it by the length 5."
+        }
+      },
+      "explain": {
+        "text": "Here $\\partial f/\\partial s = 1/(2\\sqrt s) = 1/10$ and $\\partial s/\\partial v_1 = 2v_1 = 6$. Their product is $6/10 = 0.6$. The gradient $(0.6, 0.8)$ is the unit vector along $\\mathbf{v}$."
+      }
+    },
+    {
+      "id": "ml1-knn-error",
+      "difficulty": 3,
+      "skills": [
+        "nt-general"
+      ],
+      "tags": [
+        "bias-variance",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 150,
+      "requires": [
+        "research-int/l6-bias-variance-aloud"
+      ],
+      "question": "A $k$-nearest-neighbour regression averages $k = 4$ training targets, each with independent noise of variance 0.36. At one test point its squared bias is 0.05. What is the expected squared error on a fresh noisy target there?",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.5,
+        "tol": {
+          "abs": 0.005
+        },
+        "placeholder": "two decimals",
+        "label": "Your answer",
+        "wrong": [
+          {
+            "id": "no-noise",
+            "value": 0.14,
+            "tol": {
+              "abs": 0.005
+            }
+          },
+          {
+            "id": "no-average",
+            "value": 0.77,
+            "tol": {
+              "abs": 0.005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Squared bias, plus the variance of an average of 4, plus the noise.",
+        "generic": "The variance of a mean of $k$ independent values is $\\sigma^2/k$.",
+        "byKey": {
+          "no-noise": "You left out the noise on the fresh target. It adds 0.36 that no model removes.",
+          "no-average": "You took the variance of one neighbour. The average of 4 divides it by 4."
+        }
+      },
+      "explain": {
+        "text": "The prediction varies by $0.36/4 = 0.09$. Add the squared bias 0.05 and the target noise 0.36. That gives 0.50."
+      }
+    },
+    {
+      "id": "ml1-l1-pull",
+      "difficulty": 3,
+      "skills": [
+        "nt-general"
+      ],
+      "tags": [
+        "sl-regularise",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 120,
+      "requires": [
+        "nn-train/l9-weight-decay"
+      ],
+      "question": "A weight sits at $w = 0.002$. One run adds the penalty $\\lambda \\lvert w \\rvert$ to the loss and another adds $\\tfrac{\\lambda}{2} w^2$, both with $\\lambda = 0.01$. How many times larger is the first penalty's gradient on $w$?",
+      "widget": {
+        "kind": "numeric",
+        "answer": 500,
+        "tol": {
+          "abs": 0
+        },
+        "placeholder": "a whole number",
+        "label": "Ratio",
+        "wrong": [
+          {
+            "id": "no-half",
+            "value": 250,
+            "tol": {
+              "abs": 0
+            }
+          },
+          {
+            "id": "squared",
+            "value": 250000,
+            "tol": {
+              "abs": 0
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "The L1 gradient is $\\lambda$ whatever the size; the L2 gradient is $\\lambda w$.",
+        "generic": "Differentiate each penalty at $w = 0.002$.",
+        "byKey": {
+          "no-half": "You took the gradient of $\\lambda w^2$, which is $2\\lambda w$. With the half it is $\\lambda w$.",
+          "squared": "You divided by $w^2$. The ratio is $\\lambda$ over $\\lambda w$, so $1/w$."
+        }
+      },
+      "explain": {
+        "text": "The L1 gradient is $\\lambda = 0.01$; the L2 gradient is $\\lambda w = 0.00002$. Their ratio is $1/w = 500$. Near zero only the L1 pull stays strong, which is why it sets weights to exactly zero."
+      }
+    },
+    {
+      "id": "ml1-attention-entropy",
+      "difficulty": 3,
+      "skills": [
+        "sqn-attend"
+      ],
+      "tags": [
+        "sqn-attend",
+        "attention-arithmetic",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 120,
+      "requires": [
+        "sequence/l9-self-attention"
+      ],
+      "question": "One query's attention weights over four keys are 1/2, 1/4, 1/8 and 1/8. What is the entropy of that attention pattern in bits?",
+      "widget": {
+        "kind": "numeric",
+        "answer": 1.75,
+        "tol": {
+          "abs": 0.005
+        },
+        "placeholder": "a number",
+        "label": "Your answer",
+        "wrong": [
+          {
+            "id": "uniform",
+            "value": 2,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "nats",
+            "value": 1.213,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Sum $-w \\log_2 w$ over the four weights.",
+        "generic": "Each weight is a power of 2, so each $\\log_2$ is a whole number.",
+        "byKey": {
+          "uniform": "You gave the entropy of even attention over 4 keys. This pattern is more focused, so lower.",
+          "nats": "You used the natural log, which gives nats. Bits use base 2."
+        }
+      },
+      "explain": {
+        "text": "The terms are $\\tfrac12 \\times 1 + \\tfrac14 \\times 2 + 2 \\times \\tfrac18 \\times 3 = 0.5 + 0.5 + 0.75 = 1.75$ bits. Even attention over 4 keys would give 2 bits. Low entropy marks a head that looks at few positions."
+      }
+    },
+    {
+      "id": "ml1-pipeline-bubble",
+      "difficulty": 4,
+      "skills": [
+        "gpt-hardware"
+      ],
+      "tags": [
+        "gpt-hardware",
+        "flop-memory",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 180,
+      "requires": [
+        "gpt/l17-waiting-for-memory"
+      ],
+      "question": "A model is split across 4 devices as pipeline stages, and each batch is cut into 12 microbatches. In the simple fill-and-drain schedule, a step lasts $m + p - 1$ microbatch slots, of which each device is busy for $m$. What share of each device's time is idle?",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.2,
+        "tol": {
+          "abs": 0.005
+        },
+        "placeholder": "a decimal",
+        "label": "Idle share",
+        "wrong": [
+          {
+            "id": "over-m",
+            "value": 0.25,
+            "tol": {
+              "abs": 0.005
+            }
+          },
+          {
+            "id": "stages",
+            "value": 0.75,
+            "tol": {
+              "abs": 0.005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Idle share is $(p - 1)/(m + p - 1) = 3/15$.",
+        "generic": "Count the slots in a step and the slots a device works.",
+        "byKey": {
+          "over-m": "You divided the idle slots by $m = 12$. Divide by the whole step, $m + p - 1 = 15$ slots.",
+          "stages": "You gave $(p - 1)/p$. The idle share falls as microbatches are added."
+        }
+      },
+      "explain": {
+        "text": "A step lasts $12 + 4 - 1 = 15$ slots and each device works 12 of them. The idle share is $3/15 = 0.2$. More microbatches shrink it."
+      }
+    },
+    {
+      "id": "ml1-smoothed-ce",
+      "difficulty": 3,
+      "skills": [
+        "mi-code"
+      ],
+      "tags": [
+        "mi-code",
+        "softmax-cross-entropy"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "coding",
+      "source": "Original",
+      "pace": 360,
+      "requires": [
+        "ml-int/l5-stable-softmax"
+      ],
+      "prose": "Label smoothing trains against a softened target: $q_i = \\varepsilon/K$ for every class, plus $1 - \\varepsilon$ on the true class. `smoothed_ce(logits, target, eps)` returns $-\\sum_i q_i \\ln p_i$ in nats, where $\\mathbf{p}$ is the softmax of `logits` (a list of $K$ floats). It must not overflow for logits as large as 1,000. With `eps = 0` it is the plain cross-entropy: `smoothed_ce([2.0, 1.0, 0.0], 0, 0.0)` is about 0.4076.",
+      "question": "Complete `smoothed_ce`.",
+      "widget": {
+        "kind": "code",
+        "language": "python",
+        "starter": "import math\n\n\ndef smoothed_ce(logits, target, eps):\n    ...\n",
+        "examples": [
+          {
+            "call": "smoothed_ce([2.0, 1.0, 0.0], 0, 0.0)",
+            "expect": "0.4076059644443806",
+            "compare": "isclose"
+          },
+          {
+            "call": "smoothed_ce([0.0, 0.0, 0.0, 0.0], 2, 0.2)",
+            "expect": "1.3862943611198908",
+            "compare": "isclose"
+          }
+        ],
+        "tests": [
+          {
+            "call": "smoothed_ce([2.0, 1.0, 0.0], 0, 0.0)",
+            "expect": "0.4076059644443806",
+            "compare": "isclose"
+          },
+          {
+            "call": "smoothed_ce([2.0, 1.0, 0.0], 0, 0.1)",
+            "expect": "0.5076059644443806",
+            "compare": "isclose"
+          },
+          {
+            "call": "smoothed_ce([0.0, 0.0, 0.0, 0.0], 2, 0.2)",
+            "expect": "1.3862943611198908",
+            "compare": "isclose"
+          },
+          {
+            "call": "smoothed_ce([1000.0, 0.0], 0, 0.1)",
+            "expect": "50.0",
+            "compare": "isclose"
+          },
+          {
+            "call": "smoothed_ce([3.0, -1.0, 0.5, 2.0], 3, 0.3)",
+            "expect": "1.6465917012886901",
+            "compare": "isclose"
+          },
+          {
+            "call": "smoothed_ce([-2.0, -2.0], 1, 0.5)",
+            "expect": "0.6931471805599454",
+            "compare": "isclose"
+          },
+          {
+            "call": "smoothed_ce([0.0, 5.0, 1.0], 0, 1.0)",
+            "expect": "3.0247448901388223",
+            "compare": "isclose"
+          },
+          {
+            "call": "smoothed_ce([-1000.0, -999.0], 1, 0.0)",
+            "expect": "0.3132616875182066",
+            "compare": "isclose"
+          }
+        ],
+        "how": "Submit runs 8 hidden tests. Each result must equal the expected value, to a relative 1e-9.",
+        "solution": "import math\n\n\ndef smoothed_ce(logits, target, eps):\n    m = max(logits)\n    lse = m + math.log(sum(math.exp(z - m) for z in logits))\n    k = len(logits)\n    loss = 0.0\n    for i, z in enumerate(logits):\n        q = eps / k + (1 - eps if i == target else 0)\n        loss -= q * (z - lse)\n    return loss\n",
+        "mutants": [
+          {
+            "source": "import math\n\n\ndef smoothed_ce(logits, target, eps):\n    m = max(logits)\n    lse = m + math.log(sum(math.exp(z - m) for z in logits))\n    k = len(logits)\n    loss = 0.0\n    for i, z in enumerate(logits):\n        q = eps / k + (1 - eps if i == target else 0)\n        loss -= q * (z - lse) / math.log(2)\n    return loss\n",
+            "test": 1,
+            "symptom": "Divides by ln 2, so the loss comes out in bits."
+          },
+          {
+            "source": "import math\n\n\ndef smoothed_ce(logits, target, eps):\n    m = max(logits)\n    lse = m + math.log(sum(math.exp(z - m) for z in logits))\n    k = len(logits)\n    loss = 0.0\n    for i, z in enumerate(logits):\n        q = 1 - eps if i == target else eps / (k - 1)\n        loss -= q * (z - lse)\n    return loss\n",
+            "test": 2,
+            "symptom": "Spreads the smoothing over the other K - 1 classes instead of all K."
+          },
+          {
+            "source": "import math\n\n\ndef smoothed_ce(logits, target, eps):\n    s = sum(math.exp(z) for z in logits)\n    k = len(logits)\n    loss = 0.0\n    for i, z in enumerate(logits):\n        q = eps / k + (1 - eps if i == target else 0)\n        loss -= q * math.log(math.exp(z) / s)\n    return loss\n",
+            "test": 4,
+            "symptom": "Exponentiates the raw logits, so a logit of 1000 overflows."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Every hidden test passed.",
+        "generic": "Not all tests pass yet. Try one huge logit, and a smoothing of 0.1 on three classes.",
+        "byKey": {
+          "test-1": "The loss is in nats: use the natural log and do not divide by ln 2.",
+          "test-2": "The smoothed target puts eps/K on every class, the true one included, plus 1 - eps on the true one.",
+          "test-4": "A logit of 1000 overflows `math.exp`. Subtract the largest logit before you exponentiate."
+        }
+      },
+      "explain": {
+        "text": "Compute log-softmax as the logit minus a log-sum-exp taken after subtracting the largest logit. The target mixes $1 - \\varepsilon$ on the true class with $\\varepsilon/K$ on every class. The loss is minus the target-weighted sum of log-probabilities."
+      }
+    }
+  ]
+}

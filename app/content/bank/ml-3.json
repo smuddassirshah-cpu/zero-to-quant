@@ -1,0 +1,583 @@
+{
+  "id": "ml-3",
+  "name": "Machine learning interviews, set 3",
+  "description": "Machine learning research interview questions: counting back from a summary, perplexity, a ratio gradient, a penalised loss, copied rows, a loss floor, shifted rewards and ties. One short coding task.",
+  "items": [
+    {
+      "id": "ml3-inputs-from-count",
+      "difficulty": 2,
+      "skills": [
+        "bp-networks"
+      ],
+      "tags": [
+        "network-params",
+        "parameter-counts",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 90,
+      "requires": [
+        "backprop/l10-layers-and-networks"
+      ],
+      "question": "A dense layer with biases has 80 outputs and 9,280 parameters. How many inputs does it take?",
+      "widget": {
+        "kind": "numeric",
+        "answer": 115,
+        "tol": {
+          "abs": 0
+        },
+        "placeholder": "a whole number",
+        "label": "Inputs",
+        "wrong": [
+          {
+            "id": "no-bias",
+            "value": 116,
+            "tol": {
+              "abs": 0
+            }
+          },
+          {
+            "id": "weights",
+            "value": 9200,
+            "tol": {
+              "abs": 0
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Remove the 80 biases, then divide by 80.",
+        "generic": "The count is $80 n_{in} + 80$.",
+        "byKey": {
+          "no-bias": "You divided 9,280 by 80 without removing the 80 biases first.",
+          "weights": "You gave the number of weights. Divide them by the 80 outputs."
+        }
+      },
+      "explain": {
+        "text": "Solve $80 n_{in} + 80 = 9{,}280$: $80 n_{in} = 9{,}200$, so $n_{in} = 115$. Counting backwards like this checks a printed model summary."
+      }
+    },
+    {
+      "id": "ml3-batch-perplexity",
+      "difficulty": 4,
+      "skills": [
+        "if-cross"
+      ],
+      "tags": [
+        "cross-entropy",
+        "softmax-cross-entropy",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 180,
+      "requires": [
+        "info/l7-perplexity"
+      ],
+      "question": "A model gives four test tokens true-token probabilities 0.5, 0.25, 0.125 and 0.5. What is its perplexity on those four tokens? Give four decimals.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 3.3636,
+        "tol": {
+          "abs": 0.0005
+        },
+        "placeholder": "four decimals",
+        "label": "Your answer",
+        "wrong": [
+          {
+            "id": "arith",
+            "value": 2.9091,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "mean-inverse",
+            "value": 4,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "The losses are 1, 2, 3 and 1 bits, with mean 1.75; perplexity is $2^{1.75}$.",
+        "generic": "Turn each probability into a loss in bits first.",
+        "byKey": {
+          "arith": "You inverted the plain mean of the probabilities. Perplexity uses their geometric mean.",
+          "mean-inverse": "You averaged $1/p$. Perplexity is 2 to the mean loss in bits."
+        }
+      },
+      "explain": {
+        "text": "The losses are 1, 2, 3 and 1 bits, so the mean is 1.75 bits. Perplexity is $2^{1.75} = 3.3636$. That is the inverse of the geometric mean probability."
+      }
+    },
+    {
+      "id": "ml3-ratio-gradient",
+      "difficulty": 3,
+      "skills": [
+        "bp-chain"
+      ],
+      "tags": [
+        "backprop-by-hand",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 120,
+      "requires": [
+        "backprop/l2-local-derivatives"
+      ],
+      "question": "A normalised feature is $f = a/b$, with $a = 6$ and $b = 4$. What is $\\partial f / \\partial b$? Give three decimals.",
+      "widget": {
+        "kind": "numeric",
+        "answer": -0.375,
+        "tol": {
+          "abs": 0.0005
+        },
+        "placeholder": "three decimals",
+        "label": "Your answer",
+        "wrong": [
+          {
+            "id": "no-sign",
+            "value": 0.375,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "other-input",
+            "value": 0.25,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "The local derivative of $a/b$ in $b$ is $-a/b^2$.",
+        "generic": "Write $f = a b^{-1}$ and differentiate in $b$.",
+        "byKey": {
+          "no-sign": "You dropped the minus sign. A larger $b$ shrinks $f$.",
+          "other-input": "You found $\\partial f/\\partial a = 1/b$. The question asks about $b$."
+        }
+      },
+      "explain": {
+        "text": "$\\partial f/\\partial b = -a/b^2 = -6/16 = -0.375$. Raising $b$ by 0.01 lowers $f$ by about 0.00375. The gradient on $a$ is $1/b = 0.25$."
+      }
+    },
+    {
+      "id": "ml3-penalised-loss",
+      "difficulty": 3,
+      "skills": [
+        "nt-general"
+      ],
+      "tags": [
+        "sl-regularise",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 120,
+      "requires": [
+        "nn-train/l9-weight-decay"
+      ],
+      "question": "A model's data loss is 0.42. The objective adds $\\tfrac{\\lambda}{2}\\lVert \\mathbf{w} \\rVert^2$ with $\\lambda = 0.01$ and $\\mathbf{w} = (3, -4, 12)$. What is the full objective? Give three decimals.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 1.265,
+        "tol": {
+          "abs": 0.0005
+        },
+        "placeholder": "three decimals",
+        "label": "Your answer",
+        "wrong": [
+          {
+            "id": "no-half",
+            "value": 2.11,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "unsquared",
+            "value": 0.485,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "The penalty is $0.005 \\times 169$.",
+        "generic": "Square and add the weights first.",
+        "byKey": {
+          "no-half": "You left out the half. The penalty is $\\tfrac{0.01}{2} \\times 169$.",
+          "unsquared": "You used the length 13, not its square. The penalty uses the squared norm, 169."
+        }
+      },
+      "explain": {
+        "text": "$\\lVert \\mathbf{w} \\rVert^2 = 9 + 16 + 144 = 169$. The penalty is $0.005 \\times 169 = 0.845$, so the objective is 1.265. Its gradient on each weight is $\\lambda w$."
+      }
+    },
+    {
+      "id": "ml3-upsample-leak",
+      "difficulty": 4,
+      "skills": [
+        "llm-lookahead"
+      ],
+      "tags": [
+        "vl-leakage",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 180,
+      "requires": [
+        "validation/l9-knows-the-answer"
+      ],
+      "question": "To balance classes you copy every rare-class row 5 times, then split all rows at random, 80% to training and 20% to test. A rare-class row lands in test. What is the chance that at least one of its 4 copies is in training? Give four decimals.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.9984,
+        "tol": {
+          "abs": 0.0005
+        },
+        "placeholder": "four decimals",
+        "label": "Your answer",
+        "wrong": [
+          {
+            "id": "one-copy",
+            "value": 0.8,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "all-copies",
+            "value": 0.4096,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "The row is safe only if all 4 copies also land in test: $0.2^4$.",
+        "generic": "Find the chance that no copy reaches training.",
+        "byKey": {
+          "one-copy": "You checked one copy only. Any of the 4 copies in training leaks the row.",
+          "all-copies": "You asked for all 4 copies in training. One is enough."
+        }
+      },
+      "explain": {
+        "text": "Each copy goes to test with chance 0.2, so all 4 do with chance $0.2^4 = 0.0016$. The leak chance is 0.9984. Split first, then copy rows inside the training set only."
+      }
+    },
+    {
+      "id": "ml3-loss-floor",
+      "difficulty": 4,
+      "skills": [
+        "gpt-scale"
+      ],
+      "tags": [
+        "scaling-law",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 180,
+      "requires": [
+        "gpt/l15-power-laws"
+      ],
+      "question": "Three models, each ten times larger than the last, reach losses 3.0, 2.5 and 2.25. Assume $L = E + A N^{-\\alpha}$, so the reducible part shrinks by the same factor each tenfold. What is the floor $E$?",
+      "widget": {
+        "kind": "numeric",
+        "answer": 2.0,
+        "tol": {
+          "abs": 0.005
+        },
+        "placeholder": "a number",
+        "label": "Your answer",
+        "wrong": [
+          {
+            "id": "last",
+            "value": 2.25,
+            "tol": {
+              "abs": 0.005
+            }
+          },
+          {
+            "id": "extend-drop",
+            "value": 1.75,
+            "tol": {
+              "abs": 0.005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Equal ratios give $(3 - E)/(2.5 - E) = (2.5 - E)/(2.25 - E)$.",
+        "generic": "Write the reducible parts as $3 - E$, $2.5 - E$ and $2.25 - E$.",
+        "byKey": {
+          "last": "You took the largest model's loss as the floor. The loss is still falling there.",
+          "extend-drop": "You extended the first drop of 0.5. The drops shrink: 0.5, then 0.25."
+        }
+      },
+      "explain": {
+        "text": "Equal ratios give $(3 - E)(2.25 - E) = (2.5 - E)^2$, so $6.75 - 5.25E = 6.25 - 5E$ and $E = 2$. The reducible parts are then 1, 0.5 and 0.25, halving each tenfold. Without $E$ the log-log points would bend."
+      }
+    },
+    {
+      "id": "ml3-shifted-rewards",
+      "difficulty": 3,
+      "skills": [
+        "rl-mdp"
+      ],
+      "tags": [
+        "rl-mdp",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 150,
+      "requires": [
+        "rl/l5-states-and-rewards"
+      ],
+      "question": "A maze agent gets reward 0 each step and 10 at the exit, and episodes end at the exit. A colleague adds 1 to every step's reward, and another multiplies every reward by 3. Which change can alter the best policy?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "shuffle": true,
+        "label": "Answer options",
+        "options": [
+          {
+            "id": "a",
+            "text": "Adding 1: a bonus for each step can make long wandering pay more than reaching the exit.",
+            "correct": true
+          },
+          {
+            "id": "b",
+            "text": "Multiplying by 3: larger rewards change which path is best.",
+            "why": "You thought scale changes the ranking. Every return triples, so the order of policies stays."
+          },
+          {
+            "id": "c",
+            "text": "Neither: shifting and scaling rewards never change the policy.",
+            "why": "You treated a shift like a scale. A shift changes returns by the episode length, which differs by policy."
+          },
+          {
+            "id": "d",
+            "text": "Both, because any change to rewards changes the values.",
+            "why": "You confused values with the policy. Values change under both, but scaling keeps their order."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "A per-step shift pays by episode length, so policies with different lengths move by different amounts.",
+        "generic": "Write each policy's return as a sum over its steps."
+      },
+      "explain": {
+        "text": "Scaling by 3 multiplies every return by 3 and keeps their order. Adding 1 per step adds the episode length, which favours long episodes. So the shift can change the best policy and the scale cannot."
+      }
+    },
+    {
+      "id": "ml3-ties-win-rate",
+      "difficulty": 2,
+      "skills": [
+        "post-eval"
+      ],
+      "tags": [
+        "post-eval",
+        "standard-error",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 90,
+      "requires": [
+        "post-train/l14-comparing-two-models"
+      ],
+      "question": "Over 200 head-to-head comparisons a judge prefers model A 120 times, model B 60 times, and calls 20 a tie. Counting a tie as half a win, what is A's win rate?",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.65,
+        "tol": {
+          "abs": 0.005
+        },
+        "placeholder": "a decimal",
+        "label": "Your answer",
+        "wrong": [
+          {
+            "id": "ties-lost",
+            "value": 0.6,
+            "tol": {
+              "abs": 0.005
+            }
+          },
+          {
+            "id": "ties-dropped",
+            "value": 0.6667,
+            "tol": {
+              "abs": 0.005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Half the 20 ties go to A: $(120 + 10)/200$.",
+        "generic": "Give A 120 wins plus half of each tie.",
+        "byKey": {
+          "ties-lost": "You counted ties as losses. Each tie is half a win for each side.",
+          "ties-dropped": "You dropped the ties and divided by 180. The rule keeps all 200, with half a win each."
+        }
+      },
+      "explain": {
+        "text": "$(120 + 0.5 \\times 20)/200 = 130/200 = 0.65$. Dropping ties would give 0.6667 and counting them as losses 0.60. Say which rule you used, since each moves the headline."
+      }
+    },
+    {
+      "id": "ml3-calibration-error",
+      "difficulty": 4,
+      "skills": [
+        "mi-code"
+      ],
+      "tags": [
+        "mi-code",
+        "standard-error"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "coding",
+      "source": "Original",
+      "pace": 420,
+      "requires": [
+        "post-train/l13-error-bars"
+      ],
+      "prose": "Expected calibration error measures how far a model's confidence sits from its accuracy. Split $[0, 1]$ into `n_bins` equal bins and put each prediction in the bin of its confidence; a confidence of 1.0 goes in the last bin. Then add each non-empty bin's $|\\text{accuracy} - \\text{mean confidence}|$, weighted by its share of the predictions. `ece(conf, correct, n_bins)` takes confidences, 0 or 1 outcomes and the bin count. `ece([0.9, 0.9, 0.9, 0.9], [1, 1, 1, 0], 10)` is about 0.15.",
+      "question": "Complete `ece`.",
+      "widget": {
+        "kind": "code",
+        "language": "python",
+        "starter": "def ece(conf, correct, n_bins):\n    ...\n",
+        "examples": [
+          {
+            "call": "ece([0.9, 0.9, 0.9, 0.9], [1, 1, 1, 0], 10)",
+            "expect": "0.15000000000000002",
+            "compare": "isclose"
+          },
+          {
+            "call": "ece([0.2, 0.8], [0, 1], 2)",
+            "expect": "0.19999999999999998",
+            "compare": "isclose"
+          }
+        ],
+        "tests": [
+          {
+            "call": "ece([0.9, 0.9, 0.9, 0.9], [1, 1, 1, 0], 10)",
+            "expect": "0.15000000000000002",
+            "compare": "isclose"
+          },
+          {
+            "call": "ece([0.2, 0.8], [0, 1], 2)",
+            "expect": "0.19999999999999998",
+            "compare": "isclose"
+          },
+          {
+            "call": "ece([1.0, 1.0], [1, 1], 5)",
+            "expect": "0.0",
+            "compare": "isclose"
+          },
+          {
+            "call": "ece([0.55, 0.65, 0.95, 0.15], [1, 0, 1, 0], 4)",
+            "expect": "0.10000000000000006",
+            "compare": "isclose"
+          },
+          {
+            "call": "ece([0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3], [1, 1, 1, 0, 0, 0, 0, 0, 0, 0], 10)",
+            "expect": "0.0",
+            "compare": "isclose"
+          },
+          {
+            "call": "ece([0.6, 0.6, 0.7, 0.9, 0.95], [1, 0, 1, 1, 0], 5)",
+            "expect": "0.19000000000000003",
+            "compare": "isclose"
+          },
+          {
+            "call": "ece([0.45, 0.85], [1, 1], 1)",
+            "expect": "0.35",
+            "compare": "isclose"
+          },
+          {
+            "call": "ece([0.05, 0.5, 0.99], [0, 1, 1], 3)",
+            "expect": "0.18666666666666665",
+            "compare": "isclose"
+          }
+        ],
+        "how": "Submit runs 8 hidden tests. Each result must equal the expected value, to a relative 1e-9.",
+        "solution": "def ece(conf, correct, n_bins):\n    bins = [[] for _ in range(n_bins)]\n    for c, y in zip(conf, correct):\n        b = min(int(c * n_bins), n_bins - 1)\n        bins[b].append((c, y))\n    total = len(conf)\n    out = 0.0\n    for b in bins:\n        if b:\n            acc = sum(y for _, y in b) / len(b)\n            avg = sum(c for c, _ in b) / len(b)\n            out += len(b) / total * abs(acc - avg)\n    return out\n",
+        "mutants": [
+          {
+            "source": "def ece(conf, correct, n_bins):\n    bins = [[] for _ in range(n_bins)]\n    for c, y in zip(conf, correct):\n        b = min(int(c * n_bins), n_bins - 1)\n        bins[b].append((c, y))\n    total = len(conf)\n    out = 0.0\n    for b in bins:\n        if b:\n            acc = sum(y for _, y in b) / len(b)\n            avg = sum(c for c, _ in b) / len(b)\n            out += len(b) / total * (avg - acc)\n    return out\n",
+            "test": 2,
+            "symptom": "Drops the absolute value, so over- and underconfident bins cancel."
+          },
+          {
+            "source": "def ece(conf, correct, n_bins):\n    bins = [[] for _ in range(n_bins)]\n    for c, y in zip(conf, correct):\n        b = int(c * n_bins)\n        bins[b].append((c, y))\n    total = len(conf)\n    out = 0.0\n    for b in bins:\n        if b:\n            acc = sum(y for _, y in b) / len(b)\n            avg = sum(c for c, _ in b) / len(b)\n            out += len(b) / total * abs(acc - avg)\n    return out\n",
+            "test": 3,
+            "symptom": "Puts a confidence of exactly 1.0 in a bin past the last one."
+          },
+          {
+            "source": "def ece(conf, correct, n_bins):\n    bins = [[] for _ in range(n_bins)]\n    for c, y in zip(conf, correct):\n        b = min(int(c * n_bins), n_bins - 1)\n        bins[b].append((c, y))\n    total = len(conf)\n    out = 0.0\n    for b in bins:\n        if b:\n            acc = sum(y for _, y in b) / len(b)\n            avg = sum(c for c, _ in b) / len(b)\n            out = max(out, abs(acc - avg))\n    return out\n",
+            "test": 4,
+            "symptom": "Returns the largest bin gap instead of the weighted average."
+          },
+          {
+            "source": "def ece(conf, correct, n_bins):\n    bins = [[] for _ in range(n_bins)]\n    for c, y in zip(conf, correct):\n        b = min(int(c * n_bins), n_bins - 1)\n        bins[b].append((c, y))\n    total = len(conf)\n    out = 0.0\n    used = 0\n    for b in bins:\n        if b:\n            acc = sum(y for _, y in b) / len(b)\n            avg = sum(c for c, _ in b) / len(b)\n            out += abs(acc - avg)\n            used += 1\n    return out / used\n",
+            "test": 6,
+            "symptom": "Averages the bin gaps without weighting by bin size."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Every hidden test passed.",
+        "generic": "Not all tests pass yet. Try a confidence of exactly 1.0, and bins of unequal size.",
+        "byKey": {
+          "test-2": "Take the absolute gap in each bin: an overconfident bin must not cancel an underconfident one.",
+          "test-3": "A confidence of 1.0 belongs in the last bin. Clamp the bin index to n_bins - 1.",
+          "test-4": "Calibration error averages the gaps over all bins; it is not the largest gap.",
+          "test-6": "Weight each bin's gap by its share of the predictions."
+        }
+      },
+      "explain": {
+        "text": "Put each prediction in bin $\\min(\\lfloor c \\cdot n \\rfloor, n - 1)$. In each non-empty bin take the absolute gap between accuracy and mean confidence. Weight each gap by the bin's share of predictions and add."
+      }
+    }
+  ]
+}

@@ -1,0 +1,584 @@
+{
+  "id": "ml-2",
+  "name": "Machine learning interviews, set 2",
+  "description": "Machine learning research interview questions: splitting heads, separable convolutions, mixed confidence, summed losses, leakage, shared key-value heads, multi-step returns and probe controls, with one short coding task.",
+  "items": [
+    {
+      "id": "ml2-head-index",
+      "difficulty": 4,
+      "skills": [
+        "sqn-self"
+      ],
+      "tags": [
+        "bp-arrays",
+        "array-shapes",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 180,
+      "requires": [
+        "sequence/l11-many-heads"
+      ],
+      "question": "An activation `x` of shape (2, 10, 48) is split into 4 heads: `h = x.reshape(2, 10, 4, 12).transpose(0, 2, 1, 3)`, of shape (2, 4, 10, 12). The entry `h[1, 3, 7, 5]` equals `x[1, 7, c]`. What is `c`?",
+      "widget": {
+        "kind": "numeric",
+        "answer": 41,
+        "tol": {
+          "abs": 0
+        },
+        "placeholder": "a whole number",
+        "label": "Column",
+        "wrong": [
+          {
+            "id": "swapped",
+            "value": 23,
+            "tol": {
+              "abs": 0
+            }
+          },
+          {
+            "id": "tokens",
+            "value": 35,
+            "tol": {
+              "abs": 0
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Head 3 owns columns 36 to 47, and the fifth of those is 41.",
+        "generic": "The reshape cuts the 48 columns into 4 blocks of 12; the transpose only moves the token axis.",
+        "byKey": {
+          "swapped": "You put the head index inside: $5 \\times 4 + 3$. A reshape keeps the last axis fastest, so the column is $3 \\times 12 + 5$.",
+          "tokens": "You used the 10 tokens as the head size. Each head holds 12 columns."
+        }
+      },
+      "explain": {
+        "text": "Head $h$ holds columns $12h$ to $12h + 11$ of the last axis. So head 3, position 5 is column $3 \\times 12 + 5 = 41$. The transpose swaps the head and token axes but leaves the columns alone."
+      }
+    },
+    {
+      "id": "ml2-separable-saving",
+      "difficulty": 4,
+      "skills": [
+        "cnn-layers"
+      ],
+      "tags": [
+        "network-params",
+        "parameter-counts",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 180,
+      "requires": [
+        "cnn/l7-counting-parameters"
+      ],
+      "question": "A 3 by 3 convolution maps 64 channels to 128, with no biases. A depthwise separable version uses one 3 by 3 filter per input channel, then a 1 by 1 convolution from 64 to 128. How many times more weights does the standard layer have? Give two decimals.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 8.41,
+        "tol": {
+          "abs": 0.005
+        },
+        "placeholder": "two decimals",
+        "label": "Ratio",
+        "wrong": [
+          {
+            "id": "no-depthwise",
+            "value": 9.0,
+            "tol": {
+              "abs": 0.005
+            }
+          },
+          {
+            "id": "inverse",
+            "value": 0.12,
+            "tol": {
+              "abs": 0.005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Compare $64 \\times 128 \\times 9$ with $64 \\times 9 + 64 \\times 128$.",
+        "generic": "Count the two stages of the separable layer and add them.",
+        "byKey": {
+          "no-depthwise": "You left out the depthwise filters, $64 \\times 9 = 576$ weights.",
+          "inverse": "You divided the other way. The standard layer has the larger count."
+        }
+      },
+      "explain": {
+        "text": "The standard layer has $64 \\times 128 \\times 9 = 73{,}728$ weights. The separable one has $576 + 8{,}192 = 8{,}768$. The ratio is 8.41, close to 9 because the depthwise part is small."
+      }
+    },
+    {
+      "id": "ml2-mixed-confidence",
+      "difficulty": 4,
+      "skills": [
+        "if-cross"
+      ],
+      "tags": [
+        "cross-entropy",
+        "softmax-cross-entropy",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 180,
+      "requires": [
+        "info/l5-paying-for-the-wrong-model"
+      ],
+      "question": "On half the tokens of a test text a model gives the true token probability 0.2, and on the other half 0.8. What is its mean loss in bits per token? Give four decimals.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 1.3219,
+        "tol": {
+          "abs": 0.0005
+        },
+        "placeholder": "four decimals",
+        "label": "Your answer",
+        "wrong": [
+          {
+            "id": "mean-prob",
+            "value": 1,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "nats",
+            "value": 0.9163,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Average $-\\log_2 0.2$ and $-\\log_2 0.8$.",
+        "generic": "Take the loss on each half, then average.",
+        "byKey": {
+          "mean-prob": "You averaged the probabilities to 0.5 first. The loss averages the logs, and $-\\log_2$ is convex, so it is higher.",
+          "nats": "You used the natural log, which gives nats. Bits use base 2."
+        }
+      },
+      "explain": {
+        "text": "$-\\log_2 0.2 = 2.3219$ and $-\\log_2 0.8 = 0.3219$, so the mean is 1.3219 bits. The mean probability 0.5 would suggest 1 bit. The confident misses cost more than the confident hits save."
+      }
+    },
+    {
+      "id": "ml2-sum-not-mean",
+      "difficulty": 2,
+      "skills": [
+        "bp-backward"
+      ],
+      "tags": [
+        "backprop-by-hand",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 90,
+      "requires": [
+        "backprop/l11-the-training-loop"
+      ],
+      "question": "A training loop was tuned with the loss averaged over a batch of 64. A refactor sums the per-example losses instead and keeps the same learning rate. By what factor does each step's size change?",
+      "widget": {
+        "kind": "numeric",
+        "answer": 64,
+        "tol": {
+          "abs": 0
+        },
+        "placeholder": "a number",
+        "label": "Factor",
+        "wrong": [
+          {
+            "id": "root",
+            "value": 8,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "inverted",
+            "value": 0.015625,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "The sum is 64 times the mean, and so is its gradient.",
+        "generic": "Compare the sum of 64 terms with their mean.",
+        "byKey": {
+          "root": "You took the square root of 64. Summing 64 losses multiplies every gradient by 64 exactly.",
+          "inverted": "You divided. A sum is 64 times the mean, so the steps grow."
+        }
+      },
+      "explain": {
+        "text": "The gradient of a sum is the sum of the gradients, which is 64 times their mean. So every step is 64 times larger at the same rate. Divide the rate by 64, or average again."
+      }
+    },
+    {
+      "id": "ml2-window-overlap",
+      "difficulty": 4,
+      "skills": [
+        "mk-eval"
+      ],
+      "tags": [
+        "vl-leakage",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 150,
+      "requires": [
+        "makemore/l10-train-dev-test"
+      ],
+      "question": "You cut 2,000 documents into overlapping 512-token windows, shuffle all the windows, and put 10% aside as a test set. Test loss is far below the loss on a fresh batch of documents. Why?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "shuffle": true,
+        "label": "Answer options",
+        "options": [
+          {
+            "id": "a",
+            "text": "Overlapping windows of one document land in both sets, so the test text was trained on.",
+            "correct": true
+          },
+          {
+            "id": "b",
+            "text": "Ten per cent is too small a test set to measure loss well.",
+            "why": "You blamed the test size. A small set is noisy, not biased low."
+          },
+          {
+            "id": "c",
+            "text": "Shuffling changes the order of tokens inside each window.",
+            "why": "You thought the shuffle reorders tokens. It moves whole windows only."
+          },
+          {
+            "id": "d",
+            "text": "The model underfits, so its test loss is optimistic.",
+            "why": "You blamed underfitting. That raises loss on both sets."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "The split must be made by document, before the windows are cut.",
+        "generic": "Ask whether any test token also appeared in training."
+      },
+      "explain": {
+        "text": "Windows overlap, so most of each test window also sits inside a training window. Split by document first, then cut windows. The fresh documents give the honest figure."
+      }
+    },
+    {
+      "id": "ml2-grouped-cache",
+      "difficulty": 3,
+      "skills": [
+        "gpt-hardware"
+      ],
+      "tags": [
+        "gpt-hardware",
+        "flop-memory",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 120,
+      "requires": [
+        "gpt/l20-the-kv-cache"
+      ],
+      "question": "A model with 32 attention heads holds a 6 GB key-value cache for one long request. A variant keeps 32 query heads but shares keys and values across groups, with 8 key-value heads. How many GB does its cache take? Give one decimal.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 1.5,
+        "tol": {
+          "abs": 0.05
+        },
+        "placeholder": "one decimal",
+        "label": "GB",
+        "wrong": [
+          {
+            "id": "inverted",
+            "value": 24,
+            "tol": {
+              "abs": 0.05
+            }
+          },
+          {
+            "id": "halved",
+            "value": 3,
+            "tol": {
+              "abs": 0.05
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "The cache scales with the number of key-value heads: $6 \\times 8/32$.",
+        "generic": "Only keys and values are cached; queries are not.",
+        "byKey": {
+          "inverted": "You multiplied by 4. Fewer key-value heads store fewer keys and values.",
+          "halved": "You halved it. The cache shrinks by $32/8 = 4$."
+        }
+      },
+      "explain": {
+        "text": "The cache holds keys and values per key-value head, so it scales by $8/32 = 1/4$. That gives $6/4 = 1.5$ GB. The query heads do not enter."
+      }
+    },
+    {
+      "id": "ml2-three-step-return",
+      "difficulty": 3,
+      "skills": [
+        "rl-td"
+      ],
+      "tags": [
+        "rl-td",
+        "bellman-backups",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 150,
+      "requires": [
+        "rl/l10-one-step-ahead"
+      ],
+      "question": "From state $s_0$ an agent collects rewards 1, 0 and 2 over three steps and reaches $s_3$, where its value estimate is 4. With $\\gamma = 0.9$, what is the three-step return it uses as a target? Give three decimals.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 5.536,
+        "tol": {
+          "abs": 0.0005
+        },
+        "placeholder": "three decimals",
+        "label": "Your answer",
+        "wrong": [
+          {
+            "id": "no-bootstrap",
+            "value": 2.62,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "undiscounted",
+            "value": 7,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Discount each reward and the final value by its step.",
+        "generic": "The value at $s_3$ is three steps away, so it carries $0.9^3$.",
+        "byKey": {
+          "no-bootstrap": "You stopped at the rewards. A three-step target adds $\\gamma^3 V(s_3)$.",
+          "undiscounted": "You added everything at face value. Each later term carries a power of 0.9."
+        }
+      },
+      "explain": {
+        "text": "$1 + 0.9 \\times 0 + 0.81 \\times 2 + 0.729 \\times 4 = 1 + 1.62 + 2.916 = 5.536$. One step would lean almost wholly on the estimate; the full episode would need no estimate at all."
+      }
+    },
+    {
+      "id": "ml2-probe-control",
+      "difficulty": 4,
+      "skills": [
+        "ip-features"
+      ],
+      "tags": [
+        "ip-features",
+        "mi-theory"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "statistics",
+      "source": "Original",
+      "pace": 150,
+      "requires": [
+        "interp/l9-more-features-than-dimensions"
+      ],
+      "question": "A linear probe on layer 6 predicts each word's part of speech with accuracy 0.91. The same probe trained on a control task, where every word type gets a fixed random label, reaches 0.86. What is the fair reading?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "shuffle": true,
+        "label": "Answer options",
+        "options": [
+          {
+            "id": "a",
+            "text": "Most of the 0.91 is the probe memorising word types, not the layer.",
+            "correct": true
+          },
+          {
+            "id": "b",
+            "text": "Layer 6 clearly encodes part of speech, since 0.91 is high.",
+            "why": "You read the accuracy alone. The control shows the probe gets 0.86 with no linguistic signal."
+          },
+          {
+            "id": "c",
+            "text": "The control task proves the layer holds random noise.",
+            "why": "You read the control as a test of the layer. It measures what the probe can learn by itself."
+          },
+          {
+            "id": "d",
+            "text": "A larger probe would settle it by raising both scores.",
+            "why": "You reached for capacity. A bigger probe memorises more and narrows the gap."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "The gap of 0.05 over the control is the evidence, and it is small.",
+        "generic": "Ask what the probe can reach on labels that mean nothing."
+      },
+      "explain": {
+        "text": "A control task keeps the probe and the inputs but makes the labels meaningless. Selectivity is the gap, $0.91 - 0.86 = 0.05$. A small gap says the probe, not the layer, does most of the work."
+      }
+    },
+    {
+      "id": "ml2-count-params",
+      "difficulty": 3,
+      "skills": [
+        "mi-code"
+      ],
+      "tags": [
+        "mi-code",
+        "parameter-counts"
+      ],
+      "role": [
+        "research"
+      ],
+      "style": "coding",
+      "source": "Original",
+      "pace": 300,
+      "requires": [
+        "cnn/l7-counting-parameters"
+      ],
+      "prose": "`count_params(layers)` returns the number of parameters in a list of layers. Each layer is a tuple. `('dense', n_in, n_out)` has a bias per output. `('conv', c_in, c_out, k)` has square $k$ by $k$ filters and a bias per filter. `('norm', d)` is a layer norm with a gain and a shift per feature. `('embed', vocab, d)` has no bias. `count_params([('dense', 4, 3)])` is 15.",
+      "question": "Complete `count_params`.",
+      "widget": {
+        "kind": "code",
+        "language": "python",
+        "starter": "def count_params(layers):\n    ...\n",
+        "examples": [
+          {
+            "call": "count_params([('dense', 4, 3)])",
+            "expect": "15",
+            "compare": "equal"
+          },
+          {
+            "call": "count_params([('embed', 50, 16), ('norm', 16), ('dense', 16, 64), ('dense', 64, 16), ('norm', 16), ('dense', 16, 50)])",
+            "expect": "3842",
+            "compare": "equal"
+          }
+        ],
+        "tests": [
+          {
+            "call": "count_params([('dense', 4, 3)])",
+            "expect": "15",
+            "compare": "equal"
+          },
+          {
+            "call": "count_params([('conv', 3, 8, 3)])",
+            "expect": "224",
+            "compare": "equal"
+          },
+          {
+            "call": "count_params([('norm', 16)])",
+            "expect": "32",
+            "compare": "equal"
+          },
+          {
+            "call": "count_params([('embed', 100, 8)])",
+            "expect": "800",
+            "compare": "equal"
+          },
+          {
+            "call": "count_params([])",
+            "expect": "0",
+            "compare": "equal"
+          },
+          {
+            "call": "count_params([('embed', 50, 16), ('norm', 16), ('dense', 16, 64), ('dense', 64, 16), ('norm', 16), ('dense', 16, 50)])",
+            "expect": "3842",
+            "compare": "equal"
+          },
+          {
+            "call": "count_params([('conv', 1, 4, 5), ('conv', 4, 4, 3), ('dense', 64, 10)])",
+            "expect": "902",
+            "compare": "equal"
+          },
+          {
+            "call": "count_params([('dense', 1, 1)] * 1000)",
+            "expect": "2000",
+            "compare": "equal"
+          }
+        ],
+        "how": "Submit runs 8 hidden tests. Each result must equal the expected whole number.",
+        "solution": "def count_params(layers):\n    total = 0\n    for layer in layers:\n        kind = layer[0]\n        if kind == 'dense':\n            _, n_in, n_out = layer\n            total += n_in * n_out + n_out\n        elif kind == 'conv':\n            _, c_in, c_out, k = layer\n            total += c_in * c_out * k * k + c_out\n        elif kind == 'norm':\n            total += 2 * layer[1]\n        elif kind == 'embed':\n            total += layer[1] * layer[2]\n    return total\n",
+        "mutants": [
+          {
+            "source": "def count_params(layers):\n    total = 0\n    for layer in layers:\n        kind = layer[0]\n        if kind == 'dense':\n            _, n_in, n_out = layer\n            total += n_in * n_out\n        elif kind == 'conv':\n            _, c_in, c_out, k = layer\n            total += c_in * c_out * k * k + c_out\n        elif kind == 'norm':\n            total += 2 * layer[1]\n        elif kind == 'embed':\n            total += layer[1] * layer[2]\n    return total\n",
+            "test": 1,
+            "symptom": "Leaves out the dense biases."
+          },
+          {
+            "source": "def count_params(layers):\n    total = 0\n    for layer in layers:\n        kind = layer[0]\n        if kind == 'dense':\n            _, n_in, n_out = layer\n            total += n_in * n_out + n_out\n        elif kind == 'conv':\n            _, c_in, c_out, k = layer\n            total += c_out * k * k + c_out\n        elif kind == 'norm':\n            total += 2 * layer[1]\n        elif kind == 'embed':\n            total += layer[1] * layer[2]\n    return total\n",
+            "test": 2,
+            "symptom": "Gives each filter one input channel."
+          },
+          {
+            "source": "def count_params(layers):\n    total = 0\n    for layer in layers:\n        kind = layer[0]\n        if kind == 'dense':\n            _, n_in, n_out = layer\n            total += n_in * n_out + n_out\n        elif kind == 'conv':\n            _, c_in, c_out, k = layer\n            total += c_in * c_out * k * k + c_out\n        elif kind == 'norm':\n            total += layer[1]\n        elif kind == 'embed':\n            total += layer[1] * layer[2]\n    return total\n",
+            "test": 3,
+            "symptom": "Counts a layer norm as d parameters instead of 2d."
+          },
+          {
+            "source": "def count_params(layers):\n    total = 0\n    for layer in layers:\n        kind = layer[0]\n        if kind == 'dense':\n            _, n_in, n_out = layer\n            total += n_in * n_out + n_out\n        elif kind == 'conv':\n            _, c_in, c_out, k = layer\n            total += c_in * c_out * k * k + c_out\n        elif kind == 'norm':\n            total += 2 * layer[1]\n        elif kind == 'embed':\n            total += layer[1] * layer[2] + layer[2]\n    return total\n",
+            "test": 4,
+            "symptom": "Gives the embedding a bias."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Every hidden test passed.",
+        "generic": "Not all tests pass yet. Check one layer of each kind on its own.",
+        "byKey": {
+          "test-1": "A dense layer has a bias for each output unit as well as its weights.",
+          "test-2": "Each filter spans every input channel, so its weights are c_in times k times k.",
+          "test-3": "A layer norm has a gain and a shift for each of its d features.",
+          "test-4": "An embedding is a lookup table of vocab rows: it has no bias."
+        }
+      },
+      "explain": {
+        "text": "Add, layer by layer: a dense layer has $n_{in} n_{out} + n_{out}$, a convolution $c_{in} c_{out} k^2 + c_{out}$, a layer norm $2d$ and an embedding $V d$. The input size never enters a convolution's count. One loop with a branch per kind does it."
+      }
+    }
+  ]
+}
