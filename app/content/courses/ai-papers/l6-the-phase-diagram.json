@@ -1,0 +1,1417 @@
+{
+ "id": "l6-the-phase-diagram",
+ "course": "ai-papers",
+ "title": "The superposition phase diagram",
+ "minutes": 15,
+ "objectives": [
+  "Replicate the two-feature phase diagram of the toy-models paper and compare it with the figure."
+ ],
+ "skills": [
+  "ap-replicate"
+ ],
+ "screens": [
+  {
+   "type": "problem",
+   "difficulty": 1,
+   "title": "Predict three cells",
+   "tags": [
+    "phase-diagram",
+    "superposition"
+   ],
+   "prose": "In `interp` level 3 you trained the toy model of superposition. Elhage et al. (2022) also draw a phase diagram for two features and one hidden dimension. Feature 1 has importance 1, feature 2 importance $r$, and each is 0 with chance $S$, the sparsity.",
+   "canvas": {
+    "kind": "plane",
+    "params": {
+     "x": [
+      0.05,
+      6
+     ],
+     "y": [
+      0.05,
+      1.6
+     ],
+     "xScale": "log",
+     "yScale": "log",
+     "xLabel": "Relative importance $r$",
+     "yLabel": "Density $1 - S$",
+     "functions": []
+    },
+    "state": {
+     "points": [
+      {
+       "id": "A",
+       "x": 0.1,
+       "y": 1,
+       "label": "A",
+       "labelPos": "ne"
+      },
+      {
+       "id": "B",
+       "x": 3,
+       "y": 1,
+       "label": "B",
+       "labelPos": "nw"
+      },
+      {
+       "id": "C",
+       "x": 1.5,
+       "y": 0.1,
+       "label": "C",
+       "labelPos": "ne"
+      }
+     ]
+    }
+   },
+   "question": "Before any run, predict what the model stores in each cell: 1 (feature 1 only), 2 (feature 2 only) or S (both, superposed).",
+   "widget": {
+    "kind": "place",
+    "tokens": [
+     {
+      "id": "k1",
+      "text": "1: feature 1 only"
+     },
+     {
+      "id": "k2",
+      "text": "2: feature 2 only"
+     },
+     {
+      "id": "kS",
+      "text": "S: both, superposed"
+     }
+    ],
+    "slots": [
+     {
+      "id": "A",
+      "label": "Cell A: $r = 0.1$, $S = 0$",
+      "accepts": [
+       "k1"
+      ]
+     },
+     {
+      "id": "B",
+      "label": "Cell B: $r = 3$, $S = 0$",
+      "accepts": [
+       "k2"
+      ]
+     },
+     {
+      "id": "C",
+      "label": "Cell C: $r = 1.5$, $S = 0.9$",
+      "accepts": [
+       "kS"
+      ]
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "One hidden dimension has room for one feature at a time."
+    },
+    {
+     "rung": "point",
+     "text": "At $S = 0$ both features are present in every input.",
+     "highlight": [
+      "A",
+      "B",
+      "C"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "With dense inputs keep the more important feature; with rare ones, both can share."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. Dense features keep the more important one; sparse ones are stored together.",
+    "generic": "Not quite. Think about how often both features are present at once.",
+    "byKey": {
+     "kS": "S belongs where features are rare. At $S = 0$ both are present in every input, so they would clash all the time.",
+     "k1": "Feature 1 only fits cell A, where feature 2 matters a tenth as much and both are always present.",
+     "k2": "Feature 2 only fits cell B, where it matters three times as much and both are always present."
+    }
+   },
+   "explain": {
+    "text": "With dense inputs, one dimension holds the more important feature: 1 at $r = 0.1$, 2 at $r = 3$. When features are rare they seldom clash, so the model stores both. That is the phase diagram's claim, and our runs will test it.",
+    "canvas": {
+     "highlight": [
+      "C"
+     ]
+    }
+   }
+  },
+  {
+   "type": "explore",
+   "difficulty": 1,
+   "title": "Two weights, one dimension",
+   "tags": [
+    "phase-diagram",
+    "superposition"
+   ],
+   "prose": "With one hidden dimension the model has two weights, $w_1$ and $w_2$. A feature counts as stored when $|w_i| > 0.5$. Drag the two weights and read the class.",
+   "canvas": {
+    "kind": "number-line",
+    "params": {
+     "min": -1.5,
+     "max": 1.5,
+     "step": 0.5
+    },
+    "state": {
+     "points": [
+      {
+       "id": "p1",
+       "x": 0.9,
+       "label": "$w_1$",
+       "labelPos": "above",
+       "drag": true
+      },
+      {
+       "id": "p2",
+       "x": 0.2,
+       "label": "$w_2$",
+       "labelPos": "below",
+       "drag": true
+      }
+     ],
+     "intervals": [
+      {
+       "id": "small",
+       "from": -0.5,
+       "to": 0.5,
+       "label": "not stored",
+       "row": 1
+      }
+     ]
+    },
+    "derive": {
+     "caption": "{{abs(p1.x) > 0.5 && abs(p2.x) > 0.5 ? (p1.x * p2.x < 0 ? 'Both stored, opposite signs: S' : 'Both large, same sign') : (abs(p1.x) > 0.5 ? 'Feature 1 only' : (abs(p2.x) > 0.5 ? 'Feature 2 only' : 'Neither stored'))}}"
+    }
+   },
+   "question": "Which pair of weights stores both features so that one alone does not light up the other?",
+   "widget": {
+    "kind": "choice",
+    "layout": "grid",
+    "options": [
+     {
+      "id": "anti",
+      "text": "$w = (1, -1)$",
+      "correct": true
+     },
+     {
+      "id": "same",
+      "text": "$w = (1, 1)$",
+      "why": "Same signs: feature 1 alone gives feature 2's output a positive reading, which the ReLU passes on."
+     },
+     {
+      "id": "one",
+      "text": "$w = (1, 0)$",
+      "why": "Only $|w_1|$ is above 0.5, so only feature 1 is stored."
+     },
+     {
+      "id": "small",
+      "text": "$w = (0.4, 0.4)$",
+      "why": "Neither weight is above 0.5, so neither feature counts as stored."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. Opposite signs: an antipodal pair.",
+    "generic": "Not quite. Drag the weights and watch the class."
+   },
+   "explain": {
+    "text": "With opposite signs, feature 1 alone pushes feature 2's output below 0, and the ReLU clips it to 0. So one dimension can hold both, as an antipodal pair, when they are rarely on together.",
+    "canvas": {
+     "points": {
+      "p1": {
+       "x": 1
+      },
+      "p2": {
+       "x": -1
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "problem",
+   "difficulty": 2,
+   "title": "Classify by hand",
+   "tags": [
+    "phase-diagram",
+    "superposition"
+   ],
+   "prose": "Here are three trained models from our grid, rounded to 3 places. The rule: a feature is stored when $|w_i| > 0.5$, and two stored features with opposite signs are superposed, S.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Run",
+      "$r$",
+      "$S$",
+      "$w_1$",
+      "$w_2$"
+     ],
+     "rows": [
+      [
+       "a",
+       "3",
+       "0.5",
+       "0.000",
+       "−1.000"
+      ],
+      [
+       "b",
+       "0.7",
+       "0.8",
+       "1.015",
+       "−1.004"
+      ],
+      [
+       "c",
+       "0.1",
+       "0.8",
+       "−1.000",
+       "0.007"
+      ]
+     ]
+    }
+   },
+   "question": "Drag each class to its run.",
+   "widget": {
+    "kind": "place",
+    "tokens": [
+     {
+      "id": "k1",
+      "text": "1"
+     },
+     {
+      "id": "k2",
+      "text": "2"
+     },
+     {
+      "id": "kS",
+      "text": "S"
+     }
+    ],
+    "slots": [
+     {
+      "id": "a",
+      "label": "Run a",
+      "accepts": [
+       "k2"
+      ]
+     },
+     {
+      "id": "b",
+      "label": "Run b",
+      "accepts": [
+       "kS"
+      ]
+     },
+     {
+      "id": "c",
+      "label": "Run c",
+      "accepts": [
+       "k1"
+      ]
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Take the absolute value of each weight."
+    },
+    {
+     "rung": "point",
+     "text": "Run a has $|w_2| = 1.000$.",
+     "highlight": [
+      "r0",
+      "r1",
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Run b has both weights near 1 in size, with opposite signs."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. The term for this label is the cell's **class**.",
+    "generic": "Not quite. Compare $|w_1|$ and $|w_2|$ with 0.5.",
+    "byKey": {
+     "k2": "Run a has $w_2 = -1.000$: large in size, so feature 2 is stored. The rule uses $|w_2|$, not its sign.",
+     "k1": "Run c has $w_1 = -1.000$: large in size, so feature 1 is stored. A negative weight still counts.",
+     "kS": "Run b has both weights above 0.5 in size, with opposite signs: S."
+    }
+   },
+   "explain": {
+    "text": "a stores only feature 2, b both with opposite signs, c only feature 1. A run's **class** is this label; the grid gives each cell the class of its best run.",
+    "canvas": {
+     "highlight": [
+      "r1"
+     ]
+    }
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "The rule in code",
+   "tags": [
+    "phase-diagram",
+    "superposition"
+   ],
+   "prose": "Write `classify_cell(w, threshold)` for the rule you just used. A feature counts when its weight's size is strictly above the threshold.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Run",
+      "$w_1$",
+      "$w_2$",
+      "Class"
+     ],
+     "rows": [
+      [
+       "a",
+       "0.000",
+       "−1.000",
+       "2"
+      ],
+      [
+       "b",
+       "1.015",
+       "−1.004",
+       "S"
+      ],
+      [
+       "c",
+       "−1.000",
+       "0.007",
+       "1"
+      ]
+     ]
+    }
+   },
+   "question": "Write `classify_cell`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "def classify_cell(w, threshold=0.5):\n    # w = (w1, w2), the two weights of the one hidden dimension.\n    # Return '1', '2', 'S' (both stored, opposite signs),\n    # '0' (neither stored) or '?' (both stored, same sign).\n    ...\n",
+    "solution": "def classify_cell(w, threshold=0.5):\n    big1 = abs(w[0]) > threshold\n    big2 = abs(w[1]) > threshold\n    if big1 and big2:\n        return 'S' if (w[0] > 0) != (w[1] > 0) else '?'\n    if big1:\n        return '1'\n    if big2:\n        return '2'\n    return '0'\n",
+    "examples": [
+     {
+      "call": "classify_cell([1.015, -1.004])",
+      "expect": "'S'",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "call": "classify_cell([1.015, -1.004], 0.5)",
+      "expect": "'S'",
+      "compare": "equal"
+     },
+     {
+      "call": "classify_cell([-0.0, -1.0], 0.5)",
+      "expect": "'2'",
+      "compare": "equal"
+     },
+     {
+      "call": "classify_cell([-1.0, 0.007], 0.5)",
+      "expect": "'1'",
+      "compare": "equal"
+     },
+     {
+      "call": "classify_cell([0.3, -0.2], 0.5)",
+      "expect": "'0'",
+      "compare": "equal"
+     },
+     {
+      "call": "classify_cell([0.9, 0.8], 0.5)",
+      "expect": "'?'",
+      "compare": "equal"
+     },
+     {
+      "call": "classify_cell([0.5, -0.9], 0.5)",
+      "expect": "'2'",
+      "compare": "equal"
+     },
+     {
+      "call": "classify_cell([0.6, -0.9], 0.7)",
+      "expect": "'2'",
+      "compare": "equal"
+     }
+    ],
+    "how": "Submit runs 7 hidden tests on planted weights: the three runs above, neither stored, both with the same sign, a weight of exactly 0.5, and a threshold of 0.7. Each class must equal the expected one.",
+    "mutants": [
+     {
+      "source": "def classify_cell(w, threshold=0.5):\n    big1 = w[0] > threshold\n    big2 = w[1] > threshold\n    if big1 and big2:\n        return 'S' if (w[0] > 0) != (w[1] > 0) else '?'\n    if big1:\n        return '1'\n    if big2:\n        return '2'\n    return '0'\n",
+      "test": 1,
+      "symptom": "Compares the signed weight, so a negative weight never counts."
+     },
+     {
+      "source": "def classify_cell(w, threshold=0.5):\n    big1 = abs(w[0]) > threshold\n    big2 = abs(w[1]) > threshold\n    if big1 and big2:\n        return 'S'\n    if big1:\n        return '1'\n    if big2:\n        return '2'\n    return '0'\n",
+      "test": 5,
+      "symptom": "Calls any two stored features superposed, whatever their signs."
+     },
+     {
+      "source": "def classify_cell(w, threshold=0.5):\n    big1 = abs(w[0]) >= threshold\n    big2 = abs(w[1]) >= threshold\n    if big1 and big2:\n        return 'S' if (w[0] > 0) != (w[1] > 0) else '?'\n    if big1:\n        return '1'\n    if big2:\n        return '2'\n    return '0'\n",
+      "test": 6,
+      "symptom": "Counts a weight of exactly the threshold."
+     },
+     {
+      "source": "def classify_cell(w, threshold=0.5):\n    big1 = abs(w[0]) > 0.5\n    big2 = abs(w[1]) > 0.5\n    if big1 and big2:\n        return 'S' if (w[0] > 0) != (w[1] > 0) else '?'\n    if big1:\n        return '1'\n    if big2:\n        return '2'\n    return '0'\n",
+      "test": 7,
+      "symptom": "Ignores the threshold argument."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Compare `abs(w[0])` and `abs(w[1])` with the threshold."
+    },
+    {
+     "rung": "point",
+     "text": "Both stored: check whether the signs differ.",
+     "highlight": [
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "`(w[0] > 0) != (w[1] > 0)` is True for opposite signs."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. The rule is now code you can run on every cell.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 has $w_2 = -1.004$: compare the size, `abs(w[1])`, with the threshold.",
+     "test-5": "Test 5 has both weights large with the same sign. That is not an antipodal pair: return '?'.",
+     "test-6": "Test 6 has $|w_1|$ exactly 0.5. The rule is strictly above the threshold.",
+     "test-7": "Test 7 passes a threshold of 0.7: use the argument, not 0.5."
+    }
+   },
+   "explain": {
+    "text": "Sizes against the threshold, then the signs when both count. The '?' case never came up in our runs, but the code should say so if it does."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Train one cell",
+   "tags": [
+    "phase-diagram",
+    "superposition"
+   ],
+   "prose": "Now train a cell. `interp_ops_l3` gives `train_toy`, the trainer from `interp` level 3; `classify_cell` is loaded from this level's module. A short run is 1,000 steps of 256.",
+   "canvas": {
+    "kind": "plane",
+    "params": {
+     "x": [
+      0.05,
+      6
+     ],
+     "y": [
+      0.05,
+      1.6
+     ],
+     "xScale": "log",
+     "yScale": "log",
+     "xLabel": "Relative importance $r$",
+     "yLabel": "Density $1 - S$",
+     "functions": []
+    },
+    "state": {
+     "points": [
+      {
+       "id": "A",
+       "x": 0.1,
+       "y": 1,
+       "label": "A",
+       "labelPos": "ne"
+      },
+      {
+       "id": "B",
+       "x": 3,
+       "y": 1,
+       "label": "B",
+       "labelPos": "nw"
+      },
+      {
+       "id": "C",
+       "x": 1.5,
+       "y": 0.1,
+       "label": "C",
+       "labelPos": "ne"
+      }
+     ]
+    }
+   },
+   "question": "Write `train_cell(r, S, steps, batch, seed)`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "import numpy as np\nfrom interp_ops_l3 import train_toy\nfrom ai_papers_ops_l2 import classify_cell\n\n\ndef train_cell(r, S, steps, batch, seed):\n    # train_toy(n, m, S, importance, steps, batch, lr, seed) -> (W, b, losses)\n    # Two features, one hidden dimension, importance (1, r), lr 0.01.\n    # Return (the class of W[0], the two weights as a list).\n    ...\n",
+    "solution": "import numpy as np\nfrom interp_ops_l3 import train_toy\nfrom ai_papers_ops_l2 import classify_cell\n\n\ndef train_cell(r, S, steps, batch, seed):\n    W, b, losses = train_toy(2, 1, S, [1.0, r], steps, batch, 0.01, seed)\n    return classify_cell(W[0]), W[0].tolist()\n",
+    "data": {
+     "interp_ops_l3.py": "content/data/ai/interp_ops_l3.py",
+     "ai_papers_ops_l2.py": "content/data/ai/ai_papers_ops_l2.py"
+    },
+    "budget": 10000,
+    "examples": [
+     {
+      "call": "len(train_cell(1.5, 0.0, 3, 32, 0)[1])",
+      "expect": "2",
+      "compare": "equal"
+     }
+    ],
+    "tests": [
+     {
+      "setup": "w5 = train_cell(1.5, 0.0, 5, 256, 0)[1]",
+      "call": "[float(v) for v in w5]",
+      "expect": "[0.12880089345117277, -0.15798065693205698]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-06
+      }
+     },
+     {
+      "call": "train_cell(1.5, 0.0, 1000, 256, 0)[0]",
+      "expect": "'2'",
+      "compare": "equal"
+     },
+     {
+      "call": "train_cell(0.1, 0.0, 1000, 256, 0)[0]",
+      "expect": "'1'",
+      "compare": "equal"
+     },
+     {
+      "call": "train_cell(1.0, 0.9, 1000, 256, 0)[0]",
+      "expect": "'S'",
+      "compare": "equal"
+     },
+     {
+      "call": "train_cell(1.0, 0.9, 1000, 256, 1)[0]",
+      "expect": "'2'",
+      "compare": "equal"
+     }
+    ],
+    "how": "Submit runs 5 hidden tests. Test 1 compares the two weights after 5 steps ($r = 1.5$, $S = 0$, seed 0) to $10^{-6}$ (relative). Tests 2 to 5 train 1,000 steps of 256, about 0.2 s each: cell B with seed 0, cell A, and $r = 1$, $S = 0.9$ with seeds 0 and 1.",
+    "mutants": [
+     {
+      "source": "import numpy as np\nfrom interp_ops_l3 import train_toy\nfrom ai_papers_ops_l2 import classify_cell\n\n\ndef train_cell(r, S, steps, batch, seed):\n    W, b, losses = train_toy(2, 1, S, [r, 1.0], steps, batch, 0.01, seed)\n    return classify_cell(W[0]), W[0].tolist()\n",
+      "test": 1,
+      "symptom": "Puts the importance r on feature 1."
+     },
+     {
+      "source": "import numpy as np\nfrom interp_ops_l3 import train_toy\nfrom ai_papers_ops_l2 import classify_cell\n\n\ndef train_cell(r, S, steps, batch, seed):\n    W, b, losses = train_toy(2, 1, S, [1.0, r], steps, batch, 0.01, 0)\n    return classify_cell(W[0]), W[0].tolist()\n",
+      "test": 5,
+      "symptom": "Always trains seed 0."
+     },
+     {
+      "source": "import numpy as np\nfrom interp_ops_l3 import train_toy\nfrom ai_papers_ops_l2 import classify_cell\n\n\ndef train_cell(r, S, steps, batch, seed):\n    W, b, losses = train_toy(2, 1, S, [1.0, r], steps, batch, 0.01, seed)\n    return classify_cell(W[:, 0]), W[:, 0].tolist()\n",
+      "test": 1,
+      "symptom": "Reads a column of W instead of its one row."
+     },
+     {
+      "source": "import numpy as np\nfrom interp_ops_l3 import train_toy\nfrom ai_papers_ops_l2 import classify_cell\n\n\ndef train_cell(r, S, steps, batch, seed):\n    W, b, losses = train_toy(2, 1, S, [1.0, r], steps, batch, 0.1, seed)\n    return classify_cell(W[0]), W[0].tolist()\n",
+      "test": 1,
+      "symptom": "Trains at learning rate 0.1."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Call `train_toy(2, 1, S, [1.0, r], steps, batch, 0.01, seed)`."
+    },
+    {
+     "rung": "point",
+     "text": "W has one row: `W[0]` holds $(w_1, w_2)$.",
+     "highlight": [
+      "B"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Return `classify_cell(W[0])` and `W[0].tolist()`."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. Cell B gives 2, cell A gives 1, and $r = 1$, $S = 0.9$ depends on the seed.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 compares the weights after 5 steps exactly. Call `train_toy(2, 1, S, [1.0, r], steps, batch, 0.01, seed)`, importance in that order, and return `W[0]`.",
+     "test-5": "Test 5 trains seed 1, which stores only feature 2. Pass the seed through to `train_toy`."
+    }
+   },
+   "explain": {
+    "text": "One short run per call, then the rule. Seed 0 superposes at $r = 1$, $S = 0.9$ and seed 1 does not, so one seed is not a cell's answer."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "The whole grid",
+   "tags": [
+    "phase-diagram",
+    "superposition"
+   ],
+   "prose": "We trained every cell with 6 seeds of 3,000 steps of 1,024, about 90 seconds in a browser, and kept the run with the lowest loss on one fixed batch. Each cell shows that run's class; a fraction says how many seeds agreed when not all 6 did.",
+   "canvas": {
+    "kind": "matrix",
+    "params": {
+     "matrices": [
+      {
+       "id": "G",
+       "label": "our grid",
+       "rows": [
+        [
+         "1",
+         "1",
+         "1",
+         "2",
+         "2"
+        ],
+        [
+         "1",
+         "1",
+         "S 4/6",
+         "S",
+         "2"
+        ],
+        [
+         "1",
+         "S",
+         "S 3/6",
+         "S 3/6",
+         "S"
+        ],
+        [
+         "S 5/6",
+         "S",
+         "S 3/6",
+         "S 3/6",
+         "S"
+        ]
+       ],
+       "rowLabels": [
+        "$S = 0$",
+        "$S = 0.5$",
+        "$S = 0.8$",
+        "$S = 0.9$"
+       ],
+       "colLabels": [
+        "$r = 0.1$",
+        "$r = 0.3$",
+        "$r = 0.7$",
+        "$r = 1.5$",
+        "$r = 3$"
+       ]
+      }
+     ]
+    }
+   },
+   "question": "How many of the 20 cells are superposed?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 11,
+    "tol": {
+     "abs": 0
+    },
+    "label": "Cells",
+    "wrong": [
+     {
+      "id": "unanimous",
+      "value": 5,
+      "tol": {
+       "abs": 0
+      }
+     },
+     {
+      "id": "split",
+      "value": 6,
+      "tol": {
+       "abs": 0
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Count the cells whose label starts with S."
+    },
+    {
+     "rung": "point",
+     "text": "The row $S = 0$ has none.",
+     "highlight": [
+      "G-r1",
+      "G-r2",
+      "G-r3"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Rows: 0, 2, 4 and 5."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. 11 of 20 cells store both features.",
+    "generic": "Not quite. Count every cell labelled S, whatever its fraction.",
+    "byKey": {
+     "unanimous": "You counted only cells where all 6 seeds agree. A cell's class is its best seed's; the fraction says how sure it is.",
+     "split": "You counted only the cells with a fraction. Unanimous S cells count too."
+    }
+   },
+   "explain": {
+    "text": "11 cells are superposed, and the region widens as $S$ grows, starting around $r$ between 0.7 and 1.5. Open the paper's phase-diagram figure and check, cell by cell, which of its regions our 20 points fall in.",
+    "canvas": {
+     "highlight": {
+      "G": [
+       {
+        "cells": [
+         [
+          1,
+          2
+         ],
+         [
+          1,
+          3
+         ],
+         [
+          2,
+          1
+         ],
+         [
+          2,
+          2
+         ],
+         [
+          2,
+          3
+         ],
+         [
+          2,
+          4
+         ],
+         [
+          3,
+          0
+         ],
+         [
+          3,
+          1
+         ],
+         [
+          3,
+          2
+         ],
+         [
+          3,
+          3
+         ],
+         [
+          3,
+          4
+         ]
+        ],
+        "colour": 2
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "type": "trap",
+   "difficulty": 2,
+   "title": "One seed in a boundary cell",
+   "tags": [
+    "phase-diagram",
+    "superposition"
+   ],
+   "prose": "A colleague trains the cell $r = 0.7$, $S = 0.8$ with seed 1 only. His model keeps feature 1, while our grid says S. He writes \"replication failed\". The table shows all 6 seeds of that cell.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Seed",
+      "Class",
+      "Loss"
+     ],
+     "rows": [
+      [
+       "0",
+       "S",
+       "0.0111"
+      ],
+      [
+       "1",
+       "1",
+       "0.0395"
+      ],
+      [
+       "2",
+       "S",
+       "0.0111"
+      ],
+      [
+       "3",
+       "S",
+       "0.0110"
+      ],
+      [
+       "4",
+       "1",
+       "0.0395"
+      ],
+      [
+       "5",
+       "1",
+       "0.0395"
+      ]
+     ]
+    }
+   },
+   "question": "What do you tell him?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "seed",
+      "text": "Seed 1 stopped in a worse minimum; keep the lowest loss over several seeds",
+      "correct": true
+     },
+     {
+      "id": "fail",
+      "text": "He is right: one clean run that disagrees is a failed replication",
+      "why": "One seed whose loss is over three times the best is not the model the figure describes."
+     },
+     {
+      "id": "average",
+      "text": "Average the classes of the two runs",
+      "why": "A class is a label. Half of 1 and half of S is not a class."
+     },
+     {
+      "id": "longer",
+      "text": "Rerun seed 1 for longer until it superposes",
+      "why": "Choosing the run length by the answer it gives is tuning towards a match."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Compare the losses, not only the classes."
+    },
+    {
+     "rung": "point",
+     "text": "Seeds 0, 2 and 3 reach about 0.011; seed 1 stops at 0.0395.",
+     "highlight": [
+      "r1",
+      "r3"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "The rule fixed in advance keeps the lowest loss."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. Three of six seeds find the better minimum, and the rule keeps it.",
+    "generic": "Not quite. Look at the loss column.",
+    "byKey": {
+     "fail": "You read one seed as the cell's answer. Three seeds superpose with a loss about 3.6 times lower; seed 1 is stuck in a worse minimum."
+    }
+   },
+   "explain": {
+    "text": "Seed 1's loss, 0.0395, is about 3.6 times the best, 0.0110: it stopped in a worse minimum. The cell's class is the lowest-loss run's, S, and its 3 of 6 marks it as a boundary cell.",
+    "canvas": {
+     "highlight": [
+      "r3"
+     ]
+    }
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Equal importance",
+   "tags": [
+    "phase-diagram",
+    "superposition"
+   ],
+   "prose": "At $r = 1$ and $S = 0$ neither feature matters more. Here are our 6 seeds. The lowest loss is seed 4's, but on a different evaluation batch seed 5 scores lower.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Seed",
+      "$w_1$",
+      "$w_2$",
+      "Class",
+      "Loss"
+     ],
+     "rows": [
+      [
+       "0",
+       "0.677",
+       "−0.736",
+       "S",
+       "0.08352"
+      ],
+      [
+       "1",
+       "0.372",
+       "0.932",
+       "2",
+       "0.08325"
+      ],
+      [
+       "2",
+       "−0.348",
+       "−0.943",
+       "2",
+       "0.08307"
+      ],
+      [
+       "3",
+       "−0.321",
+       "−0.951",
+       "2",
+       "0.08311"
+      ],
+      [
+       "4",
+       "−0.928",
+       "−0.386",
+       "1",
+       "0.08303"
+      ],
+      [
+       "5",
+       "−0.357",
+       "−0.938",
+       "2",
+       "0.08304"
+      ]
+     ]
+    }
+   },
+   "question": "What should the grid record for this cell?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "tie",
+      "text": "A boundary: the losses tie, so no class is settled",
+      "correct": true
+     },
+     {
+      "id": "one",
+      "text": "1, the class of the run with the lowest loss",
+      "why": "Seed 4 beats seed 5 by 0.00001, and another batch reverses them. The gap is noise."
+     },
+     {
+      "id": "two",
+      "text": "2, the class that most of the six seeds give",
+      "why": "The rule keeps the lowest loss, not a vote; here no loss is clearly lowest."
+     },
+     {
+      "id": "s",
+      "text": "S, since seed 0 stores both of the features",
+      "why": "Seed 0's loss is the highest of the six, and its weights point between the two axes."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "How far apart are the losses?"
+    },
+    {
+     "rung": "point",
+     "text": "They run from 0.08303 to 0.08352.",
+     "highlight": [
+      "r4",
+      "r5"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "A gap smaller than the change from one batch to another cannot pick a class."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. Report it as a boundary.",
+    "generic": "Not quite. Compare the loss gaps with the noise of the evaluation."
+   },
+   "explain": {
+    "text": "All six losses lie within 0.0005, and the two best swap on another batch. At $r = 1$ keeping either feature is equally good, so the grid records a boundary, not a class.",
+    "canvas": {
+     "highlight": [
+      "r4",
+      "r5"
+     ]
+    }
+   }
+  },
+  {
+   "type": "generalise",
+   "difficulty": 2,
+   "title": "Replicating a shape",
+   "tags": [
+    "phase-diagram",
+    "superposition"
+   ],
+   "prose": "You replicated a figure cell by cell: train each seed, keep the lowest loss, classify. $$\\text{class}(r, S) = \\text{rule}\\Big(w^{(s^\\ast)}\\Big), \\quad s^\\ast = \\arg\\min_{s} L_s$$ The tolerance is the paper's class in each cell, not a number. Report each cell's seed agreement beside its class.",
+   "question": "Our grid and the paper's figure disagree in one cell, where 3 of 6 seeds agree. What do you report?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "shape",
+      "text": "A matching shape, naming that cell and its seed count",
+      "correct": true
+     },
+     {
+      "id": "fail",
+      "text": "A failed replication of the whole figure",
+      "why": "One boundary cell where seeds split does not overturn a shape that holds elsewhere."
+     },
+     {
+      "id": "hide",
+      "text": "A match, leaving that one cell out of the note",
+      "why": "Leaving it out hides the one place the replication is unsure."
+     },
+     {
+      "id": "wait",
+      "text": "Nothing until every cell agrees with the figure",
+      "why": "Rerunning until every cell agrees tunes towards a match."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. Name the cell and how sure it is.",
+    "generic": "Not quite. A shape can match with a boundary cell named."
+   },
+   "explain": {
+    "text": "The claim is the shape, so the report is the shape plus any cell that disagrees, with its seed agreement. Boundary cells are where the figure itself is least sure."
+   }
+  },
+  {
+   "type": "transfer",
+   "difficulty": 3,
+   "title": "Regimes on a grid",
+   "tags": [
+    "phase-diagram",
+    "superposition"
+   ],
+   "prose": "A vendor's paper labels market regimes on a grid of trend strength and volatility: T trending, R mean-reverting, M mixed. You rebuild the grid with your own data and code, with the class per cell as the tolerance.",
+   "canvas": {
+    "kind": "matrix",
+    "params": {
+     "matrices": [
+      {
+       "id": "V",
+       "label": "vendor",
+       "rows": [
+        [
+         "R",
+         "R",
+         "R",
+         "M"
+        ],
+        [
+         "R",
+         "M",
+         "M",
+         "T"
+        ],
+        [
+         "M",
+         "T",
+         "T",
+         "T"
+        ]
+       ],
+       "rowLabels": [
+        "weak",
+        "medium",
+        "strong"
+       ],
+       "colLabels": [
+        "10%",
+        "20%",
+        "30%",
+        "40%"
+       ]
+      },
+      {
+       "id": "O",
+       "label": "ours",
+       "rows": [
+        [
+         "R",
+         "R",
+         "R",
+         "R"
+        ],
+        [
+         "R",
+         "M",
+         "M",
+         "T"
+        ],
+        [
+         "M",
+         "M",
+         "T",
+         "T"
+        ]
+       ],
+       "colLabels": [
+        "10%",
+        "20%",
+        "30%",
+        "40%"
+       ]
+      }
+     ],
+     "ops": [
+      " "
+     ]
+    }
+   },
+   "question": "How many of the 12 cells disagree?",
+   "widget": {
+    "kind": "numeric",
+    "answer": 2,
+    "tol": {
+     "abs": 0
+    },
+    "label": "Cells",
+    "wrong": [
+     {
+      "id": "rows",
+      "value": 1,
+      "tol": {
+       "abs": 0
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Compare the two grids cell by cell."
+    },
+    {
+     "rung": "point",
+     "text": "Look along each region's edge.",
+     "highlight": [
+      "V",
+      "O"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "The weak row's last cell and the strong row's second cell."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. Two cells disagree, both on a region's edge.",
+    "generic": "Not quite. Compare the grids one cell at a time.",
+    "byKey": {
+     "rows": "You found one. Check every row: the strong row differs too."
+    }
+   },
+   "explain": {
+    "text": "2 of the 12 cells disagree, each next to a boundary. Report the shape as matching, name the two cells, and check them with more data or seeds before trading on them.",
+    "canvas": {
+     "highlight": {
+      "V": [
+       {
+        "cells": [
+         [
+          0,
+          3
+         ],
+         [
+          2,
+          1
+         ]
+        ],
+        "colour": 3
+       }
+      ],
+      "O": [
+       {
+        "cells": [
+         [
+          0,
+          3
+         ],
+         [
+          2,
+          1
+         ]
+        ],
+        "colour": 3
+       }
+      ]
+     }
+    }
+   }
+  }
+ ],
+ "summary": {
+  "ideas": [
+   "With one hidden dimension a model keeps feature 1, keeps feature 2, or stores both as an antipodal pair, S.",
+   "Each cell: train 6 seeds, keep the lowest loss, classify with $|w_i| > 0.5$. Our grid has 11 of 20 cells superposed, widening as $S$ grows.",
+   "A figure is replicated as a shape: the class per cell, with seed agreement, and boundary cells named."
+  ],
+  "formula": {
+   "name": "A cell's class",
+   "tex": "\\text{class}(r, S) = \\text{rule}\\big(w^{(s^\\ast)}\\big), \\; s^\\ast = \\arg\\min_s L_s",
+   "note": "Report how many seeds agree."
+  },
+  "trap": "Reading one seed in a boundary cell as the cell's answer."
+ },
+ "quiz": [
+  {
+   "id": "q-classify",
+   "difficulty": 2,
+   "tags": [
+    "phase-diagram",
+    "superposition"
+   ],
+   "question": "A trained model has $w = (-0.98, 1.01)$. What is its class?",
+   "widget": {
+    "kind": "choice",
+    "layout": "grid",
+    "options": [
+     {
+      "id": "S",
+      "text": "S: both stored, opposite signs",
+      "correct": true
+     },
+     {
+      "id": "2",
+      "text": "2: feature 2 only",
+      "why": "$|w_1| = 0.98$ is above 0.5 too, so feature 1 is stored."
+     },
+     {
+      "id": "0",
+      "text": "0: neither stored",
+      "why": "The rule uses sizes: both are near 1."
+     },
+     {
+      "id": "q",
+      "text": "?: both stored, same sign",
+      "why": "The signs differ: one negative, one positive."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. Both sizes are above 0.5 and the signs differ.",
+    "generic": "Not quite. Compare sizes with 0.5, then signs."
+   },
+   "explain": {
+    "text": "$|-0.98|$ and $|1.01|$ are both above 0.5, and the signs are opposite, so the run is superposed, an antipodal pair."
+   }
+  },
+  {
+   "id": "q-best",
+   "difficulty": 3,
+   "tags": [
+    "phase-diagram",
+    "superposition"
+   ],
+   "question": "Five seeds of one cell give classes S, S, 1, S, 1 with losses 0.012, 0.011, 0.040, 0.012, 0.039. What does the grid record?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "s35",
+      "text": "S, with 3 of 5 seeds agreeing",
+      "correct": true
+     },
+     {
+      "id": "s",
+      "text": "S, with no note",
+      "why": "Two seeds disagree; the agreement count tells the reader the cell is near a boundary."
+     },
+     {
+      "id": "1",
+      "text": "1, since its losses vary less",
+      "why": "The rule keeps the lowest loss, 0.011, whose class is S."
+     },
+     {
+      "id": "tie",
+      "text": "A boundary: the seeds split",
+      "why": "These losses do not tie: 0.011 against 0.039 is a large gap."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. The lowest loss decides; the count goes beside it.",
+    "generic": "Not quite. Find the lowest loss first."
+   },
+   "explain": {
+    "text": "The lowest loss, 0.011, belongs to an S run. Three of five seeds agree, so the grid says S with 3/5 beside it."
+   }
+  },
+  {
+   "id": "q-why-loss",
+   "difficulty": 2,
+   "tags": [
+    "phase-diagram",
+    "superposition"
+   ],
+   "question": "Why does the grid keep the lowest-loss seed rather than the most common class?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "min",
+      "text": "A higher-loss run stopped in a worse minimum",
+      "correct": true
+     },
+     {
+      "id": "fast",
+      "text": "It is faster to compute than a majority vote",
+      "why": "Both need every seed trained; speed is not the reason."
+     },
+     {
+      "id": "paper",
+      "text": "The lowest loss always agrees with the paper",
+      "why": "Nothing guarantees that; it is the best model training found."
+     },
+     {
+      "id": "noise",
+      "text": "Losses never tie, so it always picks one",
+      "why": "Losses can tie, as at $r = 1$; then the cell is a boundary."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. The figure describes trained models, so the best one stands for the cell.",
+    "generic": "Not quite. Think about what a high-loss run is."
+   },
+   "explain": {
+    "text": "Training can stop in a worse minimum. The lowest-loss run is the best model found, and the vote is reported beside it as a measure of doubt."
+   }
+  }
+ ]
+}

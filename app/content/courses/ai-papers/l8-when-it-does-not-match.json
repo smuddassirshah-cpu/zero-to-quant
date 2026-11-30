@@ -1,0 +1,1277 @@
+{
+ "id": "l8-when-it-does-not-match",
+ "course": "ai-papers",
+ "title": "When it does not match",
+ "minutes": 15,
+ "objectives": [
+  "Diagnose a replication gap: rounding, fitting choices, missing details or a wrong claim."
+ ],
+ "skills": [
+  "ap-replicate"
+ ],
+ "screens": [
+  {
+   "type": "problem",
+   "difficulty": 1,
+   "title": "Two teams, one paper",
+   "tags": [
+    "replication-gap"
+   ],
+   "prose": "Two teams read the Chinchilla paper and work out the compute-optimal model size for the same budget, $C = 5.76 \\times 10^{23}$ FLOPs. Team One gets 40.3 billion parameters; Team Two gets 32.2 billion. Here is what each typed in.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Team",
+      "E",
+      "A",
+      "B",
+      "α",
+      "β",
+      "Budget C"
+     ],
+     "rows": [
+      [
+       "One",
+       "1.69",
+       "406.4",
+       "410.7",
+       "0.3392",
+       "0.2849",
+       "5.76 × 10²³"
+      ],
+      [
+       "Two",
+       "1.69",
+       "406.4",
+       "410.7",
+       "0.34",
+       "0.28",
+       "5.76 × 10²³"
+      ]
+     ]
+    }
+   },
+   "question": "Why do they disagree?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "round",
+      "text": "Team Two used the exponents rounded to two places",
+      "correct": true
+     },
+     {
+      "id": "error",
+      "text": "One team made an arithmetic slip",
+      "why": "Both answers follow exactly from what each typed. The inputs differ, not the arithmetic."
+     },
+     {
+      "id": "budget",
+      "text": "They used different budgets",
+      "why": "Both used $5.76 \\times 10^{23}$ FLOPs."
+     },
+     {
+      "id": "optima",
+      "text": "The law has two optima, and each team found one",
+      "why": "For fixed $C$ the loss has one minimum over $N$; the inputs moved it."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Compare the two rows column by column."
+    },
+    {
+     "rung": "point",
+     "text": "Only $\\alpha$ and $\\beta$ differ.",
+     "highlight": [
+      "c4",
+      "c5"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "0.34 and 0.28 are 0.3392 and 0.2849 rounded."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. A rounding in the second place of two exponents moves the answer by a fifth.",
+    "generic": "Not quite. Find the columns that differ.",
+    "byKey": {
+     "error": "You blamed the arithmetic. Recompute both: each answer follows from its own inputs."
+    }
+   },
+   "explain": {
+    "text": "Only the exponents differ: 0.3392 and 0.2849 against 0.34 and 0.28. That small rounding moves the optimal size from 40.3 to 32.2 billion, so check which digits a paper printed before calling a gap.",
+    "canvas": {
+     "highlight": [
+      "c4",
+      "c5"
+     ]
+    }
+   }
+  },
+  {
+   "type": "explore",
+   "difficulty": 1,
+   "title": "How far rounding moves it",
+   "tags": [
+    "replication-gap"
+   ],
+   "prose": "The dashed line uses the four-place exponents; the solid one follows the sliders. The dot is the budget $C = 5.76 \\times 10^{23}$. Move $\\alpha$ and $\\beta$ through their rounded and unrounded values.",
+   "canvas": {
+    "kind": "plane",
+    "params": {
+     "x": [
+      1e+20,
+      1e+26
+     ],
+     "y": [
+      100000000.0,
+      1000000000000.0
+     ],
+     "xScale": "log",
+     "yScale": "log",
+     "xLabel": "Compute $C$ (FLOPs)",
+     "yLabel": "$N_{\\text{opt}}$",
+     "params": {
+      "al": 0.3392,
+      "be": 0.2849
+     },
+     "functions": [
+      {
+       "id": "four",
+       "expr": "(0.3392*406.4/(0.2849*410.7))^(1/0.6241)*(x/6)^(0.2849/0.6241)",
+       "label": "four places",
+       "dashed": true,
+       "labelSide": "above"
+      },
+      {
+       "id": "now",
+       "expr": "(al*406.4/(be*410.7))^(1/(al+be))*(x/6)^(be/(al+be))",
+       "label": "sliders",
+       "labelSide": "below"
+      }
+     ]
+    },
+    "state": {
+     "points": [
+      {
+       "id": "p1",
+       "x": 5.76e+23,
+       "y": 40310496396.35
+      }
+     ]
+    },
+    "controls": [
+     {
+      "bind": "al",
+      "stops": [
+       0.33,
+       0.3392,
+       0.34,
+       0.35
+      ],
+      "start": 0.3392,
+      "label": "$\\alpha$"
+     },
+     {
+      "bind": "be",
+      "stops": [
+       0.27,
+       0.28,
+       0.2849,
+       0.29
+      ],
+      "start": 0.2849,
+      "label": "$\\beta$"
+     }
+    ],
+    "derive": {
+     "let": {
+      "G": "pow(al * 406.4 / (be * 410.7), 1 / (al + be))",
+      "N": "G * pow(5.76e23 / 6, be / (al + be))"
+     },
+     "p1.y": "N",
+     "caption": "Optimal size {{fixed(N / 1e9, 1)}} billion parameters, {{fixed(5.76e23 / 6 / N / N, 1)}} tokens a parameter"
+    }
+   },
+   "question": "With $\\alpha = 0.34$ and $\\beta = 0.28$, about how many tokens a parameter does the law advise at this budget?",
+   "widget": {
+    "kind": "choice",
+    "layout": "grid",
+    "options": [
+     {
+      "id": "93",
+      "text": "About 93",
+      "correct": true
+     },
+     {
+      "id": "59",
+      "text": "About 59",
+      "why": "59 is the four-place answer. Move the sliders to 0.34 and 0.28."
+     },
+     {
+      "id": "20",
+      "text": "About 20",
+      "why": "20 is a common rule of thumb, not what this law gives at this budget."
+     },
+     {
+      "id": "32",
+      "text": "About 32",
+      "why": "32 is the parameter count in billions, not tokens a parameter."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. About 92.6 tokens a parameter, against 59.1 with four places.",
+    "generic": "Not quite. Set the sliders to 0.34 and 0.28 and read the caption."
+   },
+   "explain": {
+    "text": "Rounding the exponents moves the advice from 59.1 to 92.6 tokens a parameter. The allocation sits on $\\beta/(\\alpha + \\beta)$ and on a scale $G$ raised to $1/(\\alpha + \\beta)$, so small changes in the exponents add up.",
+    "canvas": {
+     "params": {
+      "al": 0.34,
+      "be": 0.28
+     }
+    }
+   }
+  },
+  {
+   "type": "problem",
+   "difficulty": 2,
+   "title": "Recompute Team Two",
+   "tags": [
+    "replication-gap"
+   ],
+   "prose": "Recompute Team Two's answer from its inputs, with $\\alpha = 0.34$ and $\\beta = 0.28$. The steps are in the table; $G$ comes to 1.3447.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Step",
+      "Formula"
+     ],
+     "rows": [
+      [
+       "Exponent",
+       "a = β / (α + β)"
+      ],
+      [
+       "Scale",
+       "G = (αA / (βB))^(1/(α+β))"
+      ],
+      [
+       "Parameters",
+       "N_opt = G (C/6)^a"
+      ],
+      [
+       "Tokens",
+       "D_opt = C / (6 N_opt)"
+      ]
+     ]
+    }
+   },
+   "question": "What is $N_{\\text{opt}}$, in billions of parameters? Give 2 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 32.19,
+    "tol": {
+     "abs": 0.01
+    },
+    "label": "Billions",
+    "wrong": [
+     {
+      "id": "four",
+      "value": 40.31,
+      "tol": {
+       "abs": 0.01
+      }
+     },
+     {
+      "id": "no-six",
+      "value": 72.3,
+      "tol": {
+       "abs": 0.05
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "$a = 0.28 / 0.62 \\approx 0.45161$."
+    },
+    {
+     "rung": "point",
+     "text": "$C/6 = 9.6 \\times 10^{22}$.",
+     "highlight": [
+      "r0",
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "$1.3447 \\times (9.6 \\times 10^{22})^{0.45161}$."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. $1.3447 \\times (9.6 \\times 10^{22})^{0.45161} \\approx 32.19$ billion.",
+    "generic": "Not quite. Raise $C/6$ to the power $a$, then multiply by $G$.",
+    "byKey": {
+     "four": "That is Team One's answer, with four-place exponents. Use 0.34 and 0.28.",
+     "no-six": "You raised $C$ to the power $a$. The law uses $C/6$, since $C = 6ND$."
+    }
+   },
+   "explain": {
+    "text": "$a = 0.45161$, and $1.3447 \\times (9.6 \\times 10^{22})^{0.45161} \\approx 3.219 \\times 10^{10}$. Team Two's 32.2 billion is right for its inputs; the inputs are the rounded ones.",
+    "canvas": {
+     "highlight": [
+      "r2"
+     ]
+    }
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "Tokens a parameter",
+   "tags": [
+    "replication-gap"
+   ],
+   "prose": "Team One's $N_{\\text{opt}}$ is $4.031 \\times 10^{10}$. Its data budget follows from $C = 6ND$: $D_{\\text{opt}} = C/(6N_{\\text{opt}}) = 2.382 \\times 10^{12}$ tokens.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Step",
+      "Formula"
+     ],
+     "rows": [
+      [
+       "Exponent",
+       "a = β / (α + β)"
+      ],
+      [
+       "Scale",
+       "G = (αA / (βB))^(1/(α+β))"
+      ],
+      [
+       "Parameters",
+       "N_opt = G (C/6)^a"
+      ],
+      [
+       "Tokens",
+       "D_opt = C / (6 N_opt)"
+      ]
+     ]
+    }
+   },
+   "question": "How many tokens a parameter does Team One train on? Give 2 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 59.08,
+    "tol": {
+     "abs": 0.01
+    },
+    "label": "Tokens a parameter",
+    "wrong": [
+     {
+      "id": "two",
+      "value": 92.65,
+      "tol": {
+       "abs": 0.01
+      }
+     },
+     {
+      "id": "inverse",
+      "value": 0.02,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Divide $D_{\\text{opt}}$ by $N_{\\text{opt}}$."
+    },
+    {
+     "rung": "point",
+     "text": "$2.382 \\times 10^{12} / (4.031 \\times 10^{10})$.",
+     "highlight": [
+      "r3"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "About 59."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. $2.3815 \\times 10^{12} / (4.0310 \\times 10^{10}) \\approx 59.08$.",
+    "generic": "Not quite. Divide tokens by parameters.",
+    "byKey": {
+     "two": "That is Team Two's ratio, from the rounded exponents.",
+     "inverse": "You divided parameters by tokens. Tokens a parameter is $D/N$."
+    }
+   },
+   "explain": {
+    "text": "Team One trains on 59.08 tokens a parameter, Team Two on 92.65. Our own fit, with $a = 0.4466$, gives about 71: an exponent within 0.01 still moves the advice by a fifth."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "Two methods, one data set",
+   "tags": [
+    "replication-gap"
+   ],
+   "prose": "In the last lesson two fitting methods ran on the same 25 losses: the paper's Huber loss from 72 starts, and least squares started from the true constants. Compare how far apart they land.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Fit",
+      "A",
+      "B",
+      "a"
+     ],
+     "rows": [
+      [
+       "Huber, 72 starts",
+       "476.3",
+       "381.5",
+       "0.4466"
+      ],
+      [
+       "Least squares from the truth",
+       "424.0",
+       "356.8",
+       "0.4475"
+      ]
+     ]
+    }
+   },
+   "question": "Fill in how far apart the two fits are, as a percentage of the least-squares value. Give 1 decimal place.",
+   "widget": {
+    "kind": "table",
+    "columns": [
+     "Constant",
+     "Gap between the fits"
+    ],
+    "rows": [
+     [
+      "B",
+      {
+       "edit": true,
+       "answer": 0.069,
+       "tol": {
+        "abs": 0.0009
+       },
+       "unit": "%",
+       "wrong": [
+        {
+         "id": "b-truth",
+         "value": 0.071,
+         "tol": {
+          "abs": 0.0009
+         }
+        }
+       ]
+      }
+     ],
+     [
+      "a",
+      {
+       "edit": true,
+       "answer": 0.002,
+       "tol": {
+        "abs": 0.0005
+       },
+       "unit": "%",
+       "wrong": [
+        {
+         "id": "a-abs",
+         "value": 0.0009,
+         "tol": {
+          "abs": 0.0001
+         }
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Gap: |Huber − least squares| / least squares."
+    },
+    {
+     "rung": "point",
+     "text": "For B: $(381.5 - 356.8)/356.8$.",
+     "highlight": [
+      "r0",
+      "r1"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "For $a$: $(0.4475 - 0.4466)/0.4475$."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. B differs by 6.9%, $a$ by 0.2%.",
+    "generic": "Not quite. Divide each difference by the least-squares value.",
+    "byKey": {
+     "b-truth": "You compared the Huber fit with the truth, 410.7. Compare it with the least-squares fit, 356.8.",
+     "a-abs": "That is the plain difference in $a$. Divide it by 0.4475 for a percentage."
+    }
+   },
+   "explain": {
+    "text": "B moves by 6.9% and A by 12.3% between methods, while $a$ moves by 0.2%. A gap in a scale constant says little; a gap in $a$ would matter.",
+    "canvas": {
+     "highlight": [
+      "c2",
+      "c3"
+     ]
+    }
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 2,
+   "title": "A published replication",
+   "tags": [
+    "replication-gap"
+   ],
+   "prose": "Besiroglu et al. (2024) tried to replicate the third approach. Without the training runs, they read the data points off a figure in the paper. In our words: they report the published fit as inconsistent with the paper's other two approaches, and its intervals as implausibly narrow. Read their paper, and any reply, before citing either.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Cause",
+      "Cost to check"
+     ],
+     "rows": [
+      [
+       "Rounding of printed constants",
+       "minutes"
+      ],
+      [
+       "A bug in our code",
+       "an hour"
+      ],
+      [
+       "Fitting choices: loss, optimiser, starts",
+       "hours"
+      ],
+      [
+       "Unstated details",
+       "days"
+      ],
+      [
+       "A real error in the paper",
+       "last"
+      ]
+     ]
+    }
+   },
+   "question": "Their data came from reading a plot. Which cause does that add to our list?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "extract",
+      "text": "Errors in the extracted points themselves",
+      "correct": true
+     },
+     {
+      "id": "none",
+      "text": "None: points read off a figure are the paper's data",
+      "why": "A plot shows rounded positions, and overlapping markers can hide runs."
+     },
+     {
+      "id": "paper",
+      "text": "It proves the paper is wrong",
+      "why": "It adds a source of error on the replicator's side, so a gap needs more checks, not fewer."
+     },
+     {
+      "id": "seeds",
+      "text": "Seed noise in the original training",
+      "why": "That was in the runs before the plot was drawn; reading the plot adds its own error."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "What can go wrong when you read a number off a plot?"
+    },
+    {
+     "rung": "point",
+     "text": "Marker size, rounding of positions, hidden overlaps.",
+     "highlight": [
+      "r0"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "That is a new cause, on the replicator's side."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. Extraction error joins the list, and must be ruled out before blaming the paper.",
+    "generic": "Not quite. Think about reading values off a figure."
+   },
+   "explain": {
+    "text": "Points read off a figure carry extraction error. A careful replication says so, checks how much it could move the fit, and only then weighs a real error in the paper."
+   }
+  },
+  {
+   "type": "trap",
+   "difficulty": 2,
+   "title": "Paper wrong or code wrong",
+   "tags": [
+    "replication-gap"
+   ],
+   "prose": "Your fit and a paper disagree beyond your tolerance. A colleague says: \"Either the paper is wrong or your code is wrong. Which is it?\"",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Cause",
+      "Cost to check"
+     ],
+     "rows": [
+      [
+       "Rounding of printed constants",
+       "minutes"
+      ],
+      [
+       "A bug in our code",
+       "an hour"
+      ],
+      [
+       "Fitting choices: loss, optimiser, starts",
+       "hours"
+      ],
+      [
+       "Unstated details",
+       "days"
+      ],
+      [
+       "A real error in the paper",
+       "last"
+      ]
+     ]
+    }
+   },
+   "question": "Which could explain the gap? Select all that apply.",
+   "widget": {
+    "kind": "multi",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "rounding",
+      "text": "The paper printed its constants rounded",
+      "correct": true
+     },
+     {
+      "id": "fitting",
+      "text": "A different loss, optimiser or set of starts",
+      "correct": true
+     },
+     {
+      "id": "missing",
+      "text": "A detail the paper does not state",
+      "correct": true
+     },
+     {
+      "id": "bug",
+      "text": "A bug in our code",
+      "correct": true
+     },
+     {
+      "id": "error",
+      "text": "A real error in the paper",
+      "correct": true
+     },
+     {
+      "id": "axes",
+      "text": "The paper drew its plots on log axes",
+      "why": "Log axes change how a curve looks, not the numbers behind it."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "A gap can come from many places."
+    },
+    {
+     "rung": "point",
+     "text": "Team One and Team Two differed by rounding alone.",
+     "highlight": [
+      "r0",
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "Every row of the table is possible; only one choice here is not."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. Five causes, not two.",
+    "generic": "Not quite. Rounding and fitting choices are causes too.",
+    "byKey": {
+     "rounding": "You left out rounding, yet it alone moved Team Two's answer by a fifth.",
+     "fitting": "You left out fitting choices. Two methods on one data set gave $A$ 12% apart.",
+     "axes": "Log axes change how a plot looks, not the numbers behind it."
+    }
+   },
+   "explain": {
+    "text": "\"Paper wrong or code wrong\" leaves out the commonest causes: rounding, fitting choices and unstated details. Check them first, from cheapest to dearest."
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "A gap smaller than our spread",
+   "tags": [
+    "replication-gap"
+   ],
+   "prose": "We refit $a$ on 200 bootstrap resamples of the 25 rows (seed 0, two starts each). The middle 95% runs from 0.39 to 0.49. Our point estimate is 0.4466; the paper's constants give 0.4565.",
+   "canvas": {
+    "kind": "number-line",
+    "params": {
+     "min": 0.36,
+     "max": 0.52,
+     "step": 0.02
+    },
+    "state": {
+     "intervals": [
+      {
+       "id": "boot",
+       "from": 0.3885,
+       "to": 0.4945,
+       "label": "bootstrap 95%"
+      }
+     ],
+     "points": [
+      {
+       "id": "ours",
+       "x": 0.4466,
+       "label": "ours",
+       "labelPos": "below"
+      },
+      {
+       "id": "paper",
+       "x": 0.4565,
+       "label": "paper",
+       "labelPos": "above"
+      }
+     ]
+    }
+   },
+   "question": "Is the 0.0099 between our $a$ and the paper's a gap that needs explaining?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "no",
+      "text": "No: the paper's value lies well inside our own spread",
+      "correct": true
+     },
+     {
+      "id": "yes",
+      "text": "Yes: any difference needs a cause",
+      "why": "A difference smaller than our own spread is what refitting the same method on resampled data produces."
+     },
+     {
+      "id": "tol",
+      "text": "Yes: 0.0099 is half the 0.02 tolerance",
+      "why": "Half the tolerance is inside it. And the spread, about 0.1 wide, matters more."
+     },
+     {
+      "id": "narrow",
+      "text": "No, and our spread shows the paper's intervals were right",
+      "why": "Our interval is for our synthetic data and method; it says nothing about the paper's own intervals."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Compare the gap with the width of the interval."
+    },
+    {
+     "rung": "point",
+     "text": "The interval is about 0.1 wide.",
+     "highlight": [
+      "boot",
+      "paper"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "0.4565 sits inside it."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. A gap inside your own spread is not a gap.",
+    "generic": "Not quite. Where does 0.4565 fall against the interval?"
+   },
+   "explain": {
+    "text": "Resampling the 25 runs moves $a$ across about 0.1, so 0.0099 is noise. The spread is wider than our 0.02 tolerance, which says the tolerance was tighter than this data can test.",
+    "canvas": {
+     "highlight": [
+      "boot",
+      "paper"
+     ]
+    }
+   }
+  },
+  {
+   "type": "ladder",
+   "difficulty": 3,
+   "title": "The allocation in code",
+   "tags": [
+    "replication-gap"
+   ],
+   "prose": "Write `allocation(C, params)` returning $N_{\\text{opt}}$, $D_{\\text{opt}}$ and tokens a parameter, in closed form. A hidden test checks it against a numerical minimisation of $A/N^{\\alpha} + B/(C/6N)^{\\beta}$.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Step",
+      "Formula"
+     ],
+     "rows": [
+      [
+       "Exponent",
+       "a = β / (α + β)"
+      ],
+      [
+       "Scale",
+       "G = (αA / (βB))^(1/(α+β))"
+      ],
+      [
+       "Parameters",
+       "N_opt = G (C/6)^a"
+      ],
+      [
+       "Tokens",
+       "D_opt = C / (6 N_opt)"
+      ]
+     ]
+    }
+   },
+   "question": "Write `allocation`.",
+   "widget": {
+    "kind": "code",
+    "language": "python",
+    "starter": "def allocation(C, params):\n    # params: dict with A, B, alpha, beta (E is not needed)\n    # Return (N_opt, D_opt, tokens per parameter) for budget C = 6 N D.\n    ...\n",
+    "solution": "def allocation(C, params):\n    al, be = params['alpha'], params['beta']\n    G = (al * params['A'] / (be * params['B'])) ** (1 / (al + be))\n    N = G * (C / 6) ** (be / (al + be))\n    D = C / (6 * N)\n    return N, D, D / N\n",
+    "examples": [
+     {
+      "setup": "P4 = {'E': 1.69, 'A': 406.4, 'B': 410.7, 'alpha': 0.3392, 'beta': 0.2849}",
+      "call": "round(allocation(5.76e23, P4)[2], 2)",
+      "expect": "59.08",
+      "compare": "isclose"
+     }
+    ],
+    "tests": [
+     {
+      "setup": "P4 = {'E': 1.69, 'A': 406.4, 'B': 410.7, 'alpha': 0.3392, 'beta': 0.2849}",
+      "call": "list(allocation(5.76e23, P4))",
+      "expect": "[40310496396.3497, 2381513714345.9546, 59.0792455376861]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-06
+      }
+     },
+     {
+      "setup": "P2 = {'E': 1.69, 'A': 406.4, 'B': 410.7, 'alpha': 0.34, 'beta': 0.28}",
+      "call": "list(allocation(5.76e23, P2))",
+      "expect": "[32189859151.368168, 2982305686662.804, 92.6473667573052]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-06
+      }
+     },
+     {
+      "setup": "P4 = {'E': 1.69, 'A': 406.4, 'B': 410.7, 'alpha': 0.3392, 'beta': 0.2849}\nimport math\ndef numeric_n(C, p):\n    f = lambda u: p['A'] / math.exp(u) ** p['alpha'] + p['B'] / (C / 6 / math.exp(u)) ** p['beta']\n    lo, hi = math.log(1e6), math.log(1e14)\n    for _ in range(200):\n        m1, m2 = lo + (hi - lo) / 3, hi - (hi - lo) / 3\n        if f(m1) < f(m2):\n            hi = m2\n        else:\n            lo = m1\n    return math.exp((lo + hi) / 2)",
+      "call": "abs(allocation(1e22, P4)[0] / numeric_n(1e22, P4) - 1) < 1e-6",
+      "expect": "True",
+      "compare": "equal"
+     },
+     {
+      "setup": "P4 = {'E': 1.69, 'A': 406.4, 'B': 410.7, 'alpha': 0.3392, 'beta': 0.2849}",
+      "call": "6 * allocation(1e21, P4)[0] * allocation(1e21, P4)[1]",
+      "expect": "1e21",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-12
+      }
+     },
+     {
+      "setup": "P4 = {'E': 1.69, 'A': 406.4, 'B': 410.7, 'alpha': 0.3392, 'beta': 0.2849}",
+      "call": "allocation(1e21, P4)[2]",
+      "expect": "33.983146558812905",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-06
+      }
+     }
+    ],
+    "how": "Submit runs 5 hidden tests: the four-place and two-place answers at $5.76 \\times 10^{23}$ (to $10^{-6}$, relative), the closed form against a numerical minimisation at $10^{22}$, $6ND = C$, and tokens a parameter at $10^{21}$.",
+    "mutants": [
+     {
+      "source": "def allocation(C, params):\n    al, be = params['alpha'], params['beta']\n    G = (al * params['A'] / (be * params['B'])) ** (1 / (al + be))\n    N = G * (C / 6) ** (al / (al + be))\n    D = C / (6 * N)\n    return N, D, D / N\n",
+      "test": 1,
+      "symptom": "Uses alpha's share as the exponent."
+     },
+     {
+      "source": "def allocation(C, params):\n    al, be = params['alpha'], params['beta']\n    G = (al * params['A'] / (be * params['B'])) ** (1 / (al + be))\n    N = G * C ** (be / (al + be))\n    D = C / (6 * N)\n    return N, D, D / N\n",
+      "test": 1,
+      "symptom": "Raises C instead of C/6."
+     },
+     {
+      "source": "def allocation(C, params):\n    al, be = params['alpha'], params['beta']\n    G = (al * params['A'] / (be * params['B'])) ** (1 / (al + be))\n    N = G * (C / 6) ** (be / (al + be))\n    D = C / (6 * N)\n    return N, D, N / D\n",
+      "test": 1,
+      "symptom": "Returns parameters a token."
+     },
+     {
+      "source": "def allocation(C, params):\n    al, be = params['alpha'], params['beta']\n    G = al * params['A'] / (be * params['B'])\n    N = G * (C / 6) ** (be / (al + be))\n    D = C / (6 * N)\n    return N, D, D / N\n",
+      "test": 1,
+      "symptom": "Forgets the power 1/(alpha + beta) on G."
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Follow the table: $a$, then $G$, then $N_{\\text{opt}}$."
+    },
+    {
+     "rung": "point",
+     "text": "`G = (al * A / (be * B)) ** (1 / (al + be))`.",
+     "highlight": [
+      "r1",
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "`D = C / (6 * N)`, and return `D / N` last."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. 40.31 and 32.19 billion, and the closed form agrees with the search.",
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 wants $4.031 \\times 10^{10}$, $2.382 \\times 10^{12}$ and 59.08: $N = G(C/6)^{a}$ with $a = \\beta/(\\alpha + \\beta)$, $G$ raised to $1/(\\alpha + \\beta)$, then $D = C/(6N)$ and $D/N$."
+    }
+   },
+   "explain": {
+    "text": "The closed form comes from setting the derivative of $A/N^{\\alpha} + B/(C/6N)^{\\beta}$ to 0. Checking it against a search catches a slip in $G$ that both teams could share."
+   }
+  },
+  {
+   "type": "generalise",
+   "difficulty": 2,
+   "title": "Causes, cheapest first",
+   "tags": [
+    "replication-gap"
+   ],
+   "prose": "You diagnosed gaps: rounding, fitting choices, extraction, our own spread. A gap needs a cause only when $$|\\text{ours} - \\text{paper}| > \\text{our spread},$$ and then you check causes in order of cost, the paper's error last.",
+   "question": "Put the checks in order, cheapest first. One line does not belong: leave it out.",
+   "widget": {
+    "kind": "order",
+    "lines": [
+     {
+      "id": "s1",
+      "text": "Recompute with the paper's constants exactly as printed"
+     },
+     {
+      "id": "s2",
+      "text": "Run our code on a planted case with a known answer"
+     },
+     {
+      "id": "s3",
+      "text": "Match the paper's loss, optimiser and starts"
+     },
+     {
+      "id": "s4",
+      "text": "Read the appendices, or ask the authors, about unstated details"
+     },
+     {
+      "id": "s5",
+      "text": "Write up a possible error in the paper, with the evidence"
+     },
+     {
+      "id": "d1",
+      "text": "Announce that the paper is wrong, then start checking",
+      "why": "That puts the dearest conclusion first. Rounding alone explained Team Two's gap."
+     }
+    ],
+    "answer": [
+     "s1",
+     "s2",
+     "s3",
+     "s4",
+     "s5"
+    ],
+    "distractors": [
+     "d1"
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. Minutes, an hour, hours, days, and the paper last.",
+    "generic": "Not quite. Order by how long each check takes.",
+    "byKey": {
+     "d1": "You put the conclusion first. Rule out the cheap causes before claiming the paper is wrong.",
+     "left-out": "Every line but one belongs; put the left-out one back."
+    }
+   },
+   "explain": {
+    "text": "Cheap checks first: rounding takes minutes and a planted test an hour. A claim that the paper is wrong comes last, once the others are ruled out."
+   }
+  },
+  {
+   "type": "transfer",
+   "difficulty": 3,
+   "title": "A desk against a vendor",
+   "tags": [
+    "replication-gap"
+   ],
+   "prose": "A vendor's paper says a volatility shock decays by a factor $\\varphi = 0.95$ a day, a half-life of $\\ln 0.5/\\ln 0.95 = 13.5$ days. Your desk's fit gives 11.1 days. The paper prints $\\varphi$ to two places.",
+   "canvas": {
+    "kind": "table",
+    "params": {
+     "columns": [
+      "Source",
+      "φ",
+      "Half-life (days)"
+     ],
+     "rows": [
+      [
+       "Vendor, as printed",
+       "0.95",
+       "13.5"
+      ],
+      [
+       "Our fit",
+       "0.9397",
+       "11.1"
+      ],
+      [
+       "Smallest value printed as 0.95",
+       "0.945",
+       "?"
+      ]
+     ]
+    }
+   },
+   "question": "What half-life does $\\varphi = 0.945$ give, the smallest value that prints as 0.95? Give 2 decimal places.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 12.25,
+    "tol": {
+     "abs": 0.01
+    },
+    "label": "Days",
+    "wrong": [
+     {
+      "id": "printed",
+      "value": 13.51,
+      "tol": {
+       "abs": 0.01
+      }
+     },
+     {
+      "id": "log10",
+      "value": 0.06,
+      "tol": {
+       "abs": 0.005
+      }
+     }
+    ]
+   },
+   "hints": [
+    {
+     "rung": "nudge",
+     "text": "Half-life is $\\ln 0.5 / \\ln \\varphi$."
+    },
+    {
+     "rung": "point",
+     "text": "$\\ln 0.945 = -0.0566$.",
+     "highlight": [
+      "r2"
+     ]
+    },
+    {
+     "rung": "step",
+     "text": "$-0.6931 / -0.0566$."
+    }
+   ],
+   "feedback": {
+    "correct": "Correct. $\\ln 0.5/\\ln 0.945 = 12.25$ days: rounding alone covers about half the gap.",
+    "generic": "Not quite. Use $\\ln 0.5 / \\ln 0.945$.",
+    "byKey": {
+     "printed": "That uses 0.95 as printed. The question asks about 0.945, which prints the same.",
+     "log10": "That is $-\\ln 0.945$. Divide $\\ln 0.5$ by it."
+    }
+   },
+   "explain": {
+    "text": "Rounding alone could put the vendor's half-life anywhere from 12.25 days upwards, about half-way to our 11.1. Ask the vendor for more digits before you look further down the list.",
+    "canvas": {
+     "highlight": [
+      "r2"
+     ]
+    }
+   }
+  }
+ ],
+ "summary": {
+  "ideas": [
+   "Rounding the exponents to 0.34 and 0.28 moves $N_{\\text{opt}}$ from $4.031 \\times 10^{10}$ to $3.219 \\times 10^{10}$ and tokens a parameter from 59.08 to 92.65.",
+   "Two fitting methods differ by 12% on $A$ but 0.2% on $a$; a gap inside your own spread (0.39 to 0.49 for $a$) is not a gap.",
+   "Check causes cheapest first: rounding, a planted test, fitting choices, unstated details, and a real error last."
+  ],
+  "formula": {
+   "name": "Compute-optimal size",
+   "tex": "N_{\\text{opt}} = G\\left(\\frac{C}{6}\\right)^{\\frac{\\beta}{\\alpha + \\beta}}, \\quad G = \\left(\\frac{\\alpha A}{\\beta B}\\right)^{\\frac{1}{\\alpha + \\beta}}",
+   "note": "Then $D_{\\text{opt}} = C/(6N_{\\text{opt}})$."
+  },
+  "trap": "Treating \"the paper is wrong\" and \"my code is wrong\" as the only two causes."
+ },
+ "quiz": [
+  {
+   "id": "q-tokens",
+   "difficulty": 3,
+   "tags": [
+    "replication-gap"
+   ],
+   "question": "At $C = 10^{24}$ FLOPs the four-place law gives $N_{\\text{opt}} = 5.185 \\times 10^{10}$. How many tokens a parameter is that? Give 1 decimal place.",
+   "widget": {
+    "kind": "numeric",
+    "answer": 62.0,
+    "tol": {
+     "abs": 0.05
+    },
+    "label": "Tokens a parameter",
+    "wrong": [
+     {
+      "id": "no-six",
+      "value": 372.0,
+      "tol": {
+       "abs": 0.2
+      }
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. $10^{24} / (6 \\times (5.185 \\times 10^{10})^2) = 62.0$.",
+    "generic": "Not quite. $D/N = C/(6N^2)$.",
+    "byKey": {
+     "no-six": "You left out the 6: $D = C/(6N)$, so $D/N = C/(6N^2)$."
+    }
+   },
+   "explain": {
+    "text": "$D/N = C/(6N^2) = 10^{24}/(6 \\times 2.689 \\times 10^{21}) = 62.0$. Tokens a parameter rise slowly with the budget under this law."
+   }
+  },
+  {
+   "id": "q-spread",
+   "difficulty": 2,
+   "tags": [
+    "replication-gap"
+   ],
+   "question": "Your replication's own spread for a number is $\\pm 0.05$. You land 0.03 from the paper. What do you write?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "inside",
+      "text": "The gap is inside our own spread",
+      "correct": true
+     },
+     {
+      "id": "fail",
+      "text": "The replication failed by 0.03",
+      "why": "0.03 is smaller than the spread; resampling alone moves the result that far."
+     },
+     {
+      "id": "cause",
+      "text": "We must find the cause of the 0.03",
+      "why": "A gap needs a cause only when it is larger than your own spread."
+     },
+     {
+      "id": "match",
+      "text": "An exact match",
+      "why": "Inside the spread is not exact; it means the data cannot tell the two apart."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. Not a gap at this precision.",
+    "generic": "Not quite. Compare 0.03 with 0.05."
+   },
+   "explain": {
+    "text": "0.03 is less than the 0.05 the replication moves by on its own, so it is not evidence of a difference. More data would narrow the spread and give a sharper test."
+   }
+  },
+  {
+   "id": "q-first",
+   "difficulty": 2,
+   "tags": [
+    "replication-gap"
+   ],
+   "question": "Your $N_{\\text{opt}}$ is 20% below a paper's. What do you check first?",
+   "widget": {
+    "kind": "choice",
+    "layout": "stack",
+    "options": [
+     {
+      "id": "round",
+      "text": "Whether the constants were used as printed",
+      "correct": true
+     },
+     {
+      "id": "error",
+      "text": "Whether the paper's appendix has an error",
+      "why": "That is the dearest check and comes last."
+     },
+     {
+      "id": "rerun",
+      "text": "Rerun the paper's training at full scale",
+      "why": "That costs millions of years in a browser, as an earlier lesson worked out."
+     },
+     {
+      "id": "tol",
+      "text": "Whether a wider tolerance would make it match",
+      "why": "Changing the tolerance after the result is choosing after the run."
+     }
+    ]
+   },
+   "feedback": {
+    "correct": "Correct. Rounding is minutes of work and explained the two teams' gap.",
+    "generic": "Not quite. Start with the cheapest check."
+   },
+   "explain": {
+    "text": "Rounding two exponents to two places moved $N_{\\text{opt}}$ by a fifth. It is the cheapest check, so it comes first."
+   }
+  }
+ ]
+}

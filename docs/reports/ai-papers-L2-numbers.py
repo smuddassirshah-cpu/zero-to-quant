@@ -1,0 +1,405 @@
+"""ai-papers level 2 (Replicate one result): every stated number recomputed by a second route.
+
+Data. `--write` writes app/content/data/ai/ai-papers-chinchilla-synthetic.csv (25 synthetic losses from the published law with
+1% noise, default_rng(2026)) and ai-papers-l2-runs.json (the 120 phase-diagram runs, the 6 runs of the cell r = 1, S = 0, and
+200 bootstrap refits of a). A normal run regenerates the CSV in memory and compares it byte for byte, retrains every seed of the
+seven cells whose seeds disagree and seed 0 of every other cell (compared with the file to 1e-8), refits the first 30 bootstrap
+resamples, and reads the remaining figures from the file.
+
+Routes. Closed forms by the module and by plain math; the allocation by closed form and by a bounded search; the law by the module
+and by math; the fit by the module (L-BFGS-B, tight stopping rule, 72 starts) and by an independent objective (logaddexp.reduce,
+L-BFGS-B then Nelder-Mead polish); the least-squares fit by scipy.least_squares and by L-BFGS-B on the summed squares; the grid
+classes by the module rule and by a sign-product rule, with each cell's seed agreement; bootstrap quantiles by numpy and by hand.
+Every code widget's hidden tests run in CPython with its solution, its starter and each recorded mutant. Strict coverage.
+Run through tools/run-number-scripts.mjs (venv Python, one BLAS thread).
+"""
+import hashlib, json, math, os, re, sys, time, itertools
+HERE = os.path.dirname(os.path.abspath(__file__))
+APP = os.path.join(HERE, '..', '..', 'app')
+DATA = os.path.join(APP, 'content', 'data', 'ai')
+sys.path.insert(0, os.path.join(APP, 'tools'))
+sys.path.insert(0, DATA)
+import numpy as np
+from scipy import optimize
+from numbers_lib import Level, ZQ_LIB
+import interp_ops_l3 as io3
+import ai_papers_ops_l2 as ap
+
+T0 = time.time()
+WRITE = '--write' in sys.argv
+lv = Level("ai-papers", 2, coverage="strict")
+F = lv.files
+L5, L6, L7, L8, RV, HW = 'l5-a-replication-target', 'l6-the-phase-diagram', 'l7-fitting-a-scaling-law', 'l8-when-it-does-not-match', 'review', 'homework'
+CSV = os.path.join(DATA, 'ai-papers-chinchilla-synthetic.csv')
+RUNS = os.path.join(DATA, 'ai-papers-l2-runs.json')
+
+
+def near(a, b, t=1e-9):
+    return abs(a - b) <= t
+
+
+def lit(vals, why):
+    for v in vals:
+        lv.literal(v, why=why)
+
+
+def r4(x):
+    return round(x, 4)
+
+
+# ------------------------------------------------------------------ the frozen module and the data file
+sha = hashlib.sha256(open(os.path.join(DATA, 'interp_ops_l3.py'), 'rb').read()).hexdigest()
+lv.claim(sha == '46714ccddcf1eb2a5dfbeb595c8fa4536427027ba41011beb62b4414a971c1d9', 'interp_ops_l3.py is the frozen v1.0 (SHA-256 46714ccddcf1...), shipped byte for byte')
+P = dict(ap.PUBLISHED)
+E0, A0, B0, AL0, BE0 = P['E'], P['A'], P['B'], P['alpha'], P['beta']
+lv.claim((E0, A0, B0, AL0, BE0) == (1.69, 406.4, 410.7, 0.3392, 0.2849), 'published constants in the module are the ones quoted on screen', covers=[1.69, 406.4, 410.7, 0.3392, 0.2849])
+NA, DA, LA = ap.make_synthetic(2026)
+rng = np.random.default_rng(2026)                                        # route B: the generator written out again
+grid = [(n, d) for n in (1e7, 3e7, 1e8, 3e8, 1e9) for d in (2e8, 6e8, 2e9, 6e9, 2e10)]
+LB = [(E0 + A0 / n ** AL0 + B0 / d ** BE0) * math.exp(e) for (n, d), e in zip(grid, rng.normal(0, 0.01, 25))]
+lv.claim(max(abs(a - b) for a, b in zip(LA, LB)) < 1e-12, 'synthetic losses: module and a second writing of the generator agree to 1e-12')
+text = 'params,tokens,loss\n' + ''.join('%d,%d,%.6f\n' % (n, d, l) for n, d, l in zip(NA, DA, LA))
+if WRITE:
+    open(CSV, 'w').write(text)
+lv.claim(open(CSV).read() == text, 'ai-papers-chinchilla-synthetic.csv equals the regenerated text byte for byte')
+D0 = np.loadtxt(CSV, delimiter=',', skiprows=1)
+N, D, L = D0[:, 0], D0[:, 1], D0[:, 2]
+lv.claim(len(L) == 25 and near(L.min(), 2.543416) and near(L[0], 5.137632) and near(L[4], 3.908278) and near(L[12], 3.39343), 'the file: 25 rows; lowest 2.5434; at N = 1e7 the loss falls from 5.14 to 3.91', covers=[2.5434, 5.14, 3.91, 25])
+
+# ------------------------------------------------------------------ published-constant figures (route A module, route B math)
+a_pub = BE0 / (AL0 + BE0)
+lv.claim(near(r4(a_pub), 0.4565) and r4(0.2849 / 0.6241) == 0.4565, 'a = 0.2849 / 0.6241 = 0.4565', covers=[0.4565, 0.6241])
+def alloc_math(C, al, be, A=A0, B=B0):
+    G = (al * A / (be * B)) ** (1 / (al + be))
+    n = G * (C / 6) ** (be / (al + be))
+    return G, n, C / (6 * n), C / (6 * n * n)
+C = 5.76e23
+G4, N4, D4, R4 = alloc_math(C, AL0, BE0)
+G2, N2, D2, R2 = alloc_math(C, 0.34, 0.28)
+mA, mB = ap.allocation(C, P), ap.allocation(C, dict(P, alpha=0.34, beta=0.28))
+nA, nB = ap.allocation_numeric(C, P), ap.allocation_numeric(C, dict(P, alpha=0.34, beta=0.28))
+lv.claim(near(mA[0], N4, 1) and abs(nA[0] / N4 - 1) < 1e-6 and round(N4 / 1e10, 3) == 4.031 and round(D4 / 1e12, 3) == 2.382 and round(R4, 2) == 59.08,
+         'four-place: N_opt 4.031e10, D_opt 2.382e12, 59.08 tokens a parameter (closed form, module, bounded search)', covers=[4.031e10, 2.382e12, 59.08, 40.31, 40.3, 4.031, 2.382, 59.1, 2.3815, 4.0310])
+lv.claim(near(mB[0], N2, 1) and abs(nB[0] / N2 - 1) < 1e-6 and round(N2 / 1e10, 3) == 3.219 and round(R2, 2) == 92.65,
+         'two-place: N_opt 3.219e10 (32.19 billion), 92.65 tokens a parameter', covers=[3.219e10, 32.19, 32.2, 92.65, 92.6, 3.219])
+lv.claim(round(G2, 4) == 1.3447 and round(0.28 / 0.62, 5) == 0.45161 and round(G4, 4) == 1.3004, 'G = 1.3447 and a = 0.45161 for the rounded exponents', covers=[1.3447, 0.45161, 0.62])
+lv.claim(round(1 - N2 / N4, 2) == 0.2 and round(N2 / N4, 3) == 0.799, 'rounding moves N_opt by a fifth (0.799 of the four-place answer)', covers=[0.2])
+lv.claim(near(C / 6, 9.6e22, 1e9), 'C/6 = 9.6e22', covers=[9.6e22, 5.76e23])
+for (n, d, want, a_t, b_t) in [(70e9, 1.4e12, 1.9174, 0.0852, 0.1423), (280e9, 300e9, 1.9639, None, None), (1e8, 2e9, 3.3956, 0.7859, 0.9197), (1e9, 2e10, 2.5271, 0.3599, 0.4773)]:
+    la = ap.chinchilla_loss(n, d, P)
+    lb = E0 + A0 * math.exp(-AL0 * math.log(n)) + B0 * math.exp(-BE0 * math.log(d))
+    ok = near(la, lb, 1e-12) and r4(la) == want and (a_t is None or (r4(A0 / n ** AL0) == a_t and r4(B0 / d ** BE0) == b_t))
+    lv.claim(ok, f'law at N = {n:g}, D = {d:g}: {want} (module and math), terms {a_t}, {b_t}', covers=[want] + ([a_t, b_t] if a_t else []))
+lv.claim(round(6 * 70e9 * 1.4e12 / 1e23, 2) == 5.88 and round(6 * 280e9 * 300e9 / 1e23, 2) == 5.04, '6ND for the two points: 5.88e23 and 5.04e23')
+lv.claim(r4(ap.chinchilla_loss(70e9, 1.4e12, P) - E0) == 0.2274 and r4(E0 + A0 / 70e9 ** BE0 + B0 / 1.4e12 ** AL0) == 2.0517, 'l7 slips: no E 0.2274, swapped exponents 2.0517', covers=[0.2274, 2.0517])
+lv.claim(r4(ap.chinchilla_loss(1e8, 2e9, P) - E0) == 1.7056 and r4(ap.chinchilla_loss(1e9, 2e10, P) - E0) == 0.8371, 'quiz and review slips without E: 1.7056 and 0.8371', covers=[1.7056, 0.8371])
+lv.claim(near(L[12], 3.39343) and near(L[24], 2.543416), 'the synthetic losses beside the law: 3.3934 at (1e8, 2e9) and 2.5434 at (1e9, 2e10)', covers=[3.3934, 2.5434])
+secs = ap.runtime_estimate(C, 2.1e9)
+lv.claim(near(secs, C / 2.1e9) and round(secs / 1e14, 3) == 2.743 and round(secs / 3.156e7 / 1e6, 1) == 8.7 and round(secs / (365.25 * 86400) / 1e6, 1) == 8.7,
+         'runtime 2.743e14 s, 8.7 million years by 3.156e7 s and by 365.25-day years', covers=[2.743e14, 2.7e14, 8.7, 2.1, 2.1e9, 3.156e7, 3.2e7, 2.743])
+lv.claim(round(C / 3.156e7 / 1e16, 3) == 1.825 and round(C / 3.156e7 / 1e16, 2) == 1.83 and round(C / 3.156e7 / 2.1e9 / 1e6, 1) == 8.7 and round(secs / 3.156e7 / 1e6, 2) == 8.69, 'one year needs 1.825e16 FLOPs a second, 8.7 million times the browser', covers=[1.825, 1.83, 1.825e16, 1.83e16, 8.69])
+lv.claim(round(C / 86400 / 1e16, 1) == 666.7, 'slip: seconds in a day give 666.7 (units of 1e16)', covers=[666.7])
+lv.claim(round(math.log10(2.1e9), 2) == 9.32 and round(math.log10(C / 3.156e7), 2) == 16.26, 'slider: the browser is 10^9.32 FLOPs a second; one year needs 10^16.26', covers=[9.32, 0.32, 16.26])
+lv.claim(ap.grid_time(20, 6, 0.75) == 90.0 and 20 * 6 * 0.75 == 90 and ap.grid_time(20, 6, 0.85) == 102.0 and ap.grid_time(4 * 5, 3, 0.75) == 45, 'grid times 90 s, 102 s and 45 s', covers=[90, 102, 45, 0.75, 0.85, 120, 60, 15])
+lit(['0.75'], 'the measured time of one 3,000-step toy run in Pyodide 0.27.7 (0.73 s, node on this machine), rounded; not reproducible in CI')
+lv.claim(near(1e15 / 2.1e9 / 86400, 5.5114, 1e-4) and round(1e15 / 2.1e9) == 476190 and round(1e15 / 2.1e9 / 3600, 1) == 132.3, 'quiz: 1e15 FLOPs is 476,190 s, 5.5 days, 132.3 hours', covers=[5.5, 476190, 132.3, 86400, 1e15, 476190 / 86400, 24])
+se = 3.0 / math.sqrt(120)
+lv.claim(round(2 * se, 2) == 0.55 and round(se, 4) == 0.2739 and round(2 * 3.0 / 120, 2) == 0.05 and near(0.70 - 0.52, 0.18) and round(math.sqrt(120), 2) == 10.95,
+         'broker band: 2 x 3.0 / sqrt(120) = 0.55%, one se 0.27%, slip 0.05%, gap 0.18', covers=[0.55, 0.0055, 0.0027, 0.0005, 0.18, 10.95, 0.70, 0.52, 3.0, 0.152, 1.248])
+lv.claim(near(abs(0.40 - 0.4565), 0.0565) and 2 * 0.03 == 0.06, 'quiz: gap 0.0565 within 2 x 0.03 = 0.06', covers=[0.0565, 0.06, 0.03, 0.40])
+lv.claim(near(1.8e17 / 5e12, 36000) and near(1.8e17 / 5e12 / 3600, 10) and near(1.8e17 / 5e12 / 60, 600), 'review: 36,000 s = 10 hours (600 minutes)', covers=[36000, 10, 600, 3600, 1.8e17, 5e12])
+lv.claim(near(abs(0.430 - 0.4565), 0.0265), 'review: a miss by 0.0265', covers=[0.0265, 0.430])
+lv.claim(r4(0.25 / 0.55) == 0.4545 and r4(0.30 / 0.55) == 0.5455, 'review: a = 0.4545 (alpha share 0.5455)', covers=[0.4545, 0.5455])
+Gr, Nr, Dr, Rr = alloc_math(1e22, 0.34, 0.28)
+G4b, N4b, _, _ = alloc_math(1e22, AL0, BE0)
+lv.claim(round(Nr / 1e9, 2) == 5.16 and round(N4b / 1e9, 2) == 6.34 and round(G2 * 1e22 ** (0.28 / 0.62) / 1e9, 2) == 11.59 and round(1 - Nr / N4b, 3) == 0.185 and round(1e22 / 6 / 1e21, 3) == 1.667,
+         'review: 5.16 against 6.34 billion at 1e22 (18.5% lower); slip without /6 11.59', covers=[5.16, 6.34, 11.59, 0.185, 1.667, 18.5, 1e22 / 6, 1e22])
+n24 = ap.allocation(1e24, P)[0]
+lv.claim(round(n24 / 1e10, 3) == 5.185 and round(1e24 / (6 * 5.185e10 ** 2), 1) == 62.0 and round((5.185e10) ** 2 / 1e21, 3) == 2.688 and round(1e24 / 5.185e10 ** 2, 1) == 372.0,
+         'l8 quiz: 5.185e10 at 1e24, 62.0 tokens a parameter (slip 371.9)', covers=[5.185e10, 62.0, 2.689, 372.0, 371.9, 1e24, 5.185, n24 ** 2])
+lv.claim(round(alloc_math(1e21, AL0, BE0)[3], 2) == 33.98, 'allocation at 1e21: 33.98 tokens a parameter')
+h = lambda r, d: (0.5 * r * r if abs(r) <= d else d * (abs(r) - 0.5 * d))
+lv.claim(near(h(0.004, 1e-3), 3.5e-6, 1e-15) and near(0.5 * 0.004 ** 2, 8e-6, 1e-15) and near(1e-3 * 0.004, 4e-6, 1e-15) and near(0.004 - 0.0005, 0.0035), 'Huber at 0.004: 3.5e-6 (half-square 8e-6, no half 4e-6)', covers=[3.5, 8, 4, 0.0035, 0.004, 0.0005])
+lv.claim(near(h(-0.0025, 1e-3), 2e-6, 1e-15) and near(0.5 * 0.0025 ** 2, 3.125e-6, 1e-15) and near(1e-3 * (-0.0025 - 0.0005), -3e-6, 1e-15), 'Huber at -0.0025: 2e-6 (half-square 3.125e-6, signed -3e-6)', covers=[2.0, 3.125, -3.0, 0.002, 0.0025])
+lv.claim(near(h(0.0005, 1e-3), 1.25e-7, 1e-18) and near(h(0.003, 1e-3), 2.5e-6, 1e-16) and near(h(0.001, 1e-3), 5e-7, 1e-18) and near(h(-0.0002, 1e-3), 2e-8, 1e-18),
+         'Huber test values 1.25e-7, 2.5e-6, 5e-7, 2e-8', covers=[1.25e-7, 2.5e-6, 0.003, 3.5e-6, 8e-6, 2e-6, 3.125e-6])
+half = lambda p: math.log(0.5) / math.log(p)
+lv.claim(round(half(0.95), 1) == 13.5 and round(half(0.95), 2) == 13.51 and round(half(0.945), 2) == 12.25 and round(half(0.9397), 1) == 11.1 and round(math.log(0.945), 4) == -0.0566 and round(math.log(0.5), 4) == -0.6931,
+         'half-lives 13.5 (0.95), 12.25 (0.945), 11.1 (0.9397)', covers=[13.5, 13.51, 12.25, 11.1, 0.0566, 0.6931, 0.95, 0.945, 0.9397, 0.06])
+lv.claim(0.4 < (half(0.95) - half(0.945)) / (half(0.95) - half(0.9397)) < 0.6, 'rounding alone covers about half the gap to 11.1 days')
+
+# ------------------------------------------------------------------ the fit (route A module, tight; route B independent objective)
+fA = ap.fit_law(N, D, L, ap.START_GRID)
+def objB(p, lN, lD, lL, dl=1e-3):
+    a, b, e, al, be = p
+    r = np.logaddexp.reduce([a - al * lN, b - be * lD, np.full(len(lL), e)], axis=0) - lL
+    q = np.abs(r)
+    return float(np.sum(np.where(q <= dl, 0.5 * r * r, dl * (q - 0.5 * dl))))
+lN, lD, lL = np.log(N), np.log(D), np.log(L)
+best = min((optimize.minimize(objB, s, args=(lN, lD, lL), method='L-BFGS-B') for s in ap.START_GRID), key=lambda r: r.fun)
+pol = optimize.minimize(objB, best.x, args=(lN, lD, lL), method='Nelder-Mead', options={'xatol': 1e-10, 'fatol': 1e-16, 'maxiter': 40000, 'maxfev': 40000})
+xb = pol.x
+fB = {'E': math.exp(xb[2]), 'A': math.exp(xb[0]), 'B': math.exp(xb[1]), 'alpha': xb[3], 'beta': xb[4], 'a': xb[4] / (xb[3] + xb[4]), 'fun': pol.fun}
+shown = {'E': 1.702, 'A': 476.3, 'B': 381.5, 'alpha': 0.34883, 'beta': 0.28155, 'a': 0.4466}
+lv.claim(all(round(fA[k], {'E': 3, 'A': 1, 'B': 1, 'alpha': 5, 'beta': 5}.get(k, 4)) == v for k, v in shown.items()), f'Huber fit (module, 72 starts): ' + ', '.join(f'{k} {fA[k]:.5g}' for k in shown), covers=list(shown.values()))
+lv.claim(abs(fB['a'] - fA['a']) < 2e-4 and abs(fB['E'] / fA['E'] - 1) < 2e-3 and abs(fB['A'] / fA['A'] - 1) < 5e-3 and abs(fB['alpha'] - fA['alpha']) < 1e-3 and fB['fun'] <= fA['fun'] * (1 + 1e-6),
+         f"route B (own objective, L-BFGS-B then Nelder-Mead): a {fB['a']:.5f}, E {fB['E']:.4f}, A {fB['A']:.1f}, objective {fB['fun']:.6e}")
+lv.claim(round(fA['fun'] * 1e4, 3) == 1.065 and round(fA['E'], 2) == 1.70, 'objective at the best fit 1.065e-4; E near 1.70', covers=[1.065e-4, 1.70, 1.065, 1e-4])
+lv.claim(r4(0.28155 / (0.34883 + 0.28155)) == 0.4466 and r4(0.34883 / 0.63038) == 0.5534 and r4(0.28155 / 0.34883) == 0.8071 and near(0.34883 + 0.28155, 0.63038), 'a from the rounded fit: 0.4466 (slips 0.5534, 0.8071)', covers=[0.4466, 0.5534, 0.8071, 0.63038])
+lv.claim(r4(0.4565 - 0.4466) == 0.0099 and r4(0.0099 / 0.4565) == 0.0217 and round(0.4565 - 0.447, 4) == 0.0095, 'gaps 0.0099 (relative 0.0217) and 0.0095', covers=[0.0099, 0.0217, 0.0095, 0.447, 0.01])
+lv.claim(round(fA['a'], 3) == 0.447 and round(fA['alpha'], 3) == 0.349 and round(fA['beta'], 3) == 0.282 and round(fA['alpha'], 2) == 0.35, 'rounded: a 0.447, alpha 0.349 (0.35), beta 0.282', covers=[0.447, 0.349, 0.282, 0.35])
+res = optimize.least_squares(lambda p: np.logaddexp.reduce([p[0] - p[3] * lN, p[1] - p[4] * lD, np.full(25, p[2])], axis=0) - lL, [math.log(A0), math.log(B0), math.log(E0), AL0, BE0])
+lsA = {'E': math.exp(res.x[2]), 'A': math.exp(res.x[0]), 'B': math.exp(res.x[1]), 'alpha': res.x[3], 'beta': res.x[4], 'a': res.x[4] / (res.x[3] + res.x[4])}
+sq = lambda p: float(np.sum((np.logaddexp.reduce([p[0] - p[3] * lN, p[1] - p[4] * lD, np.full(25, p[2])], axis=0) - lL) ** 2))
+r2 = optimize.minimize(sq, res.x + 1e-3, method='L-BFGS-B', options=ap.TIGHT)
+ls_shown = {'E': 1.674, 'A': 424.0, 'B': 356.8, 'alpha': 0.34208, 'beta': 0.27712, 'a': 0.4475}
+lv.claim(all(round(lsA[k], {'E': 3, 'A': 1, 'B': 1, 'alpha': 5, 'beta': 5}.get(k, 4)) == v for k, v in ls_shown.items()) and abs(r2.x[4] / (r2.x[3] + r2.x[4]) - lsA['a']) < 1e-4,
+         'least squares from the truth (least_squares and L-BFGS-B on the summed squares): ' + ', '.join(f'{k} {lsA[k]:.5g}' for k in ls_shown), covers=list(ls_shown.values()))
+lv.claim(round(476.3 / 424.0 - 1, 2) == 0.12 and round(476.3 / 424.0, 3) == 1.123 and round(476.3 / 424.0, 2) == 1.12 and round(476.3 / 406.4 - 1, 2) == 0.17 and round(424.0 / 406.4 - 1, 2) == 0.04 and round(fA['A'] / lsA['A'] - 1, 3) == 0.123,
+         'A: 12% (12.3%) between the fits, 17% and 4% above 406.4', covers=[0.12, 0.17, 1.123, 1.12, 0.123, 12.3, 17])
+lv.claim(round(abs(fA['a'] - lsA['a']), 3) == 0.001 and round(abs(0.4475 - 0.4466) / 0.4475, 3) == 0.002 and round(0.4475 - 0.4466, 4) == 0.0009, 'a: 0.001 apart (0.2%, plain 0.0009)', covers=[0.001, 0.002, 0.0009, 0.2])
+lv.claim(round((381.5 - 356.8) / 356.8, 3) == 0.069 and round(abs(381.5 - 410.7) / 410.7, 3) == 0.071, 'B: 6.9% between fits (7.1% against the truth)', covers=[0.069, 0.071, 6.9])
+def fmtfit(f, five=True):
+    return [f"{f['E']:.3f}", f"{f['A']:.1f}", f"{f['B']:.1f}", f"{f['alpha']:.5f}" if five else '', f"{f['beta']:.5f}" if five else '', f"{f['a']:.4f}"]
+t7 = F[L7]['screens'][6]['canvas']['params']['rows']
+t8 = F[L8]['screens'][4]['canvas']['params']['rows']
+t5 = F[L5]['screens'][6]['canvas']['params']['rows']
+lv.claim(t7[0][1:] == fmtfit(fA) and t7[1][1:] == fmtfit(lsA) and t8[0][1:] == [f"{fA['A']:.1f}", f"{fA['B']:.1f}", f"{fA['a']:.4f}"] and t8[1][1:] == [f"{lsA['A']:.1f}", f"{lsA['B']:.1f}", f"{lsA['a']:.4f}"]
+         and [t5[0][2], t5[1][2], t5[2][2]] == [f"{fA['A']:.1f}", f"{fA['B']:.1f}", f"{fA['a']:.4f}"] and F[L7]['screens'][8]['canvas']['params']['rows'] == t7,
+         'the fit tables of l5, l7 (twice) and l8 print the two fits as computed here')
+nf = ap.allocation(C, fA)
+lv.claim(round(nf[0] / 1e9, 1) == 36.7 and round(nf[2]) == 71 and round(1 - nf[0] / N4, 2) == 0.09 and round(nf[2] / R4 - 1, 1) == 0.2, f'our fit: 36.7 billion, {nf[2]:.2f} (about 71) tokens a parameter, 9% below 40.3, advice moved by a fifth', covers=[36.7, 71, 0.09, 9])
+Fr_ = {'A': 476.3, 'B': 381.5, 'alpha': 0.34883, 'beta': 0.28155}
+nr = ap.allocation(C, Fr_)
+Gf = (0.34883 * 476.3 / (0.28155 * 381.5)) ** (1 / 0.63038)
+lv.claim(round(Gf, 5) == 1.99767 and round(nr[0] / 1e9, 2) == 36.75 and round(1.99767 * (C / 6) ** 0.446635 / 1e9, 2) == 36.75 and round(nr[0] * 6 ** (0.28155 / 0.63038) / 1e9, 2) == 81.80 and round(0.28155 / 0.63038, 6) == 0.446635 and round(1 - nr[0] / N4, 2) == 0.09,
+         'homework: G 1.9977, N_opt 36.75 billion from the rounded fit (slip 81.80), 9% below', covers=[1.99767, 36.75, 81.8, 0.446635])
+# a start in a poor minimum, and the outlier
+fs = ap.fit_law(N, D, L, [[0, 10, -1, 0.5, 0.2]])
+lv.claim(round(fs['E'], 2) == 2.40 and round(fs['A']) == 118 and fs['beta'] > 1 and 24 < fs['fun'] / fA['fun'] < 26 and fs['B'] / 2e8 ** fs['beta'] < 1e-6,
+         f"one start (0, 10, -1, 0.5, 0.2): E {fs['E']:.3f}, A {fs['A']:.1f}, beta {fs['beta']:.3f}, objective {fs['fun'] / fA['fun']:.1f} times the best, data term below 1e-6",
+         covers=[2.40, 118, 25, 1e-6, 1e-7])
+bad = [ap.fit_law(N, D, L, [s])['fun'] for s in ([0, 5, -1, 0.5, 0.2], [0, 10, -1, 0.5, 0.2])]
+lv.claim(all(b > 3e-4 for b in bad) and ap.fit_law(N, D, L, [[5, 0, -1, 0.5, 0.2]])['fun'] < 1.07e-4, 'S3 in the code tests: the first and last starts stop in poor minima, the middle one reaches the best')
+Lc = L.copy()
+Lc[12] *= 1.3
+fo = ap.fit_law(N, D, Lc, ap.START_GRID)
+lN2 = np.log(Lc)
+sqo = min((optimize.minimize(lambda p: float(np.sum((np.logaddexp.reduce([p[0] - p[3] * lN, p[1] - p[4] * lD, np.full(25, p[2])], axis=0) - lN2) ** 2)), s, method='L-BFGS-B', options=ap.TIGHT) for s in ap.START_GRID), key=lambda r: r.fun)
+sa, sb = sqo.x[3], sqo.x[4]
+lv.claim(round(fo['alpha'], 2) == 0.35 and round(fo['alpha'], 4) == 0.3478 and round(fo['a'], 4) == 0.4462 and round(sa, 2) == 0.20 and round(sa, 4) == 0.1984 and round(sb / (sa + sb), 4) == 0.3942,
+         f'one run 30% high: Huber alpha {fo["alpha"]:.4f} a {fo["a"]:.4f}; squared error alpha {sa:.4f} a {sb / (sa + sb):.4f} (72 starts)', covers=[0.3478, 0.4462, 0.1984, 0.3942, 0.20, 1.3, 0.30])
+t10 = F[L7]['screens'][10]['canvas']['params']['rows']
+lv.claim(t10 == [['Huber on log L', f"{fo['alpha']:.4f}", f"{fo['a']:.4f}"], ['Squared error on log L', f'{sa:.4f}', f'{sb / (sa + sb):.4f}']], 'the l7 transfer table prints the two outlier fits as computed here')
+
+# ------------------------------------------------------------------ the phase diagram (cached runs; a sample retrained)
+RS, SS = [0.1, 0.3, 0.7, 1.5, 3.0], [0.0, 0.5, 0.8, 0.9]
+def run(r, S, seed):
+    W, b, _ = io3.train_toy(2, 1, S, [1.0, r], 3000, 1024, 0.01, seed)
+    return {'w': W[0].tolist(), 'b': b.tolist(), 'loss': io3.toy_eval_loss(W, b, S, [1.0, r]), 'loss97': io3.toy_eval_loss(W, b, S, [1.0, r], 97)}
+if WRITE:
+    cache = {'phase': {f'{S}|{r}': [run(r, S, s) for s in range(6)] for S in SS + [] for r in RS}}
+    cache['edge'] = [run(1.0, 0.0, s) for s in range(6)]
+    bs_rng, alist = np.random.default_rng(0), []
+    for _ in range(200):
+        i = bs_rng.integers(0, 25, 25)
+        alist.append(ap.fit_law(N[i], D[i], L[i], [[0, 0, 0.5, 0.5, 0.2], [5, 5, 0.5, 0.2, 0.5]])['a'])
+    cache['bootstrap'] = {'seed': 0, 'starts': [[0, 0, 0.5, 0.5, 0.2], [5, 5, 0.5, 0.2, 0.5]], 'a': alist}
+    cache['provenance'] = 'Written by docs/reports/ai-papers-L2-numbers.py --write: interp_ops_l3.train_toy(2, 1, S, [1, r], 3000, 1024, 0.01, seed), losses by toy_eval_loss (seed 99 and 97, 200,000 samples); bootstrap refits by ai_papers_ops_l2.fit_law.'
+    with open(RUNS, 'w') as f:
+        json.dump(cache, f, separators=(',', ':'))
+cache = json.load(open(RUNS))
+def cls_sign(w):                                                             # route B rule: products and sizes
+    s1, s2 = abs(w[0]) > 0.5, abs(w[1]) > 0.5
+    return {(True, True): 'S' if w[0] * w[1] < 0 else '?', (True, False): '1', (False, True): '2', (False, False): '0'}[(s1, s2)]
+split = 0
+drift = 0.0
+for S in SS:
+    for r in RS:
+        runs = cache['phase'][f'{S}|{r}']
+        classes = [ap.classify_cell(x['w']) for x in runs]
+        lv.claim(classes == [cls_sign(x['w']) for x in runs], f'cell S={S} r={r}: module rule and sign rule agree on all 6 seeds')
+        if len(set(classes)) > 1:
+            split += 1
+        for s in (range(6) if len(set(classes)) > 1 else [0]):
+            x = run(r, S, s)
+            drift = max(drift, max(abs(a - b) for a, b in zip(x['w'] + x['b'] + [x['loss']], runs[s]['w'] + runs[s]['b'] + [runs[s]['loss']])))
+lv.claim(drift < 1e-8, f'retrained runs (every seed of the split cells, seed 0 elsewhere) agree with the file to {drift:.1e}')
+lv.claim(split == 6, f'{split} cells have seeds that disagree')
+def cell(S, r):
+    runs = cache['phase'][f'{S}|{r}']
+    k = min(range(6), key=lambda i: runs[i]['loss'])
+    c = ap.classify_cell(runs[k]['w'])
+    agree = sum(ap.classify_cell(x['w']) == c for x in runs)
+    return c, agree, runs
+shown_grid = F[L6]['screens'][5]['canvas']['params']['matrices'][0]['rows']
+calc_grid = [[(lambda c, a: c if a == 6 else f'{c} {a}/6')(*cell(S, r)[:2]) for r in RS] for S in SS]
+lv.claim(shown_grid == calc_grid, f'l6 grid on screen equals the runs: {calc_grid}')
+nS = sum(cell(S, r)[0] == 'S' for S in SS for r in RS)
+n6 = sum(cell(S, r)[0] == 'S' and cell(S, r)[1] == 6 for S in SS for r in RS)
+lv.expect(L6, 'screens[5].widget.answer', nS)
+lv.expect(L6, 'screens[5].widget.wrong[0].value', n6)
+lv.expect(L6, 'screens[5].widget.wrong[1].value', nS - n6)
+lv.claim(nS == 11 and [sum(cell(S, r)[0] == 'S' for r in RS) for S in SS] == [0, 2, 4, 5] and 120 == 4 * 5 * 6, '11 of 20 cells superposed; rows 0, 2, 4, 5; 120 runs', covers=[11, 20, 120, 4, 5])
+lv.literal('1,024', why='the batch size, an input of the runs')
+lv.literal('3,000', why='the number of steps, an input of the runs')
+lv.literal('1,000', why='the short-run length used in the code tests, an input')
+lit(['0.01', '0.5', '0.1', '0.3', '0.7', '1.5', '0.8', '0.9'], 'an input: learning rate, threshold, or an axis value of the grid')
+c07, a07, runs07 = cell(0.8, 0.7)
+shown_trap = F[L6]['screens'][6]['canvas']['params']['rows']
+calc_trap = [[str(s), ap.classify_cell(x['w']), f"{x['loss']:.4f}"] for s, x in enumerate(runs07)]
+lv.claim(shown_trap == calc_trap and c07 == 'S' and a07 == 3, f'l6 trap table equals the runs of r = 0.7, S = 0.8: {calc_trap}', covers=[0.0111, 0.0395, 0.0110])
+best07, worst07 = min(x['loss'] for x in runs07), runs07[1]['loss']
+lv.claim(round(worst07 / best07, 1) == 3.6 and worst07 / best07 > 3 and ap.classify_cell(runs07[1]['w']) == '1', f'seed 1 loss {worst07:.4f} is {worst07 / best07:.2f} times the best {best07:.4f}', covers=[3.6])
+edge = cache['edge']
+for s in range(6):
+    x = run(1.0, 0.0, s)
+    drift = max(drift, max(abs(a - b) for a, b in zip(x['w'] + [x['loss'], x['loss97']], edge[s]['w'] + [edge[s]['loss'], edge[s]['loss97']])))
+lv.claim(drift < 1e-8, 'the six r = 1, S = 0 runs retrained agree with the file')
+shown_edge = F[L6]['screens'][7]['canvas']['params']['rows']
+fmt3 = lambda v: f'{v:.3f}'.replace('-', '−')
+calc_edge = [[str(s), fmt3(x['w'][0]), fmt3(x['w'][1]), ap.classify_cell(x['w']), f"{x['loss']:.5f}"] for s, x in enumerate(edge)]
+lv.claim(shown_edge == calc_edge, f'l6 edge table equals the runs: {calc_edge}', covers=[0.08303, 0.08352, 0.08304])
+le = [x['loss'] for x in edge]
+lv.claim(min(range(6), key=lambda i: le[i]) == 4 and edge[5]['loss97'] < edge[4]['loss97'] and round(le[5] - le[4], 5) == 0.00001 and max(le) - min(le) < 0.0005 and max(range(6), key=lambda i: le[i]) == 0,
+         'seed 4 lowest by 0.00001 over seed 5; on batch 97 seed 5 is lower; all six within 0.0005; seed 0 highest', covers=[0.00001, 0.0005, 0.001])
+hand = F[L6]['screens'][2]['canvas']['params']['rows']
+want_hand = [(cell(0.5, 3.0), '2'), (cell(0.8, 0.7), 'S'), (cell(0.8, 0.1), '1')]
+ok = all(fmt3(c[2][min(range(6), key=lambda i: c[2][i]['loss'])]['w'][0]).replace('−0.000', '0.000') == row[3] and fmt3(c[2][min(range(6), key=lambda i: c[2][i]['loss'])]['w'][1]) == row[4] and c[0] == w for (c, w), row in zip(want_hand, hand))
+lv.claim(ok, 'l6 hand table: the best runs of (S 0.5, r 3), (0.8, 0.7), (0.8, 0.1) with classes 2, S, 1', covers=[1.015, 1.004, 1.0, 0.007, 1.000, 0.000])
+lv.claim(cls_sign([-0.98, 1.01]) == 'S' and cls_sign([0.62, 0.44]) == '1' and cls_sign([0.9, 0.8]) == '?', 'quiz and review vectors: (-0.98, 1.01) S, (0.62, 0.44) 1', covers=[0.98, 1.01, 0.62, 0.44])
+lv.claim(min([0.012, 0.011, 0.040, 0.012, 0.039]) == 0.011 and min([0.0204, 0.0071, 0.0069, 0.0203]) == 0.0069 and round(0.0069 / 0.0203, 2) == 0.34,
+         'invented seed tables: lowest 0.011 (S, 3 of 5) and 0.0069 (S, 2 of 4), a third of 0.0203', covers=[0.011, 0.0069, 0.0203, 0.012, 0.040, 0.039, 0.0204, 0.0071])
+lv.literal('a third', why='0.0069 / 0.0203 = 0.34, checked in the claim above')
+VEND = F[L6]['screens'][9]['canvas']['params']['matrices']
+diff = [(i, j) for i in range(3) for j in range(4) if VEND[0]['rows'][i][j] != VEND[1]['rows'][i][j]]
+lv.expect(L6, 'screens[9].widget.answer', len(diff))
+lv.claim(diff == [(0, 3), (2, 1)], 'transfer: the two grids differ in cells (0, 3) and (2, 1)', covers=[2, 12])
+lit(['10%', '20%', '30%', '40%'], 'axis labels of an invented regime grid')
+
+# ------------------------------------------------------------------ bootstrap
+bs = cache['bootstrap']
+rngb, again = np.random.default_rng(bs['seed']), []
+for _ in range(30):
+    i = rngb.integers(0, 25, 25)
+    again.append(ap.fit_law(N[i], D[i], L[i], bs['starts'])['a'])
+lv.claim(len(bs['a']) == 200 and max(abs(a - b) for a, b in zip(again, bs['a'][:30])) < 1e-6, 'the first 30 bootstrap refits recomputed agree with the file to 1e-6')
+srt = sorted(bs['a'])
+def qhand(p):
+    h_ = (len(srt) - 1) * p
+    lo_ = math.floor(h_)
+    return srt[lo_] + (h_ - lo_) * (srt[lo_ + 1] - srt[lo_])
+q1, q2 = float(np.quantile(bs['a'], 0.025)), float(np.quantile(bs['a'], 0.975))
+lv.claim(near(q1, qhand(0.025), 1e-12) and near(q2, qhand(0.975), 1e-12) and round(q1, 2) == 0.39 and round(q2, 2) == 0.49 and round(q2 - q1, 1) == 0.1 and q1 < 0.4466 < 0.4565 < q2,
+         f'bootstrap 95%: {q1:.4f} to {q2:.4f} (numpy and by hand), width {q2 - q1:.3f}, holds 0.4466 and 0.4565', covers=[0.39, 0.49, 0.1, 200, 0.05, 0.36, 0.52, 0.3885, 0.4945])
+h10 = ap.bootstrap_exponent(N, D, L, 10, 3, bs['starts'])
+lv.claim(round(h10[0], 2) == 0.39 and round(h10[1], 2) == 0.48 and h10[0] < 0.4466 < 0.4565 < h10[1], f'homework: 10 refits with seed 3 give {h10[0]:.4f} to {h10[1]:.4f}', covers=[0.39, 0.48])
+Ls = L.copy()
+rs3, m = np.random.default_rng(3), []
+for _ in range(50):
+    i = rs3.integers(0, 25, 25)
+    m.append(float(np.mean(Ls[i])))
+lv.claim(near(np.quantile(m, 0.025), 3.3627166109999997, 1e-12) and near(np.quantile(m, 0.975), 3.9372829189999994, 1e-12), 'homework stand-in: mean-loss quantiles 3.3627 and 3.9373', covers=[3.3627, 3.9373])
+lv.claim(near(0.4565 - 0.0565, 0.40), 'spread band of about 0.05 either side', covers=[0.05])
+
+# ------------------------------------------------------------------ every code widget: solution, starter and mutants in CPython
+def norm(v):
+    if hasattr(v, 'tolist') and not isinstance(v, (int, float, str)):
+        v = v.tolist()
+    if isinstance(v, tuple):
+        v = list(v)
+    if isinstance(v, dict):
+        return {k: norm(x) for k, x in v.items()}
+    return [norm(x) for x in v] if isinstance(v, list) else v
+
+
+def same(a, b, cmp, tol):
+    a, b = norm(a), norm(b)
+    if isinstance(a, dict) or isinstance(b, dict):
+        return isinstance(a, dict) and isinstance(b, dict) and set(a) == set(b) and all(same(a[k], b[k], cmp, tol) for k in a)
+    if isinstance(a, list) or isinstance(b, list):
+        return isinstance(a, list) and isinstance(b, list) and len(a) == len(b) and all(same(x, y, cmp, tol) for x, y in zip(a, b))
+    if cmp == 'isclose' and isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool):
+        rel = (tol or {}).get('rel', 0 if tol else 1e-9) or 0
+        ab = (tol or {}).get('abs', 0 if tol else 1e-12) or 0
+        return math.isclose(a, b, rel_tol=rel, abs_tol=ab)
+    return a == b
+
+
+def run_tests(w, src, tests=None):
+    cwd = os.getcwd()
+    os.chdir(DATA)
+    res = []
+    try:
+        ns = {'__name__': '__zq__', '__learner_source__': src}
+        exec(ZQ_LIB, ns)
+        try:
+            exec(w.get('prelude', ''), ns)
+            exec(src, ns)
+        except Exception:
+            return [False] * len(tests or w['tests'])
+        for t in (tests or w['tests']):
+            try:
+                if t.get('setup'):
+                    exec(t['setup'], ns)
+                res.append(same(eval(t['call'], ns), eval(t['expect'], ns), t.get('compare', 'equal'), t.get('tol')))
+            except Exception:
+                res.append(False)
+    finally:
+        os.chdir(cwd)
+    return res
+
+
+def widgets(doc):
+    for key in ('screens', 'items'):
+        for i, s in enumerate(doc.get(key, [])):
+            w = s.get('widget')
+            if isinstance(w, dict) and w.get('kind') == 'code':
+                yield f'{key}[{i}]', w, s.get('feedback', {}).get('byKey', {})
+
+
+n_code = 0
+for fid, doc in F.items():
+    for path, w, bk in widgets(doc):
+        n_code += 1
+        r = run_tests(w, w['solution'])
+        lv.claim(all(r), f'{fid} {path}: the model solution passes all {len(r)} hidden tests in CPython' + ('' if all(r) else f' (fails {[i + 1 for i, x in enumerate(r) if not x]})'))
+        lv.claim(not any(run_tests(w, w['starter'])), f'{fid} {path}: the starter fails every test')
+        lv.claim(all(run_tests(w, w['solution'], w['examples'])), f'{fid} {path}: the examples pass with the solution')
+        ms = w.get('mutants', [])
+        lv.claim(len(ms) >= 2, f'{fid} {path}: {len(ms)} mutants')
+        for m in ms:
+            rm = run_tests(w, m['source'])
+            first = next((i + 1 for i, x in enumerate(rm) if not x), None)
+            lv.claim(first == m['test'] and f"test-{m['test']}" in bk, f"{fid} {path}: mutant '{m['symptom'][:44]}' first fails test {m['test']}, which has a byKey line")
+        lv.claim(all(any(m['test'] == int(k.split('-')[1]) for m in ms) for k in bk if k.startswith('test-')), f'{fid} {path}: every byKey test line is reached by a mutant')
+        for t in w['tests'] + w['examples']:
+            try:
+                v = eval(t['expect'], {})
+            except Exception:
+                continue
+            for x in (v if isinstance(v, list) else [v]):
+                for y in (x if isinstance(x, list) else [x]):
+                    if isinstance(y, (int, float)) and not isinstance(y, bool):
+                        lv._cover(y)
+lv.claim(n_code == 9, f'{n_code} code widgets in the level')
+ns = {}
+exec(F[L8]['screens'][8]['widget']['solution'], ns)
+lv.claim(all(abs(a / b - 1) < 1e-12 for a, b in zip(ns['allocation'](C, P), ap.allocation(C, P))), 'module allocation = lesson solution')
+ns = {}
+exec(F[L6]['screens'][3]['widget']['solution'], ns)
+lv.claim(all(ns['classify_cell'](w_) == ap.classify_cell(w_) for w_ in ([1, -1], [1, 1], [0.6, 0.1], [0.1, -0.7], [0.2, 0.3], [0.5, -0.9])), 'module classify_cell = lesson solution')
+c5, W5, b5 = ap.train_cell(1.5, 0.0, 5, 256, 0)
+lv.claim(near(W5[0][0], 0.12880089345117277, 1e-12) and near(W5[0][1], -0.15798065693205698, 1e-12), 'the 5-step weights of the code test (module train_cell)')
+short = {s: ap.train_cell(1.0, 0.9, 1000, 256, s) for s in (0, 1, 4)}
+sl = {s: io3.toy_eval_loss(v[1], v[2], 0.9, [1.0, 1.0], 99, 20000) for s, v in short.items()}
+lv.claim([short[s][0] for s in (0, 1, 4)] == ['S', '2', '1'] and round(sl[0], 4) == 0.0037 and sl[0] < min(sl[1], sl[4]),
+         f'short runs at r = 1, S = 0.9: seed 0 S ({sl[0]:.4f}, lowest), seed 1 class 2, seed 4 class 1', covers=[0.0037])
+
+# ------------------------------------------------------------------ inputs and words
+lit(['2.1 billion', '25', '72', '0.02', '0.005', '1%', '6', '3', '1.4', '0.2', '0.6', '0.25', '0.30', '0.40', '476', '424', '381', '20'], 'an input stated on screen (speed, counts, tolerances, axis values), not a computed result')
+lit(['10^16', '10^{16}', '10^18', '10^{18}', '10^9', '10^{9}', '10^7', '10^{7}', '10^8', '10^{8}', '256', '50', 70e9, 1.4e12, 280e9, 300e9, 2e9, 2e10, 1e8, 1e7], 'an input stated on screen: a unit of the answer, a batch size, a resample count, or a point (N, D) at which the law is evaluated')
+lit(['10^{-3}', '1e-3', '10^{-4}', '2 \\times 10^{-9}', '10^{-9}', '10^{-6}', '10^{-12}'], 'a tolerance, a Huber delta or an order of magnitude stated as an input')
+lv.check_wrongs()
+print(f'time {time.time() - T0:.1f} s')
+lv.report()
