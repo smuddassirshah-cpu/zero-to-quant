@@ -1,0 +1,571 @@
+{
+  "id": "problems-2",
+  "course": "interp",
+  "level": 2,
+  "title": "Patterns, copies and compositions",
+  "minutes": 40,
+  "items": [
+    {
+      "id": "p-one-back",
+      "difficulty": 4,
+      "skills": [
+        "ip-circuits"
+      ],
+      "prose": "A hand-built previous-token head reads sequences of 7 positions, BOS at position 0. It gives the key one position back a score of 2 and every other visible key a score of 0. The causal mask lets row $i$ see positions 0 to $i$.",
+      "parts": [
+        {
+          "question": "What weight does row 3 put on position 2? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.7112,
+            "tol": {
+              "abs": 0.0001
+            },
+            "wrong": [
+              {
+                "id": "nomask",
+                "value": 0.5519,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "exp(2)/(exp(2) + 6)"
+              },
+              {
+                "id": "count",
+                "value": 0.6488,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "exp(2)/(exp(2) + 4)"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Row 3 sees positions 0 to 3: one key at score 2 and three at 0, so $e^2/(e^2 + 3) \\approx 0.7112$.",
+            "generic": "Not quite. Count the keys row 3 can see, then take the softmax.",
+            "byKey": {
+              "nomask": "You let row 3 see all 7 positions. The mask hides positions 4 to 6.",
+              "count": "You counted four keys at score 0. Row 3 sees four keys in all, and one of them is position 2 itself."
+            }
+          },
+          "explain": {
+            "text": "Row 3 sees four keys: position 2 at score 2 and positions 0, 1 and 3 at 0. The softmax gives position 2 the weight $e^2/(e^2 + 3) = 7.3891/10.3891 \\approx 0.7112$."
+          }
+        },
+        {
+          "question": "Row 3 gave 0.7112 in part 1. What is the head's previous-token score, the mean weight one back over rows 1 to 6? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.696,
+            "tol": {
+              "abs": 0.0001
+            },
+            "wrong": [
+              {
+                "id": "row3",
+                "value": 0.7112,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "exp(2)/(exp(2) + 3)"
+              },
+              {
+                "id": "nomask",
+                "value": 0.5519,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "exp(2)/(exp(2) + 6)"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Row $i$ puts $e^2/(e^2 + i)$ one back: 0.8808, 0.7870, 0.7112, 0.6488, 0.5964 and 0.5519, with mean $\\approx 0.6960$.",
+            "generic": "Not quite. Each row sees one more key than the row before, so its weight one back falls.",
+            "byKey": {
+              "row3": "That is row 3 alone. The weight falls from row to row, so average all six.",
+              "nomask": "You let every row see all 7 positions. Under the mask row $i$ sees only positions 0 to $i$."
+            }
+          },
+          "explain": {
+            "text": "Row $i$ sees $i$ keys at 0 beside the one at 2, so its weight one back is $e^2/(e^2 + i)$. Over rows 1 to 6 the weights fall from 0.8808 to 0.5519, and their mean is $4.1761 / 6 \\approx 0.6960$."
+          }
+        },
+        {
+          "question": "Take the score 0.6960 from part 2. What would it be if row 0 were counted, with its weight on itself? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.7394,
+            "tol": {
+              "abs": 0.0001
+            },
+            "wrong": [
+              {
+                "id": "zero",
+                "value": 0.5966,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "6*0.6960/7"
+              },
+              {
+                "id": "avg",
+                "value": 0.848,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "(0.6960 + 1)/2"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Row 0 puts weight 1 on itself, so the mean becomes $(6 \\times 0.6960 + 1)/7 \\approx 0.7394$.",
+            "generic": "Not quite. Row 0 adds one row with weight 1 to the six already averaged.",
+            "byKey": {
+              "zero": "You counted row 0 with weight 0. Its only key is itself, so the mask gives it weight 1.",
+              "avg": "You averaged the old score with 1 as if each counted once. Row 0 is one row against six."
+            }
+          },
+          "explain": {
+            "text": "Under the mask row 0 sees only itself, so its weight is 1 in every head. Counting it gives $(6 \\times 0.6960 + 1)/7 \\approx 0.7394$: the score drifts towards the mask's value, which is why row 0 is left out."
+          }
+        },
+        {
+          "question": "The head has width 9 and its one-back score is $c^2/\\sqrt 9$. What $c^2$ makes row 6 put weight 0.95 one back? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 14.21,
+            "tol": {
+              "abs": 0.005
+            },
+            "wrong": [
+              {
+                "id": "noroot",
+                "value": 4.74,
+                "tol": {
+                  "abs": 0.005
+                },
+                "slip": "ln(114)"
+              },
+              {
+                "id": "one",
+                "value": 8.83,
+                "tol": {
+                  "abs": 0.005
+                },
+                "slip": "3*ln(19)"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Row 6 needs $e^s / (e^s + 6) = 0.95$, so $e^s = 114$ and $s = \\ln 114 \\approx 4.7362$; then $c^2 = 3s \\approx 14.21$.",
+            "generic": "Not quite. Solve for the score first, then undo the division by $\\sqrt 9$.",
+            "byKey": {
+              "noroot": "That is the score $s$. The score is $c^2/3$, so multiply by 3.",
+              "one": "You solved with one key at 0 beside it. Row 6 sees six other keys."
+            }
+          },
+          "explain": {
+            "text": "Row 6 has six other keys at 0, so $e^s/(e^s + 6) = 0.95$ gives $e^s = 0.95 \\times 6 / 0.05 = 114$. Then $s = \\ln 114 \\approx 4.7362$, and since $s = c^2/3$, $c^2 = 3 \\times 4.7362 \\approx 14.21$."
+          }
+        }
+      ]
+    },
+    {
+      "id": "p-repeat-five",
+      "difficulty": 5,
+      "skills": [
+        "ip-circuits"
+      ],
+      "prose": "A model reads sequences of BOS, 5 distinct tokens from a vocabulary of 20, then the same 5 again: 11 positions, 0 to 10. Position $i$ predicts the token at $i + 1$, so there are 10 predictions. The table gives where its induction head puts its weight in rows 6 to 9.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Row",
+            "Earlier copy",
+            "Token after it",
+            "BOS"
+          ],
+          "rows": [
+            [
+              "6",
+              "0.03",
+              "0.92",
+              "0.02"
+            ],
+            [
+              "7",
+              "0.05",
+              "0.88",
+              "0.04"
+            ],
+            [
+              "8",
+              "0.02",
+              "0.95",
+              "0.01"
+            ],
+            [
+              "9",
+              "0.06",
+              "0.85",
+              "0.05"
+            ]
+          ],
+          "align": "center"
+        },
+        "state": {}
+      },
+      "parts": [
+        {
+          "question": "How many of the 10 predictions can an induction head make from the first half?",
+          "widget": {
+            "kind": "numeric",
+            "answer": 4,
+            "tol": {
+              "abs": 0
+            },
+            "wrong": [
+              {
+                "id": "five",
+                "value": 5,
+                "tol": {
+                  "abs": 0
+                }
+              },
+              {
+                "id": "all",
+                "value": 10,
+                "tol": {
+                  "abs": 0
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Positions 6, 7, 8 and 9 predict tokens the first half has already shown: 4 predictions.",
+            "generic": "Not quite. A prediction needs the current token's earlier copy and a token after it to copy.",
+            "byKey": {
+              "five": "Position 5 predicts the first token of the repeat, which nothing earlier gives away.",
+              "all": "The first half and position 5 predict tokens no earlier position has shown."
+            }
+          },
+          "explain": {
+            "text": "Positions 0 to 5 predict tokens nothing before them shows; position 10 has no prediction. At 6 to 9 the current token appeared before, so the head can copy the token after it: 4 predictions."
+          }
+        },
+        {
+          "question": "Over the four rows from part 1, what is the head's induction score? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.9,
+            "tol": {
+              "abs": 0.005
+            },
+            "wrong": [
+              {
+                "id": "same",
+                "value": 0.04,
+                "tol": {
+                  "abs": 0.004
+                },
+                "slip": "(0.03 + 0.05 + 0.02 + 0.06)/4"
+              },
+              {
+                "id": "bos",
+                "value": 0.03,
+                "tol": {
+                  "abs": 0.004
+                },
+                "slip": "(0.02 + 0.04 + 0.01 + 0.05)/4"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The induction score averages the weight on the token after the earlier copy: $(0.92 + 0.88 + 0.95 + 0.85)/4 = 0.90$.",
+            "generic": "Not quite. Average the column the induction rule names.",
+            "byKey": {
+              "same": "That is the same-token score, the weight on the earlier copy itself. Induction looks one after it.",
+              "bos": "That averages the BOS column. Induction looks one after the earlier copy."
+            }
+          },
+          "explain": {
+            "text": "The induction rule names the token one after the earlier copy. Its weights in rows 6 to 9 are 0.92, 0.88, 0.95 and 0.85, with mean $3.6 / 4 = 0.90$."
+          }
+        },
+        {
+          "question": "Suppose the model's chance of the right token at positions 6 to 9 equals the head's weight there. What is its mean loss over those four, in nats? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.1063,
+            "tol": {
+              "abs": 0.0001
+            },
+            "wrong": [
+              {
+                "id": "ofmean",
+                "value": 0.1054,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "-ln(0.9)"
+              },
+              {
+                "id": "bits",
+                "value": 0.1533,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "0.4250/4/ln(2)"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The losses are $-\\ln 0.92$, $-\\ln 0.88$, $-\\ln 0.95$ and $-\\ln 0.85$: 0.0834, 0.1278, 0.0513 and 0.1625, with mean $\\approx 0.1063$.",
+            "generic": "Not quite. Take the loss at each position, then average.",
+            "byKey": {
+              "ofmean": "You took the loss of the mean weight, $-\\ln 0.90$. Average the four losses instead; the log bends, so the two differ.",
+              "bits": "That is in bits. Use the natural log for nats."
+            }
+          },
+          "explain": {
+            "text": "Each loss is $-\\ln$ of the chance: 0.0834, 0.1278, 0.0513 and 0.1625. They add to 0.4250, so the mean is $0.4250 / 4 \\approx 0.1063$ nats."
+          }
+        },
+        {
+          "question": "Early is the mean loss on predictions 0 to 4, where the model guesses uniformly. Using a late loss of 0.1063 from part 3, what is the in-context learning score, late minus early? Give 3 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": -2.889,
+            "tol": {
+              "abs": 0.001
+            },
+            "wrong": [
+              {
+                "id": "sign",
+                "value": 2.889,
+                "tol": {
+                  "abs": 0.001
+                },
+                "slip": "2.9957 - 0.1063"
+              },
+              {
+                "id": "ten",
+                "value": -2.196,
+                "tol": {
+                  "abs": 0.001
+                },
+                "slip": "0.1063 - ln(10)"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Early is $\\ln 20 \\approx 2.9957$, so the score is $0.1063 - 2.9957 \\approx -2.889$.",
+            "generic": "Not quite. A uniform guess over 20 tokens costs $\\ln 20$.",
+            "byKey": {
+              "sign": "You took early minus late. The score is late minus early, so learning in context makes it negative.",
+              "ten": "You used 10 tokens. This model's vocabulary has 20."
+            }
+          },
+          "explain": {
+            "text": "A uniform guess over 20 tokens costs $\\ln 20 \\approx 2.9957$ nats. Late minus early is $0.1063 - 2.9957 \\approx -2.889$: strongly negative, so the model learns in context."
+          }
+        }
+      ]
+    },
+    {
+      "id": "p-rank-one",
+      "difficulty": 4,
+      "skills": [
+        "ip-circuits"
+      ],
+      "prose": "An earlier head in a model with a stream 3 wide has $\\mathbf W_V = (1, 2, 2)^\\top$, 3 by 1, and $\\mathbf W_O = (0, 0.6, 0.8)$, 1 by 3. Its OV circuit is $\\mathbf A = \\mathbf W_V \\mathbf W_O$. Two later heads have QK circuits whose transposes are $\\mathbf B_1 = \\operatorname{diag}(0, 1, 1)$ and $\\mathbf B_2 = \\operatorname{diag}(1, 0, 1)$.",
+      "parts": [
+        {
+          "question": "When the earlier head attends to a position whose stream is $(0, 0, 1)$, what does it write into the third coordinate? Give a decimal.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 1.6,
+            "tol": {
+              "abs": 0.001
+            },
+            "wrong": [
+              {
+                "id": "wv",
+                "value": 0.8,
+                "tol": {
+                  "abs": 0.001
+                },
+                "slip": "0.8"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The value is $(0, 0, 1)\\mathbf W_V = 2$, and $2 \\times (0, 0.6, 0.8) = (0, 1.2, 1.6)$, so the third coordinate is 1.6.",
+            "generic": "Not quite. Multiply the stream by $\\mathbf W_V$, then by $\\mathbf W_O$.",
+            "byKey": {
+              "wv": "You used $\\mathbf W_O$ alone. The stream first passes through $\\mathbf W_V$, which gives 2 here."
+            }
+          },
+          "explain": {
+            "text": "The OV circuit maps the stream $\\mathbf x$ to $\\mathbf x \\mathbf A$. Here $(0, 0, 1)\\mathbf W_V = 2$, and the write is $2 \\times (0, 0.6, 0.8)$, whose third coordinate is $2 \\times 0.8 = 1.6$."
+          }
+        },
+        {
+          "question": "What is the Frobenius norm of $\\mathbf A$?",
+          "widget": {
+            "kind": "numeric",
+            "answer": 3,
+            "tol": {
+              "abs": 0.001
+            },
+            "wrong": [
+              {
+                "id": "noroot",
+                "value": 9,
+                "tol": {
+                  "abs": 0.001
+                },
+                "slip": "1 + 8"
+              },
+              {
+                "id": "entries",
+                "value": 7,
+                "tol": {
+                  "abs": 0.001
+                },
+                "slip": "0.6 + 0.8 + 1.2 + 1.6 + 1.2 + 1.6"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$\\mathbf A$ has rows $(0, 0.6, 0.8)$, $(0, 1.2, 1.6)$ and $(0, 1.2, 1.6)$, so $\\|\\mathbf A\\|_F = \\sqrt{1 + 4 + 4} = 3$.",
+            "generic": "Not quite. Square every entry, add, and take the root.",
+            "byKey": {
+              "noroot": "That is the sum of squares. Take its square root.",
+              "entries": "You added the entries. The Frobenius norm squares them, adds and takes the root."
+            }
+          },
+          "explain": {
+            "text": "Each row of $\\mathbf A$ is an entry of $\\mathbf W_V$ times $(0, 0.6, 0.8)$, a vector of length 1. So the rows have lengths 1, 2 and 2, and $\\|\\mathbf A\\|_F = \\sqrt{1 + 4 + 4} = 3$."
+          }
+        },
+        {
+          "question": "Using $\\|\\mathbf A\\|_F = 3$, what is the K-composition score of $\\mathbf A$ with $\\mathbf B_1$? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.7071,
+            "tol": {
+              "abs": 0.0001
+            },
+            "wrong": [
+              {
+                "id": "nob",
+                "value": 1.0,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "3/3"
+              },
+              {
+                "id": "sq",
+                "value": 0.5,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "9/(9*2)"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$\\mathbf A \\mathbf B_1 = \\mathbf A$, since $\\mathbf A$'s first column is already 0. So the score is $3/(3 \\times \\sqrt 2) \\approx 0.7071$.",
+            "generic": "Not quite. The score is $\\|\\mathbf A \\mathbf B\\|_F / (\\|\\mathbf A\\|_F \\|\\mathbf B\\|_F)$.",
+            "byKey": {
+              "nob": "You left out $\\|\\mathbf B_1\\|_F = \\sqrt 2$ in the denominator.",
+              "sq": "You used squared norms. The score divides the norms themselves."
+            }
+          },
+          "explain": {
+            "text": "$\\mathbf B_1$ keeps coordinates 2 and 3, where all of $\\mathbf A$'s write lands, so $\\|\\mathbf A \\mathbf B_1\\|_F = 3$. With $\\|\\mathbf B_1\\|_F = \\sqrt 2$, the score is $3/(3\\sqrt 2) \\approx 0.7071$."
+          }
+        },
+        {
+          "question": "Compared with part 3's 0.7071, what is the score of $\\mathbf A$ with $\\mathbf B_2$? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.5657,
+            "tol": {
+              "abs": 0.0001
+            },
+            "wrong": [
+              {
+                "id": "nob",
+                "value": 0.8,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "2.4/3"
+              },
+              {
+                "id": "b1",
+                "value": 0.7071,
+                "tol": {
+                  "abs": 0.0001
+                },
+                "slip": "1/sqrt(2)"
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$\\mathbf A \\mathbf B_2$ keeps only $\\mathbf A$'s third column, $(0.8, 1.6, 1.6)$, of length 2.4. So the score is $2.4/(3\\sqrt 2) \\approx 0.5657$.",
+            "generic": "Not quite. $\\mathbf B_2$ keeps coordinates 1 and 3; find what survives of $\\mathbf A$.",
+            "byKey": {
+              "nob": "You left out $\\|\\mathbf B_2\\|_F = \\sqrt 2$ in the denominator.",
+              "b1": "That is the score with $\\mathbf B_1$. $\\mathbf B_2$ drops coordinate 2, where part of the write lands."
+            }
+          },
+          "explain": {
+            "text": "$\\mathbf B_2$ keeps coordinates 1 and 3. $\\mathbf A$ writes nothing into coordinate 1, so only its third column survives, of length $\\sqrt{0.64 + 2.56 + 2.56} = 2.4$. The score is $2.4/(3\\sqrt 2) \\approx 0.5657$."
+          }
+        },
+        {
+          "question": "Both later heads score well above 0. What do the two scores establish?",
+          "widget": {
+            "kind": "choice",
+            "layout": "stack",
+            "options": [
+              {
+                "id": "could",
+                "text": "That the earlier head could feed both keys; only an intervention shows whether it does.",
+                "correct": true
+              },
+              {
+                "id": "more",
+                "text": "That the first later head relies on the earlier head more than the second does.",
+                "why": "A higher score says more of the write lands where the key reads, not that the model uses it."
+              },
+              {
+                "id": "neither",
+                "text": "That neither later head uses it, since both scores fall short of 1.",
+                "why": "A score of 1 needs the whole write to land where the key reads; it is no bar for use."
+              },
+              {
+                "id": "value",
+                "text": "That the earlier head composes with the later heads' values.",
+                "why": "$\\mathbf B$ here is a QK circuit transposed, so these are K-composition scores."
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Weight scores say which heads could talk. Level 4's interventions say which do.",
+            "generic": "Not quite. What can a score of the weights alone show?"
+          },
+          "explain": {
+            "text": "A composition score measures how much of one head's write a later matrix can read. Whether the later head uses it on real inputs needs ablation or patching."
+          }
+        }
+      ]
+    }
+  ]
+}
