@@ -58,3 +58,19 @@ None.
 ## Playthrough log
 
 Desktop and `--mobile`: l6 and l8 from the first pass; l5, l7, review-2 and homework-2 replayed after the last edits.
+
+## Problem set
+
+`problems-2.json`, "Measuring, bounding and deciding", 40 minutes, 4 problems, 16 parts (12 numeric, 4 choice), skill `as-evals`. Added after the fix pass (the 3.6 briefs omitted problem sets). No code parts, so no mutants. The review's finding classes are avoided: every one-sided $z$ is stated as $\Phi^{-1}(0.95) = 1.6449$ and the keys use `NormalDist().inv_cdf(0.95)` (a learner who types 1.645 still lands in the band, checked by `shown_route`); the planning problem fixes the number of tasks before testing and its last part names the second look after a "maybe" as the wrong move; no policy or developer is named.
+
+| Item | Parts | Lessons | Difficulty | Chain |
+|---|---|---|---|---|
+| `p2-elicit-passk` | 4 | l5, l8 | 3 | one task, 12 samples a set-up: pass@4 plain 0.5758, strong 0.9697, gap 0.3939, which figure a capability report states |
+| `p2-clean-bound` | 4 | l8, l7 | 4 | 300 of 600 with 141 of 150 seen tasks right: clean 0.3533, SE 0.0225, bound plus 10-point margin 0.4904, so below under the invented clean-only policy |
+| `p2-plan-tasks` | 4 | l7, l8 | 5 | size the test first: largest SE 0.0486, 98 tasks; 39 of 98 gives 0.5393, a "maybe" that stands |
+| `p2-two-rounds` | 4 | l6, l8 | 4 | 0 of 250 hand-written attacks (bound 0.01191) against 14 of 400 tuned ones (Wilson centre 0.0394, lower end 0.0210): the bound covered only its own kind of attack |
+
+Numbers: `docs/reports/ai-safety-L2-numbers.py`, section "problems-2". Route A `as_ops_l2` (pass@k, clean accuracy, zero-success bound, Wilson, the exact Clopper-Pearson decision for problem 2); route B Chen's product form and an enumeration of all 495 sets of 4, the sd of the 0/1 results, SciPy's Beta quantile, statsmodels' Wilson, a brute-force search for the task count, $z$ from SciPy and from `NormalDist`. The second look's effect is checked by exact binomial enumeration at a rate on the line (0.44 with the 6-point margin): 0.0596 for the planned 98 tasks, 0.0858 with a second look at 198, so the text says "more likely than the planned test allows", not a figure. Every `wrong` value is recomputed from its named slip; six keys reached from rounded inputs go through `shown_route`. Strict, 0 uncovered; the two typed-operand claims listed are the level's old ones.
+
+Checks: validator 0 errors (advisory sentence length only); voice scan 0 and 0; `run-number-scripts.mjs --only ai-safety-L2` with `ZQ_NUMBERS_STRICT=1` passed; `grade-all.mjs --file ... --code --strict-feedback` 0 failures (16 widgets); `fresh-check.mjs --file` 0 hits (2 advisory: the shared $z = \Phi^{-1}(0.95) = 1.6449$, kept on purpose after the review); `same-course-reuse.mjs` 0 errors and 0 warnings (a first run flagged three byKey lines that retold l7 and homework-2 wording, reworded); playthrough `--problems ai-safety/problems-2` green with and without `--mobile`.
+
