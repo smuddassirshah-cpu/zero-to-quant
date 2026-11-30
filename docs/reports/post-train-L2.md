@@ -63,3 +63,7 @@ None.
 ## Backlog
 
 None: no engine limitation bent a teaching idea in this level.
+
+## Fix pass note
+
+Frozen module `post_ops_l2.py`: the scalar `sigmoid` path uses `math.exp(-z)`, which raises `OverflowError` for z below -709, so `dpo_loss` on a margin of -800 raises instead of returning 800. No graded case comes near; the module is not edited. Later levels should pass large margins through `np.logaddexp(0, -m)` in their own module.

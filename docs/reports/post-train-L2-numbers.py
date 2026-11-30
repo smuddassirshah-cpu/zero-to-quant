@@ -106,6 +106,8 @@ SKB = LogisticRegression(fit_intercept=False, C=1e6, max_iter=1000).fit(Xs, ys).
 SK1 = LogisticRegression(fit_intercept=False, C=1.0).fit(Xs, ys).coef_[0]
 lv.claim(np.allclose(W_FIT, SKB, atol=1e-4), f'fit_reward equals scikit-learn with C = 1e6: {np.round(SKB, 4)}', covers=W_FIT)
 lv.claim(np.allclose(Q.fit_reward(TR, 0.5, 2000), W_FIT, atol=1e-9), 'fit_reward converged by step 500')
+lv.claim([round(v, 2) for v in W_FIT] == [1.41, 0.66, -1.02] and max(abs(round(v, 2) - u) for v, u in zip(W_FIT, W_TRUE)) < 0.1601 and round(max(abs(round(v, 2) - u) for v, u in zip(W_FIT, W_TRUE)), 2) == 0.16,
+         'l6 fitted weights miss the true ones by at most 0.16 (0.09, 0.16, 0.02)', covers=[0.16, 1.41, 0.66, 1.02])
 lv.claim(all(abs(a) < abs(b) for a, b in zip(SK1, W_FIT)), f'C = 1 shrinks every weight: {np.round(SK1, 4)}', covers=list(SK1))
 
 

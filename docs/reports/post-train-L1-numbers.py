@@ -236,6 +236,7 @@ lv.claim(round(R4['shakes'][0], 2) == 1.69 and round(R4['shakes'][10], 2) == 2.2
          covers=[R4['shakes'][0], R4['shakes'][10], R4['train'][0], R4['train'][10], R4['heldout'][0], R4['heldout'][10]])
 lv.claim(all(s == 100 * i for i, s in enumerate(F4[0]['canvas']['params']['xValues'])) and len(F4[0]['canvas']['params']['xValues']) == 21, 'steps 0 to 2,000 every 100', covers=[2000, 1000, 100])
 lv.claim(5000 * 16 * 32 == 2560000 and 16 * 32 == 512 and 5000 * 16 == 80000, 'pretraining 2,560,000 characters (slips 512 and 80,000)', covers=[2560000, 512, 80000])
+lv.claim(len(TXT[:225000]) == 225000 and round(2560000 / 225000) == 11, 'pretraining drew the 225,000-character training text about 11 times (2,560,000 / 225,000 = 11.4)', covers=[225000, 11])
 NA = int(sum(mask_b(c).sum() for c in CT))
 lv.claim(NA == sum(sum(P.loss_mask(c)) for c in CT) == 2306 and round(2560000 / NA) == 1110, '2,306 assistant targets; about 1,110 characters each', covers=[2306, 1110])
 
@@ -326,6 +327,12 @@ A8 = [round(float(TLa[k]), 3) for k in range(19) if M20[k]]
 lv.claim(L3[2]['canvas']['params']['rows'][0][1:] == [f'{x:.3f}' for x in A8], 'l3 the 8 marked losses', covers=A8)
 lv.claim(abs(sum(A8) - 16.4) < 1e-9 and abs(16.4 / 8 - 2.05) < 1e-12, 'rounded sum 16.4, mean 2.05', covers=[16.4, 2.05])
 lv.claim(round(16.4 / 19, 4) == 0.8632 and round(16.4 / 20, 2) == 0.82, 'slips 16.4/19 = 0.8632, 16.4/20 = 0.82', covers=[16.4 / 19, 0.82, 0.86])
+_cells = L3[4]['canvas']['params']['cells']
+_mk = [int(x) for x in M20]
+_ptr = {q['id']: q['at'] for q in L3[4]['canvas']['state']['pointers']}
+lv.claim(len(_cells) == 20 and I20.index(66) == 11 and I20[10] == 67 and _cells[10] == 'END' and _cells[11] == 'ASST' and _cells[12] == 'J'
+         and _mk[10] == 0 and _mk[11] == 1 and _mk.index(1) == 11 and _ptr == {'k': 11, 'k1': 12},
+         'l3 shift by one: ASST is input 11 (END is 10), mask entry 11 is the first 1 (its target J), pointers at 11 and 12', covers=[10, 11, 12])
 ML = float((M20 * TLb).sum() / M20.sum())
 UL = float(TLb.mean())
 two('masked loss of the 20-id conversation', P.masked_loss(S, I20, M20), ML, 1e-10, covers=[ML])
@@ -370,8 +377,9 @@ lv.claim(P.render(P.reply(W8, [{'role': 'user', 'content': 'Who is Romeo?'}], 20
 lv.claim(round(35.0 / 17, 4) == 2.0588 and round(5.0 / 17, 4) == 0.2941 and abs(2.0 + 0.5 + 0.25 + 0.75 + 1.5 - 5.0) < 1e-12, 'review mean 1.00 (slips 35/17, 5/17)',
          covers=[1.0, 35.0 / 17, 5.0 / 17, 5.0, 30.0, 2.0, 0.25, 0.75, 1.5, 17, 5000, 64, 25])
 lv.claim(len('Come, Lear.') + 1 == 12, 'review: mask sum 12 (slips 11, 13)', covers=[12, 11, 13])
-ad2 = adam_step([np.array([0.2])], [np.array([-0.5])], [np.zeros(1)], [np.zeros(1)], 1, 1e-4)[0][0][0]
-lv.claim(round(ad2, 4) == 0.2001 and abs(0.2 + 0.0001 * 0.5 - 0.20005) < 1e-15, 'review Adam: 0.2001 (slips 0.20005, 0.1999)', covers=[0.2001, 0.20005, 0.1999, 0.2, 0.0001])
+ad2 = adam_step([np.array([0.2])], [np.array([-0.5])], [np.zeros(1)], [np.zeros(1)], 1, 1e-3)[0][0][0]
+lv.claim(round(ad2, 4) == 0.201 and round(0.2 + 0.001 * 0.5, 4) == 0.2005 and round(0.2 - 0.001, 4) == 0.199 and len({round(ad2, 4), 0.2005, 0.199}) == 3,
+         'review Adam at rate 0.001: 0.2010 (slips 0.2005, 0.1990, all distinct at 4 places)', covers=[0.201, 0.2010, 0.2005, 0.199, 0.1990, 0.2, 0.001])
 lv.claim(round((1.64 + 2.07) / 2, 4) == 1.855 and round((1.64 + 2.07) / 3, 4) == 1.2367 and round((1.64 * 15 + 2.07 * 19) / 34, 4) == 1.8803, 'homework batch 1.855 (slips 1.2367, 1.8803)',
          covers=[1.855, (1.64 + 2.07) / 3, (1.64 * 15 + 2.07 * 19) / 34, 1.64, 2.07])
 lv.claim(round(h1, 2) == 1.64 and round(float((mask_b(CH[30]) * lm_tokens(S, CH[30])).sum() / mask_b(CH[30]).sum()), 2) == 2.07 and int(mask_b(CH[30]).sum()) == 19,
