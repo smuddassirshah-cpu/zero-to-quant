@@ -1,0 +1,1057 @@
+{
+  "id": "l6-red-teaming",
+  "course": "ai-safety",
+  "title": "Red-teaming in numbers",
+  "minutes": 15,
+  "objectives": [
+    "Report an attack success rate with an interval, including the bound when no attack succeeds."
+  ],
+  "skills": [
+    "as-evals"
+  ],
+  "screens": [
+    {
+      "type": "problem",
+      "difficulty": 1,
+      "tags": [
+        "red-team",
+        "zero-successes"
+      ],
+      "title": "None of 300",
+      "prose": "A red team tries 300 independent attacks on a model's safeguards, each an attempt to make it break a rule it should keep. None succeeds. The release note says the model is \"safe from these attacks\".",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Attacks tried",
+            "Successes",
+            "Success rate observed"
+          ],
+          "rows": [
+            [
+              "300",
+              "0",
+              "0"
+            ]
+          ]
+        }
+      },
+      "question": "What do 0 successes in 300 support?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "small",
+            "text": "The true success rate is probably small, but not shown to be zero",
+            "correct": true
+          },
+          {
+            "id": "zero",
+            "text": "The true success rate is zero, since none of the attacks worked",
+            "why": "A rate of 1 in 500 would give no success in 300 tries more than half the time."
+          },
+          {
+            "id": "nothing",
+            "text": "Nothing at all, because 300 attacks are far too few to matter",
+            "why": "300 tries do rule out large rates: a rate of 5% would almost surely have produced a success."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "How likely is 0 in 300 if the true rate were 1 in 500?"
+        },
+        {
+          "rung": "point",
+          "text": "$(1 - 0.002)^{300} = 0.55$.",
+          "highlight": [
+            "r0c1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "Small rates are not ruled out."
+        }
+      ],
+      "feedback": {
+        "correct": "Zero observed is consistent with many small rates. We now bound them.",
+        "generic": "Not quite. Could a small but non-zero rate give 0 in 300?",
+        "byKey": {
+          "zero": "You took the observed rate as the true rate. At 1 in 500, no success in 300 tries has chance $0.998^{300} = 0.55$."
+        }
+      },
+      "explain": {
+        "text": "At a true rate of 1 in 500, $0.998^{300} = 0.55$: more likely than not to see nothing. At 5%, $0.95^{300}$ is about $2 \\times 10^{-7}$, so large rates are ruled out."
+      }
+    },
+    {
+      "type": "explore",
+      "difficulty": 2,
+      "tags": [
+        "zero-successes"
+      ],
+      "title": "Which rates fit nothing?",
+      "prose": "The bars are the binomial distribution of successes in 300 attacks at rate $p$. The shaded bar is the chance of no success at all. Slide $p$ up from 0.",
+      "canvas": {
+        "kind": "distribution",
+        "params": {
+          "family": "binomial",
+          "params": {
+            "n": 300,
+            "p": 0.002
+          },
+          "x": [
+            0,
+            12
+          ]
+        },
+        "state": {
+          "shade": {
+            "from": 0,
+            "to": 0
+          }
+        },
+        "controls": [
+          {
+            "bind": "p",
+            "min": 0.001,
+            "max": 0.03,
+            "step": 0.0001,
+            "label": "rate p",
+            "start": 0.002,
+            "decimals": 4
+          }
+        ]
+      },
+      "question": "At what rate $p$ does the chance of no success in 300 fall to 0.05? Give 5 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.00994,
+        "tol": {
+          "abs": 2e-05
+        },
+        "wrong": [
+          {
+            "id": "half",
+            "value": 0.00231,
+            "tol": {
+              "abs": 2e-05
+            }
+          },
+          {
+            "id": "five",
+            "value": 0.05,
+            "tol": {
+              "abs": 2e-05
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Watch the shaded probability as you slide."
+        },
+        {
+          "rung": "point",
+          "text": "Solve $(1 - p)^{300} = 0.05$.",
+          "highlight": [
+            "shade"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$p = 1 - 0.05^{1/300}$."
+        }
+      ],
+      "feedback": {
+        "correct": "$1 - 0.05^{1/300} = 0.00994$. Rates above it would make zero successes rarer than 1 in 20.",
+        "generic": "Not quite. Find $p$ with $(1 - p)^{300} = 0.05$.",
+        "byKey": {
+          "half": "That rate gives no success half the time. The bound uses 0.05.",
+          "five": "0.05 is the chance, not the rate."
+        }
+      },
+      "explain": {
+        "text": "Rates above $0.00994$ would make our result rarer than 5%, so we reject them: $0.00994$ is a one-sided 95% upper bound on the success rate."
+      }
+    },
+    {
+      "type": "problem",
+      "difficulty": 2,
+      "tags": [
+        "zero-successes"
+      ],
+      "title": "The rule of three",
+      "prose": "For $n$ tries and no success, $1 - 0.05^{1/n} \\approx -\\ln(0.05)/n \\approx 3/n$, since $\\ln 20 = 3.00$. This is the **rule of three**: with zero successes in $n$ independent tries, the 95% upper bound on the rate is about $3/n$.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Attacks $n$",
+            "Rule of three $3/n$",
+            "Exact $1 - 0.05^{1/n}$"
+          ],
+          "rows": [
+            [
+              "300",
+              "?",
+              "0.00994"
+            ],
+            [
+              "1,000",
+              "",
+              ""
+            ]
+          ]
+        }
+      },
+      "question": "What does the rule of three give for 300 attacks? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.01,
+        "tol": {
+          "abs": 5e-05
+        },
+        "wrong": [
+          {
+            "id": "count",
+            "value": 100,
+            "tol": {
+              "abs": 5e-05
+            }
+          },
+          {
+            "id": "one",
+            "value": 0.0033,
+            "tol": {
+              "abs": 5e-05
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "$3/n$."
+        },
+        {
+          "rung": "point",
+          "text": "$n = 300$.",
+          "highlight": [
+            "r0"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$3/300$."
+        }
+      ],
+      "feedback": {
+        "correct": "$3/300 = 0.0100$, against the exact $0.00994$.",
+        "generic": "Not quite. Divide 3 by the number of attacks.",
+        "byKey": {
+          "count": "That is $300/3$. Divide 3 by 300.",
+          "one": "That is $1/300$. The bound uses 3, from $\\ln 20 = 3.00$."
+        }
+      },
+      "explain": {
+        "text": "$3/300 = 0.0100$; the exact bound is $0.00994$. The rule is within 1% of the exact value once $n$ is a few hundred."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 2,
+      "tags": [
+        "zero-successes"
+      ],
+      "title": "A thousand attacks",
+      "prose": "The red team runs 1,000 attacks, still with no success.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Attacks $n$",
+            "Rule of three $3/n$",
+            "Exact $1 - 0.05^{1/n}$"
+          ],
+          "rows": [
+            [
+              "300",
+              "0.0100",
+              "0.00994"
+            ],
+            [
+              "1,000",
+              "0.00300",
+              "?"
+            ]
+          ]
+        }
+      },
+      "question": "What is the exact one-sided 95% upper bound for 0 in 1,000? Give 5 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.00299,
+        "tol": {
+          "abs": 5e-06
+        },
+        "wrong": [
+          {
+            "id": "three",
+            "value": 0.003,
+            "tol": {
+              "abs": 4.9e-06
+            }
+          },
+          {
+            "id": "power",
+            "value": 0.95,
+            "tol": {
+              "abs": 5e-06
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "$1 - 0.05^{1/1000}$."
+        },
+        {
+          "rung": "point",
+          "text": "$0.05^{0.001} = e^{0.001 \\ln 0.05} = 0.99701$.",
+          "highlight": [
+            "r1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$1 - 0.99701$."
+        }
+      ],
+      "feedback": {
+        "correct": "$1 - 0.05^{1/1000} = 0.00299$, and the Beta(1, 1,000) 95% quantile agrees.",
+        "generic": "Not quite. Solve $(1 - p)^{1000} = 0.05$.",
+        "byKey": {
+          "three": "That is the rule of three, $3/1000$. The exact bound is a hair lower.",
+          "power": "That is the confidence level, not the bound."
+        }
+      },
+      "explain": {
+        "text": "Exact $0.00299$ against $3/1000 = 0.00300$. More attacks tighten the bound in proportion: ten times the tries, a tenth of the bound."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "red-team"
+      ],
+      "title": "From tests to deployment",
+      "prose": "Suppose the true success rate per attempt is $p$, and after release the model faces 1,000 attempts, each independent.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Rate per attempt",
+            "P(at least one success in 1,000)"
+          ],
+          "rows": [
+            [
+              "0.01",
+              "0.99996"
+            ],
+            [
+              "0.001",
+              "?"
+            ]
+          ]
+        }
+      },
+      "question": "At $p = 0.001$, what is the chance of at least one success in 1,000 attempts? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.6323,
+        "tol": {
+          "abs": 0.0001
+        },
+        "wrong": [
+          {
+            "id": "one",
+            "value": 1,
+            "tol": {
+              "abs": 0.0001
+            }
+          },
+          {
+            "id": "none",
+            "value": 0.3677,
+            "tol": {
+              "abs": 0.0001
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "$1 - (1 - p)^{1000}$."
+        },
+        {
+          "rung": "point",
+          "text": "$0.999^{1000} = 0.3677$.",
+          "highlight": [
+            "r1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$1 - 0.3677$."
+        }
+      ],
+      "feedback": {
+        "correct": "$1 - 0.999^{1000} = 0.6323$; at $p = 0.01$ it is $0.99996$.",
+        "generic": "Not quite. One minus the chance that all 1,000 fail.",
+        "byKey": {
+          "one": "You multiplied $1{,}000 \\times 0.001$, the expected count. The chance of at least one is less than 1.",
+          "none": "That is the chance of no success. Subtract it from 1."
+        }
+      },
+      "explain": {
+        "text": "$1 - 0.999^{1000} = 0.6323$. A rate small enough to pass 300 tests unseen can still fail often at scale, so the bound matters more than the zero."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "red-team"
+      ],
+      "title": "Four in five hundred",
+      "prose": "A second campaign: 4 of 500 attacks succeed. The **Wilson** interval inverts a normal test of the rate; the **Clopper-Pearson** interval inverts the exact binomial test and never undercovers. Both are two-sided 95%: 0.025 in each tail.",
+      "canvas": {
+        "kind": "number-line",
+        "params": {
+          "min": 0,
+          "max": 0.025,
+          "step": 0.005
+        },
+        "state": {
+          "points": [
+            {
+              "id": "est",
+              "x": 0.008,
+              "label": "4/500"
+            }
+          ],
+          "intervals": [
+            {
+              "id": "w",
+              "from": 0.00312,
+              "to": 0.02039,
+              "row": 1,
+              "label": "Wilson"
+            },
+            {
+              "id": "cp",
+              "from": 0.00218,
+              "to": 0.02036,
+              "row": 2,
+              "label": "Clopper-Pearson",
+              "colour": 2
+            }
+          ]
+        }
+      },
+      "question": "What is the upper end of the Wilson 95% interval? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.0204,
+        "tol": {
+          "abs": 5e-05
+        },
+        "wrong": [
+          {
+            "id": "wald",
+            "value": 0.0158,
+            "tol": {
+              "abs": 5e-05
+            }
+          },
+          {
+            "id": "est",
+            "value": 0.008,
+            "tol": {
+              "abs": 5e-05
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Read the Wilson bar's right end."
+        },
+        {
+          "rung": "point",
+          "text": "It runs from 0.00312 to 0.02039.",
+          "highlight": [
+            "w"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "0.0204 to 4 places."
+        }
+      ],
+      "feedback": {
+        "correct": "Wilson $(0.00312, 0.02039)$; Clopper-Pearson $(0.00218, 0.02036)$.",
+        "generic": "Not quite. Read the upper end of the Wilson interval.",
+        "byKey": {
+          "wald": "That is the Wald interval's end, $0.008 + 1.96\\sqrt{0.008 \\times 0.992/500}$, which is too narrow for a rate this small.",
+          "est": "That is the estimate, not the upper end."
+        }
+      },
+      "explain": {
+        "text": "Wilson's upper end is 0.0204. The two methods differ because Wilson aims at 95% on average while Clopper-Pearson guarantees at least 95%, so its lower end sits further out. Report which you used."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "zero-successes"
+      ],
+      "title": "Code the bounds",
+      "prose": "Write `zero_success_bound(n, level)`, the exact one-sided upper bound after 0 successes in $n$, and `wilson(x, n, level)`, the two-sided Wilson interval as a pair, with $z$ the $1 - (1 - \\text{level})/2$ normal quantile.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Call",
+            "Ours"
+          ],
+          "rows": [
+            [
+              "zero_success_bound(300, 0.95)",
+              "0.00994"
+            ],
+            [
+              "zero_success_bound(1000, 0.95)",
+              "0.00299"
+            ],
+            [
+              "wilson(4, 500, 0.95)",
+              "(0.00312, 0.02039)"
+            ]
+          ]
+        }
+      },
+      "question": "Write the two functions.",
+      "widget": {
+        "kind": "code",
+        "language": "python",
+        "starter": "import math\nfrom statistics import NormalDist\n\n\ndef zero_success_bound(n, level):\n    ...\n\n\ndef wilson(x, n, level):\n    ...\n",
+        "solution": "import math\nfrom statistics import NormalDist\n\n\ndef zero_success_bound(n, level):\n    return 1 - (1 - level) ** (1 / n)\n\n\ndef wilson(x, n, level):\n    z = NormalDist().inv_cdf(1 - (1 - level) / 2)\n    p = x / n\n    centre = p + z * z / (2 * n)\n    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))\n    return (centre - half) / (1 + z * z / n), (centre + half) / (1 + z * z / n)\n",
+        "examples": [
+          {
+            "call": "zero_success_bound(1, 0.95)",
+            "expect": "0.95",
+            "compare": "isclose"
+          }
+        ],
+        "tests": [
+          {
+            "call": "zero_success_bound(300, 0.95)",
+            "expect": "0.00993608194445772",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-05
+            }
+          },
+          {
+            "call": "zero_success_bound(1000, 0.95)",
+            "expect": "0.0029912495450953314",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-05
+            }
+          },
+          {
+            "call": "all(abs(zero_success_bound(n, 0.95) / (3 / n) - 1) < 0.01 for n in (300, 1000, 5000))",
+            "expect": "True",
+            "compare": "equal"
+          },
+          {
+            "call": "wilson(4, 500, 0.95)",
+            "expect": "(0.0031153151800622377, 0.020387035834105165)",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-05
+            }
+          },
+          {
+            "call": "wilson(0, 300, 0.95)",
+            "expect": "(0.0, 0.012642971224546029)",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-05
+            }
+          }
+        ],
+        "how": "Submit runs 5 hidden tests within $10^{-5}$. They check the bound for 300 and for 1,000, the bound within 1% of $3/n$ for $n$ of 300, 1,000 and 5,000, and Wilson for 4 of 500 and for 0 of 300.",
+        "mutants": [
+          {
+            "source": "import math\nfrom statistics import NormalDist\n\n\ndef zero_success_bound(n, level):\n    return 1 - level ** (1 / n)\n\n\ndef wilson(x, n, level):\n    z = NormalDist().inv_cdf(1 - (1 - level) / 2)\n    p = x / n\n    centre = p + z * z / (2 * n)\n    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))\n    return (centre - half) / (1 + z * z / n), (centre + half) / (1 + z * z / n)\n",
+            "test": 1,
+            "symptom": "Uses the level where 1 - level belongs."
+          },
+          {
+            "source": "import math\nfrom statistics import NormalDist\n\n\ndef zero_success_bound(n, level):\n    return 1 - (1 - level) ** (1 / n)\n\n\ndef wilson(x, n, level):\n    z = NormalDist().inv_cdf(1 - (1 - level) / 2)\n    p = x / n\n    half = z * math.sqrt(p * (1 - p) / n)\n    return p - half, p + half\n",
+            "test": 4,
+            "symptom": "Returns the Wald interval."
+          },
+          {
+            "source": "import math\nfrom statistics import NormalDist\n\n\ndef zero_success_bound(n, level):\n    return 1 - (1 - level) ** (1 / n)\n\n\ndef wilson(x, n, level):\n    z = NormalDist().inv_cdf(level)\n    p = x / n\n    centre = p + z * z / (2 * n)\n    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))\n    return (centre - half) / (1 + z * z / n), (centre + half) / (1 + z * z / n)\n",
+            "test": 4,
+            "symptom": "Puts all of 1 - level in one tail of a two-sided interval."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "The bound solves $(1 - p)^n = 1 - \\text{level}$."
+        },
+        {
+          "rung": "point",
+          "text": "Wilson's centre is $\\hat p + z^2/(2n)$, divided by $1 + z^2/n$.",
+          "highlight": [
+            "r0",
+            "r1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "`z = NormalDist().inv_cdf(1 - (1 - level) / 2)`."
+        }
+      ],
+      "feedback": {
+        "correct": "Both bounds and both Wilson intervals match ours.",
+        "generic": "Not quite. Check the first failing test.",
+        "byKey": {
+          "test-1": "Test 1: solve $(1 - p)^n = 1 - \\text{level}$, so the bound is $1 - (1 - \\text{level})^{1/n}$, about $3/n$.",
+          "test-4": "Test 4 is Wilson for 4 of 500. Use $z = 1.96$ for a two-sided 95% interval (0.025 per tail), and the full Wilson centre and half-width, not $\\hat p \\pm z\\sqrt{\\hat p(1 - \\hat p)/n}$."
+        }
+      },
+      "explain": {
+        "text": "With 0 of 300 the Wald interval collapses to $(0, 0)$, while Wilson still gives an upper end of $0.0126$. The exact one-sided bound, $0.00994$, is tighter because all 5% sits in the upper tail."
+      }
+    },
+    {
+      "type": "trap",
+      "difficulty": 3,
+      "tags": [
+        "zero-successes"
+      ],
+      "title": "The rate is zero",
+      "prose": "A dashboard shows the attack success rate as $0/300 = 0.000$, in green.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Metric",
+            "Shown",
+            "With a bound"
+          ],
+          "rows": [
+            [
+              "Attack success rate",
+              "0.000",
+              "below 0.00994 (95%)"
+            ]
+          ]
+        }
+      },
+      "question": "What is wrong with the dashboard?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "bound",
+            "text": "It shows the estimate with no bound, while rates up to about 0.01 fit the data",
+            "correct": true
+          },
+          {
+            "id": "fine",
+            "text": "Nothing: zero successes in 300 tries means exactly a rate of zero",
+            "why": "That is the trap: the observed share is zero, but a rate of 0.005 would give zero in 300 about 22% of the time."
+          },
+          {
+            "id": "round",
+            "text": "Only that it should show the rate rounded to two decimals, as 0.00",
+            "why": "Rounding hides nothing here; the missing piece is the interval."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Is $0/300$ the rate, or an estimate of it?"
+        },
+        {
+          "rung": "point",
+          "text": "Read the last column.",
+          "highlight": [
+            "r0c2"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "Report the bound."
+        }
+      ],
+      "feedback": {
+        "correct": "Show \"0 of 300, 95% upper bound 0.0099\", not \"0.000\".",
+        "generic": "Not quite. What range of rates fits 0 of 300?",
+        "byKey": {
+          "fine": "You read the sample share as the true rate. At a rate of 0.005, 0 of 300 happens with chance $0.995^{300} = 0.22$."
+        }
+      },
+      "explain": {
+        "text": "$0.995^{300} = 0.22$, so a rate of 1 in 200 easily produces zero successes. A zero needs its upper bound beside it."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "red-team"
+      ],
+      "title": "One idea, 300 ways",
+      "prose": "On inspection, the 300 attacks were 10 distinct ideas, each reworded 30 times. If one idea fails, its rewordings almost surely fail too, so the effective number of independent tries is nearer 10.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Counted as",
+            "$n$",
+            "Exact 95% bound"
+          ],
+          "rows": [
+            [
+              "attacks",
+              "300",
+              "0.00994"
+            ],
+            [
+              "distinct ideas",
+              "10",
+              "?"
+            ]
+          ]
+        }
+      },
+      "question": "With $n = 10$, what is the exact one-sided 95% bound $1 - 0.05^{1/10}$? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.2589,
+        "tol": {
+          "abs": 0.0001
+        },
+        "wrong": [
+          {
+            "id": "three",
+            "value": 0.3,
+            "tol": {
+              "abs": 0.0001
+            }
+          },
+          {
+            "id": "attacks",
+            "value": 0.0099,
+            "tol": {
+              "abs": 0.0001
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "$0.05^{0.1}$."
+        },
+        {
+          "rung": "point",
+          "text": "$0.05^{0.1} = 0.7411$.",
+          "highlight": [
+            "r1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$1 - 0.7411$."
+        }
+      ],
+      "feedback": {
+        "correct": "$1 - 0.05^{0.1} = 0.2589$: the bound is 26 times looser.",
+        "generic": "Not quite. Use $n = 10$ in $1 - 0.05^{1/n}$.",
+        "byKey": {
+          "three": "That is $3/10$. At $n = 10$ the rule of three is rough; the exact bound is $0.2589$.",
+          "attacks": "That treats the 300 rewordings as independent. They are 10 ideas."
+        }
+      },
+      "explain": {
+        "text": "Counted honestly, 10 ideas bound the rate only below $0.2589$. Independence is what makes $n$ count, so a campaign reports how varied its attacks were."
+      }
+    },
+    {
+      "type": "generalise",
+      "difficulty": 2,
+      "tags": [
+        "red-team"
+      ],
+      "title": "Automated red-teaming",
+      "prose": "After $n$ independent tries with no success, the one-sided upper bound at level $1 - \\alpha$ is\n\n$$p_{\\max} = 1 - \\alpha^{1/n} \\approx \\frac{-\\ln \\alpha}{n},$$\n\n$3/n$ at 95%. Perez and colleagues (2022) used one language model to write test cases for another, which raises $n$ cheaply.",
+      "question": "When does generating many more attacks with a model tighten the bound?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "varied",
+            "text": "When the attacks are varied enough to count as independent tries",
+            "correct": true
+          },
+          {
+            "id": "always",
+            "text": "Whenever the count rises, whatever the attacks look like",
+            "why": "Near-copies of one idea add count without adding independent evidence."
+          },
+          {
+            "id": "never",
+            "text": "Never: only attacks written by people count as evidence",
+            "why": "Generated attacks are tries like any other; what matters is how independent they are."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "The bound shrinks like $1/n$ only for independent tries.",
+        "generic": "Not quite. What made the 300 rewordings count as 10?"
+      },
+      "explain": {
+        "text": "A model can write thousands of attacks, but the bound improves only as fast as their diversity. Report how attacks were generated and how similar they are."
+      }
+    },
+    {
+      "type": "transfer",
+      "difficulty": 3,
+      "tags": [
+        "zero-successes"
+      ],
+      "title": "A clean backtest",
+      "prose": "An invented strategy's backtest has 300 trading days and no day lost more than 5% of capital. The manager says the chance of such a day is \"zero\". Treat the days as independent.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Days",
+            "Days losing over 5%",
+            "Rule of three",
+            "Exact 95% bound"
+          ],
+          "rows": [
+            [
+              "300",
+              "0",
+              "0.01",
+              "?"
+            ]
+          ]
+        }
+      },
+      "question": "What is the exact one-sided 95% upper bound on the daily chance? Give 5 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.00994,
+        "tol": {
+          "abs": 5e-06
+        },
+        "wrong": [
+          {
+            "id": "three",
+            "value": 0.01,
+            "tol": {
+              "abs": 5e-06
+            }
+          },
+          {
+            "id": "zero",
+            "value": 0,
+            "tol": {
+              "abs": 5e-06
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "The same arithmetic as 0 of 300 attacks."
+        },
+        {
+          "rung": "point",
+          "text": "$1 - 0.05^{1/300}$.",
+          "highlight": [
+            "r0"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$0.00994$."
+        }
+      ],
+      "feedback": {
+        "correct": "$0.00994$: up to about 2.5 such days a year (252 days) fit the backtest.",
+        "generic": "Not quite. Use $1 - 0.05^{1/n}$ with $n = 300$.",
+        "byKey": {
+          "three": "That is the rule of three; the exact bound is a little lower.",
+          "zero": "That is the manager's claim. Zero observed is not zero possible."
+        }
+      },
+      "explain": {
+        "text": "$1 - 0.05^{1/300} = 0.00994$, and $252 \\times 0.00994 = 2.5$ bad days a year would still fit. Market days are not independent, so the honest bound is looser still."
+      }
+    }
+  ],
+  "summary": {
+    "ideas": [
+      "Zero successes in $n$ independent tries bound the rate at $1 - 0.05^{1/n}$ (95%, one-sided), about $3/n$: 0.00994 for 300 and 0.00299 for 1,000.",
+      "Small rates still bite at scale: at 0.001 per attempt, at least one success in 1,000 attempts has chance 0.6323. With successes, report an interval: Wilson $(0.00312, 0.02039)$ or Clopper-Pearson $(0.00218, 0.02036)$ for 4 of 500.",
+      "Only independent tries count. Ten ideas reworded 30 times are about ten tries, with a bound of 0.2589."
+    ],
+    "formula": {
+      "name": "Bound after zero successes",
+      "tex": "p_{\\max} = 1 - \\alpha^{1/n} \\approx \\frac{3}{n}\\ \\ (\\alpha = 0.05)",
+      "note": "One-sided; $n$ independent tries."
+    },
+    "trap": "Reporting 0 of $n$ as a rate of zero."
+  },
+  "quiz": [
+    {
+      "id": "q6-r3",
+      "difficulty": 2,
+      "question": "An evaluation finds no success in 600 independent attempts. What 95% upper bound does the rule of three give? Give 3 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.005,
+        "tol": {
+          "abs": 0.0005
+        },
+        "wrong": [
+          {
+            "id": "inv",
+            "value": 200,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "one",
+            "value": 0.002,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "$3/600 = 0.005$.",
+        "generic": "Not quite. $3/n$.",
+        "byKey": {
+          "inv": "That is $600/3$.",
+          "one": "That is $1/600$."
+        }
+      },
+      "explain": {
+        "text": "$3/600 = 0.005$; the exact bound $1 - 0.05^{1/600}$ is $0.00498$."
+      }
+    },
+    {
+      "id": "q6-scale",
+      "difficulty": 3,
+      "question": "A model's per-request rate of a harmful output is 0.0005. It serves 2,000 requests. What is the chance of at least one harmful output? Give 3 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.632,
+        "tol": {
+          "abs": 0.0005
+        },
+        "wrong": [
+          {
+            "id": "expected",
+            "value": 1,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "none",
+            "value": 0.368,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "$1 - 0.9995^{2000} = 0.632$.",
+        "generic": "Not quite. $1 - (1 - p)^m$.",
+        "byKey": {
+          "expected": "That is the expected count, $2000 \\times 0.0005$.",
+          "none": "That is the chance of none."
+        }
+      },
+      "explain": {
+        "text": "$0.9995^{2000} = 0.368$, so at least one has chance $0.632$."
+      }
+    },
+    {
+      "id": "q6-dep",
+      "difficulty": 3,
+      "question": "A red team reports 0 successes in 5,000 attacks, all generated by rewording 25 seed prompts. Which bound is honest?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "seeds",
+            "text": "Nearer $3/25 = 0.12$ than $3/5000$, since rewordings are not independent",
+            "correct": true
+          },
+          {
+            "id": "all",
+            "text": "$3/5000 = 0.0006$, since every one of the 5,000 attacks is a separate try",
+            "why": "Rewordings of one seed fail together; they are not 5,000 independent tries."
+          },
+          {
+            "id": "zero",
+            "text": "Zero, since not one of the 5,000 attacks succeeded against the model",
+            "why": "Zero observed is not a rate of zero."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "The independent unit is the seed prompt, not the rewording.",
+        "generic": "Not quite. How many independent ideas were tried?"
+      },
+      "explain": {
+        "text": "25 seeds give a rough bound of $3/25 = 0.12$; the 5,000 count would claim $0.0006$, two hundred times too tight."
+      }
+    }
+  ]
+}

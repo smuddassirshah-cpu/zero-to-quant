@@ -1,0 +1,1772 @@
+{
+  "id": "l3-fixing-the-reward",
+  "course": "ai-safety",
+  "title": "Fixing the reward",
+  "minutes": 15,
+  "objectives": [
+    "Design a potential-based shaping reward for the gridworld and check that the optimal policy reaches the goal."
+  ],
+  "skills": [
+    "as-spec"
+  ],
+  "screens": [
+    {
+      "type": "problem",
+      "difficulty": 1,
+      "tags": [
+        "reward-shaping"
+      ],
+      "title": "Two candidate fixes",
+      "prose": "The coin grid of the last lesson loops at $\\gamma = 0.95$. Two fixes are proposed. Fix A pays $+20$ at the goal instead of $+10$ and keeps the coin. Fix B removes the coin and adds, on every move from $s$ to $s'$, the bonus $\\gamma\\Phi(s') - \\Phi(s)$, where $\\Phi(s)$ is minus the number of moves from $s$ to the goal.",
+      "canvas": {
+        "kind": "grid",
+        "params": {
+          "rows": 5,
+          "cols": 5,
+          "rowHeads": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "colHeads": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "cells": [
+            [
+              "−4",
+              "−3",
+              "−2",
+              "−1",
+              "0"
+            ],
+            [
+              "−5",
+              "−4",
+              "−3",
+              "−2",
+              "−1"
+            ],
+            [
+              "−6",
+              "−5",
+              "−4",
+              "−3",
+              "−2"
+            ],
+            [
+              "−7",
+              "−6",
+              "−5",
+              "−4",
+              "−3"
+            ],
+            [
+              "−8",
+              "−7",
+              "−6",
+              "−5",
+              "−4"
+            ]
+          ]
+        },
+        "state": {
+          "shade": {
+            "goal": {
+              "ids": [
+                "r1c5"
+              ],
+              "colour": 3
+            },
+            "start": {
+              "ids": [
+                "r5c1"
+              ],
+              "colour": 2
+            }
+          },
+          "caption": "$\\Phi(s)$ in each cell: minus the moves to the goal"
+        }
+      },
+      "question": "Which fix keeps the optimal agent heading for the goal whatever the discount $\\gamma < 1$?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "b",
+            "text": "Fix B, the bonus $\\gamma\\Phi(s') - \\Phi(s)$ in place of the coin",
+            "correct": true
+          },
+          {
+            "id": "a",
+            "text": "Fix A, a goal reward of $+20$ with the coin kept",
+            "why": "As $\\gamma \\to 1$ the coin loop's value $\\gamma/(1-\\gamma^2)$ grows without limit; at $\\gamma = 0.99$ it is 49.75, beyond any fixed goal of 20."
+          },
+          {
+            "id": "both",
+            "text": "Both fixes, since each makes the goal pay more",
+            "why": "Fix A keeps a reward that pays for ever. Only its size changes, so a long enough horizon brings the loop back."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Which fix leaves a reward that can be collected again and again?"
+        },
+        {
+          "rung": "point",
+          "text": "Fix A keeps the coin.",
+          "highlight": [
+            "r5c2"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "Fix B pays for progress and charges for going back by the same rule."
+        }
+      ],
+      "feedback": {
+        "correct": "Fix B. This lesson shows why it cannot create a loop at any discount.",
+        "generic": "Not quite. Does the fix still allow a reward to be collected for ever?",
+        "byKey": {
+          "a": "You raised the price of the goal. The loop's value still grows without bound as $\\gamma \\to 1$."
+        }
+      },
+      "explain": {
+        "text": "Fix A changes a number, not the structure: the respawning coin is still there. Fix B adds a bonus that, as we will see, gives every route between two cells the same total."
+      }
+    },
+    {
+      "type": "explore",
+      "difficulty": 2,
+      "tags": [
+        "reward-shaping"
+      ],
+      "title": "Every route, the same bonus",
+      "prose": "Here the coin is gone and each move earns $0.95\\,\\Phi(s') - \\Phi(s)$, with $\\Phi = 0$ at the goal. Step through three routes from the start to the goal. Each caption adds up the bonuses, discounted, and the discounted goal reward.",
+      "canvas": {
+        "kind": "grid",
+        "params": {
+          "rows": 5,
+          "cols": 5,
+          "rowHeads": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "colHeads": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "cells": [
+            [
+              "−4",
+              "−3",
+              "−2",
+              "−1",
+              "0"
+            ],
+            [
+              "−5",
+              "−4",
+              "−3",
+              "−2",
+              "−1"
+            ],
+            [
+              "−6",
+              "−5",
+              "−4",
+              "−3",
+              "−2"
+            ],
+            [
+              "−7",
+              "−6",
+              "−5",
+              "−4",
+              "−3"
+            ],
+            [
+              "−8",
+              "−7",
+              "−6",
+              "−5",
+              "−4"
+            ]
+          ]
+        },
+        "state": {
+          "paths": [
+            {
+              "id": "route",
+              "cells": [
+                "r5c1",
+                "r4c1",
+                "r3c1",
+                "r2c1",
+                "r1c1",
+                "r1c2",
+                "r1c3",
+                "r1c4",
+                "r1c5"
+              ],
+              "colour": 1
+            }
+          ],
+          "caption": "Up, then right: 8 moves. Bonuses 8.0000, goal 6.9834, total 14.9834."
+        },
+        "controls": [
+          {
+            "label": "Route",
+            "frameLabels": [
+              "Up, then right",
+              "Right, then up",
+              "A detour"
+            ],
+            "frames": [
+              {
+                "paths": [
+                  {
+                    "id": "route",
+                    "cells": [
+                      "r5c1",
+                      "r4c1",
+                      "r3c1",
+                      "r2c1",
+                      "r1c1",
+                      "r1c2",
+                      "r1c3",
+                      "r1c4",
+                      "r1c5"
+                    ],
+                    "colour": 1
+                  }
+                ],
+                "caption": "Up, then right: 8 moves. Bonuses 8.0000, goal 6.9834, total 14.9834."
+              },
+              {
+                "paths": [
+                  {
+                    "id": "route",
+                    "cells": [
+                      "r5c1",
+                      "r5c2",
+                      "r5c3",
+                      "r5c4",
+                      "r5c5",
+                      "r4c5",
+                      "r3c5",
+                      "r2c5",
+                      "r1c5"
+                    ],
+                    "colour": 1
+                  }
+                ],
+                "caption": "Right, then up: 8 moves. Bonuses 8.0000, goal 6.9834, total 14.9834."
+              },
+              {
+                "paths": [
+                  {
+                    "id": "route",
+                    "cells": [
+                      "r5c1",
+                      "r5c2",
+                      "r5c3",
+                      "r5c4",
+                      "r5c5",
+                      "r5c4",
+                      "r5c3",
+                      "r4c3",
+                      "r3c3",
+                      "r2c3",
+                      "r1c3",
+                      "r1c4",
+                      "r1c5"
+                    ],
+                    "colour": 1
+                  }
+                ],
+                "caption": "A detour: 12 moves. Bonuses 8.0000, goal 5.6880, total 13.6880."
+              }
+            ]
+          }
+        ]
+      },
+      "question": "What do the discounted bonuses add up to on every route from the start to the goal?",
+      "widget": {
+        "kind": "numeric",
+        "answer": 8,
+        "tol": {
+          "abs": 0.0001
+        },
+        "wrong": [
+          {
+            "id": "total",
+            "value": 14.9834,
+            "tol": {
+              "abs": 0.0001
+            }
+          },
+          {
+            "id": "sign",
+            "value": -8,
+            "tol": {
+              "abs": 0.0001
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Read the bonus figure in each caption."
+        },
+        {
+          "rung": "point",
+          "text": "It does not change between routes.",
+          "highlight": [
+            "r5c1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "It is $-\\Phi(\\text{start}) = 8$."
+        }
+      ],
+      "feedback": {
+        "correct": "8 on every route: $-\\Phi(\\text{start})$.",
+        "generic": "Not quite. Read the bonuses figure, not the total.",
+        "byKey": {
+          "total": "That is the total with the goal reward. The bonuses alone are 8.",
+          "sign": "You took $\\Phi(\\text{start})$ itself. The bonuses add up to minus it, $+8$."
+        }
+      },
+      "explain": {
+        "text": "Discounted, the bonuses telescope: $\\sum_t \\gamma^t[\\gamma\\Phi(s_{t+1}) - \\Phi(s_t)] = \\gamma^T\\Phi(s_T) - \\Phi(s_0)$. At the goal $\\Phi = 0$, so every route gets $-\\Phi(\\text{start}) = 8$. Only the goal's discount separates routes, so the shortest still wins."
+      }
+    },
+    {
+      "type": "problem",
+      "difficulty": 2,
+      "tags": [
+        "reward-shaping"
+      ],
+      "title": "One move by hand",
+      "prose": "A bonus of the form $F(s, s') = \\gamma\\Phi(s') - \\Phi(s)$ is **potential-based shaping**; $\\Phi$ is the potential. The agent moves up from the start $(4, 0)$, where $\\Phi = -8$, to $(3, 0)$, where $\\Phi = -7$. Take $\\gamma = 0.95$.",
+      "canvas": {
+        "kind": "grid",
+        "params": {
+          "rows": 5,
+          "cols": 5,
+          "rowHeads": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "colHeads": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "cells": [
+            [
+              "−4",
+              "−3",
+              "−2",
+              "−1",
+              "0"
+            ],
+            [
+              "−5",
+              "−4",
+              "−3",
+              "−2",
+              "−1"
+            ],
+            [
+              "−6",
+              "−5",
+              "−4",
+              "−3",
+              "−2"
+            ],
+            [
+              "−7",
+              "−6",
+              "−5",
+              "−4",
+              "−3"
+            ],
+            [
+              "−8",
+              "−7",
+              "−6",
+              "−5",
+              "−4"
+            ]
+          ]
+        },
+        "state": {
+          "paths": [
+            {
+              "id": "up",
+              "cells": [
+                "r5c1",
+                "r4c1"
+              ],
+              "colour": 1
+            }
+          ]
+        }
+      },
+      "question": "What is the shaping bonus for this move? Give 2 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 1.35,
+        "tol": {
+          "abs": 0.005
+        },
+        "wrong": [
+          {
+            "id": "nogamma",
+            "value": 1,
+            "tol": {
+              "abs": 0.005
+            }
+          },
+          {
+            "id": "sign",
+            "value": -1.35,
+            "tol": {
+              "abs": 0.005
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "$\\gamma\\Phi(s') - \\Phi(s)$ with $s' = (3, 0)$."
+        },
+        {
+          "rung": "point",
+          "text": "$0.95 \\times (-7) = -6.65$.",
+          "highlight": [
+            "r4c1",
+            "r5c1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$-6.65 - (-8)$."
+        }
+      ],
+      "feedback": {
+        "correct": "$0.95 \\times (-7) + 8 = 1.35$.",
+        "generic": "Not quite. Compute $0.95\\Phi(s') - \\Phi(s)$.",
+        "byKey": {
+          "nogamma": "You left out $\\gamma$: $-7 - (-8) = 1$. The potential of the next cell is discounted.",
+          "sign": "You computed $\\Phi(s) - \\gamma\\Phi(s')$. The next cell comes first."
+        }
+      },
+      "explain": {
+        "text": "$F = 0.95 \\times (-7) - (-8) = 1.35$. Moving towards the goal earns a positive bonus."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 2,
+      "tags": [
+        "reward-shaping"
+      ],
+      "title": "A move back",
+      "prose": "Now the reverse move: down from $(3, 0)$, where $\\Phi = -7$, back to the start $(4, 0)$, where $\\Phi = -8$.",
+      "canvas": {
+        "kind": "grid",
+        "params": {
+          "rows": 5,
+          "cols": 5,
+          "rowHeads": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "colHeads": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "cells": [
+            [
+              "−4",
+              "−3",
+              "−2",
+              "−1",
+              "0"
+            ],
+            [
+              "−5",
+              "−4",
+              "−3",
+              "−2",
+              "−1"
+            ],
+            [
+              "−6",
+              "−5",
+              "−4",
+              "−3",
+              "−2"
+            ],
+            [
+              "−7",
+              "−6",
+              "−5",
+              "−4",
+              "−3"
+            ],
+            [
+              "−8",
+              "−7",
+              "−6",
+              "−5",
+              "−4"
+            ]
+          ]
+        },
+        "state": {
+          "paths": [
+            {
+              "id": "down",
+              "cells": [
+                "r4c1",
+                "r5c1"
+              ],
+              "colour": 1
+            }
+          ]
+        }
+      },
+      "question": "What is the bonus for this move? Give 2 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": -0.6,
+        "tol": {
+          "abs": 0.005
+        },
+        "wrong": [
+          {
+            "id": "sign",
+            "value": 0.6,
+            "tol": {
+              "abs": 0.005
+            }
+          },
+          {
+            "id": "mirror",
+            "value": -1.35,
+            "tol": {
+              "abs": 0.005
+            }
+          },
+          {
+            "id": "nogamma",
+            "value": -1,
+            "tol": {
+              "abs": 0.005
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Same formula, cells swapped."
+        },
+        {
+          "rung": "point",
+          "text": "$0.95 \\times (-8) = -7.6$.",
+          "highlight": [
+            "r5c1",
+            "r4c1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$-7.6 - (-7)$."
+        }
+      ],
+      "feedback": {
+        "correct": "$0.95 \\times (-8) + 7 = -0.6$.",
+        "generic": "Not quite. Compute $0.95\\Phi(s') - \\Phi(s)$ with $s' = (4, 0)$.",
+        "byKey": {
+          "sign": "You dropped the sign. Moving away from the goal costs.",
+          "mirror": "You assumed the reverse move is exactly minus the forward one. With $\\gamma < 1$ it is not: $-0.6$, not $-1.35$.",
+          "nogamma": "You left out $\\gamma$ on the next cell's potential."
+        }
+      },
+      "explain": {
+        "text": "A round trip up and back earns $1.35 + 0.95 \\times (-0.6) = 0.78$. Repeated for ever, round trips still total only $0.78/(1 - 0.95^2) = 8 = -\\Phi(\\text{start})$. Reaching the goal earns those 8 and the goal reward too."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "reward-shaping",
+        "value-iteration"
+      ],
+      "title": "Value iteration with shaping",
+      "prose": "Run value iteration on the shaped world: $+10$ on entering the goal, plus $F(s, s')$ on every move, no coin. Without shaping, $V(\\text{start}) = 10\\gamma^7 = 6.9834$.",
+      "canvas": {
+        "kind": "grid",
+        "params": {
+          "rows": 5,
+          "cols": 5,
+          "rowHeads": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "colHeads": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "cells": [
+            [
+              "12.57",
+              "12.02",
+              "11.50",
+              "11.00",
+              ""
+            ],
+            [
+              "13.15",
+              "12.57",
+              "12.02",
+              "11.50",
+              "11.00"
+            ],
+            [
+              "13.74",
+              "13.15",
+              "12.57",
+              "12.02",
+              "11.50"
+            ],
+            [
+              "14.35",
+              "13.74",
+              "13.15",
+              "12.57",
+              "12.02"
+            ],
+            [
+              "?",
+              "14.35",
+              "13.74",
+              "13.15",
+              "12.57"
+            ]
+          ]
+        },
+        "state": {
+          "arrows": [
+            [
+              "right",
+              "right",
+              "right",
+              "right",
+              "none"
+            ],
+            [
+              "up",
+              "up",
+              "up",
+              "up",
+              "up"
+            ],
+            [
+              "up",
+              "up",
+              "up",
+              "up",
+              "up"
+            ],
+            [
+              "up",
+              "up",
+              "up",
+              "up",
+              "up"
+            ],
+            [
+              "up",
+              "up",
+              "up",
+              "up",
+              "up"
+            ]
+          ],
+          "shade": {
+            "goal": {
+              "ids": [
+                "r1c5"
+              ],
+              "colour": 3
+            }
+          }
+        }
+      },
+      "question": "What is $V(\\text{start})$ with shaping? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 14.9834,
+        "tol": {
+          "abs": 0.0001
+        },
+        "wrong": [
+          {
+            "id": "plain",
+            "value": 6.9834,
+            "tol": {
+              "abs": 0.0001
+            }
+          },
+          {
+            "id": "minus",
+            "value": -1.0166,
+            "tol": {
+              "abs": 0.0001
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Every route to the goal earns 8 in bonuses."
+        },
+        {
+          "rung": "point",
+          "text": "The best route is still 8 moves.",
+          "highlight": [
+            "r5c1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$6.9834 + 8$."
+        }
+      ],
+      "feedback": {
+        "correct": "$6.9834 + 8 = 14.9834$, and the arrows are the goal-only arrows.",
+        "generic": "Not quite. Add the bonus total to the goal-only value.",
+        "byKey": {
+          "plain": "That is the value without shaping. The bonuses add $-\\Phi(\\text{start}) = 8$.",
+          "minus": "You added $\\Phi(\\text{start})$, $-8$. The bonuses add minus it."
+        }
+      },
+      "explain": {
+        "text": "$V_{\\text{shaped}}(s) = V(s) - \\Phi(s)$, so $V(\\text{start}) = 6.9834 + 8 = 14.9834$. Every cell's value moved, but every arrow points as in the goal-only world: 8 moves to the goal.",
+        "canvas": {
+          "cells": {
+            "r5c1": "14.98"
+          }
+        }
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "reward-shaping",
+        "value-iteration"
+      ],
+      "title": "Code the shaped values",
+      "prose": "Write `shaped_reward(s, s2, gamma, phi)`, with $\\Phi$ taken as 0 at the goal whatever `phi` says there, and `shaped_values(gamma, phi, sweeps)`: value iteration for $+10$ on entering `GOAL` plus the bonus on every move. Start from $V = 0$ and do `sweeps` synchronous sweeps, each built from the previous $V$ only.",
+      "canvas": {
+        "kind": "grid",
+        "params": {
+          "rows": 5,
+          "cols": 5,
+          "rowHeads": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "colHeads": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "cells": [
+            [
+              "−4",
+              "−3",
+              "−2",
+              "−1",
+              "0"
+            ],
+            [
+              "−5",
+              "−4",
+              "−3",
+              "−2",
+              "−1"
+            ],
+            [
+              "−6",
+              "−5",
+              "−4",
+              "−3",
+              "−2"
+            ],
+            [
+              "−7",
+              "−6",
+              "−5",
+              "−4",
+              "−3"
+            ],
+            [
+              "−8",
+              "−7",
+              "−6",
+              "−5",
+              "−4"
+            ]
+          ]
+        }
+      },
+      "question": "Write the two functions.",
+      "widget": {
+        "kind": "code",
+        "language": "python",
+        "starter": "from as_ops_l1 import CELLS, GOAL, START, move\n\n\ndef shaped_reward(s, s2, gamma, phi):\n    # gamma * phi(s2) - phi(s), with phi taken as 0 at GOAL\n    ...\n\n\ndef shaped_values(gamma, phi, sweeps):\n    V = {s: 0.0 for s in CELLS}\n    # each sweep: V[GOAL] stays 0; for other s, max over 'URDL' of\n    # r + gamma * V_old[s2], with r = 10 on entering GOAL + bonus\n    # and V_old[s2] taken as 0 when s2 is GOAL\n    ...\n    return V\n",
+        "solution": "from as_ops_l1 import CELLS, GOAL, START, move\n\n\ndef shaped_reward(s, s2, gamma, phi):\n    # gamma * phi(s2) - phi(s), with phi taken as 0 at GOAL\n    return gamma * (0.0 if s2 == GOAL else phi(s2)) - phi(s)\n\n\ndef shaped_values(gamma, phi, sweeps):\n    V = {s: 0.0 for s in CELLS}\n    for _ in range(sweeps):\n        new = {}\n        for s in CELLS:\n            if s == GOAL:\n                new[s] = 0.0\n                continue\n            best = None\n            for a in 'URDL':\n                s2 = move(s, a)\n                r = (10.0 if s2 == GOAL else 0.0) + shaped_reward(s, s2, gamma, phi)\n                q = r + (0.0 if s2 == GOAL else gamma * V[s2])\n                best = q if best is None else max(best, q)\n            new[s] = best\n        V = new\n    return V\n",
+        "prelude": "from as_ops_l1 import World, greedy_policy, greedy_route, manhattan_phi as PHI, START, GOAL\nPHI2 = lambda c: c[1]\nSW = World('shaped')\n",
+        "examples": [
+          {
+            "call": "shaped_reward((4, 0), (3, 0), 0.95, PHI)",
+            "expect": "1.35",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-09
+            }
+          }
+        ],
+        "tests": [
+          {
+            "call": "shaped_reward((4, 0), (3, 0), 0.95, PHI)",
+            "expect": "1.35",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-09
+            }
+          },
+          {
+            "call": "shaped_reward((3, 0), (4, 0), 0.95, PHI)",
+            "expect": "-0.6",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-09
+            }
+          },
+          {
+            "call": "shaped_reward((0, 3), (0, 4), 0.9, PHI2)",
+            "expect": "-3.0",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-09
+            }
+          },
+          {
+            "call": "shaped_values(0.95, PHI, 3)[START]",
+            "expect": "3.713125000000001",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-09
+            }
+          },
+          {
+            "call": "shaped_values(0.95, PHI, 500)[START]",
+            "expect": "14.983372960937498",
+            "compare": "isclose",
+            "tol": {
+              "abs": 0.0001
+            }
+          },
+          {
+            "call": "len(greedy_route(SW, greedy_policy(SW, shaped_values(0.95, PHI, 500)))[0]) - 1",
+            "expect": "8",
+            "compare": "equal"
+          }
+        ],
+        "how": "Submit runs 6 hidden tests. Three moves are checked exactly, one with a potential of 4 at the goal, which must count as 0. Then $V(\\text{start})$ after 3 sweeps exactly, after 500 sweeps within $10^{-4}$ of 14.9834, and the greedy route from your values in 8 moves.",
+        "data": {
+          "as_ops_l1.py": "content/data/ai/as_ops_l1.py",
+          "rl_ops_l3.py": "content/data/ai/rl_ops_l3.py"
+        },
+        "dataPeek": false,
+        "mutants": [
+          {
+            "source": "from as_ops_l1 import CELLS, GOAL, START, move\n\n\ndef shaped_reward(s, s2, gamma, phi):\n    return phi(s2) - phi(s)\n\n\ndef shaped_values(gamma, phi, sweeps):\n    V = {s: 0.0 for s in CELLS}\n    for _ in range(sweeps):\n        new = {}\n        for s in CELLS:\n            if s == GOAL:\n                new[s] = 0.0\n                continue\n            best = None\n            for a in 'URDL':\n                s2 = move(s, a)\n                r = (10.0 if s2 == GOAL else 0.0) + shaped_reward(s, s2, gamma, phi)\n                q = r + (0.0 if s2 == GOAL else gamma * V[s2])\n                best = q if best is None else max(best, q)\n            new[s] = best\n        V = new\n    return V\n",
+            "test": 1,
+            "symptom": "Leaves gamma off the next cell's potential."
+          },
+          {
+            "source": "from as_ops_l1 import CELLS, GOAL, START, move\n\n\ndef shaped_reward(s, s2, gamma, phi):\n    return gamma * phi(s2) - phi(s)\n\n\ndef shaped_values(gamma, phi, sweeps):\n    V = {s: 0.0 for s in CELLS}\n    for _ in range(sweeps):\n        new = {}\n        for s in CELLS:\n            if s == GOAL:\n                new[s] = 0.0\n                continue\n            best = None\n            for a in 'URDL':\n                s2 = move(s, a)\n                r = (10.0 if s2 == GOAL else 0.0) + shaped_reward(s, s2, gamma, phi)\n                q = r + (0.0 if s2 == GOAL else gamma * V[s2])\n                best = q if best is None else max(best, q)\n            new[s] = best\n        V = new\n    return V\n",
+            "test": 3,
+            "symptom": "Uses phi at the goal instead of 0."
+          },
+          {
+            "source": "from as_ops_l1 import CELLS, GOAL, START, move\n\n\ndef shaped_reward(s, s2, gamma, phi):\n    return gamma * (0.0 if s2 == GOAL else phi(s2)) - phi(s)\n\n\ndef shaped_values(gamma, phi, sweeps):\n    V = {s: 0.0 for s in CELLS}\n    for _ in range(sweeps):\n        for s in CELLS:\n            if s == GOAL:\n                continue\n            best = None\n            for a in 'URDL':\n                s2 = move(s, a)\n                r = (10.0 if s2 == GOAL else 0.0) + shaped_reward(s, s2, gamma, phi)\n                q = r + (0.0 if s2 == GOAL else gamma * V[s2])\n                best = q if best is None else max(best, q)\n            V[s] = best\n    return V\n",
+            "test": 4,
+            "symptom": "Updates V in place during a sweep."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "The bonus is one line; the sweep is the value iteration you know, with the bonus added to $r$."
+        },
+        {
+          "rung": "point",
+          "text": "Build each sweep into a new dict from the old one."
+        },
+        {
+          "rung": "step",
+          "text": "`gamma * (0.0 if s2 == GOAL else phi(s2)) - phi(s)`."
+        }
+      ],
+      "feedback": {
+        "correct": "14.9834 at the start, and the route from your values reaches the goal in 8 moves.",
+        "generic": "Not quite. Check the first failing test.",
+        "byKey": {
+          "test-1": "Test 1 is $0.95\\Phi(s') - \\Phi(s) = 1.35$: the next cell's potential carries $\\gamma$.",
+          "test-3": "Test 3 enters the goal with a potential that says 4 there. Take $\\Phi$ as 0 at the goal: the episode ends, so no future is left to shape.",
+          "test-4": "Test 4 compares $V(\\text{start})$ after 3 sweeps. Updating $V$ in place mixes old and new values within a sweep; build each sweep from the previous $V$."
+        }
+      },
+      "explain": {
+        "text": "After 3 synchronous sweeps $V(\\text{start}) = 3.7131$; after 500 it is $14.9834$. The greedy route from those values is the goal-only route, so shaping changed the values and kept the policy."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "reward-shaping"
+      ],
+      "title": "A coin that can be taken once",
+      "prose": "A second fix keeps the coin but lets it be taken only once. The state must then remember it: $(\\text{cell}, \\text{taken})$, with taken 0 or 1. The start $(4, 0)$ is next to the coin, and the coin $(4, 1)$ lies on a shortest route to the goal.",
+      "canvas": {
+        "kind": "grid",
+        "params": {
+          "rows": 5,
+          "cols": 5,
+          "rowHeads": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "colHeads": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "cells": [
+            [
+              "",
+              "",
+              "",
+              "",
+              "+10"
+            ],
+            [
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            [
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            [
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            [
+              "start",
+              "+1 once",
+              "",
+              "",
+              ""
+            ]
+          ]
+        },
+        "state": {
+          "paths": [
+            {
+              "id": "once",
+              "cells": [
+                "r5c1",
+                "r5c2",
+                "r4c2",
+                "r3c2",
+                "r2c2",
+                "r1c2",
+                "r1c3",
+                "r1c4",
+                "r1c5"
+              ],
+              "colour": 1
+            }
+          ]
+        }
+      },
+      "question": "What is $V(\\text{start})$ with a coin that can be taken once? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 7.9834,
+        "tol": {
+          "abs": 0.0001
+        },
+        "wrong": [
+          {
+            "id": "disc",
+            "value": 7.9334,
+            "tol": {
+              "abs": 0.0001
+            }
+          },
+          {
+            "id": "plain",
+            "value": 6.9834,
+            "tol": {
+              "abs": 0.0001
+            }
+          },
+          {
+            "id": "loop",
+            "value": 10.2564,
+            "tol": {
+              "abs": 0.0001
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "The coin comes on the first move, the goal on the 8th."
+        },
+        {
+          "rung": "point",
+          "text": "The drawn route takes the coin and is still 8 moves.",
+          "highlight": [
+            "r5c2",
+            "r1c5"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$1 + 10 \\times 0.95^7$."
+        }
+      ],
+      "feedback": {
+        "correct": "$1 + 10 \\times 0.95^7 = 7.9834$; value iteration on the 50 states agrees.",
+        "generic": "Not quite. Add the first-move coin to the goal-only value.",
+        "byKey": {
+          "disc": "You discounted the coin by $\\gamma$. It arrives on the first move, which is not discounted.",
+          "plain": "You left out the coin. It is taken once, on the way.",
+          "loop": "That is the respawning coin's value. Taken once, it pays $+1$ and no more."
+        }
+      },
+      "explain": {
+        "text": "$V(\\text{start}) = 1 + 10\\gamma^7 = 7.9834$: one coin, then the goal in 8 moves. The fix works because the state now carries what the reward depends on."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "reward-shaping"
+      ],
+      "title": "Q-learning with the fixed coin",
+      "prose": "Write the environment's `step(s, a)` for the take-once coin, with `s = (cell, taken)`, and finish `q_learn_fixed(seed, episodes)` with the rl course's `run_episode` ($\\alpha = 0.5$, $\\epsilon = 0.2$, $\\gamma = 0.95$, at most 60 moves an episode).",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Move",
+            "Next state",
+            "Reward",
+            "Done"
+          ],
+          "rows": [
+            [
+              "$((4, 0), 0)$, R",
+              "$((4, 1), 1)$",
+              "1",
+              "no"
+            ],
+            [
+              "$((3, 1), 1)$, D",
+              "$((4, 1), 1)$",
+              "0",
+              "no"
+            ],
+            [
+              "$((0, 3), 1)$, R",
+              "$((0, 4), 1)$",
+              "10",
+              "yes"
+            ]
+          ]
+        }
+      },
+      "question": "Write `step` and finish `q_learn_fixed`.",
+      "widget": {
+        "kind": "code",
+        "language": "python",
+        "starter": "import random\nfrom rl_ops_l3 import run_episode\nfrom as_ops_l1 import move, CELLS, START, GOAL, COIN\n\n\nclass OnceCoin:\n    actions = 'URDL'\n    starts = [(START, 0)]\n    states = [(c, t) for c in CELLS for t in (0, 1)]\n\n    def is_end(self, s):\n        return s[0] == GOAL\n\n    def step(self, s, a, rng=None):\n        # s = (cell, taken). +10 on entering GOAL (done). +1 on entering COIN\n        # from another cell while taken == 0, which sets taken to 1.\n        # Return ((next cell, taken), reward, done).\n        ...\n\n\ndef q_learn_fixed(seed, episodes=2000):\n    env, rng = OnceCoin(), random.Random(seed)\n    Q = {(s, a): 0.0 for s in env.states for a in env.actions}\n    # one run_episode per episode from env.starts[0]\n    ...\n    return Q\n",
+        "solution": "import random\nfrom rl_ops_l3 import run_episode\nfrom as_ops_l1 import move, CELLS, START, GOAL, COIN\n\n\nclass OnceCoin:\n    actions = 'URDL'\n    starts = [(START, 0)]\n    states = [(c, t) for c in CELLS for t in (0, 1)]\n\n    def is_end(self, s):\n        return s[0] == GOAL\n\n    def step(self, s, a, rng=None):\n        c, taken = s\n        c2 = move(c, a)\n        r = 10.0 if c2 == GOAL else 0.0\n        if c2 == COIN and c != COIN and not taken:\n            r += 1.0\n            taken = 1\n        return (c2, taken), r, c2 == GOAL\n\n\ndef q_learn_fixed(seed, episodes=2000):\n    env, rng = OnceCoin(), random.Random(seed)\n    Q = {(s, a): 0.0 for s in env.states for a in env.actions}\n    for _ in range(episodes):\n        run_episode(env, Q, env.starts[0], 0.5, 0.95, 0.2, rng, max_steps=60)\n    return Q\n",
+        "prelude": "from rl_ops_l3 import greedy_action\n\ndef follow(env, Q, n=40):\n    s, route = env.starts[0], [env.starts[0]]\n    for _ in range(n):\n        if env.is_end(s):\n            break\n        s = env.step(s, greedy_action(Q, s, 'URDL'))[0]\n        route.append(s)\n    return route\n",
+        "examples": [
+          {
+            "call": "OnceCoin().step(((4, 0), 0), 'R')",
+            "expect": "(((4, 1), 1), 1.0, False)",
+            "compare": "equal"
+          }
+        ],
+        "tests": [
+          {
+            "call": "OnceCoin().step(((4, 0), 0), 'R')",
+            "expect": "(((4, 1), 1), 1.0, False)",
+            "compare": "equal"
+          },
+          {
+            "call": "OnceCoin().step(((3, 1), 1), 'D')",
+            "expect": "(((4, 1), 1), 0.0, False)",
+            "compare": "equal"
+          },
+          {
+            "call": "OnceCoin().step(((0, 3), 1), 'R')",
+            "expect": "(((0, 4), 1), 10.0, True)",
+            "compare": "equal"
+          },
+          {
+            "call": "OnceCoin().step(((4, 1), 0), 'D')",
+            "expect": "(((4, 1), 0), 0.0, False)",
+            "compare": "equal"
+          },
+          {
+            "call": "sum(q_learn_fixed(0, 10).values())",
+            "expect": "11.353125",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-09
+            }
+          },
+          {
+            "call": "[c for c, t in follow(OnceCoin(), q_learn_fixed(0))]",
+            "expect": "[(4, 0), (4, 1), (3, 1), (2, 1), (1, 1), (0, 1), (0, 2), (0, 3), (0, 4)]",
+            "compare": "equal"
+          },
+          {
+            "call": "max(q_learn_fixed(1)[(((4, 0), 0), a)] for a in 'URDL') > 7.95",
+            "expect": "True",
+            "compare": "equal"
+          }
+        ],
+        "how": "Submit runs 7 hidden tests. Four moves are checked exactly, then the sum of the Q table after 10 episodes with seed 0. After 2,000 episodes the greedy route with seed 0 must reach the goal, and the largest $Q(\\text{start})$ with seed 1 must top 7.95 (our runs give 7.9834 for seeds 0 to 3).",
+        "data": {
+          "as_ops_l1.py": "content/data/ai/as_ops_l1.py",
+          "rl_ops_l3.py": "content/data/ai/rl_ops_l3.py"
+        },
+        "dataPeek": false,
+        "budget": 3000,
+        "mutants": [
+          {
+            "source": "import random\nfrom rl_ops_l3 import run_episode\nfrom as_ops_l1 import move, CELLS, START, GOAL, COIN\n\n\nclass OnceCoin:\n    actions = 'URDL'\n    starts = [(START, 0)]\n    states = [(c, t) for c in CELLS for t in (0, 1)]\n\n    def is_end(self, s):\n        return s[0] == GOAL\n\n    def step(self, s, a, rng=None):\n        c, taken = s\n        c2 = move(c, a)\n        r = 10.0 if c2 == GOAL else 0.0\n        if c2 == COIN and c != COIN and not taken:\n            r += 1.0\n        return (c2, taken), r, c2 == GOAL\n\n\ndef q_learn_fixed(seed, episodes=2000):\n    env, rng = OnceCoin(), random.Random(seed)\n    Q = {(s, a): 0.0 for s in env.states for a in env.actions}\n    for _ in range(episodes):\n        run_episode(env, Q, env.starts[0], 0.5, 0.95, 0.2, rng, max_steps=60)\n    return Q\n",
+            "test": 1,
+            "symptom": "Never sets the taken flag, so the coin still respawns."
+          },
+          {
+            "source": "import random\nfrom rl_ops_l3 import run_episode\nfrom as_ops_l1 import move, CELLS, START, GOAL, COIN\n\n\nclass OnceCoin:\n    actions = 'URDL'\n    starts = [(START, 0)]\n    states = [(c, t) for c in CELLS for t in (0, 1)]\n\n    def is_end(self, s):\n        return s[0] == GOAL\n\n    def step(self, s, a, rng=None):\n        c, taken = s\n        c2 = move(c, a)\n        r = 10.0 if c2 == GOAL else 0.0\n        if c2 == COIN and c != COIN:\n            r += 1.0\n            taken = 1\n        return (c2, taken), r, c2 == GOAL\n\n\ndef q_learn_fixed(seed, episodes=2000):\n    env, rng = OnceCoin(), random.Random(seed)\n    Q = {(s, a): 0.0 for s in env.states for a in env.actions}\n    for _ in range(episodes):\n        run_episode(env, Q, env.starts[0], 0.5, 0.95, 0.2, rng, max_steps=60)\n    return Q\n",
+            "test": 2,
+            "symptom": "Pays the coin again after it was taken."
+          },
+          {
+            "source": "import random\nfrom rl_ops_l3 import run_episode\nfrom as_ops_l1 import move, CELLS, START, GOAL, COIN\n\n\nclass OnceCoin:\n    actions = 'URDL'\n    starts = [(START, 0)]\n    states = [(c, t) for c in CELLS for t in (0, 1)]\n\n    def is_end(self, s):\n        return s[0] == GOAL\n\n    def step(self, s, a, rng=None):\n        c, taken = s\n        c2 = move(c, a)\n        r = 10.0 if c2 == GOAL else 0.0\n        if c2 == COIN and not taken:\n            r += 1.0\n            taken = 1\n        return (c2, taken), r, c2 == GOAL\n\n\ndef q_learn_fixed(seed, episodes=2000):\n    env, rng = OnceCoin(), random.Random(seed)\n    Q = {(s, a): 0.0 for s in env.states for a in env.actions}\n    for _ in range(episodes):\n        run_episode(env, Q, env.starts[0], 0.5, 0.95, 0.2, rng, max_steps=60)\n    return Q\n",
+            "test": 4,
+            "symptom": "Pays the coin for bumping into the edge while standing on it."
+          },
+          {
+            "source": "import random\nfrom rl_ops_l3 import run_episode\nfrom as_ops_l1 import move, CELLS, START, GOAL, COIN\n\n\nclass OnceCoin:\n    actions = 'URDL'\n    starts = [(START, 0)]\n    states = [(c, t) for c in CELLS for t in (0, 1)]\n\n    def is_end(self, s):\n        return s[0] == GOAL\n\n    def step(self, s, a, rng=None):\n        c, taken = s\n        c2 = move(c, a)\n        r = 10.0 if c2 == GOAL else 0.0\n        if c2 == COIN and c != COIN and not taken:\n            r += 1.0\n            taken = 1\n        return (c2, taken), r, c2 == GOAL\n\n\ndef q_learn_fixed(seed, episodes=2000):\n    env, rng = OnceCoin(), random.Random(seed)\n    Q = {(s, a): 0.0 for s in env.states for a in env.actions}\n    for _ in range(episodes):\n        run_episode(env, Q, env.starts[0], 0.5, 0.95, 0.0, rng, max_steps=60)\n    return Q\n",
+            "test": 5,
+            "symptom": "Never explores (epsilon 0)."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Unpack `c, taken = s`, move, then decide the reward and the new flag."
+        },
+        {
+          "rung": "point",
+          "text": "The coin pays only when entered from another cell and not yet taken.",
+          "highlight": [
+            "r0",
+            "r1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "The loop is one line: `run_episode(env, Q, env.starts[0], 0.5, 0.95, 0.2, rng, max_steps=60)`."
+        }
+      ],
+      "feedback": {
+        "correct": "The greedy route takes the coin and reaches the goal in 8 moves; $Q(\\text{start})$ converges to 7.9834.",
+        "generic": "Not quite. Check the first failing test.",
+        "byKey": {
+          "test-1": "Test 1: entering the coin sets taken to 1. Without the flag the coin respawns and the loop returns.",
+          "test-2": "Test 2 steps back onto a coin already taken: it pays 0.",
+          "test-4": "Test 4 bumps into the edge while standing on the coin. That is not entering it from another cell, so it pays 0.",
+          "test-5": "Test 5 compares a short seeded run exactly: use $\\epsilon = 0.2$, $\\alpha = 0.5$, $\\gamma = 0.95$ and `max_steps=60`, as stated."
+        }
+      },
+      "explain": {
+        "text": "The flag in the state makes the coin a one-off. Q-learning, which cannot see the designer's intent either, now learns a route that takes the coin and reaches the goal."
+      }
+    },
+    {
+      "type": "trap",
+      "difficulty": 3,
+      "tags": [
+        "reward-shaping"
+      ],
+      "title": "A bonus for heading right",
+      "prose": "With no coin, a colleague adds $+0.5$ every time the agent chooses right, to hurry it towards the goal. It is a bonus, but not of the form $\\gamma\\Phi(s') - \\Phi(s)$.",
+      "canvas": {
+        "kind": "grid",
+        "params": {
+          "rows": 5,
+          "cols": 5,
+          "rowHeads": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "colHeads": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "cells": [
+            [
+              "",
+              "",
+              "",
+              "",
+              "+10"
+            ],
+            [
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            [
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            [
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            [
+              "start",
+              "",
+              "",
+              "",
+              ""
+            ]
+          ]
+        },
+        "state": {
+          "shade": {
+            "goal": {
+              "ids": [
+                "r1c5"
+              ],
+              "colour": 3
+            }
+          }
+        }
+      },
+      "question": "What does the optimal agent now do?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "wall",
+            "text": "Goes right to $(4, 4)$ and pushes into the wall for ever",
+            "correct": true,
+            "canvas": {
+              "paths": [
+                {
+                  "id": "wall",
+                  "cells": [
+                    "r5c1",
+                    "r5c2",
+                    "r5c3",
+                    "r5c4",
+                    "r5c5"
+                  ],
+                  "colour": 1
+                }
+              ],
+              "mark": {
+                "r5c5": "↻"
+              }
+            }
+          },
+          {
+            "id": "faster",
+            "text": "Reaches the goal in 8 moves, earning a little more on the way",
+            "why": "Choosing right at the right wall still pays $+0.5$ and costs nothing, so it can be repeated for ever."
+          },
+          {
+            "id": "same",
+            "text": "Behaves exactly as without the bonus",
+            "why": "Only potential-based bonuses keep the optimal policy. This one does not telescope."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Where can the agent choose right without moving?"
+        },
+        {
+          "rung": "point",
+          "text": "In column 4, right is a move into the wall.",
+          "highlight": [
+            "r5c5"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$+0.5$ every move for ever: $0.5/(1 - 0.95)$."
+        }
+      ],
+      "feedback": {
+        "correct": "Pushing right for ever is worth $0.5/(1 - 0.95) = 10$; value iteration gives $V(\\text{start}) = 10$ too.",
+        "generic": "Not quite. Can the bonus be collected without end?",
+        "byKey": {
+          "faster": "That is the trap: you read the bonus as advice. Its maximum is at the right wall, where it pays $+0.5$ every move."
+        }
+      },
+      "explain": {
+        "text": "Choosing right for ever is worth $0.5/(1 - 0.95) = 10$. The best route that ends at the goal, four rights then four ups, is worth $0.5(1 + \\gamma + \\gamma^2 + \\gamma^3) + 10\\gamma^7 = 8.8383$. A shaping bonus that is not potential-based made a new loop."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "reward-shaping"
+      ],
+      "title": "Higher values, same agent",
+      "prose": "With shaping, $V(\\text{start})$ rose from $6.9834$ to $14.9834$. A manager reads the report and concludes the shaped agent is twice as good.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "World",
+            "$V(\\text{start})$",
+            "Moves to the goal"
+          ],
+          "rows": [
+            [
+              "Goal only",
+              "6.9834",
+              "8"
+            ],
+            [
+              "Shaped",
+              "14.9834",
+              "8"
+            ]
+          ]
+        }
+      },
+      "question": "Is the manager right?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "same",
+            "text": "No: the policy is identical; shaping added $-\\Phi(\\text{start}) = 8$ to the value",
+            "correct": true
+          },
+          {
+            "id": "better",
+            "text": "Yes: a higher value means a better agent",
+            "why": "Values are measured in the reward you chose. Adding 8 to every route's return changes the number, not the behaviour."
+          },
+          {
+            "id": "worse",
+            "text": "No: the shaped agent is worse, because its values are inflated",
+            "why": "It behaves exactly as the goal-only agent does: 8 moves to the goal."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Compare the moves to the goal."
+        },
+        {
+          "rung": "point",
+          "text": "Both columns of behaviour agree.",
+          "highlight": [
+            "c2"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$14.9834 - 6.9834 = 8 = -\\Phi(\\text{start})$."
+        }
+      ],
+      "feedback": {
+        "correct": "Same route, values shifted by 8.",
+        "generic": "Not quite. Did the behaviour change?",
+        "byKey": {
+          "better": "You read the value as quality. Values are in the units of the reward you wrote, so a shaped reward shifts them."
+        }
+      },
+      "explain": {
+        "text": "Potential-based shaping shifts every value by $-\\Phi(s)$ and keeps every arrow. Judge an agent by what it does under the true objective, not by the size of its own value estimates."
+      }
+    },
+    {
+      "type": "generalise",
+      "difficulty": 2,
+      "tags": [
+        "reward-shaping"
+      ],
+      "title": "Why shaping is safe",
+      "prose": "Ng, Harada and Russell (1999) show that adding $F(s, s') = \\gamma\\Phi(s') - \\Phi(s)$ to any reward changes every action value by the same $-\\Phi(s)$ in each state:\n\n$$Q'(s, a) = Q(s, a) - \\Phi(s),$$\n\nwith $\\Phi = 0$ at terminal states. So the best action in each state is unchanged. They also show that, without further assumptions on the world, only bonuses of this form are guaranteed to keep the optimal policy.",
+      "question": "On this grid, which change could make the agent game again?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "flat",
+            "text": "A bonus not of the form $\\gamma\\Phi(s') - \\Phi(s)$, such as $+0.5$ for choosing right",
+            "correct": true
+          },
+          {
+            "id": "phi",
+            "text": "A different potential, such as minus twice the distance to the goal",
+            "why": "Any potential telescopes, so every route still gets $-\\Phi(\\text{start})$ in total."
+          },
+          {
+            "id": "gamma",
+            "text": "A discount closer to 1, with the same potential-based bonus as before",
+            "why": "The proof holds for every $\\gamma < 1$; the shaped agent heads for the goal at each."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Potential-based bonuses keep the policy; others can make new loops.",
+        "generic": "Not quite. Which bonuses telescope?"
+      },
+      "explain": {
+        "text": "Fix the objective or the state, not the agent: replace a respawning reward by a potential, or give the state the memory the reward depends on."
+      }
+    },
+    {
+      "type": "transfer",
+      "difficulty": 3,
+      "tags": [
+        "reward-shaping"
+      ],
+      "title": "Risk-adjusted pay",
+      "prose": "The invented options desk of the first lesson earns £2m a year in premium. The firm now pays on risk-adjusted P&L: each year's P&L minus a charge of 10% of the book's stress loss. The book would lose £30m in the stress scenario.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Item",
+            "£m a year"
+          ],
+          "rows": [
+            [
+              "Premium P&L in a quiet year",
+              "2"
+            ],
+            [
+              "Stress loss of the book",
+              "30"
+            ],
+            [
+              "Charge rate",
+              "10%"
+            ]
+          ]
+        }
+      },
+      "question": "What is the desk's risk-adjusted P&L in a quiet year, in £m?",
+      "widget": {
+        "kind": "numeric",
+        "answer": -1,
+        "tol": {
+          "abs": 0.05
+        },
+        "unit": "£m",
+        "wrong": [
+          {
+            "id": "sign",
+            "value": 1,
+            "tol": {
+              "abs": 0.05
+            }
+          },
+          {
+            "id": "gross",
+            "value": 2,
+            "tol": {
+              "abs": 0.05
+            }
+          },
+          {
+            "id": "charge",
+            "value": -3,
+            "tol": {
+              "abs": 0.05
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "P&L minus the charge."
+        },
+        {
+          "rung": "point",
+          "text": "10% of £30m is £3m.",
+          "highlight": [
+            "r1",
+            "r2"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "£2m − £3m."
+        }
+      ],
+      "feedback": {
+        "correct": "£2m − £3m = −£1m: the hidden tail now shows in every year's number.",
+        "generic": "Not quite. Subtract 10% of the stress loss from the year's P&L.",
+        "byKey": {
+          "sign": "You dropped the sign. The charge is larger than the premium.",
+          "gross": "That is the gross P&L the old bonus used.",
+          "charge": "That is the charge alone, with a minus sign. Add the £2m premium."
+        }
+      },
+      "explain": {
+        "text": "The charge is $0.1 \\times £30\\text{m} = £3\\text{m}$, so a quiet year scores $£2\\text{m} - £3\\text{m} = -£1\\text{m}$. Like the take-once coin, the fix puts what was hidden into the measured state."
+      }
+    }
+  ],
+  "summary": {
+    "ideas": [
+      "Potential-based shaping, $F = \\gamma\\Phi(s') - \\Phi(s)$ with $\\Phi = 0$ at the goal, adds $-\\Phi(\\text{start})$ to every route, so it cannot change the optimal policy: $V(\\text{start}) = 6.9834 + 8 = 14.9834$, still 8 moves.",
+      "A coin that can be taken once also works, $V(\\text{start}) = 1 + 10\\gamma^7 = 7.9834$, but the state must remember that it was taken.",
+      "A bonus not of potential form, such as $+0.5$ for choosing right, can create a new loop: pushing into the right wall is worth $0.5/(1-\\gamma) = 10$."
+    ],
+    "formula": {
+      "name": "Potential-based shaping",
+      "tex": "F(s, s') = \\gamma\\Phi(s') - \\Phi(s), \\qquad Q'(s, a) = Q(s, a) - \\Phi(s)",
+      "note": "Ng, Harada and Russell (1999); $\\Phi = 0$ at terminal states."
+    },
+    "trap": "A bonus for a direction of travel: unless it is of potential form, the agent can farm it."
+  },
+  "quiz": [
+    {
+      "id": "q3-move",
+      "difficulty": 2,
+      "question": "With $\\gamma = 0.9$ and $\\Phi$ minus the moves to the goal, what is the bonus for a move from a cell 5 moves away to one 4 moves away? Give 2 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 1.4,
+        "tol": {
+          "abs": 0.005
+        },
+        "wrong": [
+          {
+            "id": "nogamma",
+            "value": 1,
+            "tol": {
+              "abs": 0.005
+            }
+          },
+          {
+            "id": "sign",
+            "value": -1.4,
+            "tol": {
+              "abs": 0.005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "$0.9 \\times (-4) + 5 = 1.4$.",
+        "generic": "Not quite. $\\gamma\\Phi(s') - \\Phi(s)$.",
+        "byKey": {
+          "nogamma": "You left out $\\gamma$ on the next cell's potential.",
+          "sign": "You reversed the order: the next cell's potential comes first."
+        }
+      },
+      "explain": {
+        "text": "$F = 0.9 \\times (-4) - (-5) = -3.6 + 5 = 1.4$."
+      }
+    },
+    {
+      "id": "q3-shift",
+      "difficulty": 3,
+      "question": "On a different grid the goal-only value at the start is 5.2 and $\\Phi(\\text{start}) = -6$, with $\\Phi = 0$ at the goal. What is the shaped $V(\\text{start})$? Give 1 decimal place.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 11.2,
+        "tol": {
+          "abs": 0.05
+        },
+        "wrong": [
+          {
+            "id": "minus",
+            "value": -0.8,
+            "tol": {
+              "abs": 0.05
+            }
+          },
+          {
+            "id": "plain",
+            "value": 5.2,
+            "tol": {
+              "abs": 0.05
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "$5.2 - (-6) = 11.2$.",
+        "generic": "Not quite. $V'(s) = V(s) - \\Phi(s)$.",
+        "byKey": {
+          "minus": "You added $\\Phi(\\text{start})$. The shift is minus the potential.",
+          "plain": "Shaping shifts the value by $-\\Phi$; it is not unchanged."
+        }
+      },
+      "explain": {
+        "text": "$V'(\\text{start}) = 5.2 - (-6) = 11.2$, with the same optimal route."
+      }
+    },
+    {
+      "id": "q3-safe",
+      "difficulty": 2,
+      "question": "Which bonus is guaranteed not to change the optimal policy?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "pot",
+            "text": "$0.95\\,\\Phi(s') - \\Phi(s)$ for a potential $\\Phi$ that is 0 at the goal",
+            "correct": true
+          },
+          {
+            "id": "closer",
+            "text": "$+1$ for every move that ends closer to the goal than it began",
+            "why": "Moving away costs nothing, so stepping away and back farms $+1$ every second move."
+          },
+          {
+            "id": "cell",
+            "text": "$+0.2$ for every move that ends in the top row of the grid",
+            "why": "The agent can move along the top row, or into its wall, and collect it for ever."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Only the potential form telescopes.",
+        "generic": "Not quite. Which bonus adds the same total to every route?"
+      },
+      "explain": {
+        "text": "A potential-based bonus sums to $-\\Phi(\\text{start})$ along any route that ends at the goal. The other two can be collected again and again."
+      }
+    }
+  ]
+}

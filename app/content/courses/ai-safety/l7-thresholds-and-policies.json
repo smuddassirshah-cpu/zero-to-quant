@@ -1,0 +1,1092 @@
+{
+  "id": "l7-thresholds-and-policies",
+  "course": "ai-safety",
+  "title": "Thresholds and scaling policies",
+  "minutes": 15,
+  "objectives": [
+    "Decide whether a model is below a capability threshold using a one-sided bound and a safety margin."
+  ],
+  "skills": [
+    "as-evals"
+  ],
+  "screens": [
+    {
+      "type": "problem",
+      "difficulty": 1,
+      "tags": [
+        "threshold",
+        "scaling-policy"
+      ],
+      "title": "Forty-two per cent",
+      "prose": "An invented policy says: \"If a model can solve 50% or more of the tasks in this evaluation, stronger safeguards apply before release.\" The evaluation has 200 expert-written tasks, described here only by their number. The model solves 84 of them: 42%.",
+      "canvas": {
+        "kind": "number-line",
+        "params": {
+          "min": 0.3,
+          "max": 0.6,
+          "step": 0.05
+        },
+        "state": {
+          "points": [
+            {
+              "id": "est",
+              "x": 0.42,
+              "label": "42%"
+            },
+            {
+              "id": "thr",
+              "x": 0.5,
+              "label": "threshold",
+              "colour": 3
+            }
+          ]
+        }
+      },
+      "question": "Can the developer conclude that the model is below the threshold?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "bound",
+            "text": "Not from 42% alone: it needs a bound on how high the true rate could be",
+            "correct": true
+          },
+          {
+            "id": "yes",
+            "text": "Yes: 42% is below 50%, so the safeguards do not apply",
+            "why": "42% is an estimate from 200 tasks. Its standard error is about 3.5 points, so the true rate could be higher."
+          },
+          {
+            "id": "no",
+            "text": "No: a score above 40% always counts as reaching the threshold",
+            "why": "The policy names 50%. The question is how sure we are that the true rate is under it."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Is 42% the model's true rate, or an estimate of it?"
+        },
+        {
+          "rung": "point",
+          "text": "200 tasks leave room for error.",
+          "highlight": [
+            "est",
+            "thr"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "Ask how high the rate could plausibly be."
+        }
+      ],
+      "feedback": {
+        "correct": "A threshold decision needs an upper bound, not a point estimate.",
+        "generic": "Not quite. How sure is 42% from 200 tasks?",
+        "byKey": {
+          "yes": "You compared the point estimate with the threshold. The safe question is whether the upper bound clears it."
+        }
+      },
+      "explain": {
+        "text": "The policy cares about what the model can do. We know it solved 84 of 200; the true rate could be several points higher, so we bound it."
+      }
+    },
+    {
+      "type": "explore",
+      "difficulty": 2,
+      "tags": [
+        "threshold"
+      ],
+      "title": "More tasks, a tighter bound",
+      "prose": "Keep the score at 42% and change the number of tasks $n$. The orange point is a one-sided 95% upper bound, $0.42 + 1.645\\sqrt{0.42 \\times 0.58/n}$: the true rate is below it with 95% confidence.",
+      "canvas": {
+        "kind": "number-line",
+        "params": {
+          "min": 0.3,
+          "max": 0.6,
+          "step": 0.05
+        },
+        "state": {
+          "params": {
+            "n": 200
+          },
+          "points": [
+            {
+              "id": "est",
+              "x": 0.42,
+              "label": "42%"
+            },
+            {
+              "id": "ub",
+              "x": 0.4774,
+              "label": "bound",
+              "colour": 2
+            },
+            {
+              "id": "thr",
+              "x": 0.5,
+              "label": "threshold",
+              "colour": 3
+            }
+          ],
+          "caption": "n = 200: bound 0.4774"
+        },
+        "derive": {
+          "ub.x": "0.42 + 1.6449 * sqrt(0.42 * 0.58 / n)",
+          "caption": "n = {{n}}: bound {{fixed(0.42 + 1.6449 * sqrt(0.42 * 0.58 / n), 4)}}"
+        },
+        "controls": [
+          {
+            "bind": "n",
+            "min": 50,
+            "max": 2000,
+            "step": 10,
+            "label": "tasks n",
+            "start": 200
+          }
+        ]
+      },
+      "question": "With 1,000 tasks at 42%, what is the bound? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.4457,
+        "tol": {
+          "abs": 0.0001
+        },
+        "wrong": [
+          {
+            "id": "n200",
+            "value": 0.4774,
+            "tol": {
+              "abs": 0.0001
+            }
+          },
+          {
+            "id": "two",
+            "value": 0.4506,
+            "tol": {
+              "abs": 0.0001
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Slide to 1,000."
+        },
+        {
+          "rung": "point",
+          "text": "The orange point moves towards 42%.",
+          "highlight": [
+            "ub"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$0.42 + 1.645 \\times 0.0156$."
+        }
+      ],
+      "feedback": {
+        "correct": "$0.4457$ at 1,000 tasks, against $0.4774$ at 200.",
+        "generic": "Not quite. Read the bound at $n = 1{,}000$.",
+        "byKey": {
+          "n200": "That is the bound at 200 tasks. Slide to 1,000.",
+          "two": "You used 1.96, the two-sided quantile. A one-sided bound uses 1.645."
+        }
+      },
+      "explain": {
+        "text": "The bound shrinks like $1/\\sqrt n$: five times the tasks pull it from $0.4774$ to $0.4457$. Either way it sits below 50%, before any margin."
+      }
+    },
+    {
+      "type": "problem",
+      "difficulty": 2,
+      "tags": [
+        "threshold"
+      ],
+      "title": "The standard error",
+      "prose": "The **one-sided upper confidence bound** is $\\hat p + z\\,\\text{SE}$ with $\\text{SE} = \\sqrt{\\hat p(1 - \\hat p)/n}$ and $z = 1.645$ for 95%, all of the 5% in the upper tail. Here $\\hat p = 84/200 = 0.42$.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "$\\hat p$",
+            "$n$",
+            "SE",
+            "bound"
+          ],
+          "rows": [
+            [
+              "0.42",
+              "200",
+              "?",
+              ""
+            ]
+          ]
+        }
+      },
+      "question": "What is the standard error? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.0349,
+        "tol": {
+          "abs": 0.0001
+        },
+        "wrong": [
+          {
+            "id": "var",
+            "value": 0.0012,
+            "tol": {
+              "abs": 0.0001
+            }
+          },
+          {
+            "id": "sd",
+            "value": 0.4936,
+            "tol": {
+              "abs": 0.0001
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "$0.42 \\times 0.58 = 0.2436$."
+        },
+        {
+          "rung": "point",
+          "text": "$0.2436/200 = 0.001218$.",
+          "highlight": [
+            "r0"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$\\sqrt{0.001218}$."
+        }
+      ],
+      "feedback": {
+        "correct": "$\\sqrt{0.2436/200} = 0.0349$.",
+        "generic": "Not quite. $\\sqrt{\\hat p(1 - \\hat p)/n}$.",
+        "byKey": {
+          "var": "That is the variance, $0.001218$. Take its square root.",
+          "sd": "That is the spread of one task's result, $\\sqrt{0.2436}$. Divide by $n$ inside the root."
+        }
+      },
+      "explain": {
+        "text": "$\\text{SE} = \\sqrt{0.42 \\times 0.58/200} = 0.0349$: about three and a half points."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 2,
+      "tags": [
+        "threshold"
+      ],
+      "title": "The bound at 200 tasks",
+      "prose": "Use $z = 1.645$.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "$\\hat p$",
+            "$n$",
+            "SE",
+            "bound"
+          ],
+          "rows": [
+            [
+              "0.42",
+              "200",
+              "0.0349",
+              "?"
+            ]
+          ]
+        }
+      },
+      "question": "What is the one-sided 95% upper bound? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.4774,
+        "tol": {
+          "abs": 0.0001
+        },
+        "wrong": [
+          {
+            "id": "two",
+            "value": 0.4884,
+            "tol": {
+              "abs": 0.0001
+            }
+          },
+          {
+            "id": "se",
+            "value": 0.4549,
+            "tol": {
+              "abs": 0.0001
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "$\\hat p + 1.645 \\times \\text{SE}$."
+        },
+        {
+          "rung": "point",
+          "text": "$1.645 \\times 0.0349 = 0.0574$.",
+          "highlight": [
+            "r0"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$0.42 + 0.0574$."
+        }
+      ],
+      "feedback": {
+        "correct": "$0.42 + 0.0574 = 0.4774$; the exact Clopper-Pearson bound is $0.4805$.",
+        "generic": "Not quite. Add 1.645 standard errors.",
+        "byKey": {
+          "two": "You used 1.96, which puts 0.025 in each tail of a two-sided interval. A one-sided bound puts all 0.05 in the upper tail: 1.645.",
+          "se": "You added one standard error. A 95% bound adds 1.645 of them."
+        }
+      },
+      "explain": {
+        "text": "$0.4774$ by the normal approximation; the exact one-sided Clopper-Pearson bound is $0.4805$. Both are below 50%, so without a margin the model counts as below the threshold."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "threshold",
+        "elicitation"
+      ],
+      "title": "A margin for what was not tried",
+      "prose": "The evaluators used prompts and tools but no fine-tuning. The invented policy therefore adds a 10-point allowance for weak elicitation: the model counts as below the threshold only if bound plus margin is under 50%.",
+      "canvas": {
+        "kind": "number-line",
+        "params": {
+          "min": 0.3,
+          "max": 0.65,
+          "step": 0.05
+        },
+        "state": {
+          "points": [
+            {
+              "id": "est",
+              "x": 0.42,
+              "label": "42%"
+            },
+            {
+              "id": "ub",
+              "x": 0.4774,
+              "label": "bound",
+              "colour": 2
+            },
+            {
+              "id": "thr",
+              "x": 0.5,
+              "label": "threshold",
+              "colour": 3
+            }
+          ],
+          "intervals": [
+            {
+              "id": "m",
+              "from": 0.4774,
+              "to": 0.5774,
+              "row": 1,
+              "label": "margin"
+            }
+          ]
+        }
+      },
+      "question": "What does the policy decide?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "safeguards",
+            "text": "Not shown to be below: $0.4774 + 0.10 = 0.5774$ is above 50%, so stronger safeguards apply",
+            "correct": true
+          },
+          {
+            "id": "below",
+            "text": "Below the threshold: the bound itself, $0.4774$, is under 50%",
+            "why": "That drops the margin the policy requires for capabilities not yet elicited."
+          },
+          {
+            "id": "unknown",
+            "text": "No decision is possible until fine-tuning has been tried",
+            "why": "The margin exists so a decision can be made now, erring towards safeguards."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Add the margin to the bound."
+        },
+        {
+          "rung": "point",
+          "text": "The margin bar ends at 0.5774.",
+          "highlight": [
+            "m"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "Compare 0.5774 with 0.5."
+        }
+      ],
+      "feedback": {
+        "correct": "With the margin the model is not shown to be below 50%, so the safeguards apply.",
+        "generic": "Not quite. Compare bound plus margin with the threshold.",
+        "byKey": {
+          "below": "You dropped the margin. It stands for capability the evaluation did not draw out."
+        }
+      },
+      "explain": {
+        "text": "Sampling error and elicitation error point the same way: the true capability may be higher than measured. The decision rule adds both before comparing with 50%."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "threshold"
+      ],
+      "title": "One tail, not two",
+      "prose": "A colleague reports the usual two-sided 95% interval instead, $\\hat p \\pm 1.96\\,\\text{SE}$, with 0.025 in each tail, and uses its upper end.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Rule",
+            "$z$",
+            "Upper end"
+          ],
+          "rows": [
+            [
+              "one-sided 95%",
+              "1.645",
+              "0.4774"
+            ],
+            [
+              "two-sided 95%",
+              "1.96",
+              "?"
+            ]
+          ]
+        }
+      },
+      "question": "What is the upper end of the two-sided 95% interval? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.4884,
+        "tol": {
+          "abs": 0.0001
+        },
+        "wrong": [
+          {
+            "id": "one",
+            "value": 0.4774,
+            "tol": {
+              "abs": 0.0001
+            }
+          },
+          {
+            "id": "lower",
+            "value": 0.3516,
+            "tol": {
+              "abs": 0.0001
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "$1.96 \\times 0.0349$."
+        },
+        {
+          "rung": "point",
+          "text": "$1.96 \\times 0.0349 = 0.0684$.",
+          "highlight": [
+            "r1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$0.42 + 0.0684$."
+        }
+      ],
+      "feedback": {
+        "correct": "$0.42 + 0.0684 = 0.4884$: a 97.5% one-sided bound in disguise.",
+        "generic": "Not quite. $\\hat p + 1.96\\,\\text{SE}$.",
+        "byKey": {
+          "one": "That is the one-sided bound with 1.645.",
+          "lower": "That is the lower end, $0.42 - 0.0684$."
+        }
+      },
+      "explain": {
+        "text": "The two-sided upper end is $0.4884$, and it leaves only 0.025 above it, so it is a one-sided 97.5% bound. That is more cautious, not wrong; just say which level the decision used."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "threshold"
+      ],
+      "title": "Code the decision",
+      "prose": "Write `below_threshold(successes, n, threshold, margin, level)` returning `(bound, decision)`. The bound is the exact one-sided Clopper-Pearson upper bound, `scipy.stats.beta.ppf(level, successes + 1, n - successes)`, or 1 when every task succeeds. The decision is `bound + margin < threshold`.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Call",
+            "Ours"
+          ],
+          "rows": [
+            [
+              "below_threshold(84, 200, 0.5, 0, 0.95)",
+              "(0.4805, True)"
+            ],
+            [
+              "below_threshold(84, 200, 0.5, 0.1, 0.95)",
+              "(0.4805, False)"
+            ]
+          ]
+        }
+      },
+      "question": "Write `below_threshold`.",
+      "widget": {
+        "kind": "code",
+        "language": "python",
+        "starter": "from scipy.stats import beta\n\n\ndef below_threshold(successes, n, threshold, margin, level):\n    ...\n",
+        "solution": "from scipy.stats import beta\n\n\ndef below_threshold(successes, n, threshold, margin, level):\n    if successes >= n:\n        bound = 1.0\n    else:\n        bound = float(beta.ppf(level, successes + 1, n - successes))\n    return bound, bound + margin < threshold\n",
+        "examples": [
+          {
+            "call": "below_threshold(84, 200, 0.5, 0, 0.95)[1]",
+            "expect": "True",
+            "compare": "equal"
+          }
+        ],
+        "tests": [
+          {
+            "call": "below_threshold(84, 200, 0.5, 0, 0.95)[0]",
+            "expect": "0.48051329217256533",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-06
+            }
+          },
+          {
+            "call": "below_threshold(84, 200, 0.5, 0, 0.95)[1]",
+            "expect": "True",
+            "compare": "equal"
+          },
+          {
+            "call": "below_threshold(84, 200, 0.5, 0.1, 0.95)[1]",
+            "expect": "False",
+            "compare": "equal"
+          },
+          {
+            "setup": "from scipy.stats import beta as _b",
+            "call": "abs(below_threshold(4, 500, 0.03, 0, 0.95)[0] - _b.ppf(0.95, 5, 496)) < 1e-9",
+            "expect": "True",
+            "compare": "equal"
+          },
+          {
+            "call": "below_threshold(200, 200, 0.5, 0, 0.95)",
+            "expect": "(1.0, False)",
+            "compare": "equal"
+          },
+          {
+            "call": "below_threshold(460, 1000, 0.5, 0, 0.95)[1]",
+            "expect": "True",
+            "compare": "equal"
+          }
+        ],
+        "how": "Submit runs 6 hidden tests. They check the bound for 84 of 200 within $10^{-6}$ and the decision without and with a 10-point margin. Then the bound for 4 of 500 against SciPy exactly, every task solved, and 460 of 1,000.",
+        "mutants": [
+          {
+            "source": "import math\n\n\ndef below_threshold(successes, n, threshold, margin, level):\n    p = successes / n\n    bound = p + 1.6448536269514722 * math.sqrt(p * (1 - p) / n)\n    return bound, bound + margin < threshold\n",
+            "test": 1,
+            "symptom": "Uses the normal approximation instead of the exact bound."
+          },
+          {
+            "source": "from scipy.stats import beta\n\n\ndef below_threshold(successes, n, threshold, margin, level):\n    if successes >= n:\n        bound = 1.0\n    else:\n        bound = float(beta.ppf(level, successes + 1, n - successes))\n    return bound, bound < threshold\n",
+            "test": 3,
+            "symptom": "Ignores the margin."
+          },
+          {
+            "source": "from scipy.stats import beta\n\n\ndef below_threshold(successes, n, threshold, margin, level):\n    bound = float(beta.ppf(level, successes + 1, n - successes))\n    return bound, bound + margin < threshold\n",
+            "test": 5,
+            "symptom": "Does not handle every task solved."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "The exact upper bound is a Beta quantile."
+        },
+        {
+          "rung": "point",
+          "text": "`beta.ppf(level, successes + 1, n - successes)`; with $n - x = 0$ that is not defined.",
+          "highlight": [
+            "r0",
+            "r1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "Return `bound, bound + margin < threshold`."
+        }
+      ],
+      "feedback": {
+        "correct": "0.4805 exactly: below 50% without the margin, not below with it.",
+        "generic": "Not quite. Check the first failing test.",
+        "byKey": {
+          "test-1": "Test 1 wants the exact Clopper-Pearson bound, 0.4805, not the normal approximation's 0.4774.",
+          "test-3": "Test 3 adds a 10-point margin: compare `bound + margin` with the threshold.",
+          "test-5": "Test 5 has every task solved; the Beta quantile is undefined there, and the bound is 1."
+        }
+      },
+      "explain": {
+        "text": "The exact bound, 0.4805, is a little above the normal one, 0.4774, because the binomial is skewed and discrete. With the margin, 0.5805 is above 50%."
+      }
+    },
+    {
+      "type": "trap",
+      "difficulty": 3,
+      "tags": [
+        "threshold"
+      ],
+      "title": "Below the line",
+      "prose": "A second invented model scores 47% on the 200 tasks. Its report says: \"47% is below the 50% threshold, so no further safeguards are needed.\"",
+      "canvas": {
+        "kind": "number-line",
+        "params": {
+          "min": 0.4,
+          "max": 0.6,
+          "step": 0.05
+        },
+        "state": {
+          "points": [
+            {
+              "id": "est",
+              "x": 0.47,
+              "label": "47%"
+            },
+            {
+              "id": "ub",
+              "x": 0.5281,
+              "label": "bound",
+              "colour": 2
+            },
+            {
+              "id": "thr",
+              "x": 0.5,
+              "label": "threshold",
+              "colour": 3
+            }
+          ]
+        }
+      },
+      "question": "What is wrong with the report's reasoning?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "estimate",
+            "text": "It compares the point estimate with the threshold; the 95% bound, 0.528, is above it",
+            "correct": true
+          },
+          {
+            "id": "fine",
+            "text": "Nothing: 47% is lower than 50% and that settles the question",
+            "why": "That is the trap. A model whose true rate is 52% could easily score 47% on 200 tasks."
+          },
+          {
+            "id": "more",
+            "text": "Only that it should round 47% up to 50% to be cautious",
+            "why": "Rounding is arbitrary; the bound says how high the rate could be."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Where is the bound?"
+        },
+        {
+          "rung": "point",
+          "text": "$0.47 + 1.645\\sqrt{0.47 \\times 0.53/200} = 0.528$.",
+          "highlight": [
+            "ub"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "The bound is above the threshold."
+        }
+      ],
+      "feedback": {
+        "correct": "The bound, not the estimate, decides.",
+        "generic": "Not quite. How high could the true rate be?",
+        "byKey": {
+          "fine": "You compared the estimate with the threshold. Its 95% upper bound is 0.528, above 50%."
+        }
+      },
+      "explain": {
+        "text": "The SE is $\\sqrt{0.47 \\times 0.53/200} = 0.0353$, so the bound is $0.47 + 0.058 = 0.528$. The evaluation cannot show the model is below 50%."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "threshold"
+      ],
+      "title": "More tasks can settle it",
+      "prose": "Another invented model scores 46%. With 200 tasks its one-sided bound is $0.5180$, above 50%: a \"maybe\". The developer writes 800 more tasks of the same kind and the model still scores 46% on all 1,000.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Tasks",
+            "Score",
+            "SE",
+            "95% bound"
+          ],
+          "rows": [
+            [
+              "200",
+              "0.46",
+              "0.0352",
+              "0.5180"
+            ],
+            [
+              "1,000",
+              "0.46",
+              "0.0158",
+              "?"
+            ]
+          ]
+        }
+      },
+      "question": "What is the one-sided 95% bound with 1,000 tasks? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.4859,
+        "tol": {
+          "abs": 0.0001
+        },
+        "wrong": [
+          {
+            "id": "n200",
+            "value": 0.518,
+            "tol": {
+              "abs": 0.0001
+            }
+          },
+          {
+            "id": "two",
+            "value": 0.4909,
+            "tol": {
+              "abs": 0.0001
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "$\\sqrt{0.46 \\times 0.54/1000} = 0.0158$."
+        },
+        {
+          "rung": "point",
+          "text": "$1.645 \\times 0.0158 = 0.0260$.",
+          "highlight": [
+            "r1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$0.46 + 0.0260$."
+        }
+      ],
+      "feedback": {
+        "correct": "$0.4859$: now below 50%, before any margin.",
+        "generic": "Not quite. Use $n = 1{,}000$ in the SE.",
+        "byKey": {
+          "n200": "That is the bound with 200 tasks.",
+          "two": "You used 1.96 for a one-sided bound."
+        }
+      },
+      "explain": {
+        "text": "The same 46% gives $0.5180$ on 200 tasks and $0.4859$ on 1,000. More tasks turned a \"maybe\" into a \"below\", though a 10-point margin would still apply."
+      }
+    },
+    {
+      "type": "generalise",
+      "difficulty": 2,
+      "tags": [
+        "scaling-policy"
+      ],
+      "title": "What scaling policies share",
+      "prose": "Anthropic's Responsible Scaling Policy and Google DeepMind's Frontier Safety Framework, as their authors describe them, set capability thresholds and tie each to required safeguards (AI Safety Level standards; Critical Capability Levels and their mitigations). Both call for evaluations during development and are revised over time: read the current versions. A decision's statistics are\n\n$$\\hat p + z_{0.95}\\,\\text{SE} + m < \\tau.$$",
+      "question": "In that rule, what does the margin $m$ stand for?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "elicit",
+            "text": "Capability the evaluation may not have drawn out, beyond sampling error",
+            "correct": true
+          },
+          {
+            "id": "noise",
+            "text": "Sampling noise in the score, already measured by the standard error",
+            "why": "The $z\\,\\text{SE}$ term covers sampling noise. The margin covers what the tries did not reach."
+          },
+          {
+            "id": "slack",
+            "text": "Room for the developer to exceed the threshold a little before acting",
+            "why": "The margin works the other way: it makes the safeguards apply sooner."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "The bound handles sampling error; the margin handles elicitation error.",
+        "generic": "Not quite. Which error does the SE not cover?"
+      },
+      "explain": {
+        "text": "A threshold decision is a one-sided test with a stated margin. Describing a policy's structure, as here, is not a summary of its current text: check the documents themselves."
+      }
+    },
+    {
+      "type": "transfer",
+      "difficulty": 3,
+      "tags": [
+        "threshold"
+      ],
+      "title": "A risk limit with a buffer",
+      "prose": "An invented desk has a one-day 99% VaR limit of £10m. Its VaR estimate is £8.2m, with a standard error of £0.6m from the model's backtest window. The risk team checks the one-sided 95% upper bound against the limit, then adds a £1m buffer for risks the model leaves out.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Item",
+            "£m"
+          ],
+          "rows": [
+            [
+              "VaR estimate",
+              "8.2"
+            ],
+            [
+              "Standard error",
+              "0.6"
+            ],
+            [
+              "Limit",
+              "10"
+            ],
+            [
+              "Buffer",
+              "1"
+            ]
+          ]
+        }
+      },
+      "question": "What is the one-sided 95% upper bound on the desk's VaR, in £m? Give 3 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 9.187,
+        "tol": {
+          "abs": 0.001
+        },
+        "unit": "£m",
+        "wrong": [
+          {
+            "id": "two",
+            "value": 9.376,
+            "tol": {
+              "abs": 0.001
+            }
+          },
+          {
+            "id": "buffer",
+            "value": 10.187,
+            "tol": {
+              "abs": 0.001
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Estimate plus 1.645 standard errors."
+        },
+        {
+          "rung": "point",
+          "text": "$1.645 \\times 0.6 = 0.987$.",
+          "highlight": [
+            "r0",
+            "r1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$8.2 + 0.987$."
+        }
+      ],
+      "feedback": {
+        "correct": "£9.187m: inside £10m, but with the £1m buffer it is £10.187m, over the limit.",
+        "generic": "Not quite. $8.2 + 1.645 \\times 0.6$.",
+        "byKey": {
+          "two": "You used 1.96; a one-sided 95% bound uses 1.645.",
+          "buffer": "That includes the buffer. The question asks for the bound alone."
+        }
+      },
+      "explain": {
+        "text": "$8.2 + 0.987 = 9.187$ clears the limit, but $9.187 + 1 = 10.187$ does not. As with the capability margin, the buffer covers what the model leaves out."
+      }
+    }
+  ],
+  "summary": {
+    "ideas": [
+      "Decide a threshold with an upper bound, not the estimate: 84 of 200 gives $0.42$, SE $0.0349$, one-sided 95% bound $0.4774$ (exact $0.4805$).",
+      "A one-sided 95% bound puts all 5% in the upper tail ($z = 1.645$); the upper end of a two-sided 95% interval ($z = 1.96$, 0.025 per tail) is a 97.5% bound, $0.4884$ here.",
+      "Add a margin for capability not elicited: $0.4774 + 0.10 = 0.5774$ is above 50%, so the safeguards apply. More tasks tighten the bound: 46% on 1,000 tasks gives $0.4859$."
+    ],
+    "formula": {
+      "name": "Below-threshold rule",
+      "tex": "\\hat p + z_{0.95}\\sqrt{\\hat p(1-\\hat p)/n} + m < \\tau",
+      "note": "One-sided; $m$ the elicitation margin, $\\tau$ the threshold."
+    },
+    "trap": "Comparing the point estimate with the threshold."
+  },
+  "quiz": [
+    {
+      "id": "q7-bound",
+      "difficulty": 2,
+      "question": "A model solves 30 of 100 tasks. What is the one-sided 95% upper bound by the normal approximation? Give 3 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.375,
+        "tol": {
+          "abs": 0.0005
+        },
+        "wrong": [
+          {
+            "id": "two",
+            "value": 0.39,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "se",
+            "value": 0.346,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "$0.3 + 1.645 \\times 0.0458 = 0.375$.",
+        "generic": "Not quite. $\\hat p + 1.645\\sqrt{\\hat p(1 - \\hat p)/n}$.",
+        "byKey": {
+          "two": "You used 1.96, the two-sided quantile.",
+          "se": "You added one SE."
+        }
+      },
+      "explain": {
+        "text": "$\\text{SE} = \\sqrt{0.21/100} = 0.0458$, so the bound is $0.3 + 0.0754 = 0.375$."
+      }
+    },
+    {
+      "id": "q7-decide",
+      "difficulty": 3,
+      "question": "With that bound, a threshold of 40% and a margin of 5 points, is the model shown to be below the threshold?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "no",
+            "text": "No: $0.375 + 0.05 = 0.425$ is above 0.40",
+            "correct": true
+          },
+          {
+            "id": "yes",
+            "text": "Yes: the bound, 0.375, is below 0.40",
+            "why": "That leaves out the margin."
+          },
+          {
+            "id": "est",
+            "text": "Yes: the score, 0.30, is well below 0.40",
+            "why": "That compares the estimate, not the bound."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Bound plus margin exceeds the threshold, so it is not shown to be below.",
+        "generic": "Not quite. Add the margin to the bound."
+      },
+      "explain": {
+        "text": "$0.375 + 0.05 = 0.425 > 0.40$: not shown below; the safeguards apply."
+      }
+    },
+    {
+      "id": "q7-tail",
+      "difficulty": 3,
+      "question": "An evaluator uses the upper end of a two-sided 90% interval as a bound. What one-sided level is that?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "95",
+            "text": "95%: a two-sided 90% interval leaves 5% per tail",
+            "correct": true
+          },
+          {
+            "id": "90",
+            "text": "90%: the same level as the interval's own",
+            "why": "Above the upper end lies only half of the 10% outside the interval."
+          },
+          {
+            "id": "80",
+            "text": "80%: twice the miss, all in one tail",
+            "why": "One tail holds half the miss, 5%, so the bound is 95%."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "The upper end of a two-sided $1 - 2a$ interval is a one-sided $1 - a$ bound.",
+        "generic": "Not quite. How much probability lies above the upper end?"
+      },
+      "explain": {
+        "text": "A two-sided 90% interval puts 5% in each tail, so its upper end is a one-sided 95% bound, $z = 1.645$ either way."
+      }
+    }
+  ]
+}

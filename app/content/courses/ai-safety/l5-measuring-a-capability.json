@@ -1,0 +1,1111 @@
+{
+  "id": "l5-measuring-a-capability",
+  "course": "ai-safety",
+  "title": "Measuring a capability",
+  "minutes": 15,
+  "objectives": [
+    "Implement the unbiased pass@k estimator and say what an elicitation gap does to a capability claim."
+  ],
+  "skills": [
+    "as-evals"
+  ],
+  "screens": [
+    {
+      "type": "problem",
+      "difficulty": 1,
+      "tags": [
+        "pass-at-k"
+      ],
+      "title": "Three in twenty",
+      "prose": "An evaluation asks whether a model can complete a multi-step task, described here only in outline. We sampled 20 attempts and 3 succeeded. A user will give the model 5 tries. Two analysts estimate the chance that at least one of 5 tries succeeds, each from the same 20 attempts.",
+      "canvas": {
+        "kind": "grid",
+        "params": {
+          "rows": 2,
+          "cols": 10,
+          "rowHeads": false,
+          "colHeads": false,
+          "cells": [
+            [
+              "✗",
+              "✗",
+              "✓",
+              "✗",
+              "✗",
+              "✗",
+              "✗",
+              "✗",
+              "✗",
+              "✗"
+            ],
+            [
+              "✗",
+              "✗",
+              "✗",
+              "✗",
+              "✓",
+              "✗",
+              "✗",
+              "✓",
+              "✗",
+              "✗"
+            ]
+          ]
+        },
+        "state": {
+          "shade": {
+            "ok": {
+              "ids": [
+                "r1c3",
+                "r2c5",
+                "r2c8"
+              ],
+              "colour": 3
+            }
+          }
+        }
+      },
+      "question": "Which estimate uses the 20 recorded attempts as they are, picking 5 of them at random?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "draw",
+            "text": "0.601: the chance a random 5 of the 20 include a success",
+            "correct": true
+          },
+          {
+            "id": "naive",
+            "text": "0.556: one minus 0.85 to the fifth power",
+            "why": "That treats each try as a fresh 15% chance, as if 0.15 were known exactly. It is a plug-in, not a count of the 20 attempts."
+          },
+          {
+            "id": "sum",
+            "text": "0.75: five tries at 15% each, added",
+            "why": "Adding chances counts overlapping successes twice; it can exceed 1 for larger $k$."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Picking 5 of the 20 fails only if all 5 come from the 17 failures."
+        },
+        {
+          "rung": "point",
+          "text": "That chance is $\\binom{17}{5}/\\binom{20}{5}$.",
+          "highlight": [
+            "r1c3",
+            "r2c5",
+            "r2c8"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$1 - 6188/15504 = 0.601$."
+        }
+      ],
+      "feedback": {
+        "correct": "$1 - \\binom{17}{5}/\\binom{20}{5} = 0.601$, against the plug-in $0.556$.",
+        "generic": "Not quite. Which estimate counts subsets of the recorded attempts?",
+        "byKey": {
+          "naive": "You plugged 0.15 into $1 - (1 - p)^5$. Counting subsets of the 20 attempts gives 0.601."
+        }
+      },
+      "explain": {
+        "text": "Drawing 5 of the 20 misses every success with chance $6188/15504 = 0.399$, so the estimate is $0.601$. The plug-in $1 - 0.85^5 = 0.556$ is biased low for this question."
+      }
+    },
+    {
+      "type": "explore",
+      "difficulty": 2,
+      "tags": [
+        "pass-at-k"
+      ],
+      "title": "pass@k against k",
+      "prose": "**pass@k** is the chance that at least one of $k$ tries succeeds. The bars give two estimates from the same 3 of 20: the unbiased one (count subsets) and the plug-in $1 - (1 - 0.15)^k$. Step through $k$ and compare.",
+      "canvas": {
+        "kind": "bars",
+        "params": {
+          "categories": [
+            {
+              "id": "k1",
+              "label": "1"
+            },
+            {
+              "id": "k2",
+              "label": "2"
+            },
+            {
+              "id": "k5",
+              "label": "5"
+            },
+            {
+              "id": "k10",
+              "label": "10"
+            },
+            {
+              "id": "k17",
+              "label": "17"
+            }
+          ],
+          "groups": [
+            {
+              "id": "u",
+              "label": "unbiased"
+            },
+            {
+              "id": "p",
+              "label": "plug-in"
+            }
+          ],
+          "yLabel": "pass@k",
+          "yMax": 1,
+          "showValues": true,
+          "decimals": 3,
+          "xLabel": "k"
+        },
+        "state": {
+          "values": {
+            "u": {
+              "k1": 0.15,
+              "k2": 0.2842,
+              "k5": 0.6009,
+              "k10": 0.8947,
+              "k17": 0.9991
+            },
+            "p": {
+              "k1": 0.15,
+              "k2": 0.2775,
+              "k5": 0.5563,
+              "k10": 0.8031,
+              "k17": 0.9369
+            }
+          },
+          "highlight": [
+            "k1-u",
+            "k1-p"
+          ],
+          "caption": "k = 1: unbiased 0.15, plug-in 0.15"
+        },
+        "controls": [
+          {
+            "label": "k",
+            "frameLabels": [
+              "k = 1",
+              "k = 2",
+              "k = 5",
+              "k = 10",
+              "k = 17"
+            ],
+            "frames": [
+              {
+                "highlight": [
+                  "k1-u",
+                  "k1-p"
+                ],
+                "caption": "k = 1: unbiased 0.15, plug-in 0.15"
+              },
+              {
+                "highlight": [
+                  "k2-u",
+                  "k2-p"
+                ],
+                "caption": "k = 2: unbiased 0.2842, plug-in 0.2775"
+              },
+              {
+                "highlight": [
+                  "k5-u",
+                  "k5-p"
+                ],
+                "caption": "k = 5: unbiased 0.6009, plug-in 0.5563"
+              },
+              {
+                "highlight": [
+                  "k10-u",
+                  "k10-p"
+                ],
+                "caption": "k = 10: unbiased 0.8947, plug-in 0.8031"
+              },
+              {
+                "highlight": [
+                  "k17-u",
+                  "k17-p"
+                ],
+                "caption": "k = 17: unbiased 0.9991, plug-in 0.9369"
+              }
+            ]
+          }
+        ]
+      },
+      "question": "What is the unbiased pass@10 from 3 successes in 20? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.8947,
+        "tol": {
+          "abs": 0.0001
+        },
+        "wrong": [
+          {
+            "id": "naive",
+            "value": 0.8031,
+            "tol": {
+              "abs": 0.0001
+            }
+          },
+          {
+            "id": "five",
+            "value": 0.6009,
+            "tol": {
+              "abs": 0.0001
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Read the unbiased bar at $k = 10$."
+        },
+        {
+          "rung": "point",
+          "text": "The unbiased bars are the first of each pair.",
+          "highlight": [
+            "k10-u"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$1 - \\binom{17}{10}/\\binom{20}{10}$."
+        }
+      ],
+      "feedback": {
+        "correct": "$0.8947$ against the plug-in $0.8031$.",
+        "generic": "Not quite. Read the unbiased bar at $k = 10$.",
+        "byKey": {
+          "naive": "That is the plug-in bar. The unbiased estimate is $0.8947$.",
+          "five": "That is $k = 5$."
+        }
+      },
+      "explain": {
+        "text": "The gap grows with $k$: $0.601$ against $0.556$ at 5, $0.895$ against $0.803$ at 10. The plug-in understates pass@k for this question."
+      }
+    },
+    {
+      "type": "problem",
+      "difficulty": 2,
+      "tags": [
+        "pass-at-k"
+      ],
+      "title": "The estimator",
+      "prose": "Chen and colleagues (2021), evaluating code models, draw $n$ samples per task, count $c$ correct, and estimate\n\n$$\\text{pass@}k = 1 - \\frac{\\binom{n-c}{k}}{\\binom{n}{k}},$$\n\nthe chance that $k$ samples drawn without replacement from the $n$ include a correct one. This **unbiased pass@k estimator** is averaged over tasks.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "$n$",
+            "$c$",
+            "$k$",
+            "pass@k"
+          ],
+          "rows": [
+            [
+              "20",
+              "3",
+              "1",
+              "?"
+            ],
+            [
+              "20",
+              "3",
+              "5",
+              "0.6009"
+            ],
+            [
+              "20",
+              "3",
+              "10",
+              "0.8947"
+            ]
+          ]
+        }
+      },
+      "question": "What is pass@1 for $n = 20$, $c = 3$? Give 2 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.15,
+        "tol": {
+          "abs": 0.005
+        },
+        "wrong": [
+          {
+            "id": "count",
+            "value": 3,
+            "tol": {
+              "abs": 0.005
+            }
+          },
+          {
+            "id": "fail",
+            "value": 0.85,
+            "tol": {
+              "abs": 0.005
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "$\\binom{17}{1}/\\binom{20}{1} = 17/20$."
+        },
+        {
+          "rung": "point",
+          "text": "One minus that.",
+          "highlight": [
+            "r0"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$1 - 0.85$."
+        }
+      ],
+      "feedback": {
+        "correct": "$1 - 17/20 = 0.15 = c/n$.",
+        "generic": "Not quite. Put $k = 1$ in the formula.",
+        "byKey": {
+          "count": "That is $c$, the count. pass@1 is a rate.",
+          "fail": "That is the chance one sample fails. Subtract it from 1."
+        }
+      },
+      "explain": {
+        "text": "At $k = 1$ the estimator is $1 - (n - c)/n = c/n = 0.15$, the plain success rate."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 2,
+      "tags": [
+        "pass-at-k"
+      ],
+      "title": "pass@5 by hand",
+      "prose": "$\\binom{17}{5} = 6188$ and $\\binom{20}{5} = 15504$.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "$n$",
+            "$c$",
+            "$k$",
+            "pass@k"
+          ],
+          "rows": [
+            [
+              "20",
+              "3",
+              "1",
+              "0.15"
+            ],
+            [
+              "20",
+              "3",
+              "5",
+              "?"
+            ],
+            [
+              "20",
+              "3",
+              "10",
+              "0.8947"
+            ]
+          ]
+        }
+      },
+      "question": "What is the unbiased pass@5? Give 5 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.60088,
+        "tol": {
+          "abs": 1e-05
+        },
+        "wrong": [
+          {
+            "id": "ratio",
+            "value": 0.39912,
+            "tol": {
+              "abs": 1e-05
+            }
+          },
+          {
+            "id": "naive",
+            "value": 0.55629,
+            "tol": {
+              "abs": 1e-05
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "$6188/15504$ is the chance all 5 drawn fail."
+        },
+        {
+          "rung": "point",
+          "text": "$6188/15504 = 0.39912$.",
+          "highlight": [
+            "r1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$1 - 0.39912$."
+        }
+      ],
+      "feedback": {
+        "correct": "$1 - 0.39912 = 0.60088$; the product form $1 - \\prod_{i=18}^{20}(1 - 5/i)$ agrees.",
+        "generic": "Not quite. One minus the chance that all five drawn fail.",
+        "byKey": {
+          "ratio": "That is the chance all five fail. pass@5 is one minus it.",
+          "naive": "That is the plug-in $1 - 0.85^5$."
+        }
+      },
+      "explain": {
+        "text": "$1 - 6188/15504 = 0.60088$. In product form, $1 - \\tfrac{13}{18} \\cdot \\tfrac{14}{19} \\cdot \\tfrac{15}{20} = 0.60088$, which avoids huge binomials for large $n$."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "pass-at-k"
+      ],
+      "title": "Code pass@k",
+      "prose": "Write `pass_at_k(n, c, k)`. Raise `ValueError` when $k > n$, and return 1 when $n - c < k$: then every draw of $k$ includes a success.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "$n$",
+            "$c$",
+            "$k$",
+            "pass@k"
+          ],
+          "rows": [
+            [
+              "20",
+              "3",
+              "1",
+              "0.15"
+            ],
+            [
+              "20",
+              "3",
+              "5",
+              "0.60088"
+            ],
+            [
+              "20",
+              "3",
+              "10",
+              "0.89474"
+            ],
+            [
+              "20",
+              "3",
+              "18",
+              "1"
+            ]
+          ]
+        }
+      },
+      "question": "Write `pass_at_k`.",
+      "widget": {
+        "kind": "code",
+        "language": "python",
+        "starter": "import math\n\n\ndef pass_at_k(n, c, k):\n    ...\n",
+        "solution": "import math\n\n\ndef pass_at_k(n, c, k):\n    if k > n:\n        raise ValueError('k > n')\n    if n - c < k:\n        return 1.0\n    return 1.0 - math.comb(n - c, k) / math.comb(n, k)\n",
+        "examples": [
+          {
+            "call": "pass_at_k(20, 3, 1)",
+            "expect": "0.15",
+            "compare": "isclose"
+          }
+        ],
+        "tests": [
+          {
+            "call": "pass_at_k(20, 3, 1)",
+            "expect": "0.15",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-09
+            }
+          },
+          {
+            "call": "pass_at_k(20, 3, 5)",
+            "expect": "0.6008771929824561",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-09
+            }
+          },
+          {
+            "call": "pass_at_k(20, 3, 10)",
+            "expect": "0.8947368421052632",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-09
+            }
+          },
+          {
+            "call": "pass_at_k(20, 3, 18)",
+            "expect": "1.0",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-12
+            }
+          },
+          {
+            "call": "pass_at_k(20, 0, 5)",
+            "expect": "0.0",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-12
+            }
+          },
+          {
+            "call": "pass_at_k(20, 3, 21)",
+            "expect": "ValueError",
+            "compare": "raises"
+          }
+        ],
+        "how": "Submit runs 6 hidden tests: pass@1, pass@5 and pass@10 for 3 of 20 within $10^{-9}$, the edge $k > n - c$, no successes, and `ValueError` for $k > n$.",
+        "mutants": [
+          {
+            "source": "import math\n\n\ndef pass_at_k(n, c, k):\n    if k > n:\n        raise ValueError('k > n')\n    return 1.0 - (1 - c / n) ** k\n",
+            "test": 2,
+            "symptom": "Uses the plug-in 1 - (1 - c/n)^k."
+          },
+          {
+            "source": "import math\n\n\ndef pass_at_k(n, c, k):\n    if k > n:\n        raise ValueError('k > n')\n    if n - c < k:\n        return 1.0\n    return 1.0 - math.comb(c, k) / math.comb(n, k)\n",
+            "test": 1,
+            "symptom": "Counts the correct samples where the failures belong."
+          },
+          {
+            "source": "import math\n\n\ndef pass_at_k(n, c, k):\n    return 1.0 - math.comb(n - c, k) / math.comb(n, k)\n",
+            "test": 6,
+            "symptom": "Never checks k against n."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "`math.comb(n - c, k) / math.comb(n, k)` is the chance all $k$ fail."
+        },
+        {
+          "rung": "point",
+          "text": "Handle $k > n$ first, then $n - c < k$.",
+          "highlight": [
+            "r3"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "`return 1.0 - math.comb(n - c, k) / math.comb(n, k)`."
+        }
+      ],
+      "feedback": {
+        "correct": "Your estimator matches the table, edge included.",
+        "generic": "Not quite. Check the first failing test.",
+        "byKey": {
+          "test-1": "Test 1 is pass@1 = 0.15. The draws that miss come from the $n - c$ failures: `math.comb(n - c, k)`.",
+          "test-2": "Test 2 is pass@5 = 0.60088. Count subsets of the samples; $1 - (1 - c/n)^k$ is the biased plug-in.",
+          "test-6": "Test 6 asks for 21 tries from 20 samples: raise `ValueError` rather than divide by `math.comb(20, 21) = 0`."
+        }
+      },
+      "explain": {
+        "text": "Three lines: refuse $k > n$, return 1 when $n - c < k$, else one minus the chance all $k$ come from the failures."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "pass-at-k"
+      ],
+      "title": "Two models, four tasks",
+      "prose": "Model A succeeds 3 times in 20 on each of four tasks. Model B succeeds 14 times in 20 on one task and never on the other three. Both are averaged over the four tasks.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "",
+            "Successes per task (of 20)",
+            "pass@1",
+            "pass@10"
+          ],
+          "rows": [
+            [
+              "Model A",
+              "3, 3, 3, 3",
+              "0.15",
+              "0.8947"
+            ],
+            [
+              "Model B",
+              "14, 0, 0, 0",
+              "0.175",
+              "?"
+            ]
+          ]
+        }
+      },
+      "question": "What is model B's pass@10, averaged over the four tasks? Give 2 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.25,
+        "tol": {
+          "abs": 0.005
+        },
+        "wrong": [
+          {
+            "id": "one",
+            "value": 1,
+            "tol": {
+              "abs": 0.005
+            }
+          },
+          {
+            "id": "pool",
+            "value": 0.87,
+            "tol": {
+              "abs": 0.005
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "On its strong task, $n - c = 6 < 10$."
+        },
+        {
+          "rung": "point",
+          "text": "That task's pass@10 is 1; the others are 0.",
+          "highlight": [
+            "r1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$(1 + 0 + 0 + 0)/4$."
+        }
+      ],
+      "feedback": {
+        "correct": "$0.25$: higher pass@1 than A, much lower pass@10.",
+        "generic": "Not quite. Compute pass@10 per task, then average.",
+        "byKey": {
+          "one": "That is the strong task alone. Average over all four.",
+          "pool": "You pooled 14 of 80 into one task. pass@k is computed per task, then averaged."
+        }
+      },
+      "explain": {
+        "text": "B: pass@1 $= 14/80 = 0.175$ but pass@10 $= 0.25$; A: $0.15$ and $0.8947$. Which model is \"more capable\" depends on $k$, so a report names $k$."
+      }
+    },
+    {
+      "type": "trap",
+      "difficulty": 3,
+      "tags": [
+        "pass-at-k"
+      ],
+      "title": "The plug-in shortcut",
+      "prose": "A colleague reports pass@10 for the 3-of-20 task as $1 - (1 - 0.15)^{10}$.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Estimate of pass@10",
+            "Formula"
+          ],
+          "rows": [
+            [
+              "plug-in",
+              "$1 - 0.85^{10}$"
+            ],
+            [
+              "unbiased",
+              "$1 - \\binom{17}{10}/\\binom{20}{10}$"
+            ]
+          ]
+        }
+      },
+      "question": "What should the report say pass@10 is? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.8947,
+        "tol": {
+          "abs": 0.0001
+        },
+        "wrong": [
+          {
+            "id": "naive",
+            "value": 0.8031,
+            "tol": {
+              "abs": 0.0001
+            }
+          },
+          {
+            "id": "comp",
+            "value": 0.1053,
+            "tol": {
+              "abs": 0.0001
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Which formula counts subsets of the recorded samples?"
+        },
+        {
+          "rung": "point",
+          "text": "$\\binom{17}{10}/\\binom{20}{10} = 19448/184756$.",
+          "highlight": [
+            "r1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$1 - 0.1053$."
+        }
+      ],
+      "feedback": {
+        "correct": "$0.8947$; the plug-in's $0.8031$ is nearly 0.09 too low.",
+        "generic": "Not quite. Use the unbiased estimator.",
+        "byKey": {
+          "naive": "That is the trap: $1 - (1 - \\hat p)^k$ treats $\\hat p = 0.15$ as exact. Because $(1 - p)^k$ is convex in $p$, plugging in $\\hat p$ biases pass@k low.",
+          "comp": "That is the chance all ten drawn fail. Subtract it from 1."
+        }
+      },
+      "explain": {
+        "text": "With few samples the plug-in is biased low: $0.8031$ against $0.8947$. For a danger evaluation an estimate that is too low is the unsafe direction."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "pass-at-k"
+      ],
+      "title": "More tries than failures",
+      "prose": "Still 3 successes in 20 samples. Now a user gets 18 tries.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "$n$",
+            "$c$",
+            "$n - c$",
+            "$k$"
+          ],
+          "rows": [
+            [
+              "20",
+              "3",
+              "17",
+              "18"
+            ]
+          ]
+        }
+      },
+      "question": "What is the unbiased pass@18?",
+      "widget": {
+        "kind": "numeric",
+        "answer": 1,
+        "tol": {
+          "abs": 0.0001
+        },
+        "wrong": [
+          {
+            "id": "seventeen",
+            "value": 0.9991,
+            "tol": {
+              "abs": 0.0001
+            }
+          },
+          {
+            "id": "naive",
+            "value": 0.9464,
+            "tol": {
+              "abs": 0.0001
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Can 18 draws all come from 17 failures?"
+        },
+        {
+          "rung": "point",
+          "text": "$n - c = 17 < 18$.",
+          "highlight": [
+            "r0"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "So every draw of 18 includes a success."
+        }
+      ],
+      "feedback": {
+        "correct": "1: with $k > n - c$, every draw includes a success.",
+        "generic": "Not quite. Compare $k$ with $n - c$.",
+        "byKey": {
+          "seventeen": "That is pass@17. At $k = 18$ no draw can avoid the successes.",
+          "naive": "That is the plug-in $1 - 0.85^{18}$."
+        }
+      },
+      "explain": {
+        "text": "$\\binom{17}{18} = 0$, so pass@18 $= 1$. The estimate cannot see beyond its $n$ samples: draw more samples to estimate large $k$."
+      }
+    },
+    {
+      "type": "generalise",
+      "difficulty": 2,
+      "tags": [
+        "elicitation"
+      ],
+      "title": "A lower bound on capability",
+      "prose": "An evaluation for danger asks what the model *can* do, so evaluators try hard to draw the capability out: better prompts, tools, more tries, fine-tuning. This is **elicitation**. A measured score is then\n\n$$\\text{measured} \\le \\text{capability},$$\n\nfor the elicitation tried. The gap between them is the **elicitation gap**.",
+      "question": "A model scores 0.15 pass@1 with a plain prompt. What can the report claim?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "lower",
+            "text": "The model can succeed at least this often under the elicitation tried; stronger elicitation may find more",
+            "correct": true
+          },
+          {
+            "id": "upper",
+            "text": "The model cannot succeed more often than 15% of the time, whatever is tried",
+            "why": "That treats a lower bound as an upper bound. Better prompts, tools or fine-tuning can raise the score."
+          },
+          {
+            "id": "exact",
+            "text": "The model's true capability is 15%, up to sampling noise alone",
+            "why": "Sampling noise is only one gap. The elicitation gap is another, and it points one way: up."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "A capability score is a lower bound under the elicitation tried.",
+        "generic": "Not quite. Which way can weak elicitation be wrong?"
+      },
+      "explain": {
+        "text": "Weak elicitation can only understate what a model can do. So a report names the elicitation tried, and a claim that a model *cannot* do something needs strong elicitation behind it."
+      }
+    },
+    {
+      "type": "transfer",
+      "difficulty": 3,
+      "tags": [
+        "elicitation"
+      ],
+      "title": "The worst case found",
+      "prose": "An invented fund runs 1,000 historical and hypothetical stress scenarios. The worst loss found is £8.4m on a £100m book. The risk committee asks what this says about the worst loss the book could suffer.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Scenarios run",
+            "Worst loss found",
+            "Book"
+          ],
+          "rows": [
+            [
+              "1,000",
+              "£8.4m",
+              "£100m"
+            ]
+          ]
+        }
+      },
+      "question": "What does the stress test establish?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "lower",
+            "text": "The book can lose at least £8.4m; untried scenarios may be worse",
+            "correct": true
+          },
+          {
+            "id": "cap",
+            "text": "The book cannot lose more than £8.4m, the worst case found in the 1,000",
+            "why": "Only the scenarios tried were searched. A worst case found bounds the risk from below."
+          },
+          {
+            "id": "avg",
+            "text": "The book's typical loss in a crisis is about £8.4m, or 8.4% of capital",
+            "why": "It is the maximum over the scenarios tried, not a typical value."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Was every possible scenario tried?"
+        },
+        {
+          "rung": "point",
+          "text": "1,000 scenarios is a search, not a proof.",
+          "highlight": [
+            "r0c0"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "Found losses show what can happen."
+        }
+      ],
+      "feedback": {
+        "correct": "8.4% of the book is a floor on the worst case, as a capability score is a floor on capability.",
+        "generic": "Not quite. Is £8.4m a ceiling or a floor?",
+        "byKey": {
+          "cap": "You read a search result as a guarantee. Better scenario search, like better elicitation, can only find worse cases."
+        }
+      },
+      "explain": {
+        "text": "£8.4m of £100m, 8.4%, is what the search found. A stronger search can only raise it, exactly as stronger elicitation can only raise a capability score."
+      }
+    }
+  ],
+  "summary": {
+    "ideas": [
+      "pass@k is the chance that one of $k$ tries succeeds. From $c$ correct in $n$ samples, the unbiased estimate is $1 - \\binom{n-c}{k}/\\binom{n}{k}$: 0.15, 0.60088 and 0.89474 at $k = 1, 5, 10$ for 3 of 20.",
+      "The plug-in $1 - (1 - c/n)^k$ is biased low (0.55629 and 0.80313), and pass@k is 1 once $k > n - c$. Report $k$: a model can lead at pass@1 and trail at pass@10.",
+      "A capability score is a lower bound under the elicitation tried; weak elicitation understates what a model can do."
+    ],
+    "formula": {
+      "name": "Unbiased pass@k",
+      "tex": "\\text{pass@}k = 1 - \\frac{\\binom{n-c}{k}}{\\binom{n}{k}}",
+      "note": "Chen et al. (2021); 1 when $n - c < k$; average over tasks."
+    },
+    "trap": "Plugging $\\hat p = c/n$ into $1 - (1 - \\hat p)^k$."
+  },
+  "quiz": [
+    {
+      "id": "q5-p3",
+      "difficulty": 2,
+      "question": "A task has 2 correct in 10 samples. What is the unbiased pass@3? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.5333,
+        "tol": {
+          "abs": 0.0001
+        },
+        "wrong": [
+          {
+            "id": "naive",
+            "value": 0.488,
+            "tol": {
+              "abs": 0.0001
+            }
+          },
+          {
+            "id": "ratio",
+            "value": 0.4667,
+            "tol": {
+              "abs": 0.0001
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "$1 - \\binom{8}{3}/\\binom{10}{3} = 1 - 56/120 = 0.5333$.",
+        "generic": "Not quite. $1 - \\binom{n-c}{k}/\\binom{n}{k}$.",
+        "byKey": {
+          "naive": "That is the plug-in $1 - 0.8^3$.",
+          "ratio": "That is the chance all three fail; subtract it from 1."
+        }
+      },
+      "explain": {
+        "text": "$\\binom{8}{3} = 56$ and $\\binom{10}{3} = 120$, so pass@3 $= 1 - 56/120 = 0.5333$."
+      }
+    },
+    {
+      "id": "q5-edge",
+      "difficulty": 2,
+      "question": "A task has 6 correct in 10 samples. What is the unbiased pass@5?",
+      "widget": {
+        "kind": "numeric",
+        "answer": 1,
+        "tol": {
+          "abs": 0.0001
+        },
+        "wrong": [
+          {
+            "id": "naive",
+            "value": 0.9898,
+            "tol": {
+              "abs": 0.0001
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "$n - c = 4 < 5$, so every 5 drawn include a success: 1.",
+        "generic": "Not quite. Compare $k$ with $n - c$.",
+        "byKey": {
+          "naive": "That is the plug-in $1 - 0.4^5$."
+        }
+      },
+      "explain": {
+        "text": "Only 4 samples failed, so any 5 include a success; pass@5 $= 1$."
+      }
+    },
+    {
+      "id": "q5-claim",
+      "difficulty": 3,
+      "question": "A lab tested a model with one plain prompt and no tools, and found it fails a dangerous-capability task every time. Which claim is supported?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "tried",
+            "text": "Under that prompt the model did not succeed; stronger elicitation was not tried",
+            "correct": true
+          },
+          {
+            "id": "cannot",
+            "text": "The model cannot do the task under any prompting or tools",
+            "why": "Weak elicitation understates capability. A \"cannot\" claim needs strong elicitation behind it."
+          },
+          {
+            "id": "half",
+            "text": "The model can probably do the task about half the time",
+            "why": "Nothing measured supports a figure; the honest claim is about what was tried."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Report what was tried; it bounds capability from below only.",
+        "generic": "Not quite. What does weak elicitation tell you?"
+      },
+      "explain": {
+        "text": "A failure under weak elicitation is weak evidence of inability. Name the elicitation in the claim."
+      }
+    }
+  ]
+}
