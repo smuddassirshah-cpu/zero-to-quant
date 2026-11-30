@@ -293,7 +293,7 @@
     }
    },
    "explain": {
-    "text": "858 / 1984 = 0.432. Block 1 settles 43.2% of the final guesses on its own; the rest are readable earlier."
+    "text": "858 / 1984 = 0.432. At 43.2% of positions the final guess is readable only after block 1; at the rest it is readable earlier."
    }
   },
   {
@@ -505,7 +505,7 @@
    "type": "ladder",
    "difficulty": 2,
    "title": "Who adds what, on average",
-   "prose": "Now direct attribution over all 1,984 positions: each part's contribution to the true character's logit minus the runner-up's, averaged. Wrong guesses count too, with a negative difference.",
+   "prose": "Now direct attribution over all 1,984 positions: each part's contribution to the true character's logit minus the runner-up's, averaged. The runner-up is the second-best character in the model's final logits. Wrong guesses count too, with a negative difference.",
    "canvas": {
     "kind": "bars",
     "params": {
@@ -592,7 +592,7 @@
      }
     }
    },
-   "question": "Which part adds the most on average?",
+   "question": "Which part has the largest mean on this measure?",
    "widget": {
     "kind": "choice",
     "options": [
@@ -604,7 +604,7 @@
      {
       "id": "L1-mlp",
       "text": "Block 1's MLP",
-      "why": "On average block 1's MLP takes away 0.082."
+      "why": "On this measure block 1's MLP averages -0.082."
      },
      {
       "id": "L1H2",
@@ -639,13 +639,13 @@
     "correct": "Block 0's MLP, 0.118 on average.",
     "generic": "Find the tallest bar.",
     "byKey": {
-     "L1-mlp": "Block 1's MLP is below zero on average, -0.082.",
+     "L1-mlp": "Block 1's MLP is below zero on this measure, -0.082.",
      "L1H2": "1H2 adds 0.033.",
      "tok": "The token embedding adds 0.011."
     }
    },
    "explain": {
-    "text": "Block 0's MLP adds 0.118 on average and block 1's MLP -0.082. These are means over right and wrong guesses alike."
+    "text": "Block 0's MLP adds 0.118 on average and block 1's MLP -0.082. These are means over right and wrong guesses alike; the next screen shows how much block 1's figure depends on the runner-up."
    }
   },
   {
@@ -670,6 +670,18 @@
        "-0.082"
       ],
       [
+       "mean where the model is right (944)",
+       "0.382"
+      ],
+      [
+       "mean where the model is wrong (1,040)",
+       "-0.503"
+      ],
+      [
+       "mean against a rival fixed after block 0",
+       "0.989"
+      ],
+      [
        "standard deviation over positions",
        "1.38"
       ],
@@ -686,7 +698,7 @@
     "options": [
      {
       "id": "spread",
-      "text": "One position is not the rule: on average it slightly opposes the answer, with a wide spread.",
+      "text": "One position is not the rule: the mean is near zero with a wide spread, and its sign follows whether the model is right.",
       "correct": true
      },
      {
@@ -713,19 +725,20 @@
     },
     {
      "rung": "point",
-     "text": "The mean is -0.082 and the spread 1.38.",
+     "text": "The mean is -0.082 and the spread 1.38. Compare the right and wrong rows.",
      "highlight": [
       "r1",
-      "r2"
+      "r2",
+      "r3"
      ]
     },
     {
      "rung": "step",
-     "text": "It is above zero at only 0.448 of positions."
+     "text": "Right positions average 0.382, wrong ones -0.503."
     }
    ],
    "feedback": {
-    "correct": "One striking example against a mean of -0.082 and a spread of 1.38: report the average and its spread.",
+    "correct": "One striking example against a near-zero mean, a spread of 1.38 and a sign that follows the outcome: report the mean, its spread and how the rival was chosen.",
     "generic": "Weigh one position against all of them.",
     "byKey": {
      "right": "That is the trap: one vivid example read as the rule.",
@@ -734,7 +747,7 @@
     }
    },
    "explain": {
-    "text": "Block 1's MLP pushes hard at single positions, 1.38 spread, but its mean is -0.082 and it helps at 44.8% of positions. State the average and its spread, not the best example."
+    "text": "The runner-up comes from the final logits, which this MLP helped set, so its mean is 0.382 where the model is right and -0.503 where it is wrong. Against a rival fixed after block 0 the mean is 0.989, so -0.082 is partly an artefact of the measure. State the average, its spread and how the rival was chosen, not the best example."
    }
   },
   {
@@ -833,7 +846,7 @@
     "kind": "code",
     "language": "python",
     "starter": "import numpy as np\nfrom interp_ops_l1 import stream_parts, final_scale, direct_attribution\n\n\ndef mean_attribution_table(weights, idx, targets):\n    # For every position: the logit difference between the target and the runner-up\n    # (the highest-scoring other character), split with direct_attribution.\n    # Return the mean over all positions of each part's contribution, shape (n_parts, 1).\n    ...\n",
-    "solution": "import numpy as np\nfrom interp_ops_l1 import stream_parts, final_scale, direct_attribution\nimport gpt_ops_l2 as G\n\n\ndef mean_attribution_table(weights, idx, targets):\n    cache = G.forward_cache(weights, idx)\n    names, vecs = stream_parts(weights, idx, cache)\n    scale = final_scale(cache[f'h{len(names) // 6 - 1}.post'])\n    logits = cache['logits'].copy()\n    np.put_along_axis(logits, targets[..., None], -np.inf, -1)\n    rival = logits.argmax(-1)\n    U = weights['head_w']\n    w_diff = np.moveaxis(U[:, targets] - U[:, rival], 0, -1)\n    parts = np.stack(vecs, axis=-2)\n    cen = parts - parts.mean(-1, keepdims=True)\n    contrib = ((weights['lnf_g'] * cen / scale[..., None, :]) * w_diff[..., None, :]).sum(-1)\n    return contrib.reshape(-1, len(names)).mean(0)[:, None]\n",
+    "solution": "import numpy as np\nfrom interp_ops_l1 import stream_parts, final_scale, direct_attribution\nimport gpt_ops_l2 as G\n\n\ndef mean_attribution_table(weights, idx, targets):\n    cache = G.forward_cache(weights, idx)\n    names, vecs = stream_parts(weights, idx, cache)\n    scale = final_scale(cache[[k for k in cache if k.endswith('.post')][-1]])\n    logits = cache['logits'].copy()\n    np.put_along_axis(logits, targets[..., None], -np.inf, -1)\n    rival = logits.argmax(-1)\n    U = weights['head_w']\n    w_diff = np.moveaxis(U[:, targets] - U[:, rival], 0, -1)\n    parts = np.stack(vecs, axis=-2)\n    cen = parts - parts.mean(-1, keepdims=True)\n    contrib = ((weights['lnf_g'] * cen / scale[..., None, :]) * w_diff[..., None, :]).sum(-1)\n    return contrib.reshape(-1, len(names)).mean(0)[:, None]\n",
     "prelude": "import numpy as np\nimport gpt_ops_l2 as _G\nW = _G.read_weights('gpt-w2-embed.json', 'gpt-w2-block0.json', 'gpt-w2-block1.json')\n_ids = np.array(_G.encode(open('tiny-shakespeare.txt').read()[-2000:]))\nX, Y = _ids[:1984].reshape(62, 32), _ids[1:1985].reshape(62, 32)\nC = _G.forward_cache(W, X)\n_lg = C['logits'].copy()\nnp.put_along_axis(_lg, Y[..., None], -np.inf, -1)\n_ru = _lg.argmax(-1)\n_wd = np.moveaxis(W['head_w'][:, Y] - W['head_w'][:, _ru], 0, -1)\nFROZEN = float(np.mean(np.take_along_axis(C['logits'], Y[..., None], -1)[..., 0] - np.take_along_axis(C['logits'], _ru[..., None], -1)[..., 0] - (_wd * W['lnf_b']).sum(-1) - W['head_b'][Y] + W['head_b'][_ru]))\n",
     "data": {
      "gpt_ops_l2.py": "content/data/ai/gpt_ops_l2.py",
@@ -879,17 +892,17 @@
     "how": "Submit runs 4 hidden tests on the 1,984 held-out positions. `W`, `X` and `Y` are defined; `interp_ops_l1` gives `stream_parts`, `final_scale` and `direct_attribution`. The tests check the shape and finite values. Then the sum against the mean frozen logit difference to $10^{-6}$, and the 14 means to $10^{-6}$ (relative).",
     "mutants": [
      {
-      "source": "import numpy as np\nfrom interp_ops_l1 import stream_parts, final_scale, direct_attribution\nimport gpt_ops_l2 as G\n\n\ndef mean_attribution_table(weights, idx, targets):\n    cache = G.forward_cache(weights, idx)\n    names, vecs = stream_parts(weights, idx, cache)\n    scale = final_scale(cache[f'h{len(names) // 6 - 1}.post'])\n    logits = cache['logits'].copy()\n    np.put_along_axis(logits, targets[..., None], -np.inf, -1)\n    rival = logits.argmax(-1)\n    U = weights['head_w']\n    w_diff = np.moveaxis(U[:, targets] - U[:, rival], 0, -1)\n    parts = np.stack(vecs, axis=-2)\n    cen = parts - parts.mean(-1, keepdims=True)\n    contrib = ((weights['lnf_g'] * cen / scale[..., None, :]) * w_diff[..., None, :]).sum(-1)\n    return contrib.reshape(-1, len(names)).mean(0)\n",
+      "source": "import numpy as np\nfrom interp_ops_l1 import stream_parts, final_scale, direct_attribution\nimport gpt_ops_l2 as G\n\n\ndef mean_attribution_table(weights, idx, targets):\n    cache = G.forward_cache(weights, idx)\n    names, vecs = stream_parts(weights, idx, cache)\n    scale = final_scale(cache[[k for k in cache if k.endswith('.post')][-1]])\n    logits = cache['logits'].copy()\n    np.put_along_axis(logits, targets[..., None], -np.inf, -1)\n    rival = logits.argmax(-1)\n    U = weights['head_w']\n    w_diff = np.moveaxis(U[:, targets] - U[:, rival], 0, -1)\n    parts = np.stack(vecs, axis=-2)\n    cen = parts - parts.mean(-1, keepdims=True)\n    contrib = ((weights['lnf_g'] * cen / scale[..., None, :]) * w_diff[..., None, :]).sum(-1)\n    return contrib.reshape(-1, len(names)).mean(0)\n",
       "test": 1,
       "symptom": "Returns a flat array, not a column."
      },
      {
-      "source": "import numpy as np\nfrom interp_ops_l1 import stream_parts, final_scale, direct_attribution\nimport gpt_ops_l2 as G\n\n\ndef mean_attribution_table(weights, idx, targets):\n    cache = G.forward_cache(weights, idx)\n    names, vecs = stream_parts(weights, idx, cache)\n    scale = final_scale(cache[f'h{len(names) // 6 - 1}.post'])\n    rival = cache['logits'].argmax(-1)\n    U = weights['head_w']\n    w_diff = np.moveaxis(U[:, targets] - U[:, rival], 0, -1)\n    parts = np.stack(vecs, axis=-2)\n    cen = parts - parts.mean(-1, keepdims=True)\n    contrib = ((weights['lnf_g'] * cen / scale[..., None, :]) * w_diff[..., None, :]).sum(-1)\n    return contrib.reshape(-1, len(names)).mean(0)[:, None]\n",
+      "source": "import numpy as np\nfrom interp_ops_l1 import stream_parts, final_scale, direct_attribution\nimport gpt_ops_l2 as G\n\n\ndef mean_attribution_table(weights, idx, targets):\n    cache = G.forward_cache(weights, idx)\n    names, vecs = stream_parts(weights, idx, cache)\n    scale = final_scale(cache[[k for k in cache if k.endswith('.post')][-1]])\n    rival = cache['logits'].argmax(-1)\n    U = weights['head_w']\n    w_diff = np.moveaxis(U[:, targets] - U[:, rival], 0, -1)\n    parts = np.stack(vecs, axis=-2)\n    cen = parts - parts.mean(-1, keepdims=True)\n    contrib = ((weights['lnf_g'] * cen / scale[..., None, :]) * w_diff[..., None, :]).sum(-1)\n    return contrib.reshape(-1, len(names)).mean(0)[:, None]\n",
       "test": 3,
       "symptom": "Takes the top guess as the rival, which is the target itself wherever the model is right."
      },
      {
-      "source": "import numpy as np\nfrom interp_ops_l1 import stream_parts, final_scale, direct_attribution\nimport gpt_ops_l2 as G\n\n\ndef mean_attribution_table(weights, idx, targets):\n    cache = G.forward_cache(weights, idx)\n    names, vecs = stream_parts(weights, idx, cache)\n    scale = final_scale(cache[f'h{len(names) // 6 - 1}.post'])\n    logits = cache['logits'].copy()\n    np.put_along_axis(logits, targets[..., None], -np.inf, -1)\n    rival = logits.argmax(-1)\n    U = weights['head_w']\n    w_diff = np.moveaxis(U[:, targets] + 0 * U[:, rival], 0, -1)\n    parts = np.stack(vecs, axis=-2)\n    cen = parts - parts.mean(-1, keepdims=True)\n    contrib = ((weights['lnf_g'] * cen / scale[..., None, :]) * w_diff[..., None, :]).sum(-1)\n    return contrib.reshape(-1, len(names)).mean(0)[:, None]\n",
+      "source": "import numpy as np\nfrom interp_ops_l1 import stream_parts, final_scale, direct_attribution\nimport gpt_ops_l2 as G\n\n\ndef mean_attribution_table(weights, idx, targets):\n    cache = G.forward_cache(weights, idx)\n    names, vecs = stream_parts(weights, idx, cache)\n    scale = final_scale(cache[[k for k in cache if k.endswith('.post')][-1]])\n    logits = cache['logits'].copy()\n    np.put_along_axis(logits, targets[..., None], -np.inf, -1)\n    rival = logits.argmax(-1)\n    U = weights['head_w']\n    w_diff = np.moveaxis(U[:, targets] + 0 * U[:, rival], 0, -1)\n    parts = np.stack(vecs, axis=-2)\n    cen = parts - parts.mean(-1, keepdims=True)\n    contrib = ((weights['lnf_g'] * cen / scale[..., None, :]) * w_diff[..., None, :]).sum(-1)\n    return contrib.reshape(-1, len(names)).mean(0)[:, None]\n",
       "test": 3,
       "symptom": "Attributes the target's raw logit, not its difference from the runner-up."
      }
@@ -928,7 +941,7 @@
    "type": "ladder",
    "difficulty": 2,
    "title": "When the wrong answer took over",
-   "prose": "The model is wrong at 1040 of 1,984 positions. The lens shows when the wrong answer won. After `As i`, the true next letter is f (\"As if\").",
+   "prose": "The model is wrong at 1,040 of 1,984 positions. The lens shows when the wrong answer won. After `As i`, the true next letter is f (\"As if\").",
    "canvas": {
     "kind": "table",
     "params": {
@@ -1009,14 +1022,14 @@
     }
    },
    "explain": {
-    "text": "Block 0's MLP contributes 1.62 towards f, block 1's MLP -2.31. At 83 of the 1040 wrong positions the lens after block 0 had the right letter on top."
+    "text": "Block 0's MLP contributes 1.62 towards f, block 1's MLP -2.31. At 83 of the 1,040 wrong positions the lens after block 0 had the right letter on top."
    }
   },
   {
    "type": "generalise",
    "difficulty": 2,
    "title": "What these readings cannot say",
-   "prose": "The lens says when a readable answer appears; direct attribution says which writes push it straight to the head. Both are readings of one run:\n$$\\text{reading} \\ne \\text{cause}$$\nA part can matter through later parts, or be replaced when removed. Level 4 removes and patches parts to test cause.",
+   "prose": "The lens says when a readable answer appears; direct attribution says which writes push it straight to the head. Both are readings of one run:\n$$\\text{reading} \\ne \\text{cause}$$\nA part can matter through later parts, or be replaced when removed. Level 4 removes and patches parts to test cause. These figures describe one tiny model on one page of text; a larger model can behave differently.",
    "question": "Which question needs level 4's interventions?",
    "widget": {
     "kind": "choice",

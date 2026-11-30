@@ -1052,3 +1052,30 @@ def attribute_pair(weights, ids, t, a, b):
     bias = float(weights['lnf_b'] @ w_diff + weights['head_b'][a] - weights['head_b'][b])
     return names + ['bias'], [float(v) for v in vals] + [bias]
 ```
+
+## Fix pass
+
+Every corrected number was recomputed before it was written: the number script (`docs/reports/interp-L1-numbers.py`) computes each new figure by the vectorised route and by the per-position loop (944 right and 1,040 wrong positions, means +0.382 and -0.503, a rival fixed after block 0 giving +0.989, the 13 terms from `NAMES`, the norm ratios, the L0H2 row range). I agree with the reviewer on all 20 findings. No change to `interp_ops_l1.py`, `course.json` or any lesson id. Both script routes exit 0 (247 of 247 checks, 0 uncovered).
+
+1. l1 screens[9] block 1's MLP reads 13 terms: fixed. Answer, accept, correct, byKey.all and explain now say 13; a `nobias` wrong value 12 (slip `2 + 6 + 4`, checked by `check_slips`) with its byKey line is added. Graded answer changed: 12 to 13.
+2. Block 1's MLP mean (l4 screens[5] and [6], review r8, homework model): fixed. The trap table now shows +0.382 where right (944), -0.503 where wrong (1,040) and +0.989 against a rival fixed after block 0, beside -0.082. The correct option, hints, feedback, explain, r8 and the model answer teach the selection artefact. Option ids and keys are unchanged. l4 screens[5] now says "on this measure" and defines the runner-up.
+3. r5 and l2 screens[6]: fixed. The r5 question asks for the largest factor (4.4, 2.7, 2.25 times, computed in the script); the l2 why and byKey say "most in proportion".
+4. l1 screens[1] false whys: fixed with the reviewer's wording. The script checks the token write is under half and the position write under a fifth of block 1's MLP write in all three views.
+5. l1 quiz[2] option b why: fixed (column 1 with head 1's output).
+6. l2 quiz[0] option d why: fixed (the rows of W_U).
+7. l3 screens[7] explain: fixed; it no longer asserts compensation, and names block 1's MLP and the final norm's divisor.
+8. Whole level, what a two-block model shows: fixed. l2 screens[8] has the two-block and tuned-lens sentences; l4 screens[9] has the one-model caveat.
+9. l1 stream_parts head mislabels: fixed. Test 6 checks L0H2 against `h0.z[..., 16:24] @ h0.proj_w[16:24]`; the interleaved, reversed and equal-quarter versions are mutants on test 6, with a byKey line.
+10. Script claim '14 terms; block 1 MLP reads 12': fixed. It counts the names before `L1.mlp` from the model (13 of 14); 12 is covered as the count of parts without `.bias`.
+11. Homework model, step before the MLP: fixed (0.1313 after block 1's attention, 0.8534 after its MLP); the rubric line follows.
+12. l4 screens[2] explain: fixed (readable only after block 1).
+13. l4 screens[8] "1040": fixed in prose and explain.
+14. l1 screens[9] Elhage et al. wording: fixed.
+15. review r2 feedback.correct: fixed (head 2's slice $(2, 1)$).
+16. l4 screens[7] solution and its three mutants: fixed; they read the last block as `cache[[k for k in cache if k.endswith('.post')][-1]]`.
+17. l2 lens_logits without a norm dropping b_U: fixed. Test 5 (`[[0.0, 2.0, 1.0]]`), the mutant on test 5 and a byKey line are added; the `how` text says 5 tests.
+18. Script 'hand differences', 'softmax items', 'quiz dot -4': fixed. 1.6, 1.3, -1.25, 0.75, 1/3 and -3 are now computed in their claims; `check_slips` is called.
+19. Script tautology and dead `rawMb`: fixed (both removed).
+20. `interp_ops_l1.py` file-name note: deferred. The line for `docs/briefs/interp.md` ("Shared code files") is outside the level 1 files this pass may touch; the level 2 and 3 agent already follows the per-level names.
+
+Status: fixed 19, disputed 0, deferred 1.
