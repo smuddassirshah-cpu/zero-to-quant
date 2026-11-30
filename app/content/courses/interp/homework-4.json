@@ -13,7 +13,7 @@
    ],
    "performance": "code",
    "pace": 1500,
-   "prose": "Combine both tests of this level into one search. A head belongs to the circuit when its clean output, patched into the corrupted run, recovers a mean of the per-pair shares of at least `min_share`, and zeroing it raises the second-half loss by at least `min_rise` nats. Only `interp_ops_l2` is given.",
+   "prose": "Combine both tests of this level into one search. A head belongs to the circuit when two things hold. Its clean output, patched into the corrupted run, recovers a mean of the per-pair shares of at least `min_share`. Zeroing it raises the second-half loss by at least `min_rise` nats. Only `interp_ops_l2` is given.",
    "question": "Write `find_circuit(model, seqs, pairs, min_share=0.4, min_rise=1.0)`.",
    "widget": {
     "kind": "code",
@@ -65,7 +65,7 @@
       "compare": "equal"
      }
     ],
-    "how": "Submit runs 6 hidden tests on the 200 sequences and 100 pairs (`MODEL`, `SEQS`, `PAIRS` are defined): the default thresholds, then four other settings that each turn on one rule, the signs included, and a share bar of 0.51 that tells the mean of the per-pair shares from a ratio of means. Each test may take a few seconds.",
+    "how": "Submit runs 6 hidden tests on the 200 sequences and 100 pairs (`MODEL`, `SEQS`, `PAIRS` are defined). They use the default thresholds, then four other settings that each turn on one rule, the signs included. The last uses a share bar of 0.51, which tells the mean of the per-pair shares from a ratio of means. Each test may take a few seconds.",
     "mutants": [
      {
       "source": "import numpy as np\nfrom interp_ops_l2 import run_model, half_losses\n\n\ndef find_circuit(model, seqs, pairs, min_share=0.4, min_rise=1.0):\n    heads = [(l, h) for l in range(len(model['layers'])) for h in range(len(model['layers'][l]))]\n    full = half_losses(model, seqs)[1]\n    runs = [(run_model(model, c), run_model(model, x)[0], t, o) for c, x, t, o in pairs]\n    found = []\n    for k in heads:\n        zero = lambda l, h, out: np.zeros_like(out) if (l, h) == k else None\n        rise = half_losses(model, seqs, zero)[1] - full\n        shares = []\n        for ((lc, cache), lx, t, o), (c, x, _, _) in zip(runs, pairs):\n            src = run_model(model, x)[1]['out'][k]\n            lp = run_model(model, c, lambda l, h, out: src if (l, h) == k else None)[0]\n            dc, dx, dp = lc[15, t] - lc[15, o], lx[15, t] - lx[15, o], lp[15, t] - lp[15, o]\n            shares.append((dp - dx) / (dc - dx))\n        if np.mean(shares) >= min_share and rise >= min_rise:\n            found.append(k)\n    return sorted(found)\n",
