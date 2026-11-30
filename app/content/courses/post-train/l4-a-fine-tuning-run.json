@@ -1153,9 +1153,17 @@
       "call": "len(sft_run(4, 0.0, 3)[1])",
       "expect": "4",
       "compare": "equal"
+     },
+     {
+      "call": "float(sft_run(3, 0.001, 2)[0])",
+      "expect": "2.804785452168604",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-06
+      }
      }
     ],
-    "how": "Submit runs 4 hidden tests. Test 1 compares the first 3 losses of seed 2 within $10^{-6}$ (relative). Tests 2 and 3 run 60 steps for seeds 0 and 1 and need a held-out assistant loss below 2.1 nats (the script measures 1.78 for both), a few seconds each. Test 4 checks the length.",
+    "how": "Submit runs 4 hidden tests. Test 1 compares the first 3 losses of seed 2 within $10^{-6}$ (relative). Tests 2 and 3 run 60 steps for seeds 0 and 1 and need a held-out assistant loss below 2.1 nats (the script measures 1.78 for both), a few seconds each. Test 4 checks the length. Test 5 runs 3 steps for seed 2 and compares the held-out loss of the final weights within $10^{-6}$ (relative).",
     "mutants": [
      {
       "source": "import numpy as np\nfrom gpt_ops_l3 import adam_init\nfrom post_ops_l1 import pad_batch, sft_step, assistant_loss\n\n\ndef sft_run(steps, lr, seed):\n    rng = np.random.default_rng(seed)\n    w = W0\n    state = adam_init(w)\n    losses = []\n    for _ in range(steps):\n        ix = rng.integers(0, len(TRAIN), 8)\n        X, Y, M = pad_batch([TRAIN[i] for i in ix])\n        loss, w = sft_step(w, adam_init(w), X, Y, M, lr)\n        losses.append(loss)\n    return assistant_loss(w, HELD), losses\n",
@@ -1176,6 +1184,16 @@
       "source": "import numpy as np\nfrom gpt_ops_l3 import adam_init\nfrom post_ops_l1 import pad_batch, sft_step, assistant_loss\n\n\ndef sft_run(steps, lr, seed):\n    rng = np.random.default_rng(seed)\n    w = W0\n    state = adam_init(w)\n    losses = []\n    for _ in range(steps):\n        ix = np.random.default_rng(len(losses)).integers(0, len(TRAIN), 8)\n        X, Y, M = pad_batch([TRAIN[i] for i in ix])\n        loss, w = sft_step(w, state, X, Y, M, lr)\n        losses.append(loss)\n    return assistant_loss(w, HELD), losses\n",
       "test": 1,
       "symptom": "Seeds a fresh generator each step instead of using one made from `seed`."
+     },
+     {
+      "source": "import numpy as np\nfrom gpt_ops_l3 import adam_init\nfrom post_ops_l1 import pad_batch, sft_step, assistant_loss\n\n\ndef sft_run(steps, lr, seed):\n    rng = np.random.default_rng(seed)\n    w = W0\n    state = adam_init(w)\n    losses = []\n    for _ in range(steps):\n        ix = rng.integers(0, len(TRAIN), 8)\n        X, Y, M = pad_batch([TRAIN[i] for i in ix])\n        loss, w = sft_step(w, state, X, Y, M, lr)\n        losses.append(loss)\n    return assistant_loss(w, TRAIN), losses\n",
+      "test": 5,
+      "symptom": "Scores the run on the training conversations, not the held-out ones."
+     },
+     {
+      "source": "import numpy as np\nfrom gpt_ops_l3 import adam_init\nfrom post_ops_l1 import pad_batch, sft_step, assistant_loss\n\n\ndef sft_run(steps, lr, seed):\n    rng = np.random.default_rng(seed)\n    w = W0\n    state = adam_init(w)\n    losses = []\n    for _ in range(steps):\n        ix = rng.integers(0, len(TRAIN), 8)\n        X, Y, M = pad_batch([TRAIN[i] for i in ix])\n        loss, w = sft_step(w, state, X, Y, M, lr)\n        losses.append(loss)\n    return losses[-1], losses\n",
+      "test": 5,
+      "symptom": "Returns the last batch loss as the held-out loss."
      }
     ],
     "prelude": "import json as _j\nimport numpy as np\nfrom gpt_ops_l2 import read_weights as _rw\nfrom gpt_ops_l3 import adam_init\nfrom post_ops_l1 import resize_embeddings as _rs, apply_template as _at, pad_batch\nW0 = _rs(_rw('gpt-w-embed.json', 'gpt-w-block0.json'), 3, 0)\n_chat = _j.load(open('post-train-chat.json'))\nTRAIN = [_at(c) for c in _chat['train']]\nHELD = [_at(c) for c in _chat['heldout']]\nB8 = pad_batch(TRAIN[:8])\n",
@@ -1216,7 +1234,8 @@
     "correct": "Your run lands under the threshold, and its first steps match the reference exactly.",
     "generic": "Not quite. Check the first failing test.",
     "byKey": {
-     "test-1": "Test 1 compares the first 3 losses of seed 2: one generator from `seed`, one Adam state, fresh batches each step, and keep the new weights."
+     "test-1": "Test 1 compares the first 3 losses of seed 2: one generator from `seed`, one Adam state, fresh batches each step, and keep the new weights.",
+     "test-5": "Test 5 wants the held-out loss: score `HELD` with the final weights."
     }
    },
    "explain": {
@@ -1402,7 +1421,7 @@
     }
    },
    "explain": {
-    "text": "Training loss 0.41, held out 2.34: memorised, not learnt. Ouyang et al. chose their SFT checkpoint by a reward model's score on held-out prompts, another held-out judge."
+    "text": "Training loss 0.41, held out 2.34: memorised, not learnt. Here the held-out loss is our judge. Ouyang and colleagues trained 16 epochs, long past the held-out loss minimum, because a reward model's score on held-out prompts kept rising: the judge should measure what you want."
    }
   },
   {
@@ -1451,7 +1470,7 @@
     "generic": "Not quite. What does the loss reward, and what does it cost?"
    },
    "explain": {
-    "text": "SFT fits its examples, contradictions included. The papers find such facts generalise poorly, which is lesson 1's point again."
+    "text": "SFT fits its examples, contradictions included. Gekhman et al. (2024) found that fine-tuning examples with new facts are learnt slowly and make a model hallucinate more, which is lesson 1's point again."
    }
   },
   {
@@ -1653,6 +1672,11 @@
       "source": "import numpy as np\nfrom gpt_ops_l2 import encode\nfrom gpt_ops_l3 import eval_loss\n\n\ndef forgetting(weights_before, weights_after, text):\n    ids = encode(text)\n    return eval_loss(weights_after, ids, T=16) - eval_loss(weights_before, ids, T=16)\n",
       "test": 1,
       "symptom": "Uses windows of 16 instead of the model's 32."
+     },
+     {
+      "source": "import numpy as np\nfrom gpt_ops_l2 import encode\nfrom gpt_ops_l3 import eval_loss\n\n\ndef forgetting(weights_before, weights_after, text):\n    ids = encode(text)\n    return abs(eval_loss(weights_after, ids) - eval_loss(weights_before, ids))\n",
+      "test": 4,
+      "symptom": "Reports the size of the change, abs(after - before)."
      }
     ],
     "prelude": "import numpy as np\nfrom gpt_ops_l2 import read_weights as _rw\nfrom post_ops_l1 import resize_embeddings as _rs\nW0 = _rs(_rw('gpt-w-embed.json', 'gpt-w-block0.json'), 3, 0)\nS = _rw('post-train-w-sft-embed.json', 'post-train-w-sft-block0.json')\nVAL = open('tiny-shakespeare.txt').read()[225000:]\n",
@@ -1694,7 +1718,8 @@
     "correct": "0.5108 nats on 5,000 held-out characters: the price of the shipped run.",
     "generic": "Not quite. Check the first failing test.",
     "byKey": {
-     "test-1": "Test 1 expects 0.5108: every window of 32 in the text, and after minus before."
+     "test-1": "Test 1 expects 0.5108: every window of 32 in the text, and after minus before.",
+     "test-4": "Test 4 swaps the models: forgetting can be negative; do not take its size."
     }
    },
    "explain": {
@@ -1705,7 +1730,7 @@
    "type": "generalise",
    "difficulty": 2,
    "title": "The levers",
-   "prose": "Fine-tuning trades a gain on replies for a loss on everything else. The rate $\\eta$ and the number of steps set how far the weights move, and the held-out loss says when to stop:\n\n$$\\text{forgetting} = \\mathcal{L}_{\\text{text}}(\\theta_{\\text{after}}) - \\mathcal{L}_{\\text{text}}(\\theta_{\\text{before}})$$",
+   "prose": "Fine-tuning trades a gain on replies for a loss on everything else. The rate $\\eta$ and the number of steps set how far the weights move, and a held-out judge says when to stop:\n\n$$\\text{forgetting} = \\mathcal{L}_{\\text{text}}(\\theta_{\\text{after}}) - \\mathcal{L}_{\\text{text}}(\\theta_{\\text{before}})$$",
    "question": "A run's held-out assistant loss has started to rise. What should change?",
    "widget": {
     "kind": "choice",

@@ -67,3 +67,7 @@ None.
 ## Backlog
 
 Two bullets under "Raised later (post-train level 1)" in `docs/BACKLOG-INBOX.md`.
+
+## Fix pass note
+
+After the second read: l3 screens[4] pointers and text now put ASST at input 11 (checked in the script); review-1 `r-adam` uses rate 0.001; the l4 `sft_run` test 5 and five new mutants (l4, l8) pin the held-out score and beta placement.

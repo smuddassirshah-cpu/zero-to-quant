@@ -414,7 +414,7 @@
     "generic": "Not quite. Which tokens should the weights learn from?"
    },
    "explain": {
-    "text": "The unmarked targets cost 2.4436 on average with them and 2.0499 without. Their gradients would push the model towards guessing questions, so they are masked out."
+    "text": "The mean is 2.4436 with the unmarked targets and 2.0499 without them. Their gradients would push the model towards guessing questions, so they are masked out."
    }
   },
   {
@@ -453,12 +453,12 @@
      "pointers": [
       {
        "id": "k",
-       "at": 10,
-       "label": "input k = 10"
+       "at": 11,
+       "label": "input k = 11"
       },
       {
        "id": "k1",
-       "at": 11,
+       "at": 12,
        "label": "its target"
       }
      ]
@@ -493,7 +493,7 @@
     },
     {
      "rung": "point",
-     "text": "Input ASST at position 10 predicts J.",
+     "text": "Input ASST at position 11 predicts J.",
      "highlight": [
       "k",
       "k1"
@@ -501,11 +501,11 @@
     },
     {
      "rung": "step",
-     "text": "So entry 10 of the mask is about J."
+     "text": "So entry 11 of the mask is about J."
     }
    ],
    "feedback": {
-    "correct": "Entry $k$ is about `ids[k + 1]`. The ASST input predicts J, so entry 10 is 1.",
+    "correct": "Entry $k$ is about `ids[k + 1]`. The ASST input predicts J, so entry 11 is 1.",
     "generic": "Not quite. What does position $k$ predict?"
    },
    "explain": {
@@ -825,6 +825,11 @@
       "source": "import numpy as np\n\n\ndef batch_masked_loss(weights, batch):\n    vals = []\n    for ids in batch:\n        m = loss_mask(ids)\n        if sum(m) == 0:\n            vals.append(0.0)\n            continue\n        vals.append(masked_loss(weights, ids, m))\n    if not vals:\n        return float(\"nan\")\n    return sum(vals) / len(vals)\n",
       "test": 1,
       "symptom": "Counts an empty row as a loss of 0, which drags the mean down."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef batch_masked_loss(weights, batch):\n    vals = []\n    for ids in batch:\n        m = loss_mask(ids)\n        if sum(m) == 0:\n            continue\n        vals.append(masked_loss(weights, ids, m))\n    if not vals:\n        return 0.0\n    return sum(vals) / len(vals)\n",
+      "test": 4,
+      "symptom": "Returns 0 for a batch with no reply in any row instead of nan."
      }
     ],
     "prelude": "import numpy as np\nfrom gpt_ops_l2 import read_weights as _rw\nS = _rw('post-train-w-sft-embed.json', 'post-train-w-sft-block0.json')\nfrom post_ops_l1 import loss_mask, masked_loss\n",
@@ -864,7 +869,8 @@
     "generic": "Not quite. Check the first failing test.",
     "byKey": {
      "test-1": "Test 1 has an empty row: skip it rather than average a nan or a 0 into the mean.",
-     "test-2": "Test 2 wants the mean of the two rows' losses, each conversation counted once, not every target pooled."
+     "test-2": "Test 2 wants the mean of the two rows' losses, each conversation counted once, not every target pooled.",
+     "test-4": "Test 4 has no reply in any row: return nan, not 0."
     }
    },
    "explain": {

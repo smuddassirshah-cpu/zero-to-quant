@@ -1042,3 +1042,34 @@ def dpo_rewards(pairs, pi_ref, beta, steps, lr):
     return (ir - ir[0]).tolist()
 ```
 
+
+## Fix pass
+
+Applied with targeted edits; every corrected number recomputed (the L1 and L2 number scripts pass strict, 314 of 314 and 202 of 202). 19 findings: 19 fixed, 0 declined, 0 deferred.
+
+Errors
+1. l3 screens[4] shift by one: fixed. Hints and feedback say position and entry 11; canvas pointers at 11 ("input k = 11") and 12. The L1 script now asserts ASST is id 11 after END (10), mask entry 11 is the first 1, and the pointer positions.
+2. l3 screens[3] explain: fixed as proposed ("The mean is 2.4436 with the unmarked targets and 2.0499 without them."). The review's 2.7299 recomputes: (19 x 2.4436 - 8 x 2.0499) / 11.
+3. review-1 items[9]: fixed with rate 0.001. Adam 0.2 + 0.001 x 0.5/(0.5 + 1e-8) = 0.2010, plain descent 0.2005, sign slip 0.1990, all distinct at 4 places; key 0.2010 (answer 0.201, tolerance 2e-5), slips, feedback, explain and the script claim updated.
+
+Warnings
+4. l4 Ouyang citation: fixed. screens[6] explain separates what the paper did (16 epochs, past the held-out loss minimum, reward-model score kept rising) from this course ("Here the held-out loss is our judge"); screens[9] prose says "a held-out judge says when to stop". The trap and review-1 items[8] stay: they judge the toy by held-out loss and make no claim about the paper.
+5. l4 `sft_run`: fixed. Test 5 `float(sft_run(3, 0.001, 2)[0])` = 2.804785452168604 (rel 1e-6; TRAIN scoring 2.8217, last batch 3.3783 both recomputed), `test-5` feedback, and two mutants (TRAIN scoring, last batch loss) failing test 5.
+6. l2 quiz[2] 'error' why: fixed as proposed.
+7. l1 screens[9] 'accurate' why: fixed as proposed.
+8. Unnamed "the papers" claims: fixed. Gekhman et al. (2024) in l1 screens[6], l4 screens[7] and homework-1 items[3]; Zhou et al. (2023) for the style claim. The l1 explain uses "Gekhman and colleagues" to stay at three sentences under the voice scan.
+9. l8 `dpo_toy`: fixed. Test 7 at beta 0.5 (rel 1e-9, expected [0.31086, 0.29630, 0.31591, 0.07694] recomputed), `test-7` feedback, and three mutants (beta out of the sigmoid 0.3158, out of the gradient factor 0.2304, on the reference term 0.3065) failing test 7.
+
+Notes
+10. post_ops_l2 scalar `sigmoid` overflow below -709: not edited (frozen); recorded in `docs/reports/post-train-L2.md`.
+11. l1 screens[4]: fixed. The question asks for character predictions; feedback adds the 225,000-character text drawn about 11 times; the script checks 2,560,000 / 225,000 = 11.4.
+12. l2 screens[8] explain: fixed as proposed.
+13. Missing byKey lines: fixed. `test-5` (homework-1 items[0]), `test-4` (l3 screens[7]) and `test-4` (l4 screens[8]), each with the review's wrong solution (W3, W9, W13) added as a mutant so `--strict-feedback` reaches them.
+14. l7: fixed. `test-4` and `test-7` feedback, with W23 and W35 as mutants (tests 4 and 7). Test 5 left at beta 1.
+15. problems-2 items[2].parts[2]: fixed as proposed (options unchanged).
+16. l8 quiz[1]: fixed as proposed; the correct line now reads "The policy's and the frozen reference's."
+17. l8 screens[10]: fixed as proposed.
+18. l5 screens[0] explain: fixed as proposed.
+19. l6 screens[1] explain: fixed as "within 0.16", not the proposed "about 0.15": the misses are 0.09, 0.16 and 0.02, so 0.16 is the exact bound. The L2 script checks it.
+
+Graded answers changed: 1 (review-1 items[9], 0.2001 to 0.2010). Hidden tests added: l4 test 5, l8 test 7. Mutants added: 10.

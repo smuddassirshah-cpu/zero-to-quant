@@ -515,9 +515,17 @@
       "tol": {
        "rel": 1e-09
       }
+     },
+     {
+      "call": "dpo_toy([(2, 0), (1, 3), (2, 1)], [0.4, 0.3, 0.2, 0.1], 0.5, 3, 1.0)",
+      "expect": "[0.3108598663230492, 0.29629564561254296, 0.31590846020448926, 0.0769360278599186]",
+      "compare": "isclose",
+      "tol": {
+       "rel": 1e-09
+      }
      }
     ],
-    "how": "Submit runs 6 hidden tests. Tests 1 and 2 are exact (0.5759 and $\\ln 2$). Test 3 compares 3 steps exactly (relative $10^{-9}$). Tests 4 and 5 train on 4,000 pairs drawn from Bradley-Terry with the rewards $(0, 1, 2, -1)$ and need every chance within 0.02 of $\\pi^*$. Test 6 has two opposite verdicts.",
+    "how": "Submit runs 6 hidden tests. Tests 1 and 2 are exact (0.5759 and $\\ln 2$). Test 3 compares 3 steps exactly (relative $10^{-9}$). Tests 4 and 5 train on 4,000 pairs drawn from Bradley-Terry with the rewards $(0, 1, 2, -1)$ and need every chance within 0.02 of $\\pi^*$. Test 6 has two opposite verdicts. Test 7 repeats test 3 with $\\beta = 0.5$ and compares exactly (relative $10^{-9}$).",
     "mutants": [
      {
       "source": "import math\nimport numpy as np\n\n\ndef dpo_loss(lp_w, lpref_w, lp_l, lpref_l, beta):\n    m = beta * (lp_w - lp_l)\n    return -math.log(1 / (1 + math.exp(-m)))\n\n\ndef dpo_toy(pairs, pi_ref, beta, steps, lr):\n    ref = np.log(np.asarray(pi_ref, dtype=float))\n    th = ref.copy()\n    k = len(th)\n    C = np.zeros((k, k))\n    for w, l in pairs:\n        C[w, l] += 1\n    for _ in range(steps):\n        lp = th - np.log(np.exp(th).sum())\n        h = lp - ref\n        c = -beta * (1 - 1 / (1 + np.exp(-beta * (h[:, None] - h[None, :])))) * C\n        th = th - lr * (c.sum(1) - c.sum(0)) / len(pairs)\n    p = np.exp(th - th.max())\n    return (p / p.sum()).tolist()\n",
@@ -538,6 +546,21 @@
       "source": "import math\nimport numpy as np\n\n\ndef dpo_loss(lp_w, lpref_w, lp_l, lpref_l, beta):\n    m = beta * ((lp_w - lpref_w) - (lp_l - lpref_l))\n    return -math.log(1 / (1 + math.exp(-m)))\n\n\ndef dpo_toy(pairs, pi_ref, beta, steps, lr):\n    ref = np.log(np.asarray(pi_ref, dtype=float))\n    th = ref.copy()\n    k = len(th)\n    C = np.zeros((k, k))\n    for w, l in pairs:\n        C[w, l] += 1\n    for _ in range(steps):\n        lp = th - np.log(np.exp(th).sum())\n        h = lp - ref\n        c = -beta * (1 - 1 / (1 + np.exp(-beta * (h[:, None] - h[None, :])))) * C\n        th = th + lr * (c.sum(1) - c.sum(0)) / len(pairs)\n    p = np.exp(th - th.max())\n    return (p / p.sum()).tolist()\n",
       "test": 3,
       "symptom": "Steps up the loss instead of down."
+     },
+     {
+      "source": "import math\nimport numpy as np\n\n\ndef dpo_loss(lp_w, lpref_w, lp_l, lpref_l, beta):\n    m = beta * ((lp_w - lpref_w) - (lp_l - lpref_l))\n    return -math.log(1 / (1 + math.exp(-m)))\n\n\ndef dpo_toy(pairs, pi_ref, beta, steps, lr):\n    ref = np.log(np.asarray(pi_ref, dtype=float))\n    th = ref.copy()\n    k = len(th)\n    C = np.zeros((k, k))\n    for w, l in pairs:\n        C[w, l] += 1\n    for _ in range(steps):\n        lp = th - np.log(np.exp(th).sum())\n        h = lp - ref\n        c = -beta * (1 - 1 / (1 + np.exp(-(h[:, None] - h[None, :])))) * C\n        th = th - lr * (c.sum(1) - c.sum(0)) / len(pairs)\n    p = np.exp(th - th.max())\n    return (p / p.sum()).tolist()\n",
+      "test": 7,
+      "symptom": "Leaves beta out of the sigmoid in the update (dpo_loss right)."
+     },
+     {
+      "source": "import math\nimport numpy as np\n\n\ndef dpo_loss(lp_w, lpref_w, lp_l, lpref_l, beta):\n    m = beta * ((lp_w - lpref_w) - (lp_l - lpref_l))\n    return -math.log(1 / (1 + math.exp(-m)))\n\n\ndef dpo_toy(pairs, pi_ref, beta, steps, lr):\n    ref = np.log(np.asarray(pi_ref, dtype=float))\n    th = ref.copy()\n    k = len(th)\n    C = np.zeros((k, k))\n    for w, l in pairs:\n        C[w, l] += 1\n    for _ in range(steps):\n        lp = th - np.log(np.exp(th).sum())\n        h = lp - ref\n        c = -(1 - 1 / (1 + np.exp(-beta * (h[:, None] - h[None, :])))) * C\n        th = th - lr * (c.sum(1) - c.sum(0)) / len(pairs)\n    p = np.exp(th - th.max())\n    return (p / p.sum()).tolist()\n",
+      "test": 7,
+      "symptom": "Leaves beta out of the gradient factor in the update (dpo_loss right)."
+     },
+     {
+      "source": "import math\nimport numpy as np\n\n\ndef dpo_loss(lp_w, lpref_w, lp_l, lpref_l, beta):\n    m = beta * ((lp_w - lpref_w) - (lp_l - lpref_l))\n    return -math.log(1 / (1 + math.exp(-m)))\n\n\ndef dpo_toy(pairs, pi_ref, beta, steps, lr):\n    ref = np.log(np.asarray(pi_ref, dtype=float))\n    th = ref.copy()\n    k = len(th)\n    C = np.zeros((k, k))\n    for w, l in pairs:\n        C[w, l] += 1\n    for _ in range(steps):\n        lp = th - np.log(np.exp(th).sum())\n        h = lp - beta * ref\n        c = -beta * (1 - 1 / (1 + np.exp(-beta * (h[:, None] - h[None, :])))) * C\n        th = th - lr * (c.sum(1) - c.sum(0)) / len(pairs)\n    p = np.exp(th - th.max())\n    return (p / p.sum()).tolist()\n",
+      "test": 7,
+      "symptom": "Multiplies the reference log-probabilities by beta instead of the margin (dpo_loss right)."
      }
     ],
     "prelude": "from post_ops_l2 import dpo_pairs as _dp\nPAIRS0 = _dp([0, 1, 2, -1], 4000, 0)\nPAIRS1 = _dp([0, 1, 2, -1], 4000, 1)\n",
@@ -567,7 +590,8 @@
     "generic": "Not quite. Check the first failing test.",
     "byKey": {
      "test-1": "Test 1 wants 0.5759: margin $\\beta[(\\ln\\pi(y_w) - \\ln\\pi_{\\text{ref}}(y_w)) - (\\ln\\pi(y_l) - \\ln\\pi_{\\text{ref}}(y_l))]$, loss $-\\ln\\sigma(m)$.",
-     "test-3": "Test 3 replays three steps: subtract the reference inside the margin and step down the gradient."
+     "test-3": "Test 3 replays three steps: subtract the reference inside the margin and step down the gradient.",
+     "test-7": "Test 7 uses $\\beta = 0.5$: $\\beta$ multiplies the gap inside $\\sigma$ and the gradient."
     }
    },
    "explain": {
@@ -795,7 +819,7 @@
    "type": "transfer",
    "difficulty": 3,
    "title": "A committee's tilt",
-   "prose": "An investment committee picked between pairs of model portfolios, 600 times. The desk wants a tilt away from its current benchmark weights that matches those choices, without fitting a separate scoring model.",
+   "prose": "An investment committee picked between pairs of model portfolios, 600 times. The desk wants a probability of recommending each model portfolio, tilted away from its current mix, that matches those choices, without fitting a separate scoring model.",
    "question": "What is the DPO-style recipe?",
    "widget": {
     "kind": "choice",
@@ -897,7 +921,7 @@
   {
    "id": "q-ref",
    "difficulty": 2,
-   "question": "Which models does DPO training need in memory?",
+   "question": "Whose log-probabilities does every DPO margin need?",
    "widget": {
     "kind": "choice",
     "layout": "stack",
@@ -920,7 +944,7 @@
     ]
    },
    "feedback": {
-    "correct": "The policy and the frozen reference.",
+    "correct": "The policy's and the frozen reference's.",
     "generic": "Not quite. Read the margin."
    },
    "explain": {
