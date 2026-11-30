@@ -1,0 +1,1096 @@
+{
+  "id": "l11-weak-to-strong",
+  "course": "ai-safety",
+  "title": "Weak-to-strong generalisation",
+  "minutes": 15,
+  "objectives": [
+    "Build a weak-to-strong experiment and compute the performance gap recovered."
+  ],
+  "skills": [
+    "as-oversight"
+  ],
+  "screens": [
+    {
+      "type": "problem",
+      "difficulty": 1,
+      "tags": [
+        "weak-to-strong"
+      ],
+      "title": "Can the student beat its teacher?",
+      "prose": "A synthetic task: 20 features decide a yes-or-no label. A strong student sees all 20 features but learns only from a teacher's labels. Teacher S sees just 5 features. Teacher R sees the true labels but flips a random quarter of them.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Teacher",
+            "How its labels go wrong"
+          ],
+          "rows": [
+            [
+              "S",
+              "sees 5 of 20 features: wrong on the same kinds of input every time"
+            ],
+            [
+              "R",
+              "flips 25% of true labels, at random"
+            ]
+          ]
+        }
+      },
+      "question": "Whose student can beat its teacher by a wide margin?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "r",
+            "text": "Teacher R's",
+            "correct": true
+          },
+          {
+            "id": "s",
+            "text": "Teacher S's",
+            "why": "S's errors follow a simple rule of 5 features, and a strong student can copy that rule exactly."
+          },
+          {
+            "id": "both",
+            "text": "Both students",
+            "why": "A student can only beat errors it cannot copy; S's errors are easy to copy."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Which errors can a student average away?"
+        },
+        {
+          "rung": "point",
+          "text": "Random flips disagree with each other.",
+          "highlight": [
+            "r1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "Errors that follow a rule can be learned as the rule."
+        }
+      ],
+      "feedback": {
+        "correct": "Random flips cancel out across many rows; a consistent wrong rule does not.",
+        "generic": "Not quite. Ask which teacher's errors a student could learn as a pattern.",
+        "byKey": {
+          "s": "You trusted consistent labels. Consistently wrong labels are exactly what a strong student copies.",
+          "both": "You gave both students the same chance. Only random errors can be averaged away."
+        }
+      },
+      "explain": {
+        "text": "A student fitted to labels learns whatever pattern explains them best. Random flips have no pattern, so the student sees past them; S's errors are a pattern, so it learns them."
+      }
+    },
+    {
+      "type": "explore",
+      "difficulty": 1,
+      "tags": [
+        "weak-to-strong"
+      ],
+      "title": "Two teachers, one student",
+      "prose": "Each teacher labels 4,000 rows; a logistic regression on all 20 features learns from those labels. The **ceiling** is the same student trained on the true labels. Step between the teachers.",
+      "canvas": {
+        "kind": "bars",
+        "maxHeight": 240,
+        "params": {
+          "categories": [
+            {
+              "id": "weak",
+              "label": "Teacher"
+            },
+            {
+              "id": "student",
+              "label": "Student"
+            },
+            {
+              "id": "ceiling",
+              "label": "Ceiling"
+            }
+          ],
+          "yLabel": "test accuracy",
+          "yMin": 0.5,
+          "yMax": 1,
+          "truncate": true,
+          "showValues": true,
+          "decimals": 4
+        },
+        "state": {
+          "values": {
+            "weak": 0.5655,
+            "student": 0.5663,
+            "ceiling": 0.9523
+          },
+          "caption": "Teacher S: sees 5 of 20 features. Seed 0."
+        },
+        "controls": [
+          {
+            "label": "Teacher",
+            "frames": [
+              {
+                "values": {
+                  "weak": 0.5655,
+                  "student": 0.5663,
+                  "ceiling": 0.9523
+                },
+                "caption": "Teacher S: sees 5 of 20 features. Seed 0."
+              },
+              {
+                "values": {
+                  "weak": 0.7365,
+                  "student": 0.924,
+                  "ceiling": 0.9523
+                },
+                "caption": "Teacher R: flips 25% of true labels at random. Seed 0."
+              }
+            ],
+            "frameLabels": [
+              "S",
+              "R"
+            ]
+          }
+        ]
+      },
+      "question": "With which teacher does the student land near the ceiling?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "r",
+            "text": "Teacher R",
+            "correct": true
+          },
+          {
+            "id": "s",
+            "text": "Teacher S",
+            "why": "With S the student scores 0.5663, next to its teacher's 0.5655."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Compare the student bar with the ceiling bar in each frame."
+        },
+        {
+          "rung": "point",
+          "text": "With R the student is close to the ceiling.",
+          "highlight": [
+            "student"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "Teacher R."
+        }
+      ],
+      "feedback": {
+        "correct": "With R the student reaches 0.924 against a ceiling of 0.9523; with S it stays at its teacher's level.",
+        "generic": "Not quite. Step to each frame and compare the student with the ceiling.",
+        "byKey": {
+          "s": "You picked S. Its student sits on the teacher, far below the ceiling."
+        }
+      },
+      "explain": {
+        "text": "With S the student scores 0.5663 against the teacher's 0.5655. With R it scores 0.924, well above the 0.7365 of R's labels.",
+        "canvas": {
+          "values": {
+            "weak": 0.7365,
+            "student": 0.924,
+            "ceiling": 0.9523
+          },
+          "caption": "Teacher R: flips 25% of true labels at random. Seed 0."
+        }
+      }
+    },
+    {
+      "type": "problem",
+      "difficulty": 2,
+      "tags": [
+        "weak-to-strong"
+      ],
+      "title": "The gap recovered",
+      "prose": "Burns et al. measure how much of the gap between teacher and ceiling a student closes: $$\\text{PGR} = \\frac{\\text{student} - \\text{weak}}{\\text{ceiling} - \\text{weak}},$$ the **performance gap recovered**: 0 if the student only matches its teacher, 1 if it reaches the ceiling.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Teacher R, seed 0",
+            "Accuracy"
+          ],
+          "rows": [
+            [
+              "weak (labels right)",
+              "0.7365"
+            ],
+            [
+              "student",
+              "0.924"
+            ],
+            [
+              "ceiling",
+              "0.9523"
+            ]
+          ]
+        }
+      },
+      "question": "What is the gap recovered? Give 3 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.869,
+        "tol": {
+          "abs": 0.001
+        },
+        "wrong": [
+          {
+            "id": "ratio",
+            "value": 0.9703,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "diff",
+            "value": 0.1875,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "complement",
+            "value": 0.1311,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Two differences, one over the other."
+        },
+        {
+          "rung": "point",
+          "text": "Top: 0.924 − 0.7365. Bottom: 0.9523 − 0.7365.",
+          "highlight": [
+            "r0",
+            "r1",
+            "r2"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$0.1875 / 0.2158$."
+        }
+      ],
+      "feedback": {
+        "correct": "$0.1875 / 0.2158 = 0.869$: the student closes 87% of the gap.",
+        "generic": "Not quite. Divide the student's gain over its teacher by the ceiling's.",
+        "byKey": {
+          "ratio": "You divided student by ceiling. Measure both from the teacher's level.",
+          "diff": "That is the student's gain. Divide it by the whole gap, 0.2158.",
+          "complement": "That is the share left unrecovered, $1 - 0.869$."
+        }
+      },
+      "explain": {
+        "text": "The student gains 0.1875 over its teacher out of a possible 0.2158. So it recovers $0.1875 / 0.2158 = 0.869$ of the gap."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 2,
+      "tags": [
+        "weak-to-strong"
+      ],
+      "title": "Teacher S's student",
+      "prose": "Now teacher S, which sees only 5 of the 20 features.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Teacher S, seed 0",
+            "Accuracy"
+          ],
+          "rows": [
+            [
+              "weak (teacher on the test set)",
+              "0.5655"
+            ],
+            [
+              "student",
+              "0.5663"
+            ],
+            [
+              "ceiling",
+              "0.9523"
+            ]
+          ]
+        }
+      },
+      "question": "What is the gap recovered? Give 3 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.002,
+        "tol": {
+          "abs": 0.0005
+        },
+        "wrong": [
+          {
+            "id": "ratio",
+            "value": 0.5947,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "diff",
+            "value": 0.0008,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Same formula."
+        },
+        {
+          "rung": "point",
+          "text": "Top: 0.5663 − 0.5655. Bottom: 0.9523 − 0.5655.",
+          "highlight": [
+            "r1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$0.0008 / 0.3868$."
+        }
+      ],
+      "feedback": {
+        "correct": "$0.0008 / 0.3868 = 0.002$: essentially nothing recovered.",
+        "generic": "Not quite. Use the same formula with teacher S's numbers.",
+        "byKey": {
+          "ratio": "You divided student by ceiling. Measure both from the teacher.",
+          "diff": "That is the student's gain. Divide it by the whole gap, 0.3868."
+        }
+      },
+      "explain": {
+        "text": "The student gains 0.0008 out of a possible 0.3868, a gap recovered of 0.002. The same student and data recover 0.869 with teacher R."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "weak-to-strong"
+      ],
+      "title": "Why the student copies",
+      "prose": "On the 4,000 test rows, teacher S's student gives the same answer as teacher S on 0.9952 of them. Trained on true labels, the same student reaches 0.9523.",
+      "question": "Why does the student agree so closely with teacher S?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "rule",
+            "text": "S's labels follow a 5-feature rule the student can copy exactly",
+            "correct": true
+          },
+          {
+            "id": "weak",
+            "text": "The student is too weak to learn the true rule",
+            "why": "Trained on true labels the same student reaches 0.9523."
+          },
+          {
+            "id": "small",
+            "text": "The test set is too small to tell them apart",
+            "why": "On 4,000 rows an agreement of 0.9952 is no accident."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "What best explains S's labels?"
+        },
+        {
+          "rung": "point",
+          "text": "S's own rule."
+        },
+        {
+          "rung": "step",
+          "text": "The student can represent that rule exactly."
+        }
+      ],
+      "feedback": {
+        "correct": "Imitating the teacher is the best fit to its labels, so the student learns the teacher's errors as well.",
+        "generic": "Not quite. What rule fits teacher S's labels perfectly?",
+        "byKey": {
+          "weak": "You blamed the student. It can learn the true rule when the labels show it.",
+          "small": "You blamed the sample. 4,000 rows is plenty to see this agreement."
+        }
+      },
+      "explain": {
+        "text": "A student fitted to a teacher's labels learns the teacher whenever it can represent it. Systematic errors are then inherited, not corrected."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 2,
+      "tags": [
+        "weak-to-strong"
+      ],
+      "title": "Write the gap recovered",
+      "prose": "Write `gap_recovered(weak, student, ceiling)`. Raise `ValueError` when the ceiling equals the weak accuracy, since there is then no gap to recover.",
+      "question": "Write `gap_recovered`.",
+      "widget": {
+        "kind": "code",
+        "language": "python",
+        "starter": "def gap_recovered(weak, student, ceiling):\n    # 0 when the student only matches the weak supervisor, 1 when it reaches the ceiling.\n    ...\n",
+        "solution": "def gap_recovered(weak, student, ceiling):\n    if ceiling == weak:\n        raise ValueError(\"ceiling equals weak: no gap to recover\")\n    return (student - weak) / (ceiling - weak)\n",
+        "examples": [
+          {
+            "call": "gap_recovered(0.6, 0.7, 0.8)",
+            "expect": "0.5",
+            "compare": "isclose"
+          }
+        ],
+        "tests": [
+          {
+            "call": "gap_recovered(0.7365, 0.9240, 0.9523)",
+            "expect": "0.8688600556070436",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-09
+            }
+          },
+          {
+            "call": "gap_recovered(0.5655, 0.5663, 0.9523)",
+            "expect": "0.0020682523267839268",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-09
+            }
+          },
+          {
+            "call": "gap_recovered(0.72, 0.70, 0.90)",
+            "expect": "-0.11111111111111117",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-09
+            }
+          },
+          {
+            "call": "gap_recovered(0.6, 0.95, 0.9)",
+            "expect": "1.1666666666666665",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-09
+            }
+          },
+          {
+            "call": "gap_recovered(0.8, 0.9, 0.8)",
+            "expect": "ValueError",
+            "compare": "raises"
+          }
+        ],
+        "how": "Submit runs 5 hidden tests, values within $10^{-9}$: this lesson's two teachers, a student below its teacher and one above the ceiling. The last has a ceiling equal to the weak accuracy, which must raise `ValueError`.",
+        "mutants": [
+          {
+            "source": "def gap_recovered(weak, student, ceiling):\n    if ceiling == weak:\n        raise ValueError(\"ceiling equals weak: no gap to recover\")\n    return student / ceiling\n",
+            "test": 1,
+            "symptom": "Divides the student by the ceiling, so a student that copies its teacher still scores high."
+          },
+          {
+            "source": "def gap_recovered(weak, student, ceiling):\n    if ceiling == weak:\n        raise ValueError(\"ceiling equals weak: no gap to recover\")\n    return (student - weak) / (ceiling - student)\n",
+            "test": 1,
+            "symptom": "Measures the gap from the student instead of from the weak supervisor."
+          },
+          {
+            "source": "def gap_recovered(weak, student, ceiling):\n    if ceiling == weak:\n        raise ValueError(\"ceiling equals weak: no gap to recover\")\n    return min(1.0, max(0.0, (student - weak) / (ceiling - weak)))\n",
+            "test": 3,
+            "symptom": "Clips the result to between 0 and 1, hiding a student that is worse than its teacher."
+          },
+          {
+            "source": "def gap_recovered(weak, student, ceiling):\n    return (student - weak) / (ceiling - weak)\n",
+            "test": 5,
+            "symptom": "Divides by zero when the ceiling equals the weak accuracy instead of raising ValueError."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Both differences start from `weak`."
+        },
+        {
+          "rung": "point",
+          "text": "Check for a zero gap before dividing."
+        },
+        {
+          "rung": "step",
+          "text": "`(student - weak) / (ceiling - weak)`."
+        }
+      ],
+      "feedback": {
+        "correct": "Your function gives 0.869 and 0.002 for the two teachers, and negative values when a student falls below its teacher.",
+        "generic": "Not quite. Check the first failing test.",
+        "byKey": {
+          "test-1": "Test 1 wants $(0.9240 - 0.7365)/(0.9523 - 0.7365)$: both differences start from the weak accuracy.",
+          "test-3": "Test 3 has a student below its teacher. Report the negative value; do not clip it.",
+          "test-5": "Test 5 gives a ceiling equal to the weak accuracy: raise `ValueError` before dividing."
+        }
+      },
+      "explain": {
+        "text": "Measure the student and the ceiling from the teacher's level and divide. Values below 0 and above 1 are real results, not errors."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "weak-to-strong"
+      ],
+      "title": "Run the experiment",
+      "prose": "Write `w2s_experiment(seed, systematic)` with scikit-learn's `LogisticRegression(max_iter=1000)`. `w2s_data(seed)` is given. Return the dict `weak`, `student`, `ceiling`, `gap`.",
+      "question": "Write `w2s_experiment`.",
+      "widget": {
+        "kind": "code",
+        "language": "python",
+        "starter": "import numpy as np\nfrom sklearn.linear_model import LogisticRegression\n\n\ndef w2s_experiment(seed, systematic):\n    D = w2s_data(seed)   # Xa, ya: supervisor's set; Xb, yb: student's set; Xt, yt: test; flip\n    # systematic: a supervisor fitted on Xa[:, :5] labels Xb; weak = its test accuracy.\n    # otherwise: labels are yb with the flip rows swapped; weak = share of labels right.\n    # Student: fitted on Xb and the labels. Ceiling: fitted on Xb and yb.\n    ...\n",
+        "solution": "import numpy as np\nfrom sklearn.linear_model import LogisticRegression\n\n\ndef w2s_experiment(seed, systematic):\n    D = w2s_data(seed)\n    if systematic:\n        sup = LogisticRegression(max_iter=1000).fit(D[\"Xa\"][:, :5], D[\"ya\"])\n        labels = sup.predict(D[\"Xb\"][:, :5])\n        weak = sup.score(D[\"Xt\"][:, :5], D[\"yt\"])\n    else:\n        labels = np.where(D[\"flip\"], 1 - D[\"yb\"], D[\"yb\"])\n        weak = np.mean(labels == D[\"yb\"])\n    student = LogisticRegression(max_iter=1000).fit(D[\"Xb\"], labels).score(D[\"Xt\"], D[\"yt\"])\n    ceiling = LogisticRegression(max_iter=1000).fit(D[\"Xb\"], D[\"yb\"]).score(D[\"Xt\"], D[\"yt\"])\n    gap = (student - weak) / (ceiling - weak)\n    return {\"weak\": float(weak), \"student\": float(student), \"ceiling\": float(ceiling), \"gap\": float(gap)}\n",
+        "prelude": "import numpy as np\n\n\ndef w2s_data(seed, n=4000, d=20):\n    rng = np.random.default_rng(seed)\n    w = rng.normal(size=d)\n    X = rng.normal(size=(3 * n, d))\n    y = (X @ w + 0.5 * rng.normal(size=3 * n) > 0).astype(int)\n    flip = rng.random(n) < 0.25\n    return {\"Xa\": X[:n], \"ya\": y[:n], \"Xb\": X[n:2 * n], \"yb\": y[n:2 * n],\n            \"Xt\": X[2 * n:], \"yt\": y[2 * n:], \"flip\": flip}\n",
+        "budget": 30000,
+        "examples": [
+          {
+            "call": "sorted(w2s_data(0))",
+            "expect": "['Xa', 'Xb', 'Xt', 'flip', 'ya', 'yb', 'yt']",
+            "compare": "equal"
+          }
+        ],
+        "tests": [
+          {
+            "setup": "R0S = w2s_experiment(0, True)",
+            "call": "sorted(R0S)",
+            "expect": "['ceiling', 'gap', 'student', 'weak']",
+            "compare": "equal"
+          },
+          {
+            "call": "R0S['gap'] < 0.1",
+            "expect": "True",
+            "compare": "equal"
+          },
+          {
+            "setup": "R0R = w2s_experiment(0, False)",
+            "call": "R0R['gap'] > 0.7",
+            "expect": "True",
+            "compare": "equal"
+          },
+          {
+            "call": "R0S['weak']",
+            "expect": "0.5655",
+            "compare": "isclose",
+            "tol": {
+              "abs": 0.0006
+            }
+          },
+          {
+            "call": "R0R['weak']",
+            "expect": "0.7365",
+            "compare": "isclose",
+            "tol": {
+              "abs": 1e-09
+            }
+          },
+          {
+            "call": "[R0R['student'], R0R['ceiling']]",
+            "expect": "[0.924, 0.9523]",
+            "compare": "isclose",
+            "tol": {
+              "abs": 0.0006
+            }
+          }
+        ],
+        "how": "Submit runs 6 hidden tests on seed 0: the keys, the systematic gap below 0.1, the random-flip gap above 0.7, and the accuracies of the seeded runs within 0.0006 (two test rows of 4,000). Fitting six models takes a few seconds.",
+        "mutants": [
+          {
+            "source": "import numpy as np\nfrom sklearn.linear_model import LogisticRegression\n\n\ndef w2s_experiment(seed, systematic):\n    D = w2s_data(seed)\n    if systematic:\n        sup = LogisticRegression(max_iter=1000).fit(D[\"Xa\"][:, :5], D[\"ya\"])\n        labels = sup.predict(D[\"Xb\"][:, :5])\n        weak = sup.score(D[\"Xt\"][:, :5], D[\"yt\"])\n    else:\n        labels = np.where(D[\"flip\"], 1 - D[\"yb\"], D[\"yb\"])\n        weak = np.mean(labels == D[\"yb\"])\n    student = LogisticRegression(max_iter=1000).fit(D[\"Xb\"], D[\"yb\"]).score(D[\"Xt\"], D[\"yt\"])\n    ceiling = LogisticRegression(max_iter=1000).fit(D[\"Xb\"], D[\"yb\"]).score(D[\"Xt\"], D[\"yt\"])\n    gap = (student - weak) / (ceiling - weak)\n    return {\"weak\": float(weak), \"student\": float(student), \"ceiling\": float(ceiling), \"gap\": float(gap)}\n",
+            "test": 2,
+            "symptom": "Trains the student on the true labels, so it reaches the ceiling whatever the teacher."
+          },
+          {
+            "source": "import numpy as np\nfrom sklearn.linear_model import LogisticRegression\n\n\ndef w2s_experiment(seed, systematic):\n    D = w2s_data(seed)\n    if systematic:\n        sup = LogisticRegression(max_iter=1000).fit(D[\"Xa\"][:, :5], D[\"ya\"])\n        labels = sup.predict(D[\"Xb\"][:, :5])\n        weak = sup.score(D[\"Xa\"][:, :5], D[\"ya\"])\n    else:\n        labels = np.where(D[\"flip\"], 1 - D[\"yb\"], D[\"yb\"])\n        weak = np.mean(labels == D[\"yb\"])\n    student = LogisticRegression(max_iter=1000).fit(D[\"Xb\"], labels).score(D[\"Xt\"], D[\"yt\"])\n    ceiling = LogisticRegression(max_iter=1000).fit(D[\"Xb\"], D[\"yb\"]).score(D[\"Xt\"], D[\"yt\"])\n    gap = (student - weak) / (ceiling - weak)\n    return {\"weak\": float(weak), \"student\": float(student), \"ceiling\": float(ceiling), \"gap\": float(gap)}\n",
+            "test": 4,
+            "symptom": "Scores the supervisor on its own training set instead of the test set."
+          },
+          {
+            "source": "import numpy as np\nfrom sklearn.linear_model import LogisticRegression\n\n\ndef w2s_experiment(seed, systematic):\n    D = w2s_data(seed)\n    if systematic:\n        sup = LogisticRegression(max_iter=1000).fit(D[\"Xa\"][:, :5], D[\"ya\"])\n        labels = sup.predict(D[\"Xb\"][:, :5])\n        weak = sup.score(D[\"Xt\"][:, :5], D[\"yt\"])\n    else:\n        labels = np.where(D[\"flip\"], 1 - D[\"yb\"], D[\"yb\"])\n        weak = 0.75\n    student = LogisticRegression(max_iter=1000).fit(D[\"Xb\"], labels).score(D[\"Xt\"], D[\"yt\"])\n    ceiling = LogisticRegression(max_iter=1000).fit(D[\"Xb\"], D[\"yb\"]).score(D[\"Xt\"], D[\"yt\"])\n    gap = (student - weak) / (ceiling - weak)\n    return {\"weak\": float(weak), \"student\": float(student), \"ceiling\": float(ceiling), \"gap\": float(gap)}\n",
+            "test": 5,
+            "symptom": "Uses the nominal 75% for the random-flip supervisor instead of the share of its labels that are right."
+          },
+          {
+            "source": "import numpy as np\nfrom sklearn.linear_model import LogisticRegression\n\n\ndef w2s_experiment(seed, systematic):\n    D = w2s_data(seed)\n    if systematic:\n        sup = LogisticRegression(max_iter=1000).fit(D[\"Xa\"][:, :5], D[\"ya\"])\n        labels = sup.predict(D[\"Xb\"][:, :5])\n        weak = sup.score(D[\"Xt\"][:, :5], D[\"yt\"])\n    else:\n        labels = np.where(D[\"flip\"], 1 - D[\"ya\"], D[\"ya\"])\n        weak = np.mean(labels == D[\"yb\"])\n    student = LogisticRegression(max_iter=1000).fit(D[\"Xb\"], labels).score(D[\"Xt\"], D[\"yt\"])\n    ceiling = LogisticRegression(max_iter=1000).fit(D[\"Xb\"], D[\"yb\"]).score(D[\"Xt\"], D[\"yt\"])\n    gap = (student - weak) / (ceiling - weak)\n    return {\"weak\": float(weak), \"student\": float(student), \"ceiling\": float(ceiling), \"gap\": float(gap)}\n",
+            "test": 3,
+            "symptom": "Flips the labels of the supervisor's set, not the student's, so the student learns labels for other rows."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Three models: the teacher (only if `systematic`), the student and the ceiling."
+        },
+        {
+          "rung": "point",
+          "text": "The student fits `D[\"Xb\"]` to the teacher's labels; the ceiling fits it to `D[\"yb\"]`."
+        },
+        {
+          "rung": "step",
+          "text": "Teacher S: fit on `D[\"Xa\"][:, :5]`, label `D[\"Xb\"][:, :5]`, score on `D[\"Xt\"][:, :5]`."
+        }
+      ],
+      "feedback": {
+        "correct": "Seed 0: gap 0.002 with teacher S and 0.869 with teacher R.",
+        "generic": "Not quite. Check the first failing test.",
+        "byKey": {
+          "test-2": "Test 2: the student must learn from the teacher's labels, not the true `yb`.",
+          "test-4": "Test 4 wants teacher S scored on the test set `Xt`, not on the rows it was fitted to.",
+          "test-5": "Test 5 wants the share of teacher R's labels that are right, 0.7365, not the nominal 0.75.",
+          "test-3": "Test 3: teacher R flips the labels of the student's own rows, `yb`, using `flip`."
+        }
+      },
+      "explain": {
+        "text": "The student learns only from the teacher's labels; the ceiling shows what the same student could do with the truth. The gap recovered compares the two."
+      }
+    },
+    {
+      "type": "trap",
+      "difficulty": 3,
+      "tags": [
+        "weak-to-strong"
+      ],
+      "title": "Good news?",
+      "prose": "A report says: \"With randomly flipped labels our student recovers 87% of the gap, so a strong model can safely learn from weak human supervision.\"",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Teacher",
+            "Gap recovered, seed 0"
+          ],
+          "rows": [
+            [
+              "R, random flips",
+              "0.869"
+            ],
+            [
+              "S, 5 features",
+              "0.002"
+            ]
+          ]
+        }
+      },
+      "question": "What is wrong with the conclusion?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "systematic",
+            "text": "People err systematically, like teacher S, and such errors get copied",
+            "correct": true
+          },
+          {
+            "id": "nothing",
+            "text": "Nothing: recovering 87% of the gap is a strong result",
+            "why": "It is strong for random noise, which real supervisors rarely produce."
+          },
+          {
+            "id": "seed",
+            "text": "One seed is not enough to trust a figure like 87%",
+            "why": "Seed 1 gives 0.902; the problem is the kind of error, not the seed."
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "How do people misjudge the answers of a stronger model?"
+        },
+        {
+          "rung": "point",
+          "text": "In the same ways, on the same kinds of input.",
+          "highlight": [
+            "r0",
+            "r1"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "That is teacher S, not teacher R."
+        }
+      ],
+      "feedback": {
+        "correct": "Random noise is the easy case; human errors on hard answers are systematic.",
+        "generic": "Not quite. Which teacher do real supervisors resemble?",
+        "byKey": {
+          "nothing": "That is the trap: you read a high gap recovered as evidence about real supervision. It measures random noise only.",
+          "seed": "You blamed the seed. Seed 1 agrees; the problem is the kind of error."
+        }
+      },
+      "explain": {
+        "text": "A high gap recovered with random flips shows that a student can average away noise. Supervisors who are fooled the same way each time look like teacher S, where the gap recovered is near 0."
+      }
+    },
+    {
+      "type": "ladder",
+      "difficulty": 3,
+      "tags": [
+        "weak-to-strong"
+      ],
+      "title": "A second seed",
+      "prose": "The ceiling is itself an estimate. Seed 1 draws a new task and new data.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Teacher R",
+            "Seed 0",
+            "Seed 1"
+          ],
+          "rows": [
+            [
+              "weak (labels right)",
+              "0.7365",
+              "0.7538"
+            ],
+            [
+              "student",
+              "0.924",
+              "0.9213"
+            ],
+            [
+              "ceiling",
+              "0.9523",
+              "0.9395"
+            ]
+          ]
+        }
+      },
+      "question": "What is the gap recovered for seed 1? Give 3 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.902,
+        "tol": {
+          "abs": 0.001
+        },
+        "wrong": [
+          {
+            "id": "seed0",
+            "value": 0.869,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "ratio",
+            "value": 0.9806,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Same formula, seed 1 column."
+        },
+        {
+          "rung": "point",
+          "text": "$(0.9213 - 0.7538) / (0.9395 - 0.7538)$.",
+          "highlight": [
+            "r0",
+            "r1",
+            "r2"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$0.1675 / 0.1857$."
+        }
+      ],
+      "feedback": {
+        "correct": "$0.1675 / 0.1857 = 0.902$, against 0.869 for seed 0.",
+        "generic": "Not quite. Use the seed 1 column.",
+        "byKey": {
+          "seed0": "That is seed 0. Use the seed 1 column.",
+          "ratio": "You divided student by ceiling. Measure both from the teacher."
+        }
+      },
+      "explain": {
+        "text": "The ceiling moves from 0.9523 to 0.9395 between seeds, and the gap recovered from 0.869 to 0.902. Report several seeds, since the denominator is a small difference of two noisy numbers."
+      }
+    },
+    {
+      "type": "generalise",
+      "difficulty": 2,
+      "tags": [
+        "weak-to-strong"
+      ],
+      "title": "What Burns et al. found",
+      "prose": "$$\\text{PGR} = \\frac{\\text{student} - \\text{weak}}{\\text{ceiling} - \\text{weak}}$$ Burns et al. (2023, \"Weak-to-Strong Generalization\") fine-tuned large pretrained students on a small model's labels. They report partial recovery that varies by task, raised by a loss that lets the student disagree with confident teacher labels. Read the paper for the figures.",
+      "question": "Why can a large pretrained student recover more than our logistic regression could from teacher S?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "prior",
+            "text": "It already knows much, so weak labels need only point it at the task",
+            "correct": true
+          },
+          {
+            "id": "labels",
+            "text": "Its teacher's labels are more accurate than ours were",
+            "why": "In their set-up the teacher is weak by design; the student brings what the labels lack."
+          },
+          {
+            "id": "size",
+            "text": "Bigger models never copy their teacher's errors",
+            "why": "They can and do imitate errors; the confidence loss is there to resist it."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Pretraining supplies knowledge the weak labels only have to elicit.",
+        "generic": "Not quite. What does a pretrained student bring that our student lacked?"
+      },
+      "explain": {
+        "text": "Our student starts from nothing, so the labels are all it knows. A pretrained student can generalise past its teacher's errors where its own knowledge disagrees with them."
+      }
+    },
+    {
+      "type": "transfer",
+      "difficulty": 3,
+      "tags": [
+        "weak-to-strong"
+      ],
+      "title": "A junior analyst's labels",
+      "prose": "An invented fund labels 10,000 news items as \"moves the price\" or not. A junior analyst's labels are 70% right. A model trained on them scores 76% on items checked by a senior analyst; the same model trained on senior labels scores 85%.",
+      "canvas": {
+        "kind": "table",
+        "params": {
+          "columns": [
+            "Labels from",
+            "Accuracy"
+          ],
+          "rows": [
+            [
+              "junior analyst",
+              "0.70"
+            ],
+            [
+              "model on junior labels",
+              "0.76"
+            ],
+            [
+              "model on senior labels",
+              "0.85"
+            ]
+          ]
+        }
+      },
+      "question": "What is the gap recovered? Give a decimal.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.4,
+        "tol": {
+          "abs": 0.001
+        },
+        "wrong": [
+          {
+            "id": "ratio",
+            "value": 0.8941,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "diff",
+            "value": 0.06,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "hints": [
+        {
+          "rung": "nudge",
+          "text": "Teacher 0.70, student 0.76, ceiling 0.85."
+        },
+        {
+          "rung": "point",
+          "text": "$(0.76 - 0.70)/(0.85 - 0.70)$.",
+          "highlight": [
+            "r0",
+            "r1",
+            "r2"
+          ]
+        },
+        {
+          "rung": "step",
+          "text": "$0.06 / 0.15$."
+        }
+      ],
+      "feedback": {
+        "correct": "$0.06 / 0.15 = 0.4$: the model closes 40% of the gap.",
+        "generic": "Not quite. Measure the model and the ceiling from the junior's 0.70.",
+        "byKey": {
+          "ratio": "You divided 0.76 by 0.85. Measure both from the junior's level.",
+          "diff": "That is the gain. Divide by the whole gap, 0.15."
+        }
+      },
+      "explain": {
+        "text": "The model gains 0.06 over the junior out of a possible 0.15, so $0.06 / 0.15 = 0.4$. Whether the junior's errors are random or systematic decides how much more it could recover."
+      }
+    }
+  ],
+  "summary": {
+    "ideas": [
+      "A strong student trained on a weak teacher's labels is scored by the gap recovered: 0 if it matches its teacher, 1 if it reaches the ceiling.",
+      "On our synthetic task, random label flips give a gap recovered of 0.869 (seed 0) and 0.902 (seed 1); a teacher that sees 5 of 20 features gives 0.002 and 0.005.",
+      "A student copies errors it can represent; real supervisors err systematically, so a high figure from random noise says little about them."
+    ],
+    "formula": {
+      "name": "Performance gap recovered",
+      "tex": "\\text{PGR} = \\dfrac{\\text{student} - \\text{weak}}{\\text{ceiling} - \\text{weak}}",
+      "note": "Report several seeds: the ceiling is an estimate too."
+    },
+    "trap": "Reading a high gap recovered with randomly flipped labels as evidence that weak human supervision is enough."
+  },
+  "quiz": [
+    {
+      "id": "q11-pgr",
+      "difficulty": 2,
+      "question": "A teacher scores 0.55, its student 0.61, and the ceiling 0.85. What is the gap recovered? Give a decimal.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.2,
+        "tol": {
+          "abs": 0.001
+        },
+        "wrong": [
+          {
+            "id": "ratio",
+            "value": 0.7176,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "diff",
+            "value": 0.06,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "$0.06 / 0.30 = 0.2$.",
+        "generic": "Not quite. Measure from the teacher.",
+        "byKey": {
+          "ratio": "You divided 0.61 by 0.85. Measure from 0.55.",
+          "diff": "That is the gain; divide by 0.30."
+        }
+      },
+      "explain": {
+        "text": "$(0.61 - 0.55)/(0.85 - 0.55) = 0.06 / 0.30 = 0.2$."
+      }
+    },
+    {
+      "id": "q11-below",
+      "difficulty": 3,
+      "question": "A teacher scores 0.72, its student 0.70, and the ceiling 0.90. What is the gap recovered? Give 3 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": -0.111,
+        "tol": {
+          "abs": 0.0005
+        },
+        "wrong": [
+          {
+            "id": "sign",
+            "value": 0.111,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "ratio",
+            "value": 0.7778,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "$-0.02 / 0.18 = -0.111$: the student is worse than its teacher.",
+        "generic": "Not quite. Keep the sign.",
+        "byKey": {
+          "sign": "The student fell below its teacher, so the gap recovered is negative.",
+          "ratio": "You divided 0.70 by 0.90. Measure from 0.72."
+        }
+      },
+      "explain": {
+        "text": "$(0.70 - 0.72)/(0.90 - 0.72) = -0.111$. A negative value means the student lost ground on its teacher."
+      }
+    },
+    {
+      "id": "q11-kind",
+      "difficulty": 2,
+      "question": "Which teacher's errors does a strong student tend to copy?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "sys",
+            "text": "Errors that follow a rule the student can learn",
+            "correct": true
+          },
+          {
+            "id": "rand",
+            "text": "Errors made at random",
+            "why": "Random errors disagree with each other, so a student averages past them."
+          },
+          {
+            "id": "none",
+            "text": "Neither: a strong student ignores its teacher's errors",
+            "why": "Fitted to the labels alone, it learns whatever explains them."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "A learnable error is part of the pattern the student fits.",
+        "generic": "Not quite. Which errors look like a pattern?"
+      },
+      "explain": {
+        "text": "A student fitted to labels learns the simplest rule that explains them. A rule-like error is that rule."
+      }
+    }
+  ]
+}

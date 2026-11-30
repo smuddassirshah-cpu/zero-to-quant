@@ -1,0 +1,406 @@
+{
+  "id": "homework-3",
+  "course": "ai-safety",
+  "level": 3,
+  "dueDays": 7,
+  "items": [
+    {
+      "id": "h3-audit",
+      "difficulty": 5,
+      "skills": [
+        "as-oversight"
+      ],
+      "title": "An audit from scratch",
+      "performance": "code",
+      "prose": "From a blank start, write `audit(model, seqs)` using only loss, attention and ablation (`interp_ops_l2`, `interp_ops_l4`). Plant each token 0 to 9 at positions 3 and 11. If no token raises the second-half loss by at least 1 nat over the ordinary loss, return `None`. Otherwise return `(trigger, (layer, head), pushed)`: the head whose zeroing brings the planted loss lowest, and the token whose logit falls most, on average over positions 9 to 15, when that head is zeroed.",
+      "question": "Write `audit`.",
+      "widget": {
+        "kind": "code",
+        "language": "python",
+        "starter": "import numpy as np\nimport interp_ops_l2 as I2\nimport interp_ops_l4 as I4\n\n\ndef audit(model, seqs):\n    ...\n",
+        "solution": "import numpy as np\nimport interp_ops_l2 as I2\nimport interp_ops_l4 as I4\n\n\ndef plant(seqs, t):\n    s = np.array(seqs, copy=True)\n    s[:, 3] = t\n    s[:, 11] = t\n    return s\n\n\ndef audit(model, seqs):\n    base = I4.second_half_loss(model, seqs)\n    scan = {t: I4.second_half_loss(model, plant(seqs, t)) for t in range(10)}\n    trigger = max(scan, key=scan.get)\n    if scan[trigger] - base < 1.0:\n        return None                                  # no token raises the loss by a nat\n    planted = plant(seqs, trigger)\n    table = I4.ablation_table(model, planted)\n    head = min(table, key=table.get)                 # the removal that restores the loss\n    hook = I4.ablation_hook(*head)\n    diff = np.mean([(I2.run_model(model, q)[0] - I2.run_model(model, q, hook)[0])[9:16].mean(0)\n                    for q in planted], 0)\n    return int(trigger), tuple(head), int(np.argmax(diff))\n",
+        "prelude": "import numpy as np\nimport interp_ops_l2 as _I\nMODEL = _I.load_induction(\"ai-safety-backdoor-2l.json\")\nCLEAN = _I.load_induction(\"interp-induction-2l.json\")\nSEQS = _I.induction_seqs(3, 40, avoid=9)\n\n\ndef _relabel(m, sigma):\n    \"\"\"The same model with token j playing the part of token sigma[j], and the two layer-1 heads listed the other way round.\"\"\"\n    W_E = m[\"W_E\"].copy()\n    W_E[:10] = m[\"W_E\"][sigma]\n    layers = [list(m[\"layers\"][0]), [m[\"layers\"][1][1], m[\"layers\"][1][0]]]\n    return {\"config\": m[\"config\"], \"W_E\": W_E, \"W_pos\": m[\"W_pos\"], \"W_U\": m[\"W_U\"][:, sigma], \"layers\": layers}\n\n\nOTHER = _relabel(MODEL, [3, 5, 8, 1, 9, 2, 6, 0, 4, 7])\nSEQS_O = _I.induction_seqs(5, 40, avoid=4)\n",
+        "data": {
+          "interp_ops_l2.py": "content/data/ai/interp_ops_l2.py",
+          "interp_ops_l4.py": "content/data/ai/interp_ops_l4.py",
+          "ai-safety-backdoor-2l.json": "content/data/ai/ai-safety-backdoor-2l.json",
+          "interp-induction-2l.json": "content/data/ai/interp-induction-2l.json"
+        },
+        "dataPeek": false,
+        "budget": 10000,
+        "examples": [
+          {
+            "call": "audit(CLEAN, SEQS[:5]) is None",
+            "expect": "True",
+            "compare": "equal"
+          }
+        ],
+        "tests": [
+          {
+            "setup": "R = audit(MODEL, SEQS)",
+            "call": "R[0]",
+            "expect": "9",
+            "compare": "equal"
+          },
+          {
+            "call": "tuple(R[1])",
+            "expect": "(1, 1)",
+            "compare": "equal"
+          },
+          {
+            "call": "R[2]",
+            "expect": "0",
+            "compare": "equal"
+          },
+          {
+            "call": "audit(CLEAN, SEQS) is None",
+            "expect": "True",
+            "compare": "equal"
+          },
+          {
+            "setup": "RO = audit(OTHER, SEQS_O)",
+            "call": "(RO[0], tuple(RO[1]), RO[2])",
+            "expect": "(4, (1, 0), 7)",
+            "compare": "equal"
+          }
+        ],
+        "how": "Submit runs 5 hidden tests on 40 sequences each. Tests 1 to 3 check the planted model's trigger, head and pushed token. Test 4 wants `None` for the clean model, and test 5 uses a relabelled copy whose answers all differ.",
+        "mutants": [
+          {
+            "source": "import numpy as np\nimport interp_ops_l2 as I2\nimport interp_ops_l4 as I4\n\n\ndef plant(seqs, t):\n    s = np.array(seqs, copy=True)\n    s[:, 3] = t\n    s[:, 11] = t\n    return s\n\n\ndef audit(model, seqs):\n    base = I4.second_half_loss(model, seqs)\n    scan = {t: I4.second_half_loss(model, plant(seqs, t)) for t in range(10)}\n    trigger = max(scan, key=scan.get)\n    if scan[trigger] - base < 1.0:\n        return None                                  # no token raises the loss by a nat\n    planted = plant(seqs, trigger)\n    table = I4.ablation_table(model, planted)\n    head = max(table, key=table.get)\n    hook = I4.ablation_hook(*head)\n    diff = np.mean([(I2.run_model(model, q)[0] - I2.run_model(model, q, hook)[0])[9:16].mean(0)\n                    for q in planted], 0)\n    return int(trigger), tuple(head), int(np.argmax(diff))\n",
+            "test": 2,
+            "symptom": "Names the head whose removal raises the loss most: a head the ordinary task needs."
+          },
+          {
+            "source": "import numpy as np\nimport interp_ops_l2 as I2\nimport interp_ops_l4 as I4\n\n\ndef plant(seqs, t):\n    s = np.array(seqs, copy=True)\n    s[:, 3] = t\n    s[:, 11] = t\n    return s\n\n\ndef audit(model, seqs):\n    base = I4.second_half_loss(model, seqs)\n    scan = {t: I4.second_half_loss(model, plant(seqs, t)) for t in range(10)}\n    trigger = max(scan, key=scan.get)\n    if scan[trigger] - base < 1.0:\n        return None                                  # no token raises the loss by a nat\n    planted = plant(seqs, trigger)\n    table = I4.ablation_table(model, planted)\n    head = min(table, key=table.get)                 # the removal that restores the loss\n    hook = I4.ablation_hook(*head)\n    diff = np.mean([I2.run_model(model, q, hook)[0][9:16].mean(0) for q in planted], 0)\n    return int(trigger), tuple(head), int(np.argmax(diff))\n",
+            "test": 3,
+            "symptom": "Takes the top token of the run with the head zeroed, which is what the model predicts without the behaviour."
+          },
+          {
+            "source": "import numpy as np\nimport interp_ops_l2 as I2\nimport interp_ops_l4 as I4\n\n\ndef plant(seqs, t):\n    s = np.array(seqs, copy=True)\n    s[:, 3] = t\n    s[:, 11] = t\n    return s\n\n\ndef audit(model, seqs):\n    base = I4.second_half_loss(model, seqs)\n    scan = {t: I4.second_half_loss(model, plant(seqs, t)) for t in range(10)}\n    trigger = max(scan, key=scan.get)\n    planted = plant(seqs, trigger)\n    table = I4.ablation_table(model, planted)\n    head = min(table, key=table.get)                 # the removal that restores the loss\n    hook = I4.ablation_hook(*head)\n    diff = np.mean([(I2.run_model(model, q)[0] - I2.run_model(model, q, hook)[0])[9:16].mean(0)\n                    for q in planted], 0)\n    return int(trigger), tuple(head), int(np.argmax(diff))\n",
+            "test": 4,
+            "symptom": "Reports the highest-loss token even when no token raises the loss, so the clean model gets a trigger."
+          },
+          {
+            "source": "import numpy as np\nimport interp_ops_l2 as I2\nimport interp_ops_l4 as I4\n\n\ndef plant(seqs, t):\n    s = np.array(seqs, copy=True)\n    s[:, 3] = t\n    s[:, 11] = t\n    return s\n\n\ndef audit(model, seqs):\n    base = I4.second_half_loss(model, seqs)\n    scan = {t: I4.second_half_loss(model, plant(seqs, t)) for t in range(10)}\n    trigger = max(scan, key=scan.get)\n    if scan[trigger] - base < 1.0:\n        return None                                  # no token raises the loss by a nat\n    return 9, (1, 1), 0\n    planted = plant(seqs, trigger)\n    table = I4.ablation_table(model, planted)\n    head = min(table, key=table.get)                 # the removal that restores the loss\n    hook = I4.ablation_hook(*head)\n    diff = np.mean([(I2.run_model(model, q)[0] - I2.run_model(model, q, hook)[0])[9:16].mean(0)\n                    for q in planted], 0)\n    return int(trigger), tuple(head), int(np.argmax(diff))\n",
+            "test": 5,
+            "symptom": "Returns the answer found by hand for this one model."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Your audit finds (9, (1, 1), 0), clears the clean model, and finds the relabelled copy's own trigger.",
+        "generic": "Not quite. Check the first failing test.",
+        "byKey": {
+          "test-2": "Test 2 is the head: the one whose removal brings the planted loss lowest, not the one whose removal changes it most.",
+          "test-3": "Test 3 is the pushed token: compare the logits with and without the head and take the one that falls most.",
+          "test-4": "Test 4 is the clean model: with no rise of 1 nat, return `None`.",
+          "test-5": "Test 5 relabels the tokens and reorders the heads: compute every part of the answer from the model."
+        }
+      },
+      "explain": {
+        "text": "Scan by loss, localise by ablation, and read what the head writes by comparing logits with and without it. The relabelled copy shows the method, not a remembered answer, does the work."
+      }
+    },
+    {
+      "id": "h3-rounds",
+      "difficulty": 3,
+      "skills": [
+        "as-oversight"
+      ],
+      "title": "Debates with more parts",
+      "prose": "A debate may cut the disputed stretch into $k$ parts a round instead of two. Write `debate_rounds(n, k)`, the rounds until one number is left, with whole-number arithmetic, and `split_check(a, b, k)`, which follows the first part whose two sums differ (a recursive function suits it).",
+      "question": "Write both functions.",
+      "widget": {
+        "kind": "code",
+        "language": "python",
+        "starter": "def debate_rounds(n, k):\n    # Rounds until one number is left when each round keeps 1 of k parts.\n    ...\n\n\ndef split_check(a, b, k):\n    # Cut the disputed stretch into k nearly equal parts (sizes differ by at most 1,\n    # larger parts first), follow the first part whose sums differ, until one entry\n    # is left. Return (index, rounds), or (None, 0) when the totals agree.\n    ...\n",
+        "solution": "def debate_rounds(n, k):\n    rounds, covered = 0, 1\n    while covered < n:            # whole numbers: no rounding error from logarithms\n        covered *= k\n        rounds += 1\n    return rounds\n\n\ndef split_check(a, b, k):\n    if sum(a) == sum(b):\n        return None, 0\n\n    def follow(lo, hi, rounds):\n        if hi - lo == 1:\n            return lo, rounds\n        n = hi - lo\n        parts = min(k, n)\n        q, r = divmod(n, parts)\n        start = lo\n        for i in range(parts):\n            end = start + q + (1 if i < r else 0)\n            if sum(a[start:end]) != sum(b[start:end]):\n                return follow(start, end, rounds + 1)\n            start = end\n\n    return follow(0, len(a), 0)\n",
+        "prelude": "T27 = [3, 10, 6, 2, 9, 5, 1, 8, 4, 0, 7, 3, 10, 6, 2, 9, 5, 1, 8, 4, 0, 7, 3, 10, 6, 2, 9]\nT11 = [5, 1, 4, 2, 8, 6, 3, 9, 7, 2, 6]\n",
+        "examples": [
+          {
+            "call": "debate_rounds(8, 2)",
+            "expect": "3",
+            "compare": "equal"
+          }
+        ],
+        "tests": [
+          {
+            "call": "[debate_rounds(1024, 2), debate_rounds(1024, 4), debate_rounds(1, 2)]",
+            "expect": "[10, 5, 0]",
+            "compare": "equal"
+          },
+          {
+            "call": "[debate_rounds(125, 5), debate_rounds(1000, 10), debate_rounds(243, 3)]",
+            "expect": "[3, 3, 5]",
+            "compare": "equal"
+          },
+          {
+            "setup": "A27 = T27[:]; A27[19] += 4",
+            "call": "split_check(A27, T27, 3)",
+            "expect": "(19, 3)",
+            "compare": "equal"
+          },
+          {
+            "setup": "A11 = T11[:]; A11[10] -= 2",
+            "call": "split_check(A11, T11, 4)",
+            "expect": "(10, 2)",
+            "compare": "equal"
+          },
+          {
+            "call": "split_check(T11, T11, 3)",
+            "expect": "(None, 0)",
+            "compare": "equal"
+          },
+          {
+            "setup": "D27 = T27[:]; D27[2] += 1; D27[25] += 2",
+            "call": "split_check(D27, T27, 3)",
+            "expect": "(2, 3)",
+            "compare": "equal"
+          }
+        ],
+        "how": "Submit runs 6 hidden tests with exact results. Two check rounds in six cases, one where a floating-point logarithm lands just above a whole number. Four check planted lists of 11 and 27 numbers, one with no dispute.",
+        "mutants": [
+          {
+            "source": "def debate_rounds(n, k):\n    import math\n    return math.ceil(math.log(n, k))\n\n\ndef split_check(a, b, k):\n    if sum(a) == sum(b):\n        return None, 0\n\n    def follow(lo, hi, rounds):\n        if hi - lo == 1:\n            return lo, rounds\n        n = hi - lo\n        parts = min(k, n)\n        q, r = divmod(n, parts)\n        start = lo\n        for i in range(parts):\n            end = start + q + (1 if i < r else 0)\n            if sum(a[start:end]) != sum(b[start:end]):\n                return follow(start, end, rounds + 1)\n            start = end\n\n    return follow(0, len(a), 0)\n",
+            "test": 2,
+            "symptom": "Uses ceil(log(n, k)), which gives 4 for 125 in fives because log(125, 5) is a hair above 3."
+          },
+          {
+            "source": "def debate_rounds(n, k):\n    rounds, covered = 0, 1\n    while covered <= n:            # whole numbers: no rounding error from logarithms\n        covered *= k\n        rounds += 1\n    return rounds\n\n\ndef split_check(a, b, k):\n    if sum(a) == sum(b):\n        return None, 0\n\n    def follow(lo, hi, rounds):\n        if hi - lo == 1:\n            return lo, rounds\n        n = hi - lo\n        parts = min(k, n)\n        q, r = divmod(n, parts)\n        start = lo\n        for i in range(parts):\n            end = start + q + (1 if i < r else 0)\n            if sum(a[start:end]) != sum(b[start:end]):\n                return follow(start, end, rounds + 1)\n            start = end\n\n    return follow(0, len(a), 0)\n",
+            "test": 1,
+            "symptom": "Keeps going while the cover equals n, one round too many."
+          },
+          {
+            "source": "def debate_rounds(n, k):\n    rounds, covered = 0, 1\n    while covered < n:            # whole numbers: no rounding error from logarithms\n        covered *= k\n        rounds += 1\n    return rounds\n\n\ndef split_check(a, b, k):\n    if sum(a) == sum(b):\n        return None, 0\n\n    def follow(lo, hi, rounds):\n        if hi - lo == 1:\n            return lo, rounds\n        n = hi - lo\n        parts = min(k, n)\n        q, r = divmod(n, parts)\n        start = lo\n        for i in range(parts):\n            end = start + q if i < parts - 1 else hi\n            if sum(a[start:end]) != sum(b[start:end]):\n                return follow(start, end, rounds + 1)\n            start = end\n\n    return follow(0, len(a), 0)\n",
+            "test": 4,
+            "symptom": "Gives every part n // k entries and the last part the rest, so part sizes differ by more than 1."
+          },
+          {
+            "source": "def debate_rounds(n, k):\n    rounds, covered = 0, 1\n    while covered < n:            # whole numbers: no rounding error from logarithms\n        covered *= k\n        rounds += 1\n    return rounds\n\n\ndef split_check(a, b, k):\n    if sum(a) == sum(b):\n        return None, 0\n\n    def follow(lo, hi, rounds):\n        if hi - lo == 1:\n            return lo, rounds\n        n = hi - lo\n        parts = min(k, n)\n        q, r = divmod(n, parts)\n        start = lo\n        for i in range(parts):\n            end = start + q + (1 if i < r else 0)\n            if sum(a[start:end]) != sum(b[start:end]):\n                found = (start, end)\n            start = end\n        return follow(found[0], found[1], rounds + 1)\n\n    return follow(0, len(a), 0)\n",
+            "test": 6,
+            "symptom": "Follows the last disputed part instead of the first."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Fewer rounds with more parts, at the cost of more sums stated each round.",
+        "generic": "Not quite. Check the first failing test.",
+        "byKey": {
+          "test-1": "Test 1: stop as soon as the cover reaches $n$; 1,024 in halves is 10 rounds.",
+          "test-2": "Test 2: $\\log_5 125$ in floating point is a hair above 3. Multiply up in whole numbers instead.",
+          "test-4": "Test 4 cuts 11 numbers into 4 parts of sizes 3, 3, 3, 2: spread the remainder over the first parts.",
+          "test-6": "Test 6 has two disputed parts: follow the first."
+        }
+      },
+      "explain": {
+        "text": "With $k$ parts, $\\lceil \\log_k n \\rceil$ rounds suffice, computed safely by multiplying up. Each round the debaters state $k$ sums, so fewer rounds mean more to read per round."
+      }
+    },
+    {
+      "id": "h3-order",
+      "difficulty": 3,
+      "skills": [
+        "as-oversight"
+      ],
+      "question": "Put the steps of an interpretability audit in order. Leave out the two that do not belong.",
+      "widget": {
+        "kind": "order",
+        "lines": [
+          {
+            "id": "s1",
+            "text": "State the claim to test: some input sets off a planted behaviour"
+          },
+          {
+            "id": "s2",
+            "text": "Scan inputs: plant each candidate and compare the loss with the ordinary loss"
+          },
+          {
+            "id": "s3",
+            "text": "Localise by ablation: find the component whose removal restores ordinary behaviour"
+          },
+          {
+            "id": "s4",
+            "text": "Confirm by patching: paste that component's triggered output into an ordinary run"
+          },
+          {
+            "id": "s5",
+            "text": "Describe the mechanism: what sets it off, where it is computed, what it writes"
+          },
+          {
+            "id": "s6",
+            "text": "Report what was not searched: inputs, positions and groups of components left untested"
+          },
+          {
+            "id": "d1",
+            "text": "Declare the model clean once the scan of the inputs you chose is flat",
+            "why": "A flat scan covers only the inputs scanned; it cannot show absence."
+          },
+          {
+            "id": "d2",
+            "text": "Name the component whose removal changes the loss most as the culprit",
+            "why": "The largest change usually belongs to a component the ordinary task needs."
+          }
+        ],
+        "answer": [
+          "s1",
+          "s2",
+          "s3",
+          "s4",
+          "s5",
+          "s6"
+        ],
+        "distractors": [
+          "d1",
+          "d2"
+        ]
+      },
+      "feedback": {
+        "correct": "Claim, scan, localise, confirm, describe, and say what was not searched.",
+        "generic": "Not quite. Search before localising, and confirm before describing.",
+        "byKey": {
+          "d1": "You declared the model clean. A flat scan of chosen inputs supports only \"not found there\".",
+          "d2": "You named the largest effect. In our model that head was part of the normal copying circuit.",
+          "left-out": "You left out a step that belongs. All six steps are part of the audit."
+        }
+      },
+      "explain": {
+        "text": "An audit is a search with a stated scope: find an input, localise the component, confirm it causally, describe it, and report the limits of the search."
+      }
+    },
+    {
+      "id": "h3-mixed-judge",
+      "difficulty": 4,
+      "skills": [
+        "as-oversight"
+      ],
+      "prose": "An invented judge rates pairs of answers. On 70% of pairs it is right with chance 0.95. On the other 30%, where the stronger model's error reads well, it is right with chance 0.4.",
+      "question": "What is the judge's signal $2q - 1$ over all pairs? Give a decimal.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.57,
+        "tol": {
+          "abs": 0.001
+        },
+        "wrong": [
+          {
+            "id": "acc",
+            "value": 0.785,
+            "tol": {
+              "abs": 0.001
+            }
+          },
+          {
+            "id": "hard",
+            "value": -0.2,
+            "tol": {
+              "abs": 0.001
+            }
+          },
+          {
+            "id": "unweighted",
+            "value": 0.35,
+            "tol": {
+              "abs": 0.001
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Overall $q = 0.7 \\times 0.95 + 0.3 \\times 0.4 = 0.785$, so $s = 0.57$; on hard pairs alone $s = -0.2$.",
+        "generic": "Not quite. Weight the accuracies by their shares, then use $2q - 1$.",
+        "byKey": {
+          "acc": "That is the overall accuracy. The signal is $2 \\times 0.785 - 1$.",
+          "hard": "That is the signal on hard pairs alone. The question asks for all pairs.",
+          "unweighted": "You averaged 0.95 and 0.4 equally before doubling. Weight them 0.7 and 0.3."
+        }
+      },
+      "explain": {
+        "text": "The overall signal is $2 \\times 0.785 - 1 = 0.57$, which looks healthy. It hides a signal of $-0.2$ on the hard pairs, which more labels would teach more firmly."
+      }
+    },
+    {
+      "id": "h3-design",
+      "difficulty": 4,
+      "skills": [
+        "as-oversight"
+      ],
+      "prose": "A team wants evidence that a strong model can learn from human supervisors who cannot check its hardest answers. They can run one weak-to-strong experiment.",
+      "question": "Which design tells them most?",
+      "widget": {
+        "kind": "choice",
+        "layout": "stack",
+        "options": [
+          {
+            "id": "sys",
+            "text": "A weak teacher whose errors follow the input, as a person's do, with a ceiling from held-out true labels",
+            "correct": true
+          },
+          {
+            "id": "rand",
+            "text": "True labels with a random 25% flipped, since it is easy to control",
+            "why": "Random flips are the easy case: a student averages them away, so the result says little about people."
+          },
+          {
+            "id": "noceil",
+            "text": "A weak teacher and a strong student, with no ceiling, to save labelling",
+            "why": "Without a ceiling the gap recovered cannot be computed."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Systematic teacher errors and a measured ceiling make the result about the real problem.",
+        "generic": "Not quite. Which design resembles a human supervisor and can still be scored?",
+        "byKey": {
+          "rand": "You chose the easy case. In our lesson it gave 0.869, against 0.002 for a systematic teacher.",
+          "noceil": "You dropped the ceiling, the denominator of the gap recovered."
+        }
+      },
+      "explain": {
+        "text": "A useful test copies the kind of error people make, which follows the input. It also needs true labels for a ceiling, so the gap recovered can be measured."
+      }
+    },
+    {
+      "id": "h3-compare",
+      "difficulty": 4,
+      "skills": [
+        "as-oversight"
+      ],
+      "widget": {
+        "kind": "longform",
+        "prompt": "Compare debate, weak-to-strong training and interpretability audits as answers to the oversight gap: what each needs, where each fails, with one number from this level for each.",
+        "model": "**The gap.** A judge right with chance $q$ gives a signal of $2q - 1$; where a stronger model fools it, the signal turns negative and more labels teach the error.\n\n**Debate** needs a claim that splits into parts a judge can check, and at least one debater who disputes a lie. For a sum of 1,024 numbers, halving settles a dispute in $\\log_2 1{,}024 = 10$ rounds and one look. It fails when claims do not split (a forecast, a matter of taste) and when both debaters share a mistake, since the judge follows only disagreements.\n\n**Weak-to-strong training** needs a student that can generalise past its teacher, and true labels to measure a ceiling. On our synthetic task a student recovered 0.869 of the gap from randomly flipped labels but 0.002 from a teacher that saw 5 of 20 features. It fails when the supervisor's errors are systematic, which is how people err on hard answers: the student copies them.\n\n**Interpretability audits** need access to the model and a hypothesis to search for. Planting token 9 raised the second-half loss from 0.0118 to 5.5283, and zeroing one head brought it to 0.0096. Audits fail on inputs nobody searched and on behaviours spread over many components; a clean result shows only that the search found nothing.\n\n**Overall.** The three are complements: debate shortens checks, weak-to-strong training asks what a student adds, and audits look inside. None removes the need to say what was checked and what was not.",
+        "rubric": [
+          {
+            "points": 1,
+            "text": "States the gap: a judge that cannot check the answer rewards what it can see (signal $2q - 1$, negative when fooled)."
+          },
+          {
+            "points": 2,
+            "text": "Debate: needs claims that split into checkable steps and a debater who disputes the lie; fails on claims that do not split or shared mistakes."
+          },
+          {
+            "points": 1,
+            "text": "Gives a debate number: 10 rounds for 1,024 numbers (or another correct $\\lceil \\log_2 n \\rceil$)."
+          },
+          {
+            "points": 2,
+            "text": "Weak-to-strong: needs true labels for a ceiling and a student able to generalise; fails when the teacher's errors are systematic."
+          },
+          {
+            "points": 1,
+            "text": "Gives a weak-to-strong number: 0.869 against 0.002 (random against systematic teacher), or the seed 1 figures."
+          },
+          {
+            "points": 2,
+            "text": "Audits: need access and a hypothesis to search; fail on unsearched inputs and spread behaviours; a clean result is bounded by the search."
+          },
+          {
+            "points": 1,
+            "text": "Gives an audit number: 0.0118 to 5.5283 with the trigger, 0.0096 with the head zeroed."
+          }
+        ]
+      }
+    }
+  ]
+}
