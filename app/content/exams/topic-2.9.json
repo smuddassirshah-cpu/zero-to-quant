@@ -1,0 +1,2497 @@
+{
+  "id": "topic-2.9",
+  "topic": "2.9",
+  "name": "Language models",
+  "minutes": 95,
+  "pass": 0.7,
+  "skills": {
+    "gpt-token": "Tokenisation",
+    "gpt-forward": "The forward pass",
+    "gpt-train": "Training a language model",
+    "gpt-scale": "Scaling laws",
+    "gpt-hardware": "Hardware and precision",
+    "post-sft": "Supervised fine-tuning",
+    "post-pref": "Learning from preferences",
+    "post-cai": "Constitutional AI and AI feedback",
+    "post-eval": "Evaluation as statistics",
+    "llm-retrieve": "Retrieval and its evaluation",
+    "llm-lookahead": "Look-ahead from what a model knows",
+    "llm-features": "Honest text features",
+    "llm-agents": "Tools and agents"
+  },
+  "items": [
+    {
+      "id": "e-utf8-label",
+      "difficulty": 2,
+      "skills": [
+        "gpt-token"
+      ],
+      "tags": [
+        "utf8-bytes"
+      ],
+      "pace": 60,
+      "title": "A label with accents",
+      "prose": "A settlement file stores the label `Łódź €4`. Its characters have code points 321, 243, 100, 378, 32, 8,364 and 52.",
+      "question": "How many bytes does the label take in UTF-8?",
+      "widget": {
+        "kind": "numeric",
+        "answer": 12,
+        "tol": {
+          "abs": 0
+        },
+        "placeholder": "a number",
+        "label": "Bytes",
+        "wrong": [
+          {
+            "id": "chars",
+            "value": 7,
+            "tol": {
+              "abs": 0
+            }
+          },
+          {
+            "id": "euro2",
+            "value": 11,
+            "tol": {
+              "abs": 0
+            }
+          },
+          {
+            "id": "three",
+            "value": 15,
+            "tol": {
+              "abs": 0
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Ł, ó and ź are below 2,048, so 2 bytes each; € is 8,364, so 3; `d`, the space and `4` take 1 each: $6 + 3 + 3 = 12$.",
+        "generic": "Give each code point its byte count: below 128 one byte, below 2,048 two, below 65,536 three.",
+        "byKey": {
+          "chars": "7 counts the characters. The accented letters and the euro sign take more than one byte each.",
+          "euro2": "The euro sign, 8,364, is at least 2,048, so UTF-8 spends 3 bytes on it.",
+          "three": "Ł, ó and ź are below 2,048, so they need only 2 bytes each."
+        }
+      },
+      "explain": {
+        "text": "UTF-8 spends 1 byte below 128, 2 below 2,048 and 3 below 65,536. The label is 7 characters but 12 bytes, and a byte-level tokeniser reads the 12."
+      }
+    },
+    {
+      "id": "e-kv-batch",
+      "difficulty": 2,
+      "skills": [
+        "gpt-hardware"
+      ],
+      "tags": [
+        "kv-cache"
+      ],
+      "pace": 75,
+      "title": "A cache for a batch",
+      "prose": "A model has 28 layers of width 3,072. It serves 4 sequences of 8,192 tokens at once and keeps its keys and values in bf16, 2 bytes a number.",
+      "question": "How many GiB does its KV cache take? (1 GiB is $2^{30}$ bytes.)",
+      "widget": {
+        "kind": "numeric",
+        "answer": 10.5,
+        "tol": {
+          "abs": 0.01
+        },
+        "placeholder": "a number",
+        "label": "GiB",
+        "wrong": [
+          {
+            "id": "nokv",
+            "value": 5.25,
+            "tol": {
+              "abs": 0.01
+            }
+          },
+          {
+            "id": "nobatch",
+            "value": 2.625,
+            "tol": {
+              "abs": 0.01
+            }
+          },
+          {
+            "id": "gb",
+            "value": 11.2743,
+            "tol": {
+              "abs": 0.01
+            }
+          },
+          {
+            "id": "fp32",
+            "value": 21.0,
+            "tol": {
+              "abs": 0.01
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "$2 \\times 28 \\times 3{,}072 \\times 8{,}192 \\times 2 \\times 4 = 11{,}274{,}289{,}152$ bytes, which is 10.5 GiB.",
+        "generic": "Each layer keeps a key and a value of width $d$ for every token of every sequence.",
+        "byKey": {
+          "nokv": "That counts the keys only. Each layer also caches a value of the same size, so double it.",
+          "nobatch": "That is one sequence; the batch holds 4.",
+          "gb": "You divided by $10^9$. A GiB is $2^{30} = 1{,}073{,}741{,}824$ bytes.",
+          "fp32": "bf16 stores each number in 2 bytes, not 4."
+        }
+      },
+      "explain": {
+        "text": "The cache grows with layers, width, context and batch alike: $2LdTbB$ bytes. At 8,192 tokens a batch of 4 already needs 10.5 GiB beside the weights."
+      }
+    },
+    {
+      "id": "e-clean-share",
+      "difficulty": 2,
+      "skills": [
+        "llm-lookahead"
+      ],
+      "tags": [
+        "clean-window"
+      ],
+      "pace": 75,
+      "title": "How much is clean",
+      "prose": "A text-signal backtest covers 2,268 trading days. The scoring model's training cut-off falls after day 1,701, and the desk skips a buffer of 63 trading days after it.",
+      "question": "What share of the backtest is in the clean window? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.2222,
+        "tol": {
+          "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Share",
+        "wrong": [
+          {
+            "id": "nobuf",
+            "value": 0.25,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "before",
+            "value": 0.75,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "$2{,}268 - 1{,}701 - 63 = 504$ clean days, and $504/2{,}268 = 0.2222$.",
+        "generic": "Take off the days up to the cut-off and the buffer after it, then divide by all the days.",
+        "byKey": {
+          "nobuf": "That is the share after the cut-off. The 63 buffer days come off too.",
+          "before": "0.75 is the share up to the cut-off, where the model may remember what happened."
+        }
+      },
+      "explain": {
+        "text": "Only days after the cut-off and its buffer test the model's reading rather than its memory. Here that is 0.2222 of the backtest: 2 years of 9, at 252 trading days a year."
+      }
+    },
+    {
+      "id": "e-half-life",
+      "difficulty": 2,
+      "skills": [
+        "llm-features"
+      ],
+      "tags": [
+        "decayed-feature"
+      ],
+      "pace": 60,
+      "title": "An older note",
+      "prose": "A daily text feature weights each note known at the close by $0.5^{a/h}$, where $a$ is the note's age in days and $h$ the half-life. The half-life is 2 days.",
+      "question": "What weight does a note 2.5 days old get? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.4204,
+        "tol": {
+          "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Weight",
+        "wrong": [
+          {
+            "id": "exp",
+            "value": 0.2865,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "inv",
+            "value": 0.5743,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "$0.5^{2.5/2} = 0.5^{1.25} = 0.4204$: a little under the half it would keep at exactly 2 days.",
+        "generic": "Divide the age by the half-life and raise 0.5 to that power.",
+        "byKey": {
+          "exp": "That uses $e^{-a/h}$. The half-life rule is $0.5^{a/h}$, so the weight halves every $h$ days.",
+          "inv": "Divide the age by the half-life, $2.5/2 = 1.25$, not the other way round."
+        }
+      },
+      "explain": {
+        "text": "The weight halves every 2 days, so a note 2.5 days old keeps 0.4204 of a fresh note's say. A note published after the close gets no weight until the next close."
+      }
+    },
+    {
+      "id": "e-new-ids",
+      "difficulty": 2,
+      "skills": [
+        "post-sft"
+      ],
+      "tags": [
+        "chat-template"
+      ],
+      "pace": 60,
+      "title": "Room for chat markers",
+      "prose": "A character model of width 40 has an untied head with a bias. A chat template adds 3 special ids: a user marker, an assistant marker and an end marker.",
+      "question": "How many numbers does the model gain?",
+      "widget": {
+        "kind": "numeric",
+        "answer": 243,
+        "tol": {
+          "abs": 0
+        },
+        "placeholder": "a number",
+        "label": "Numbers",
+        "wrong": [
+          {
+            "id": "tied",
+            "value": 120,
+            "tol": {
+              "abs": 0
+            }
+          },
+          {
+            "id": "nobias",
+            "value": 240,
+            "tol": {
+              "abs": 0
+            }
+          },
+          {
+            "id": "one",
+            "value": 81,
+            "tol": {
+              "abs": 0
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Each id needs a row of `wte` (40), a column of `head_w` (40) and an entry of `head_b` (1): 81 each, 243 for 3.",
+        "generic": "Ask what each new id needs in the embedding table and in the head.",
+        "byKey": {
+          "tied": "120 adds only the embedding rows. An untied head needs its own column and bias for each new id too.",
+          "nobias": "The head has a bias, so each new id adds one more number.",
+          "one": "81 is one id; the template adds 3."
+        }
+      },
+      "explain": {
+        "text": "A new id must be read, through a row of the embedding, and written, through a column and a bias of the head. The trained numbers stay; only these 243 start fresh."
+      }
+    },
+    {
+      "id": "e-bt-chance",
+      "difficulty": 2,
+      "skills": [
+        "post-pref"
+      ],
+      "tags": [
+        "bradley-terry"
+      ],
+      "pace": 60,
+      "title": "A preference from two scores",
+      "prose": "A reward model scores answer A at 0.4 and answer B at $-0.9$.",
+      "question": "Under Bradley-Terry, what is the chance a rater prefers A? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.7858,
+        "tol": {
+          "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Chance",
+        "wrong": [
+          {
+            "id": "flip",
+            "value": 0.2142,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "odds",
+            "value": 3.6693,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "gap",
+            "value": 1.3,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "The gap is $0.4 - (-0.9) = 1.3$, and $\\sigma(1.3) = 1/(1 + e^{-1.3}) = 0.7858$.",
+        "generic": "Bradley-Terry passes the score gap through the sigmoid.",
+        "byKey": {
+          "flip": "That is the chance of B: the gap is A's score minus B's.",
+          "odds": "3.6693 is $e^{1.3}$, the odds. The chance is $e^{1.3}/(1 + e^{1.3})$.",
+          "gap": "1.3 is the score gap. Pass it through the sigmoid to get a chance."
+        }
+      },
+      "explain": {
+        "text": "Bradley-Terry reads only the gap between two scores. Adding the same number to both leaves the chance at 0.7858."
+      }
+    },
+    {
+      "id": "e-bpe-ticket",
+      "difficulty": 3,
+      "skills": [
+        "gpt-token"
+      ],
+      "tags": [
+        "bpe-merges"
+      ],
+      "pace": 150,
+      "title": "Merges on ticket",
+      "prose": "Train our byte-pair encoding on `tick ticket tickets`, 19 bytes. Count every position where a pair starts, merge the most frequent pair everywhere, and on a tie merge the pair that occurs first in the sequence.",
+      "question": "Run the training by hand.",
+      "parts": [
+        {
+          "question": "Which pair is merged first?",
+          "widget": {
+            "kind": "choice",
+            "layout": "stack",
+            "options": [
+              {
+                "id": "ti",
+                "text": "`t` then `i`",
+                "correct": true
+              },
+              {
+                "id": "ic",
+                "text": "`i` then `c`",
+                "why": "It ties with `t i` at 3, but `t i` occurs first."
+              },
+              {
+                "id": "ck",
+                "text": "`c` then `k`",
+                "why": "It ties with `t i` at 3, but `t i` occurs first."
+              },
+              {
+                "id": "ke",
+                "text": "`k` then `e`",
+                "why": "It occurs twice; `t i`, `i c` and `c k` occur 3 times each."
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "`t i`, `i c` and `c k` each occur 3 times, and `t i` comes first in the text.",
+            "generic": "Count each pair of neighbours, then apply the tie rule."
+          }
+        },
+        {
+          "question": "How many tokens is the text after five merges?",
+          "widget": {
+            "kind": "numeric",
+            "answer": 6,
+            "tol": {
+              "abs": 0
+            },
+            "placeholder": "a number",
+            "label": "Tokens",
+            "wrong": [
+              {
+                "id": "four",
+                "value": 8,
+                "tol": {
+                  "abs": 0
+                }
+              },
+              {
+                "id": "six",
+                "value": 4,
+                "tol": {
+                  "abs": 0
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The merges are `ti`, `tic`, `tick`, ` tick` and ` ticke`. That leaves `tick`, ` ticke`, `t`, ` ticke`, `t`, `s`: 6 tokens.",
+            "generic": "After each merge, count the pairs again on the new sequence.",
+            "byKey": {
+              "four": "8 is after four merges. The fifth joins ` tick` and `e`, which stand together twice.",
+              "six": "4 is after six merges. Stop at five."
+            }
+          }
+        }
+      ],
+      "explain": {
+        "text": "Three pairs tie at the start, and the rule picks the one that comes first. After five merges each `ticket` is one token and a `t`; a sixth merge would join those too."
+      }
+    },
+    {
+      "id": "e-bpb-back",
+      "difficulty": 3,
+      "skills": [
+        "gpt-token"
+      ],
+      "tags": [
+        "bits-per-byte"
+      ],
+      "pace": 100,
+      "title": "Back to nats per token",
+      "prose": "A report gives a model's loss as 1.15 bits per byte on a set of filings. On those filings its tokeniser averages 4.0 bytes per token.",
+      "question": "What loss in nats per token does the model score there? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 3.1885,
+        "tol": {
+          "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Nats per token",
+        "wrong": [
+          {
+            "id": "noln",
+            "value": 4.6,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "log2",
+            "value": 6.6364,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "perbyte",
+            "value": 0.7971,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "divb",
+            "value": 0.1993,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Bits per byte is $L/(b \\ln 2)$, so $L = 1.15 \\times 4.0 \\times \\ln 2 = 3.1885$ nats per token.",
+        "generic": "Undo both steps of the conversion: the division by the bytes per token and the division by $\\ln 2$.",
+        "byKey": {
+          "noln": "4.6 is in bits per token. Multiply by $\\ln 2$ to turn bits into nats.",
+          "log2": "To go from bits to nats multiply by $\\ln 2$; dividing goes the other way.",
+          "perbyte": "0.7971 is nats per byte. Each token covers 4.0 bytes, so multiply by 4.0.",
+          "divb": "Multiply by the bytes per token: a token's loss covers all its bytes."
+        }
+      },
+      "explain": {
+        "text": "Bits per byte compares models whose tokenisers differ; nats per token does not. With 4.0 bytes a token, the same predictions read as 3.1885 nats per token."
+      }
+    },
+    {
+      "id": "e-desk-count",
+      "difficulty": 3,
+      "skills": [
+        "gpt-forward"
+      ],
+      "tags": [
+        "param-count"
+      ],
+      "pace": 120,
+      "title": "Counting a three-block model",
+      "prose": "A character model for trade confirmations has vocabulary 72, context 64, width 24, 3 blocks and MLP 96. It follows the course's convention: biases on every linear layer, layer norms with a gain and a bias, and an untied head with a bias.",
+      "question": "How many parameters does it have?",
+      "widget": {
+        "kind": "numeric",
+        "answer": 26784,
+        "tol": {
+          "abs": 0
+        },
+        "placeholder": "a number",
+        "label": "Parameters",
+        "wrong": [
+          {
+            "id": "oneblock",
+            "value": 12336,
+            "tol": {
+              "abs": 0
+            }
+          },
+          {
+            "id": "tied",
+            "value": 24984,
+            "tol": {
+              "abs": 0
+            }
+          },
+          {
+            "id": "rule",
+            "value": 20736,
+            "tol": {
+              "abs": 0
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Each block holds $4d^2 + 2dm + 9d + m = 2{,}304 + 4{,}608 + 216 + 96 = 7{,}224$. With $Vd + Td = 3{,}264$, three blocks, $2d = 48$ for `lnf` and the head's $dV + V = 1{,}800$, the total is 26,784.",
+        "generic": "Add the embeddings, every block, the final norm and the head.",
+        "byKey": {
+          "oneblock": "That counts one block. Each of the 3 blocks has its own 7,224 numbers.",
+          "tied": "The head here is untied, with its own $24 \\times 72$ weights and 72 biases.",
+          "rule": "$12Ld^2$ leaves out the embeddings, the head, the biases and the norms, which matter at this size."
+        }
+      },
+      "explain": {
+        "text": "At width 24 the vocabulary tables are a large share: 5,064 of the 26,784 numbers sit in `wte`, `wpe` and the head. The $12Ld^2$ rule holds only once the blocks dominate."
+      }
+    },
+    {
+      "id": "e-topk-temp",
+      "difficulty": 3,
+      "skills": [
+        "gpt-forward"
+      ],
+      "tags": [
+        "sampling"
+      ],
+      "pace": 100,
+      "title": "Top two at a low temperature",
+      "prose": "A sampler sees four logits, 2.0, 1.2, 0.4 and $-1.0$. It divides them by the temperature $\\tau = 0.5$, keeps the 2 largest and takes the softmax.",
+      "question": "What chance does it give the first character? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.832,
+        "tol": {
+          "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Chance",
+        "wrong": [
+          {
+            "id": "nok",
+            "value": 0.8031,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "notau",
+            "value": 0.69,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "times",
+            "value": 0.5987,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Divided by 0.5 the top two are 4.0 and 2.4. Their softmax gives $1/(1 + e^{-1.6}) = 0.8320$.",
+        "generic": "Divide by $\\tau$, drop all but the 2 largest, then take the softmax of what is left.",
+        "byKey": {
+          "nok": "That is the softmax over all four. Top-$k$ with $k = 2$ sets the other two to $-\\infty$ first.",
+          "notau": "That leaves out the temperature. Dividing by 0.5 doubles the gap between the top two.",
+          "times": "You multiplied by $\\tau$. The logits are divided by it, so a temperature below 1 widens the gaps."
+        }
+      },
+      "explain": {
+        "text": "A temperature below 1 stretches the gaps between logits, and top-$k$ cuts the tail. Both push the sampler towards the likeliest character, here to 0.8320."
+      }
+    },
+    {
+      "id": "e-grad-rel",
+      "difficulty": 3,
+      "skills": [
+        "gpt-train"
+      ],
+      "tags": [
+        "gradient-check"
+      ],
+      "pace": 120,
+      "title": "Two gradients compared",
+      "prose": "Backprop gives $(0.25, -0.5, 1.0)$ for three weights, and central differences give $(0.2501, -0.4998, 1.0003)$. The course compares them by $\\lVert g_a - g_n\\rVert / (\\lVert g_a\\rVert + \\lVert g_n\\rVert)$.",
+      "question": "What is the relative error, in units of $10^{-4}$? Give 3 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 1.633,
+        "tol": {
+          "abs": 0.002
+        },
+        "placeholder": "a number",
+        "label": "Relative error",
+        "wrong": [
+          {
+            "id": "noden",
+            "value": 3.742,
+            "tol": {
+              "abs": 0.002
+            }
+          },
+          {
+            "id": "one",
+            "value": 3.266,
+            "tol": {
+              "abs": 0.002
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "The difference is $(-0.0001, -0.0002, -0.0003)$, of length $\\sqrt{14} \\times 10^{-4} = 3.742 \\times 10^{-4}$. The two lengths add to 2.2915, so the error is $1.633 \\times 10^{-4}$.",
+        "generic": "Take the length of the difference, then divide by the sum of the two lengths.",
+        "byKey": {
+          "noden": "That is the length of the difference alone. Divide by the sum of the two gradients' lengths.",
+          "one": "Divide by the sum of both lengths, $\\lVert g_a\\rVert + \\lVert g_n\\rVert$, not by one of them."
+        }
+      },
+      "explain": {
+        "text": "The course's float64 bar is $10^{-6}$, and $1.633 \\times 10^{-4}$ is far above it, so this backward pass needs a closer look. The relative form does not care how large the gradient is."
+      }
+    },
+    {
+      "id": "e-run-days",
+      "difficulty": 3,
+      "skills": [
+        "gpt-scale"
+      ],
+      "tags": [
+        "training-compute"
+      ],
+      "pace": 100,
+      "title": "A run on a cluster",
+      "prose": "A 13-billion-parameter model is trained on 260 billion tokens. The cluster has 256 GPUs of 312 TFLOP/s peak and runs at 40% utilisation.",
+      "question": "How many days does training take, by $C \\approx 6ND$? Give 1 decimal place.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 7.3,
+        "tol": {
+          "abs": 0.05
+        },
+        "placeholder": "a number",
+        "label": "Days",
+        "wrong": [
+          {
+            "id": "twond",
+            "value": 2.4,
+            "tol": {
+              "abs": 0.05
+            }
+          },
+          {
+            "id": "noutil",
+            "value": 2.9,
+            "tol": {
+              "abs": 0.05
+            }
+          },
+          {
+            "id": "hours",
+            "value": 176.3,
+            "tol": {
+              "abs": 0.05
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "$C = 6 \\times 1.3 \\times 10^{10} \\times 2.6 \\times 10^{11} = 2.028 \\times 10^{22}$ FLOPs. The cluster achieves $256 \\times 312 \\times 10^{12} \\times 0.4 = 3.195 \\times 10^{16}$ a second, so 634,766 s, or 7.3 days.",
+        "generic": "Compute $6ND$, then divide by the rate the cluster really achieves.",
+        "byKey": {
+          "twond": "$2ND$ is the forward pass alone. Training adds the backward pass, about $4ND$ more.",
+          "noutil": "That assumes the peak rate. At 40% utilisation the cluster does 0.4 of it.",
+          "hours": "That is in hours. Divide by 24 for days."
+        }
+      },
+      "explain": {
+        "text": "Training costs about $6N$ FLOPs a token: $2N$ forward and $4N$ backward. Utilisation turns the peak into the real rate, and the run takes 7.3 days."
+      }
+    },
+    {
+      "id": "e-intensity-time",
+      "difficulty": 3,
+      "skills": [
+        "gpt-hardware"
+      ],
+      "tags": [
+        "roofline"
+      ],
+      "pace": 150,
+      "title": "A batch through one layer",
+      "prose": "A server multiplies a batch of 32 token vectors, a 32 by 8,192 bf16 matrix, by one 8,192 by 8,192 bf16 weight matrix. It reads both inputs and writes the 32 by 8,192 output, 2 bytes a number.",
+      "question": "Place the product on the roof.",
+      "parts": [
+        {
+          "question": "What is the arithmetic intensity, in FLOPs per byte? Give 1 decimal place.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 31.8,
+            "tol": {
+              "abs": 0.05
+            },
+            "placeholder": "a number",
+            "label": "FLOPs per byte",
+            "wrong": [
+              {
+                "id": "noout",
+                "value": 31.9,
+                "tol": {
+                  "abs": 0.04
+                }
+              },
+              {
+                "id": "mul",
+                "value": 15.9,
+                "tol": {
+                  "abs": 0.05
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$2 \\times 32 \\times 8{,}192^2 = 4{,}294{,}967{,}296$ FLOPs over 135,266,304 bytes moved gives 31.8.",
+            "generic": "Count $2mkn$ FLOPs and every number read or written, at 2 bytes each.",
+            "byKey": {
+              "noout": "That leaves out the 32 by 8,192 output, which is written back too.",
+              "mul": "Each multiply comes with an add: a product of these sizes does $2mkn$ FLOPs."
+            }
+          }
+        },
+        {
+          "question": "The chip peaks at 990 TFLOP/s and reads 3.35 TB/s. Using the FLOPs and bytes above, at least how many microseconds does the product take? Give 1 decimal place.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 40.4,
+            "tol": {
+              "abs": 0.05
+            },
+            "placeholder": "a number",
+            "label": "Microseconds",
+            "wrong": [
+              {
+                "id": "compute",
+                "value": 4.3,
+                "tol": {
+                  "abs": 0.05
+                }
+              },
+              {
+                "id": "sum",
+                "value": 44.7,
+                "tol": {
+                  "abs": 0.05
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Reading 135,266,304 bytes at $3.35 \\times 10^{12}$ a second takes 40.4 µs; the arithmetic alone would take 4.3 µs. The chip waits on memory.",
+            "generic": "The time is at least the larger of the arithmetic time and the reading time.",
+            "byKey": {
+              "compute": "That is the arithmetic time. Moving the bytes takes longer, and the slower of the two sets the time.",
+              "sum": "The two overlap: the bound is the larger of them, not their sum."
+            }
+          }
+        }
+      ],
+      "explain": {
+        "text": "Intensity 31.8 sits far below this chip's ridge of $990/3.35 \\approx 296$ FLOPs per byte, so the product is memory-bound. A larger batch reuses the same weights and raises the intensity."
+      }
+    },
+    {
+      "id": "e-chat-mask",
+      "difficulty": 3,
+      "skills": [
+        "post-sft"
+      ],
+      "tags": [
+        "loss-mask"
+      ],
+      "pace": 150,
+      "title": "One short exchange",
+      "prose": "The course's chat template writes a conversation as ids: the user marker, the message's characters, the end marker, the assistant marker, the reply's characters, the end marker. A user says `Stand, ho.` and the assistant replies `Who goes?`.",
+      "question": "Turn the exchange into training data.",
+      "parts": [
+        {
+          "question": "How many ids does the template give?",
+          "widget": {
+            "kind": "numeric",
+            "answer": 23,
+            "tol": {
+              "abs": 0
+            },
+            "placeholder": "a number",
+            "label": "Ids",
+            "wrong": [
+              {
+                "id": "chars",
+                "value": 19,
+                "tol": {
+                  "abs": 0
+                }
+              },
+              {
+                "id": "oneend",
+                "value": 22,
+                "tol": {
+                  "abs": 0
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$1 + 10 + 1 + 1 + 9 + 1 = 23$: four marker ids around 10 and 9 characters.",
+            "generic": "Count every character of both turns, then add the markers.",
+            "byKey": {
+              "chars": "19 counts the characters only. The template adds a user marker, an assistant marker and an end marker after each turn.",
+              "oneend": "Each turn closes with its own end marker, so there are two."
+            }
+          }
+        },
+        {
+          "question": "The model's losses on the targets the mask marks sum to 6.4 nats, and on the other targets to 19.8. What is the masked loss? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.64,
+            "tol": {
+              "abs": 0.005
+            },
+            "placeholder": "a number",
+            "label": "Masked loss",
+            "wrong": [
+              {
+                "id": "all",
+                "value": 1.19,
+                "tol": {
+                  "abs": 0.005
+                }
+              },
+              {
+                "id": "noend",
+                "value": 0.71,
+                "tol": {
+                  "abs": 0.005
+                }
+              },
+              {
+                "id": "len",
+                "value": 0.29,
+                "tol": {
+                  "abs": 0.005
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The mask marks the 9 reply characters and the end marker after them: $6.4/10 = 0.64$.",
+            "generic": "Divide the marked losses by the number of marked targets.",
+            "byKey": {
+              "all": "That averages every target, the user's text and the markers included. SFT trains on the reply only.",
+              "noend": "The end marker after the reply is marked too: it teaches the model to stop. Divide by 10.",
+              "len": "That divides the marked sum by all 22 targets. Divide by the 10 marked ones."
+            }
+          }
+        }
+      ],
+      "explain": {
+        "text": "SFT averages over the marked targets only, so the 19.8 nats spent on the user's text and the markers never enter. Dividing by every target would make long questions look like good replies."
+      }
+    },
+    {
+      "id": "e-dpo-pair",
+      "difficulty": 3,
+      "skills": [
+        "post-pref"
+      ],
+      "tags": [
+        "dpo"
+      ],
+      "pace": 120,
+      "title": "One DPO pair",
+      "prose": "DPO with $\\beta = 0.25$ meets one pair. The policy gives the preferred answer a log-probability of $-31.0$, and the reference gives it $-32.2$. For the rejected answer the two are $-27.5$ and $-27.1$.",
+      "question": "What is the DPO loss on this pair? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.513,
+        "tol": {
+          "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Loss",
+        "wrong": [
+          {
+            "id": "noref",
+            "value": 1.2234,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "nobeta",
+            "value": 0.1839,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "sign",
+            "value": 0.913,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "The log-ratios are $+1.2$ and $-0.4$, so the margin is $0.25 \\times 1.6 = 0.4$ and the loss $-\\ln \\sigma(0.4) = 0.5130$.",
+        "generic": "Find each answer's log-ratio to the reference, scale their difference by $\\beta$, then take $-\\ln\\sigma$.",
+        "byKey": {
+          "noref": "That uses the policy's log-probabilities alone. DPO subtracts the reference's from each.",
+          "nobeta": "Scale the difference of log-ratios by $\\beta = 0.25$ before the sigmoid.",
+          "sign": "The margin is the preferred answer's log-ratio minus the rejected one's: $+0.4$, not $-0.4$."
+        }
+      },
+      "explain": {
+        "text": "The rejected answer is likelier than the preferred one under both models, yet the margin is positive and the loss only 0.5130. DPO reads how each answer moved from the reference, not its raw probability."
+      }
+    },
+    {
+      "id": "e-four-judges",
+      "difficulty": 3,
+      "skills": [
+        "post-cai"
+      ],
+      "tags": [
+        "judge-panel"
+      ],
+      "pace": 100,
+      "title": "A fourth judge",
+      "prose": "Each judge in a panel picks the better of two answers correctly with chance 0.8, independently. The panel takes the majority of 4 judges, and a 2 to 2 tie is settled by a fair coin.",
+      "question": "How often is the panel right? Give 3 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.896,
+        "tol": {
+          "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Chance",
+        "wrong": [
+          {
+            "id": "tielose",
+            "value": 0.819,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "tiewin",
+            "value": 0.973,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "one",
+            "value": 0.8,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Four right: $0.8^4 = 0.4096$. Three right: $4 \\times 0.8^3 \\times 0.2 = 0.4096$. A tie: $6 \\times 0.8^2 \\times 0.2^2 = 0.1536$, of which the coin wins half. In all 0.896.",
+        "generic": "Add the chances of 4 and of 3 right judges, and half the chance of a tie.",
+        "byKey": {
+          "tielose": "That counts every tie as wrong. The coin settles half of them the right way.",
+          "tiewin": "That counts every tie as right. A fair coin settles only half of them the right way.",
+          "one": "0.8 is one judge. The majority of several independent judges does better."
+        }
+      },
+      "explain": {
+        "text": "That is exactly what 3 judges give: $0.8^3 + 3 \\times 0.8^2 \\times 0.2 = 0.896$. With ties settled by a coin, a fourth judge adds nothing."
+      }
+    },
+    {
+      "id": "e-paired-z",
+      "difficulty": 3,
+      "skills": [
+        "post-eval"
+      ],
+      "tags": [
+        "paired-comparison"
+      ],
+      "pace": 120,
+      "title": "Disagreements decide",
+      "prose": "Models A and B answer the same 900 questions. A alone is right on 58, B alone on 34, and they agree on the rest. Give each question $d = a - b$, with 1 for right and 0 for wrong.",
+      "question": "What is the paired $z = \\bar d/(s_d/\\sqrt n)$, with $s_d$ the sample standard deviation of the 900 differences? Give 2 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 2.51,
+        "tol": {
+          "abs": 0.005
+        },
+        "placeholder": "a number",
+        "label": "z",
+        "wrong": [
+          {
+            "id": "mcnemar",
+            "value": 6.26,
+            "tol": {
+              "abs": 0.005
+            }
+          },
+          {
+            "id": "nosqrt",
+            "value": 0.08,
+            "tol": {
+              "abs": 0.005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "$\\bar d = 24/900 = 0.02667$ and $s_d^2 = (92 - 900\\bar d^2)/899 = 0.10162$, so $s_d/\\sqrt{900} = 0.010626$ and $z = 2.51$.",
+        "generic": "Each difference is $+1$, $-1$ or 0. Find their mean and sample standard deviation first.",
+        "byKey": {
+          "mcnemar": "6.26 is McNemar's statistic, $(58 - 34)^2/92$. The question asks for the paired $z$.",
+          "nosqrt": "Divide $s_d$ by $\\sqrt{900}$ first: the standard error of a mean shrinks with $\\sqrt n$."
+        }
+      },
+      "explain": {
+        "text": "Only the 92 questions where the models disagree carry evidence; the 808 where they agree add zeros. $z = 2.51$ clears 1.96, so on this one benchmark the gap is significant at 5%."
+      }
+    },
+    {
+      "id": "e-fold-idf",
+      "difficulty": 3,
+      "skills": [
+        "llm-lookahead"
+      ],
+      "tags": [
+        "fold-fitting"
+      ],
+      "pace": 100,
+      "title": "IDF inside the fold",
+      "prose": "A walk-forward fold trains on 7 notes, and 'covenant' appears in 2 of them. Across all 15 notes of the backtest, test years included, it appears in 9. The feature uses the smooth IDF, $\\ln\\frac{1+n}{1+\\text{df}} + 1$.",
+      "question": "What IDF should the fold give 'covenant'? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 1.9808,
+        "tol": {
+          "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "IDF",
+        "wrong": [
+          {
+            "id": "full",
+            "value": 1.47,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "nosmooth",
+            "value": 2.2528,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "noone",
+            "value": 0.9808,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Fitted on the fold's 7 notes: $\\ln(8/3) + 1 = 1.9808$. The full sample would give $\\ln(16/10) + 1 = 1.47$, a weight shaped by the test years.",
+        "generic": "Use only the notes the fold trains on: $n = 7$ and df $= 2$.",
+        "byKey": {
+          "full": "That fits the IDF on all 15 notes, test years included: a leak from the future.",
+          "nosmooth": "The smooth IDF adds 1 to both the count of notes and the document frequency.",
+          "noone": "The smooth IDF adds 1 after the log."
+        }
+      },
+      "explain": {
+        "text": "Fitting the IDF on every note lets the test years' word counts into the training features. The fold's 1.9808 is what it could know; a word that becomes common later looks less informative."
+      }
+    },
+    {
+      "id": "e-tfidf-weight",
+      "difficulty": 3,
+      "skills": [
+        "llm-retrieve"
+      ],
+      "tags": [
+        "tf-idf"
+      ],
+      "pace": 120,
+      "title": "One word's weight",
+      "prose": "An index holds 9 notes. One note reads `gilt auction weak`, each word once: 'gilt' is in 1 note, 'auction' in 5 and 'weak' in 3. Weights are smooth TF-IDF, and each note is scaled to length 1.",
+      "question": "What is the weight of 'gilt' in this note? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.7304,
+        "tol": {
+          "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "Weight",
+        "wrong": [
+          {
+            "id": "nonorm",
+            "value": 2.6094,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "tf",
+            "value": 0.5774,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "noone",
+            "value": 0.8377,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "The IDFs are $\\ln 5 + 1 = 2.6094$, $\\ln(10/6) + 1 = 1.5108$ and $\\ln(10/4) + 1 = 1.9163$. The length is 3.5727, so 'gilt' weighs $2.6094/3.5727 = 0.7304$.",
+        "generic": "Find each word's smooth IDF, then divide by the length of the note's vector.",
+        "byKey": {
+          "nonorm": "That is the raw weight. Divide by the vector's length so the note has length 1.",
+          "tf": "That uses counts alone. IDF gives the rare word 'gilt' more weight than the others.",
+          "noone": "The smooth IDF adds 1 after the log, so a word in every note still keeps weight 1."
+        }
+      },
+      "explain": {
+        "text": "'gilt' is the rarest word, so it carries the most weight, 0.7304. The scaling only puts every note on the same footing."
+      }
+    },
+    {
+      "id": "e-mrr-four",
+      "difficulty": 3,
+      "skills": [
+        "llm-retrieve"
+      ],
+      "tags": [
+        "retrieval-metrics"
+      ],
+      "pace": 100,
+      "title": "Four labelled queries",
+      "prose": "A search is run on four labelled queries. Q1's first relevant note is at rank 3 and Q2's at rank 1. Q3 has two relevant notes, and the ranked list holds neither. Q4 has no relevant note in the file at all.",
+      "question": "What is the mean reciprocal rank over the queries where it is defined? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": 0.4444,
+        "tol": {
+          "abs": 0.0005
+        },
+        "placeholder": "a number",
+        "label": "MRR",
+        "wrong": [
+          {
+            "id": "q4zero",
+            "value": 0.3333,
+            "tol": {
+              "abs": 0.0005
+            }
+          },
+          {
+            "id": "dropq3",
+            "value": 0.6667,
+            "tol": {
+              "abs": 0.0005
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Q1 scores $1/3$, Q2 scores 1 and Q3, whose notes are never found, scores 0. Q4 has nothing to find and is left out: $(1/3 + 1 + 0)/3 = 0.4444$.",
+        "generic": "Score each query by 1 over the rank of its first relevant note, then average over the queries that have one.",
+        "byKey": {
+          "q4zero": "Q4 has no relevant note, so its reciprocal rank is undefined, not 0. Leave it out.",
+          "dropq3": "Q3 has relevant notes that the search missed: it scores 0 and stays in the mean."
+        }
+      },
+      "explain": {
+        "text": "A query that finds nothing still counts, as 0; a query with nothing to find cannot be scored. Mixing up the two moves the figure away from 0.4444 either way."
+      }
+    },
+    {
+      "id": "e-repeat-count",
+      "difficulty": 3,
+      "skills": [
+        "llm-agents"
+      ],
+      "tags": [
+        "stop-conditions"
+      ],
+      "pace": 100,
+      "title": "When does the loop stop?",
+      "prose": "An agent loop stops on an answer, once the last 3 tool calls are identical in name and arguments, or after 8 model calls. A scripted model calls `search_notes` with query 'debt' twice, then with query 'covenant' at every turn after that, and never answers.",
+      "question": "How many tool calls does the loop run before it stops?",
+      "widget": {
+        "kind": "numeric",
+        "answer": 5,
+        "tol": {
+          "abs": 0
+        },
+        "placeholder": "a number",
+        "label": "Tool calls",
+        "wrong": [
+          {
+            "id": "cap",
+            "value": 8,
+            "tol": {
+              "abs": 0
+            }
+          },
+          {
+            "id": "names",
+            "value": 3,
+            "tol": {
+              "abs": 0
+            }
+          },
+          {
+            "id": "early",
+            "value": 4,
+            "tol": {
+              "abs": 0
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "Calls 3, 4 and 5 are the same 'covenant' search, so the repeat check stops the loop after the fifth call, before the cap of 8.",
+        "generic": "Write out the calls in order and find the first point where the last 3 match.",
+        "byKey": {
+          "cap": "The cap would stop it at 8, but the repeat check fires first, at the third 'covenant' call.",
+          "names": "Calls 1 and 2 search for 'debt' and call 3 for 'covenant': the arguments differ, so that is no repeat.",
+          "early": "The check reads the last 3 calls after each one runs, so the third identical call is made."
+        }
+      },
+      "explain": {
+        "text": "A repeat check is cheaper than the cap: three identical calls in a row give the same result, so a fourth adds nothing, and the loop stops after 5 calls. The cap still bounds a model that keeps varying its calls."
+      }
+    },
+    {
+      "id": "e-bf16-climb",
+      "difficulty": 4,
+      "skills": [
+        "gpt-hardware"
+      ],
+      "tags": [
+        "bf16-rounding"
+      ],
+      "pace": 210,
+      "title": "Small steps in bf16",
+      "prose": "A weight of 12.0 is kept in bf16, which holds 8 significant bits, with no float32 master copy. It takes 80 updates of $+0.04$, and each sum is rounded to the nearest bf16 number, ties to even.",
+      "question": "What is the weight after the 80 updates?",
+      "widget": {
+        "kind": "numeric",
+        "answer": 16.0,
+        "tol": {
+          "abs": 0.001
+        },
+        "placeholder": "a number",
+        "label": "Weight",
+        "wrong": [
+          {
+            "id": "exact",
+            "value": 15.2,
+            "tol": {
+              "abs": 0.001
+            }
+          },
+          {
+            "id": "nostall",
+            "value": 17.0,
+            "tol": {
+              "abs": 0.001
+            }
+          },
+          {
+            "id": "vanish",
+            "value": 12.0,
+            "tol": {
+              "abs": 0.001
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "From 8 to 16 bf16 numbers are $2^{-4} = 0.0625$ apart, so each $+0.04$ rounds up a full step. After 64 steps the weight reaches 16, where the gap is 0.125 and $+0.04$ is under half of it: it stays at 16.",
+        "generic": "Find the gap between bf16 numbers near the weight, and compare the update with half of it.",
+        "byKey": {
+          "exact": "15.2 is $12 + 80 \\times 0.04$, the exact sum. Each sum is rounded to bf16, so the weight moves in whole gaps.",
+          "nostall": "17 assumes every update moves one step of 0.0625. Past 16 the gap doubles to 0.125, and $+0.04$ rounds back down.",
+          "vanish": "Below 16 the update is more than half the gap of 0.0625, so it rounds up, not away."
+        }
+      },
+      "explain": {
+        "text": "Low precision can overshoot as well as stall: the weight first moves 56% too fast, then sticks at 16. A float32 master copy, rounded only for the matmuls, keeps the true sum."
+      }
+    },
+    {
+      "id": "e-three-runs-fit",
+      "difficulty": 4,
+      "skills": [
+        "gpt-scale"
+      ],
+      "tags": [
+        "power-law-fit"
+      ],
+      "pace": 210,
+      "title": "A fit through three runs",
+      "prose": "Three models of a new family reach held-out losses 4.2, 3.4 and 2.9 at $10^7$, $10^8$ and $10^9$ parameters. Fit $L = aN^{-\\alpha}$ by least squares on $(\\ln N, \\ln L)$.",
+      "question": "Fit the law, then use it.",
+      "parts": [
+        {
+          "question": "What exponent $\\alpha$ does the fit give? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.0804,
+            "tol": {
+              "abs": 0.0002
+            },
+            "placeholder": "a number",
+            "label": "Exponent",
+            "wrong": [
+              {
+                "id": "first",
+                "value": 0.0918,
+                "tol": {
+                  "abs": 0.0002
+                }
+              },
+              {
+                "id": "last",
+                "value": 0.0691,
+                "tol": {
+                  "abs": 0.0002
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The $\\ln N$ are evenly spaced, so the least-squares slope is $(\\ln 2.9 - \\ln 4.2)/(2 \\ln 10) = -0.0804$ and $\\alpha = 0.0804$.",
+            "generic": "Fit a line to $\\ln L$ against $\\ln N$; $\\alpha$ is minus its slope.",
+            "byKey": {
+              "first": "That is the slope of the first two runs alone. Least squares uses all three.",
+              "last": "That is the slope of the last two runs alone. Least squares uses all three."
+            }
+          }
+        },
+        {
+          "question": "What loss does the fitted law predict at $10^{10}$ parameters? Give 3 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 2.389,
+            "tol": {
+              "abs": 0.002
+            },
+            "placeholder": "a number",
+            "label": "Loss",
+            "wrong": [
+              {
+                "id": "anchor",
+                "value": 2.41,
+                "tol": {
+                  "abs": 0.002
+                }
+              },
+              {
+                "id": "linear",
+                "value": 2.4,
+                "tol": {
+                  "abs": 0.002
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The line passes through the mean point, so $\\ln L = \\overline{\\ln L} - \\alpha(\\ln 10^{10} - \\overline{\\ln N})$, which gives $L = 2.389$.",
+            "generic": "Extend the fitted line, not the last run, to $\\ln 10^{10}$.",
+            "byKey": {
+              "anchor": "That starts from the last run's 2.9. The fitted line does not pass through it; extend the line.",
+              "linear": "That drops the loss by the same amount each tenfold. A power law drops it by the same factor."
+            }
+          }
+        }
+      ],
+      "explain": {
+        "text": "With three points the fit averages out the bend between the two pairs of runs, 0.0918 and 0.0691. A prediction a tenfold past the data still leans on the law holding there."
+      }
+    },
+    {
+      "id": "e-leash-three",
+      "difficulty": 4,
+      "skills": [
+        "post-pref"
+      ],
+      "tags": [
+        "kl-penalty"
+      ],
+      "pace": 210,
+      "title": "The leashed best policy",
+      "prose": "A prompt has three answers. The reference policy gives them 0.5, 0.3 and 0.2, and the reward model scores them 1, 0 and 2. RLHF maximises $E_\\pi[r] - \\beta\\,\\mathrm{KL}(\\pi \\,\\|\\, \\pi_{\\text{ref}})$ with $\\beta = 0.5$.",
+      "question": "Find the best policy under the leash.",
+      "parts": [
+        {
+          "question": "What chance does the best policy give the third answer? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.7322,
+            "tol": {
+              "abs": 0.0005
+            },
+            "placeholder": "a number",
+            "label": "Chance",
+            "wrong": [
+              {
+                "id": "times",
+                "value": 0.3259,
+                "tol": {
+                  "abs": 0.0005
+                }
+              },
+              {
+                "id": "noref",
+                "value": 0.8668,
+                "tol": {
+                  "abs": 0.0005
+                }
+              },
+              {
+                "id": "greedy",
+                "value": 1,
+                "tol": {
+                  "abs": 0.0005
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The weights are $0.5e^{2}$, $0.3e^{0}$ and $0.2e^{4}$: 3.6945, 0.3 and 10.9196, adding to 14.9142. So $\\pi^*$ of the third is 0.7322.",
+            "generic": "Weight each answer by $\\pi_{\\text{ref}}\\,e^{r/\\beta}$, then normalise.",
+            "byKey": {
+              "times": "You multiplied the rewards by $\\beta$. The optimum divides them: $e^{r/\\beta}$.",
+              "noref": "That leaves out the reference. Each weight is $\\pi_{\\text{ref}}(y)\\,e^{r(y)/\\beta}$.",
+              "greedy": "Everything on the best answer is the optimum with no leash. With $\\beta = 0.5$ the others keep some chance."
+            }
+          }
+        },
+        {
+          "question": "Using $\\pi^* = (0.2477, 0.0201, 0.7322)$, what is $\\mathrm{KL}(\\pi^* \\,\\|\\, \\pi_{\\text{ref}})$ in nats? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.7219,
+            "tol": {
+              "abs": 0.0005
+            },
+            "placeholder": "a number",
+            "label": "KL",
+            "wrong": [
+              {
+                "id": "reverse",
+                "value": 0.9026,
+                "tol": {
+                  "abs": 0.0005
+                }
+              },
+              {
+                "id": "bits",
+                "value": 1.0415,
+                "tol": {
+                  "abs": 0.0005
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$\\sum \\pi^* \\ln(\\pi^*/\\pi_{\\text{ref}})$: the three terms add to 0.7219.",
+            "generic": "Weight each log-ratio $\\ln(\\pi^*/\\pi_{\\text{ref}})$ by $\\pi^*$ and add.",
+            "byKey": {
+              "reverse": "That is $\\mathrm{KL}(\\pi_{\\text{ref}} \\,\\|\\, \\pi^*)$. The penalty weights by the new policy.",
+              "bits": "That is in bits. Use the natural log for nats."
+            }
+          }
+        }
+      ],
+      "explain": {
+        "text": "The leash keeps the best policy from putting everything on the third answer: the first still gets 0.2477. A larger $\\beta$ pulls it towards the reference and shrinks the KL."
+      }
+    },
+    {
+      "id": "e-judge-flips",
+      "difficulty": 4,
+      "skills": [
+        "post-cai"
+      ],
+      "tags": [
+        "noisy-labels"
+      ],
+      "pace": 240,
+      "title": "A judge that flips",
+      "prose": "Two answer styles have a true Bradley-Terry gap of $d = 1.2$. An AI judge reports the verdict careful people would give, except that with chance $\\epsilon = 0.15$ it reports the opposite.",
+      "question": "Follow the noise into the fit and out again.",
+      "parts": [
+        {
+          "question": "How often does the judge prefer the better style? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.688,
+            "tol": {
+              "abs": 0.0005
+            },
+            "placeholder": "a number",
+            "label": "Rate",
+            "wrong": [
+              {
+                "id": "true",
+                "value": 0.7685,
+                "tol": {
+                  "abs": 0.0005
+                }
+              },
+              {
+                "id": "oneminus",
+                "value": 0.6532,
+                "tol": {
+                  "abs": 0.0005
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "People prefer it with chance $\\sigma(1.2) = 0.7685$. The judge gives $0.15 + 0.7 \\times 0.7685 = 0.688$.",
+            "generic": "The judge keeps a true verdict with chance $1 - \\epsilon$ and turns a wrong one right with chance $\\epsilon$.",
+            "byKey": {
+              "true": "That is the people's rate. The judge's flips pull it towards one half.",
+              "oneminus": "That counts only kept verdicts. A flipped wrong verdict also lands on the better style, adding $0.15 \\times (1 - \\sigma(1.2))$."
+            }
+          }
+        },
+        {
+          "question": "Taking the judge's rate as 0.6880, what gap does Bradley-Terry fit to its verdicts? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.7908,
+            "tol": {
+              "abs": 0.0005
+            },
+            "placeholder": "a number",
+            "label": "Gap",
+            "wrong": [
+              {
+                "id": "true",
+                "value": 1.2,
+                "tol": {
+                  "abs": 0.0005
+                }
+              },
+              {
+                "id": "odds",
+                "value": 2.2051,
+                "tol": {
+                  "abs": 0.0005
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The fit returns the log-odds: $\\ln(0.688/0.312) = 0.7908$.",
+            "generic": "Bradley-Terry fits the gap whose sigmoid is the observed rate: its log-odds.",
+            "byKey": {
+              "true": "1.2 is the true gap. The fit sees only the judge's verdicts, so it finds a smaller one.",
+              "odds": "That is the odds. The gap is their natural log."
+            }
+          }
+        },
+        {
+          "question": "Correct the rate of 0.6880 for $\\epsilon = 0.15$. What gap do you recover? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 1.2,
+            "tol": {
+              "abs": 0.005
+            },
+            "placeholder": "a number",
+            "label": "Gap",
+            "wrong": [
+              {
+                "id": "noscale",
+                "value": 0.15,
+                "tol": {
+                  "abs": 0.005
+                }
+              },
+              {
+                "id": "nolog",
+                "value": 0.77,
+                "tol": {
+                  "abs": 0.005
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$q = (0.688 - 0.15)/0.7 = 0.7686$, and $\\ln(q/(1 - q)) = 1.2$: the true gap again.",
+            "generic": "Solve $p_{\\text{obs}} = \\epsilon + (1 - 2\\epsilon)\\,\\sigma(d)$ for $\\sigma(d)$, then take the log-odds.",
+            "byKey": {
+              "noscale": "Subtracting $\\epsilon$ is half the step: divide by $1 - 2\\epsilon = 0.7$ as well.",
+              "nolog": "That is the corrected chance $\\sigma(d)$. The gap is its log-odds."
+            }
+          }
+        }
+      ],
+      "explain": {
+        "text": "Flips pull every preference towards one half, so a fit to the judge's labels shrinks the gap from 1.2 to 0.79. Knowing $\\epsilon$, from a gold set labelled by people, undoes it."
+      }
+    },
+    {
+      "id": "e-twelve-benchmarks",
+      "difficulty": 4,
+      "skills": [
+        "post-eval"
+      ],
+      "tags": [
+        "multiple-tests"
+      ],
+      "pace": 210,
+      "title": "Twelve benchmarks",
+      "prose": "A release compares a new model with the old one on 12 benchmarks, each tested at 5%, two-sided.",
+      "question": "Count the false alarms the release risks.",
+      "parts": [
+        {
+          "question": "If the new model is truly no better on any of them and the tests are independent, what is the chance of at least one false alarm? Give 4 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.4596,
+            "tol": {
+              "abs": 0.0005
+            },
+            "placeholder": "a number",
+            "label": "Chance",
+            "wrong": [
+              {
+                "id": "sum",
+                "value": 0.6,
+                "tol": {
+                  "abs": 0.0005
+                }
+              },
+              {
+                "id": "one",
+                "value": 0.05,
+                "tol": {
+                  "abs": 0.0005
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Each test stays quiet with chance 0.95, so all 12 do with $0.95^{12} = 0.5404$, and at least one alarm comes with 0.4596.",
+            "generic": "Find the chance that every test stays quiet, then take it from 1.",
+            "byKey": {
+              "sum": "$12 \\times 0.05$ adds the chances as if alarms never came together; it is only an upper bound.",
+              "one": "0.05 is one test. With 12, the chance of some alarm grows."
+            }
+          }
+        },
+        {
+          "question": "The 12 p-values are 0.001, 0.006, 0.011, 0.019, 0.03, 0.043, 0.08, 0.15, 0.27, 0.41, 0.66 and 0.9. How many benchmarks does Benjamini-Hochberg keep at $q = 0.05$?",
+          "widget": {
+            "kind": "numeric",
+            "answer": 3,
+            "tol": {
+              "abs": 0
+            },
+            "placeholder": "a number",
+            "label": "Benchmarks",
+            "wrong": [
+              {
+                "id": "raw",
+                "value": 6,
+                "tol": {
+                  "abs": 0
+                }
+              },
+              {
+                "id": "bonf",
+                "value": 1,
+                "tol": {
+                  "abs": 0
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "The bars are $k \\times 0.05/12$: 0.0042, 0.0083, 0.0125, 0.0167 and so on. The third p-value, 0.011, is under 0.0125, and no later one is under its bar, so it keeps 3.",
+            "generic": "Sort the p-values and find the largest rank $k$ with $p_{(k)} \\le kq/m$.",
+            "byKey": {
+              "raw": "6 counts every p-value under 0.05, with no correction for the 12 tests.",
+              "bonf": "1 is Bonferroni, which tests each at $0.05/12$. Benjamini-Hochberg's bar rises with the rank."
+            }
+          }
+        }
+      ],
+      "explain": {
+        "text": "With 12 tests, chance alone gives at least one false alarm with probability 0.4596. Benjamini-Hochberg keeps 3 benchmarks and holds the expected share of false alarms among them at or below 0.05."
+      }
+    },
+    {
+      "id": "e-honest-sharpe",
+      "difficulty": 4,
+      "skills": [
+        "llm-features"
+      ],
+      "tags": [
+        "honest-backtest"
+      ],
+      "pace": 240,
+      "title": "A clean window, costs and a haircut",
+      "prose": "In the 2 clean years after a model's cut-off, a news signal's daily P&L has mean 0.072% and standard deviation 1.15% before costs. Trading it costs 0.015% a day, and the team tried 8 prompt wordings.",
+      "question": "Report the signal honestly.",
+      "parts": [
+        {
+          "question": "What is the annualised Sharpe ratio after costs, over 252 trading days? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 0.79,
+            "tol": {
+              "abs": 0.005
+            },
+            "placeholder": "a number",
+            "label": "Sharpe ratio",
+            "wrong": [
+              {
+                "id": "nocost",
+                "value": 0.99,
+                "tol": {
+                  "abs": 0.005
+                }
+              },
+              {
+                "id": "daily",
+                "value": 0.05,
+                "tol": {
+                  "abs": 0.005
+                }
+              },
+              {
+                "id": "x252",
+                "value": 12.49,
+                "tol": {
+                  "abs": 0.005
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$(0.072 - 0.015)/1.15 \\times \\sqrt{252} = 0.0496 \\times 15.8745 = 0.79$.",
+            "generic": "Take the costs off the daily mean, divide by the daily standard deviation, then scale by $\\sqrt{252}$.",
+            "byKey": {
+              "nocost": "That is before costs. Take the 0.015% a day off the mean first.",
+              "daily": "That is the daily ratio. Multiply by $\\sqrt{252}$ to annualise it.",
+              "x252": "The mean grows with 252 days but the spread only with $\\sqrt{252}$: multiply by $\\sqrt{252}$."
+            }
+          }
+        },
+        {
+          "question": "Using 0.79, what is the haircut Sharpe ratio, $\\text{SR} - \\sqrt{2 \\ln N}/\\sqrt T$? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": -0.65,
+            "tol": {
+              "abs": 0.01
+            },
+            "placeholder": "a number",
+            "label": "Haircut Sharpe",
+            "wrong": [
+              {
+                "id": "noT",
+                "value": -1.25,
+                "tol": {
+                  "abs": 0.005
+                }
+              },
+              {
+                "id": "log10",
+                "value": -0.16,
+                "tol": {
+                  "abs": 0.005
+                }
+              },
+              {
+                "id": "sign",
+                "value": 0.65,
+                "tol": {
+                  "abs": 0.005
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$\\sqrt{2 \\ln 8}/\\sqrt 2 = 1.442$, so $0.79 - 1.442 = -0.65$.",
+            "generic": "Compute the allowance for $N = 8$ tries over $T = 2$ years, then subtract it.",
+            "byKey": {
+              "noT": "Divide the allowance by $\\sqrt T$: over 2 years noise reaches less than over one.",
+              "log10": "The rule uses the natural log, $\\ln 8 = 2.0794$.",
+              "sign": "The allowance, 1.4420, is larger than 0.79, so what is left is negative."
+            }
+          }
+        },
+        {
+          "question": "What should the research note say?",
+          "widget": {
+            "kind": "choice",
+            "layout": "stack",
+            "options": [
+              {
+                "id": "none",
+                "text": "After 8 tries in 2 clean years, the signal shows no evidence of skill.",
+                "correct": true
+              },
+              {
+                "id": "sr",
+                "text": "It has a Sharpe ratio of 0.79 after costs.",
+                "why": "True of the best try, but it hides the 8 tries and the short window."
+              },
+              {
+                "id": "gross",
+                "text": "It has a Sharpe ratio of 0.99 before costs.",
+                "why": "Costs are real; a figure before them flatters the signal."
+              },
+              {
+                "id": "more",
+                "text": "Try more wordings until one clears the haircut.",
+                "why": "Every new try raises $N$ and the allowance with it."
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "A negative haircut ratio means the best of 8 tries does no better than noise could.",
+            "generic": "Compare the measured ratio with what 8 noise strategies could reach in 2 years."
+          }
+        }
+      ],
+      "explain": {
+        "text": "The rule of thumb allows the best of 8 noise strategies over 2 years up to about 1.44, above the 0.79 measured. The allowance is generous, but nothing here clears it."
+      }
+    },
+    {
+      "id": "e-train-plan",
+      "difficulty": 5,
+      "skills": [
+        "gpt-scale",
+        "gpt-hardware"
+      ],
+      "tags": [
+        "training-plan"
+      ],
+      "pace": 360,
+      "title": "Planning a training run",
+      "prose": "A lab plans a tied GPT: vocabulary 32,000, context 4,096, width 2,560, 32 blocks and an MLP 4 times wider, with biases and layer norms as in GPT-2. It will see 20 tokens per parameter and train with Adam in mixed precision.",
+      "question": "Size the run.",
+      "parts": [
+        {
+          "question": "How many parameters does the model have, in billions? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 2.61,
+            "tol": {
+              "abs": 0.005
+            },
+            "placeholder": "a number",
+            "label": "Billions",
+            "wrong": [
+              {
+                "id": "rule",
+                "value": 2.52,
+                "tol": {
+                  "abs": 0.005
+                }
+              },
+              {
+                "id": "untied",
+                "value": 2.69,
+                "tol": {
+                  "abs": 0.005
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$N = L(12d^2 + 13d) + (V + T)d + 2d = 2{,}610{,}058{,}240$, or 2.61 billion.",
+            "generic": "Count every block, the two embedding tables and the final norm; a tied head adds nothing.",
+            "byKey": {
+              "rule": "$12Ld^2$ leaves out the embeddings, biases and norms: here about 93 million numbers.",
+              "untied": "The head is tied to `wte`, so it adds no weights of its own."
+            }
+          }
+        },
+        {
+          "question": "Using 2.61 billion parameters, what is the training compute $6ND$, in units of $10^{20}$ FLOPs? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 8.17,
+            "tol": {
+              "abs": 0.005
+            },
+            "placeholder": "a number",
+            "label": "Units of 1e20",
+            "wrong": [
+              {
+                "id": "twond",
+                "value": 2.72,
+                "tol": {
+                  "abs": 0.005
+                }
+              },
+              {
+                "id": "notok",
+                "value": 0.41,
+                "tol": {
+                  "abs": 0.005
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$D = 20 \\times 2.61 \\times 10^9 = 5.22 \\times 10^{10}$ tokens, and $6 \\times 2.61 \\times 10^9 \\times 5.22 \\times 10^{10} = 8.17 \\times 10^{20}$.",
+            "generic": "Find $D$ from the 20 tokens per parameter, then multiply $6ND$.",
+            "byKey": {
+              "twond": "$2ND$ is the forward pass alone; training costs about $6ND$.",
+              "notok": "That takes $D = N$. The plan sees 20 tokens per parameter."
+            }
+          }
+        },
+        {
+          "question": "Using 2.61 billion parameters, how many GB does the training state take before activations? Give 2 decimal places.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 41.76,
+            "tol": {
+              "abs": 0.005
+            },
+            "placeholder": "a number",
+            "label": "GB",
+            "wrong": [
+              {
+                "id": "bf16",
+                "value": 5.22,
+                "tol": {
+                  "abs": 0.005
+                }
+              },
+              {
+                "id": "nomaster",
+                "value": 31.32,
+                "tol": {
+                  "abs": 0.005
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "Adam in mixed precision holds $2 + 2 + 4 + 4 + 4 = 16$ bytes a parameter: $2.61 \\times 16 = 41.76$ GB.",
+            "generic": "Add the bytes per parameter of the weights, gradients, Adam's two moments and the master copy.",
+            "byKey": {
+              "bf16": "That is the bf16 weights alone. Training also holds gradients, two moments and a float32 master copy.",
+              "nomaster": "Mixed precision keeps a float32 master copy too, 4 more bytes a parameter."
+            }
+          }
+        },
+        {
+          "question": "Using $8.17 \\times 10^{20}$ FLOPs, how many days does the run take on 8 GPUs of 312 TFLOP/s peak at 45% utilisation? Give 1 decimal place.",
+          "widget": {
+            "kind": "numeric",
+            "answer": 8.4,
+            "tol": {
+              "abs": 0.05
+            },
+            "placeholder": "a number",
+            "label": "Days",
+            "wrong": [
+              {
+                "id": "noutil",
+                "value": 3.8,
+                "tol": {
+                  "abs": 0.05
+                }
+              },
+              {
+                "id": "hours",
+                "value": 202.1,
+                "tol": {
+                  "abs": 0.05
+                }
+              }
+            ]
+          },
+          "feedback": {
+            "correct": "$8 \\times 312 \\times 10^{12} \\times 0.45 = 1.1232 \\times 10^{15}$ FLOPs a second, so $8.17 \\times 10^{20}/1.1232 \\times 10^{15} = 727{,}386$ s, or 8.4 days.",
+            "generic": "Divide the FLOPs by the rate the 8 GPUs really achieve.",
+            "byKey": {
+              "noutil": "That assumes the full peak. At 45% utilisation the GPUs do less than half of it.",
+              "hours": "That is in hours. Divide by 24."
+            }
+          }
+        }
+      ],
+      "explain": {
+        "text": "At this size the rule $12Ld^2$ misses only about 3.6%, mostly the 92 million embedding numbers. The run is small by frontier standards: 8.4 days on 8 GPUs."
+      }
+    },
+    {
+      "id": "e-gpt-exit",
+      "difficulty": 5,
+      "skills": [
+        "gpt-forward",
+        "gpt-train"
+      ],
+      "tags": [
+        "gpt-beats-bigram"
+      ],
+      "pace": 780,
+      "title": "Two blocks against the bigram",
+      "prose": "`W2` holds the two-block tiny GPT that `gpt` level 3 trained: vocabulary 65, context 32, width 32, 4 heads, MLP 128, a ReLU MLP and an untied head with a bias. Block $i$'s arrays are `h<i>.ln1_g`, `ln1_b`, `qkv_w`, `qkv_b`, `proj_w`, `proj_b`, `ln2_g`, `ln2_b`, `fc_w`, `fc_b`, `out_w` and `out_b`, as in level 2; rows are positions, and `qkv_w` holds the queries, keys and values side by side. `TRAIN` and `VAL` are the first 225,000 and the last 25,000 characters of the course's Shakespeare as ids. `layer_norm`, `softmax` and `planted(seed, n_layer, flat)` are defined for you.",
+      "question": "Write `gpt_logits(W, idx)` in NumPy for a model with any number of blocks, and for `idx` of shape $(T,)$ or $(B, T)$. Then write `held_out_bits(W, ids)`, the mean loss in bits per character over side-by-side windows of 32, and `bigram_bits(train, val, alpha)` for a bigram counted on `train` with `alpha` added to every count. Does the GPT beat the add-one bigram?",
+      "widget": {
+        "kind": "code",
+        "language": "python",
+        "starter": "import numpy as np\n\n\ndef gpt_logits(W, idx):\n    # idx: ids of shape (T,) or (B, T); every block of W in order h0, h1, ...; N_HEAD heads\n    # embed + positions; per block: x + attn(ln1(x)), then x + mlp(ln2(x)); lnf; head\n    ...\n\n\ndef held_out_bits(W, ids):\n    # side-by-side windows of 32 inputs, targets one place on; mean -log2 p over every target\n    ...\n\n\ndef bigram_bits(train, val, alpha):\n    # 65 by 65 pair counts on train only, alpha added to every count, rows normalised; mean -log2 P over val's pairs\n    ...\n",
+        "solution": "import numpy as np\n\n\ndef gpt_logits(W, idx):\n    idx = np.asarray(idx)\n    T = idx.shape[-1]\n    d = W[\"wte\"].shape[1]\n    dh = d // N_HEAD\n    x = W[\"wte\"][idx] + W[\"wpe\"][:T]\n    mask = np.triu(np.full((T, T), -np.inf), 1)\n    n_layer = sum(1 for k in W if k.endswith(\".qkv_w\"))\n    for i in range(n_layer):\n        p = f\"h{i}.\"\n        a = layer_norm(x, W[p + \"ln1_g\"], W[p + \"ln1_b\"])\n        qkv = a @ W[p + \"qkv_w\"] + W[p + \"qkv_b\"]\n        q, k, v = (np.swapaxes(qkv[..., j * d:(j + 1) * d].reshape(*idx.shape, N_HEAD, dh), -2, -3) for j in range(3))\n        att = softmax(q @ np.swapaxes(k, -1, -2) / np.sqrt(dh) + mask)\n        z = np.swapaxes(att @ v, -2, -3).reshape(*idx.shape, d)\n        x = x + z @ W[p + \"proj_w\"] + W[p + \"proj_b\"]\n        a2 = layer_norm(x, W[p + \"ln2_g\"], W[p + \"ln2_b\"])\n        x = x + np.maximum(a2 @ W[p + \"fc_w\"] + W[p + \"fc_b\"], 0.0) @ W[p + \"out_w\"] + W[p + \"out_b\"]\n    return layer_norm(x, W[\"lnf_g\"], W[\"lnf_b\"]) @ W[\"head_w\"] + W[\"head_b\"]\n\n\ndef held_out_bits(W, ids):\n    ids = np.asarray(ids)\n    n = (len(ids) - 1) // 32\n    X = ids[:n * 32].reshape(n, 32)\n    Y = ids[1:n * 32 + 1].reshape(n, 32)\n    z = gpt_logits(W, X)\n    z = z - z.max(-1, keepdims=True)\n    lp = z - np.log(np.exp(z).sum(-1, keepdims=True))\n    return float(-np.take_along_axis(lp, Y[..., None], -1).mean() / np.log(2))\n\n\ndef bigram_bits(train, val, alpha):\n    train, val = np.asarray(train), np.asarray(val)\n    C = np.zeros((65, 65))\n    np.add.at(C, (train[:-1], train[1:]), 1)\n    P = (C + alpha) / (C + alpha).sum(1, keepdims=True)\n    return float(-np.log2(P[val[:-1], val[1:]]).mean())\n",
+        "prelude": "import base64\nimport json\n\nimport numpy as np\n\nVOCAB = \"\\n !$&',-.3:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz\"\nSTOI = {c: i for i, c in enumerate(VOCAB)}\nN_HEAD = 4\n\n\ndef _read(*paths):\n    W = {}\n    for p in paths:\n        for k, v in json.load(open(p, encoding=\"utf8\")).items():\n            W[k] = np.frombuffer(base64.b64decode(v[\"b64\"]), dtype=\"<f4\").reshape(v[\"shape\"]).astype(np.float64)\n    return W\n\n\nW2 = _read(\"gpt-w2-embed.json\", \"gpt-w2-block0.json\", \"gpt-w2-block1.json\")\n_IDS = np.array([STOI[c] for c in open(\"tiny-shakespeare.txt\", encoding=\"utf8\").read()])\nTRAIN, VAL = _IDS[:225000], _IDS[225000:]\n\n\ndef layer_norm(x, g, b):\n    mu = x.mean(-1, keepdims=True)\n    var = ((x - mu) ** 2).mean(-1, keepdims=True)\n    return g * (x - mu) / np.sqrt(var + 1e-5) + b\n\n\ndef softmax(z):\n    e = np.exp(z - z.max(-1, keepdims=True))\n    return e / e.sum(-1, keepdims=True)\n\n\ndef planted(seed, n_layer, flat=False, d=8, mlp=16):\n    \"\"\"Random weights in the tiny GPT's layout: width d (4 heads of d/4), n_layer blocks, vocabulary 65, context 32.\n    flat=True zeroes the query and key weights and biases, so every head weighs its allowed keys equally.\"\"\"\n    g = np.random.default_rng(seed)\n    W = {\"wte\": g.standard_normal((65, d)), \"wpe\": g.standard_normal((32, d))}\n    for i in range(n_layer):\n        p = \"h%d.\" % i\n        W[p + \"ln1_g\"], W[p + \"ln1_b\"] = 1 + 0.5 * g.standard_normal(d), 0.5 * g.standard_normal(d)\n        W[p + \"qkv_w\"], W[p + \"qkv_b\"] = g.standard_normal((d, 3 * d)), 0.5 * g.standard_normal(3 * d)\n        if flat:\n            W[p + \"qkv_w\"][:, :2 * d], W[p + \"qkv_b\"][:2 * d] = 0.0, 0.0\n        W[p + \"proj_w\"], W[p + \"proj_b\"] = g.standard_normal((d, d)) / np.sqrt(d), 0.5 * g.standard_normal(d)\n        W[p + \"ln2_g\"], W[p + \"ln2_b\"] = 1 + 0.5 * g.standard_normal(d), 0.5 * g.standard_normal(d)\n        W[p + \"fc_w\"], W[p + \"fc_b\"] = g.standard_normal((d, mlp)) / np.sqrt(d), 0.5 * g.standard_normal(mlp)\n        W[p + \"out_w\"], W[p + \"out_b\"] = g.standard_normal((mlp, d)) / np.sqrt(mlp), 0.5 * g.standard_normal(d)\n    W[\"lnf_g\"], W[\"lnf_b\"] = 1 + 0.5 * g.standard_normal(d), 0.5 * g.standard_normal(d)\n    W[\"head_w\"], W[\"head_b\"] = g.standard_normal((d, 65)), 0.5 * g.standard_normal(65)\n    return W\n",
+        "data": {
+          "gpt-w2-embed.json": "content/data/ai/gpt-w2-embed.json",
+          "gpt-w2-block0.json": "content/data/ai/gpt-w2-block0.json",
+          "gpt-w2-block1.json": "content/data/ai/gpt-w2-block1.json",
+          "tiny-shakespeare.txt": "content/data/ai/tiny-shakespeare.txt"
+        },
+        "examples": [
+          {
+            "call": "list(gpt_logits(W2, VAL[:5]).shape)",
+            "compare": "equal",
+            "expect": "[5, 65]"
+          },
+          {
+            "call": "int(gpt_logits(W2, np.array([STOI[c] for c in 'First Citize']))[-1].argmax()) == STOI['n']",
+            "compare": "equal",
+            "expect": "True"
+          }
+        ],
+        "tests": [
+          {
+            "call": "list(gpt_logits(W2, VAL[:10]).shape)",
+            "compare": "equal",
+            "expect": "[10, 65]"
+          },
+          {
+            "call": "gpt_logits(planted(1, 1, flat=True), VAL[:6])",
+            "compare": "isclose",
+            "tol": {
+              "rel": 0,
+              "abs": 1e-09
+            },
+            "expect": "[[3.6941249171838626, 4.975419108678375, 2.0788908105886774, 5.976587087247383, 3.6095503630261407, -2.615169076190006, -8.180052336530784, -3.2139422324328666, 0.11531284154146118, -0.5686100331665501, -0.5943384925249362, 6.021980052862472, -0.5237572032062299, 1.5652307919141766, 1.8622362465834306, -2.238011454803055, -1.4972955031188606, 3.5835343422430035, 4.269705225232242, -8.835672973726775, 1.089155095399096, 0.3564746010362029, -5.249608147651274, -2.4461596594037593, 3.3500148230826428, 1.646404570808069, 0.670717533348737, -4.850074850300688, -2.248629280328935, -0.9046460139184799, -1.7248829757939803, -3.1922562585350063, -3.386216520244882, -3.216890335820175, -2.5144320827456745, -1.3412824209822376, -3.5405781412330226, 4.535484171989036, 5.482584967999642, 0.07411275636768225, 0.5690168451709197, -3.7197700157851528, 1.5901836797748308, 4.944214018192354, 5.709879107236622, 7.963879914475264, 7.553389680111739, -1.859073334601021, 1.5300326266452084, 8.365734092218805, 4.306302372021825, 1.5409861895377766, -5.000477566455125, -5.693898791870193, 3.248457664645373, -1.3126233773003892, -4.490866925728235, -6.579125189671321, 1.256859668415908, 7.558947197970714, 1.317226922083854, 7.829380803599488, 7.4946573292704635, -0.10821515375922935, 2.4741143959162906], [5.09042066559825, 7.861602491286967, 3.35036081393244, 9.867433364514103, 5.139321363354518, -0.7013432238954826, -10.913307708549025, -4.048488112498642, -0.08740964246388053, -0.6554277316501516, -2.024117326991345, 5.448038747298905, -1.1693283453033116, 0.317517408212315, 2.4691170587336018, -1.8014701591464954, -0.24248067489193048, 4.620506072798314, 6.081744479126656, -10.761715604330686, 3.398430883442291, -0.8111575397114086, -6.640891015060819, -2.6925420166379106, 3.6704221623791176, 1.4539953096468645, 0.879742073555237, -3.6648474205621624, -4.2517630570502325, 0.25381965207625184, -0.9499020712066167, -3.3990504174992027, -7.275328484541095, -2.8196507062832907, -2.1386257807997056, -2.4621539926018734, -6.27988346707801, 8.848713775327495, 6.02033786459829, 2.1969536476687272, 2.7596884682709364, -1.9140545668078905, 1.3441126931820198, 4.933064328126724, 8.142658711645032, 11.098206016283251, 8.21091540420597, -0.7139493914749561, 3.345507473805991, 8.65125814358738, 6.223846873051083, 1.0234933005217786, -7.565738649591154, -7.926251761768185, 3.860429185218443, -3.089635610331287, -6.3546426032736365, -9.437008902403432, 1.6262034373139271, 9.566875843109662, 1.7727418791025389, 7.565196026875835, 8.193862831982283, -1.6173219745757863, 4.107694614888619], [3.1265287026239106, 4.134355598548574, 2.0222563592996217, 4.844111968732149, 3.5753337467639366, -3.2353391400354514, -8.190802707340048, -3.1118658387187894, -0.010817101787337274, -0.3969806287193334, -0.3416165098341872, 6.590740866196403, -0.14042915230555952, 1.6913236747939464, 1.426459823342818, -2.2823919708929803, -0.7613089847718508, 3.685782124500645, 4.054393221473355, -7.957041043296023, 0.2102288174777165, 1.0625271245761638, -5.064443923787938, -1.9976231731360832, 3.0033528049567315, 1.710081332314754, 0.9358152553368511, -5.205150002498088, -2.2147785513345464, -1.2960921291589418, -2.06941362918964, -2.8385401204680014, -2.0240154394848284, -3.3479536115171062, -2.034242994103267, -1.1672054817848134, -2.873351361778576, 4.486553222172896, 6.120542749761973, -0.5562213112860577, -0.3439819020639002, -4.374475890739724, 2.301978215588097, 4.9993107280865505, 4.62281641886247, 6.7806309248057675, 6.723877444260367, -2.7075920589492193, 1.482419598617184, 8.02516998036485, 4.159930563436313, 1.771195162994295, -4.760085472883084, -5.923087161318023, 3.697553221888913, -1.4350249527288497, -4.707038823507083, -6.298066432731995, 0.9528868681206938, 7.124595536819426, 1.3828464466499946, 8.215272931633283, 7.073652202398935, 0.3762057217965863, 2.154955551901896], [3.9404619759814534, 3.6469201488552043, 1.7011769511984294, 5.532933183316595, 3.654015379218951, -3.172924139450402, -9.268120528409547, -2.6729116444131518, 0.15651161877588596, -1.2460283977517579, -1.5824202787063903, 7.22083199478136, -0.7848791518226614, 1.8800601757136033, 2.6528940227021005, -2.76636873143745, -3.227109987382938, 3.2340723493987293, 4.33191879605238, -7.733134589875027, 0.7002241635739977, 1.1642783033141602, -4.352174850361898, -2.102672829439866, 3.243611481942528, 1.5044158620815988, -0.06678276855079196, -4.373021246985239, -1.9779821099873303, -0.0258701462409707, -1.6813206489775026, -3.3205347751219376, -1.6926561519886738, -4.755731750782246, -2.437392643914305, -1.416476027730086, -2.5650114470440464, 3.490567199469502, 6.368919285534161, -0.22097126539350143, -0.47643270187276027, -3.67753516289829, 2.543958071407023, 5.516354314852696, 4.080624357226238, 7.788698632965947, 7.29901848852308, -1.5877224418347056, 0.35350985471267216, 6.271521022433182, 4.140096738163749, 1.1943127085372123, -4.325874622437666, -4.088415359611152, 4.172792863292518, -1.1587889901635253, -4.399742015909608, -6.982577975850571, 1.4998017234300405, 7.5806493044733925, 1.2287283570052425, 6.895402767447098, 8.375669626468213, 0.9589462866869394, 0.870764380267033], [2.683804010717987, 2.0058992667723983, 0.9124915481638929, 3.8409678310269912, 3.359900099760008, -2.829635049256667, -9.015664215849524, -2.3088102601855085, 0.45359479093689814, -0.35194066021673953, -1.7533904934481206, 6.239553147919444, -0.1927179371092269, 1.0830556424827786, 1.7209815398681239, -2.2545112727500936, -1.9126811430295292, 3.1356591824582996, 3.6308439372307153, -5.3693933594265095, 0.12349711224532867, 2.1143921850164245, -2.7159357658046632, -0.6769504230128833, 2.059960613816382, 1.4676569577728686, -0.3309422598192395, -3.6312998959315315, -1.956139512391132, -0.19679136433610908, -1.9977860304858046, -2.083071931928392, -0.022995816747212072, -4.535416277592218, -0.9064570165276842, -1.2718642720443007, -1.421780627847003, 4.692991638529203, 6.7463746163653555, -0.14479280502125297, -1.5652066399119398, -3.024800599337136, 3.259877308267835, 4.571965967232202, 2.150917105618067, 4.724618921897281, 4.093287409028545, -2.4117263493486027, 0.4912665590376464, 3.8998745959617778, 3.5951264943263106, -0.07481224860737382, -3.9418138767485034, -4.119943325222344, 4.305302110130647, -2.1060833913006154, -4.403970787050492, -6.0386255540965905, 0.6816163960479955, 5.721205322120418, 1.2431662875962475, 5.482752563647562, 6.462650923941666, 1.50057057579548, 0.7244777255859124], [2.687220546653663, 4.516528544814503, 1.128940004282313, 4.500579745832659, 4.59586536894132, -2.228107144562606, -8.58646363521683, -1.7249050015701388, -0.32315681567844834, -0.22567887946692866, -4.0466964066294295, 7.70220385886386, -0.6186670428779422, 2.010619307532888, 1.3627482123757924, -1.1432063410245523, -2.324221541127612, 4.039760079181822, 5.267257048188533, -6.626174342477109, 0.9788920701852917, 1.9130254014323607, -3.9343399719845986, -0.8887518356601668, 1.9547795503801397, 0.568003903365409, -0.04223793623722044, -5.096722100446236, -1.854995628247312, -0.2622979016336668, 1.018183537537178, -0.6760616541505636, -0.7223740913295875, -2.717490526350663, -0.6992338503010163, -1.9173753065070454, -2.876424121645121, 4.128636577192915, 6.961631374858847, 1.1475247036315273, -0.65609176052085, -0.4687311861296337, 2.1063889867766004, 4.0348753843663046, 3.0389906919759615, 6.808246840916911, 4.735578385932024, -2.3272718156788605, 2.369196863597974, 7.084513284478302, 2.6836505687054317, -0.26326872481344726, -4.347275244357866, -4.6738461722812685, 4.071013901124369, -0.2582870370780984, -4.177716488138357, -6.097672989645316, 0.29115455865511986, 6.5825465448691105, 1.2073318002642812, 4.753642638851351, 8.512179894556546, 0.2226281488644661, -0.8317555070835324]]"
+          },
+          {
+            "call": "gpt_logits(planted(2, 1), VAL[:7])",
+            "compare": "isclose",
+            "tol": {
+              "rel": 0,
+              "abs": 1e-09
+            },
+            "expect": "[[3.152891924108717, -0.34188489036732006, -4.525211987810402, -1.601738694042101, -0.15808580194823962, 0.03823112767102135, -1.5280403141505823, -2.3178776682921103, -0.5516853939606738, -5.799040429338689, -0.3064220887637571, -3.3434707384579085, -0.14333337756278192, 3.773982892644216, 6.0833463807048265, 4.354705300989859, 1.7575448840989047, -5.128923512145711, -3.5775935312072153, -1.5858793755411125, 2.2502089042577755, -1.3761468518078324, 5.882389728222176, -1.5713396396362929, -3.2186757818565557, 0.9835276303113559, 4.655240537673665, -6.122835040716797, -4.366170159245399, 1.025188419242063, 0.28691760110907616, 1.8556157142464222, -6.395507385049949, 5.868574592874875, -5.5869375874464975, 2.4170073399944223, 0.8008046077861279, 0.38397392545982423, -1.187107645600256, 3.5372775319042273, -3.5801292810262666, 0.14142322598313137, -0.4345179075485973, 3.642743144116241, 3.5609879078206843, -0.6220878754409066, 3.6078172817205845, 0.5606416031546079, -2.7445707385639895, -3.128241834536611, 5.025818513902186, -1.023149846879212, -0.3798181597739553, 0.9979321556632273, 2.0096647227740188, -4.6706245282589185, -0.5972845390497717, 0.688226819287756, 2.011380372017691, 0.04192153505173685, 8.296329573216378, -0.09610522229032764, 2.1872500052273827, -4.2628607206078835, -0.5929414243924745], [0.026693705578918037, -2.5037697755863495, 2.729022850747891, 2.2883190708455574, 3.1607978882987986, 0.968160837666897, -0.3739665623783727, -0.8741778147014427, -2.744028530695512, -3.8401634536096836, 2.498269269438597, -2.959478466974876, 2.6415409290711556, 0.14926512651499002, -0.9588218831155018, 2.968730322632606, 6.377633845962739, -3.155293544749848, 8.50297298713969, 1.5051435708294454, 5.454330023213735, -1.5632243784811262, 0.7398194939035752, -1.8721316624432132, 1.6760953006281025, 1.0311023155295649, -3.656444395591377, -7.499641562189205, 1.340671543021293, -3.2632504405083447, 7.641033349555398, -1.716154995110474, 2.6566927426064626, 5.081586797644732, 1.8845642894133066, -4.203790172975324, 0.48336219945553943, 0.10481950359419756, -1.3950263362659554, -0.43547469031427355, -2.7994300126634992, -3.0423080719548983, 0.6658277246416531, -2.11511535757824, 1.8031316112680351, -6.403846336654888, 2.6836848249641645, 3.0404629946453166, 2.9748501954510633, 0.5750130939311953, 1.375980922000255, 1.7285469286996764, -0.9428320829445722, -2.1818149043821693, 1.9306029113297443, -2.1116664821535727, -1.0514812721017588, -0.923437446776934, 4.8501566616731395, 2.4018797964608507, -0.9310737406991663, 0.6988046070377426, -3.662371072657658, 3.4036658063708094, 4.96593973146962], [4.599467280831724, -2.2511870045298976, -6.003707342856169, -2.3173309836029037, 0.9890169720663977, 0.8259528730011443, -1.9954070994777497, -1.7142940441531274, -2.5916249491148102, -7.055380176454899, 1.023944815692165, -5.223397426204978, 1.6710327812423653, 4.8803883967470805, 6.802358424901037, 4.061432931784268, 4.199626014039373, -8.89294631579827, -0.9859778847465711, -0.1487922759461308, 3.0321628548693607, -4.980209587475991, 7.048643249846548, -3.8005307098677905, -2.7016460600146743, 2.4603279504095186, 3.264982483060079, -8.28299664886702, -7.570880823653378, 1.2144804843523538, 2.742799147782367, -1.906658096143413, -8.26214002933133, 10.042005879684394, -4.388890179767318, 0.20424140620803694, 2.349166192264253, 0.8195083572306392, -4.77433396134696, 4.328599666136393, -2.7236511780793218, -0.4002630573844444, 2.698088816136852, 5.561823511742887, 2.291995523554056, -3.9531990592723765, 5.779967397223812, 2.581388591632724, -0.5939476552648366, -1.4908061333001543, 6.379054051440372, -1.7191642254019914, -0.13549800668319706, -1.7563323450462924, 2.327603393595375, -7.009871012092791, -4.38935434179083, -0.9930099992204526, 3.0632251770785976, 2.7098562636469365, 9.885398888316026, 0.02440935715321879, 0.8769347391363891, -2.7507300491113247, 0.6780507417300665], [-0.8069364900335453, -1.573548448551944, 0.273928941581953, 0.6853077659987226, -1.5120004890683734, 2.9948549418141304, 2.663881678095491, -0.3353603856141105, -1.5198084850191753, -2.306762359597493, 0.14728161396340167, 0.9799697860830483, 1.729033089941923, -2.12115776736621, 1.8405689692892095, -0.5674123792509933, 0.9926041829265526, -4.974538463519174, 0.7394727224626818, 1.0111483336656282, 1.9658257176505531, -0.4337391234786733, 6.648976530715526, 1.0998312468405684, -2.613926643634773, -0.6068719140845159, 3.2375207987922043, -4.192893540816606, -1.1342703658947286, 2.5032243603635598, 2.5421122327937065, -0.24558198616426608, -3.9009164169987716, 4.0675590117039135, -4.175349087838577, 0.5398109945516814, -0.15986438589525312, 2.9082742850787424, -5.0791009358834165, -0.7056962910918955, -1.6288740088007736, -0.8129452705341909, 6.3637650903276075, 2.078636594237412, 3.59987731995043, -1.6555916737656182, 1.7089951264624963, -1.296425542898648, 0.5017437643743737, 1.6744075654263602, 2.5092523216603033, -0.6863614392604056, -0.12882192976039478, -2.8109536863410223, -1.7909335045455927, -2.419207457494557, -2.4369464093138546, -0.3566463882978098, -1.2037106163749207, 3.0367236722070077, 2.7758780305612123, 3.557514830560819, 0.6562734387971085, -3.9256072967913997, 3.354365012529062], [1.37026731161659, -2.5899872540152833, 0.5863709177070715, 0.8032214273690943, 0.5751011444390635, 1.8053461237233759, 1.7091265971053897, -1.847030467461159, -2.635066798983104, -5.497599008001639, 1.213677168503569, -2.729629926226592, 2.4820188972329946, 1.1309207718451677, 2.510577137448359, 2.597743245916642, 5.365705451686091, -6.195262554669145, 5.0553637639804405, 0.3161327971487485, 4.239030027234306, -1.176178293584031, 5.697400105424199, -1.4960282156437161, -0.759413515718169, 0.9439686936619892, 0.9511328466128115, -8.1547211346408, -1.3152184622845309, -0.40240409199750765, 6.350773336361681, -0.4153969752772548, -2.223426866629514, 6.980954477837708, -3.524110413544531, -2.0117646988435895, 0.7532549284209368, 2.0134626598973195, -4.213112463788739, 0.0003974577479205488, -3.609895402170917, -2.627009897025314, 3.3062659775383936, 0.6637287738962001, 3.914294154804172, -4.6110328030861725, 3.708737418728246, 1.4807885364817936, 0.9703390119920904, 0.18967483862228604, 3.9255014769335697, 0.2785425011652989, -0.24936411964921498, -2.6822795077518222, 0.8200534979539256, -3.1214538165621626, -1.635439702055939, -1.0000299745556127, 4.148705914232341, 3.4025118202901674, 4.02759835021097, 1.222783450107737, -1.457800458559862, 0.1180943591872271, 3.7993172764548326], [2.244253868380126, -3.4919582063749175, -0.21552835573745638, 0.2543776121467157, 3.8632999657105387, 0.2945723175148062, -2.0899816765787858, -2.1288743171871682, -3.4673720731170627, -6.0635671757019605, 2.6083227680805527, -5.580413219484188, 2.435146948363587, 3.421280470045152, 1.6889675656205987, 4.71821602930525, 7.556662420085313, -5.652068495227895, 7.092467733987184, 1.0071323366869251, 5.3053639271465185, -3.5055195732126414, 1.4410594295782067, -4.142777015032137, 1.8289090859962553, 1.9957550950616971, -3.1591058242355077, -9.72973044897899, -1.913711590695097, -3.6883234337714246, 7.70954248572743, -2.3601386280958065, -0.22928911527879597, 8.18475019556386, 1.2962404780783179, -4.3609077963495455, 1.5916229653616005, -0.5248639197411407, -1.1473323959255137, 1.8104526285170182, -3.171744567462293, -2.4309523252433847, -0.6432886761936301, -0.44698887742980653, 1.7013014448917012, -7.102989370861313, 4.806221369758674, 4.619336796352996, 1.867565823477356, -0.9439820039743149, 3.8229573355182045, 0.8285392147614097, -1.538252375639375, -2.006275700219353, 3.619063834468078, -4.572842838038576, -1.7467413792631568, -1.4263866485353054, 6.4532217316006495, 2.4096840554747865, 2.926849884874723, -0.2461472121638722, -3.5805848427234936, 3.3937692636911265, 3.8608377890576007], [0.01195727383224865, -1.7278362593656766, 3.0400173980307468, 2.213262415571257, 1.4503011505485457, -0.9011651620978572, -0.27895036683027613, -2.3305135813479327, -0.6935337503958154, -3.096395309965062, 0.07554241186807556, -3.1370611793477434, 1.8036505186874738, -0.09558840890127245, 0.40306092874162197, 4.708497383590016, 4.660443243376857, -2.325296867093883, 6.061249915346178, 0.10112092632009101, 5.306421420082088, 0.9473904156687587, 2.553152124682052, -0.1545405062580627, -0.5151944358092128, 0.7399122547875023, -0.03960641157477525, -6.8688601336175275, 1.3081466038812068, -1.4485838458837355, 5.633446676714776, 2.0755364280629043, 1.5343184853999645, 4.0494812294528835, -0.9658385250406929, -1.4257095506961794, 0.6894506948549805, 0.18622896369084452, 0.5756635822594522, 0.8440343593004167, -4.302952540669354, -2.0238771672539473, -1.5950551093950596, -2.5734584523357196, 4.240580463055307, -1.8155917168736742, 1.5111141307343532, 2.4319914954550503, 0.9888161141617778, -2.698991436842511, 2.028464508897649, 0.27174500044555244, -1.0820432506859303, 0.7490992090811034, 2.9003372898769317, -1.8189880103013039, 1.960911947798345, -0.00583407333813267, 4.350943198157287, -0.3388549771043291, 0.7539240072879211, 0.6534030764475955, -1.4647949006351457, 0.9136661070356533, 5.67451402683442]]"
+          },
+          {
+            "call": "gpt_logits(planted(3, 2), VAL[40:48])",
+            "compare": "isclose",
+            "tol": {
+              "rel": 0,
+              "abs": 1e-09
+            },
+            "expect": "[[-3.0146926846584368, -0.9148002499502248, 1.471118163415348, 3.238056123562111, -1.3984124956415611, -0.6437352267347096, 1.281297361838247, -5.720057820183131, 3.1926789759959116, -3.7566596734952507, -0.6649327758827781, 2.7772289959563956, 1.9615105247361275, 1.6750694621613056, -1.1333865216349375, -1.8797818316102641, 0.6933652864956061, -1.2663118226776173, 2.769955980108855, 2.079740642388142, -1.2930832555991012, -5.488430141323348, 3.304942452225707, 1.7183992436899835, -1.7947969276033653, -0.5947018253826527, -4.825010961095997, -5.321079176331869, -0.33754507027573366, -2.0630583199039987, -0.870173231340208, 6.571282213483392, 0.3572960949364234, -1.8834188173943305, -0.4524926654325625, 3.812682469511241, -0.5932839404397546, -2.934468602536412, 1.7334120339197896, 1.732405525536719, -1.840578452297406, 0.030758847433006498, -2.693417436796987, -3.9279037780565123, 0.3399529740754767, 0.5946985808109755, -2.838042155872098, 4.775493184784754, -0.015882233029756776, -5.660400524845731, -3.254356045558791, -6.448161046316064, -4.410925502917801, -3.1501657500894615, -0.2589462886696609, 2.261385897216645, -2.4576322674110616, 3.968890490365693, 5.447164462945006, -0.2264909514822333, 1.2699145160741419, -0.8548006746663408, 7.446371303603069, 0.3806243476585525, 7.920071342481531], [-0.35621774851701943, 0.06977835711121261, -1.6609608970505216, 5.257409427030072, -3.308740867517321, -3.4650467437521857, 5.698855727213305, -7.794442686314315, 0.6311576184999989, -3.8204422766180475, 1.7562289322422098, 2.37971638305529, -3.0854362411818292, 2.148030149540189, -1.9201645196939021, -3.6122972013623555, 3.5781089191159996, 1.0650019605919276, 4.528758895080963, -0.9593333490426826, -0.7576735010862994, -0.8236265833767724, 0.2851300041164425, 2.3747919270847957, -6.491871663807309, -4.315277827192333, -2.6310774261960215, -7.35602522652854, 0.42252253504240583, -3.911226995681347, 2.131621575182046, 5.235306199889247, 1.3357515951870804, 1.1513851447415482, 1.4455707323552036, 3.2938110657755515, 2.591753324246863, -0.2570931680566033, -0.5591502004602183, -2.0419603972077764, -3.8201522683274494, -1.8270235993470592, -4.400846947586368, -1.1353107889209546, -4.439856191679866, 2.5229025917227186, 0.9356907990874257, 4.302536362051941, 0.3977486083501256, -6.040764763473658, 0.20902736661851962, -3.3963504090762906, -7.868360759386118, -0.4813188556715765, -0.560963169956251, 2.827025605822519, -6.058359101227518, 2.9970868900294287, 3.785449796478196, 1.1411489372106547, -0.9895944761813995, 0.8685171029574779, 8.969922416741195, -0.5301022805958884, 5.885383625277258], [0.704136570183805, 3.08743820890983, -2.504713509403943, 4.883760757708888, -7.654114314484776, -3.404718482357574, 5.4001674971397975, -4.841019075150071, -4.196679219832836, -1.8035689143965081, 2.9582478574380406, 0.43740222702703524, -4.9921176010621275, 1.1372396637376243, -3.1191464751858398, -0.9210842284806803, 2.4205448807563092, 3.4050654831511125, 5.620013040576344, -3.8581004896753197, -0.04653985421471322, 4.1450444377092985, -3.2293530886315756, 0.6984356580310278, -5.141561107799302, -3.7656758604473497, -0.6219744184134726, -2.6663274537809785, 2.0940997635783907, -2.897119199391232, 4.832229041737172, 0.43027552417473625, 0.042673557026705666, 0.45823760702631244, -1.0564640213721022, 1.0336366720244026, -0.7060202225161689, 1.9733553869003395, -2.726264346715046, -4.698631110331041, -2.072901227805174, -4.587779598165586, -1.13402711954488, 2.513978737648681, -5.882908228624578, 2.081339718077235, 5.616749067979881, 1.9889074144540106, 1.1772921973926527, 0.05208933624386991, 3.2448450065220507, 1.1844960420145685, -7.932480944147445, -0.2665369007555808, -1.5366192073339475, 0.9595192421981766, -7.086944654321423, -1.8771093748834553, 2.277404361057041, 3.052681692946696, -2.4051969012959407, 0.74454016668414, 4.932017157928212, -3.8340639306547217, -1.9900537949688109], [-1.751060609591184, 0.11537765911501585, -1.3042209633111748, 4.434057492432933, -2.1591420819145015, -0.7900797814321614, 2.9928064383158226, -3.8510726080631708, 0.24118832532861748, -2.2439816875649146, 1.8797270844707157, 4.4901409501589225, 2.5132013441062844, 1.1446926507296245, 0.34045477568863997, -1.062785616535065, 1.0836654330868858, 0.023825790207351063, 4.891061483777441, -2.292042342047415, -0.4250822872515459, -3.1071824785336997, 3.372844861859658, 2.27630831013262, -3.214899351400098, -2.5119033362888015, -5.885940662574763, -3.360988874795463, -2.768342460213321, 2.3483599602659564, -0.46321620828970517, 1.3410228016865413, 2.924233062336145, 0.12500315088012703, 2.7311231901078585, 1.29982722859283, 0.6068932770033998, -1.2337786627827234, 0.5279552650111692, -1.3239836340773825, -3.5094264334002645, 1.9751511328232287, -1.8107076325800229, -1.414964152364535, 4.54601710061517, -1.0322718863239193, 1.137083585541036, 0.36012129769733825, 1.9726825225556883, -3.19384653627467, -0.46670521067098236, -1.2577647676633514, -1.6029612143828857, -2.2579710863687485, 0.9467849202834986, 4.1050636772849085, -2.6816075233983634, 1.442562193388414, 6.501006459676703, -3.3647315464599448, -0.803141211237635, 2.563694435213498, 5.601972787703937, -1.310786207675621, 2.210318917430394], [-3.6620621624431027, 1.6883168223697742, 2.241143340868541, 1.5474440217497496, -0.054613705773363, 3.3624553438305376, -4.830568587672003, 3.6342454508448165, -3.5672849949999392, 1.3540729850616318, -0.7002660882942112, -1.2618610663237404, 0.6066332500886978, -0.5517185357357643, -1.7279199429099876, 2.2746405232580558, 1.3160915176963162, 1.0817938863466476, 3.990331780556055, -1.3493012231740087, 3.6064422649669305, 2.815663626374619, 3.700231946579856, -2.1786133194790884, 5.559470031730508, 3.2994773311916767, -0.16418835778713034, 2.9776952893496382, -0.7968019337992556, 0.545790527879373, -7.358067554068194, 0.3200264413005786, 0.05967648674976743, 0.5750096087321755, -1.0867440601835205, 0.39034179721071444, -4.797275336550301, 0.7095609353617252, 3.5093185191094647, 2.2678904351138596, 3.3567856576415616, -1.4909446140511995, 7.248388753400437, -1.189411659084231, 2.959061484036463, -3.0176772883859355, 2.3443393590573725, 1.205581942891402, -0.5899169373750276, 6.897650791967967, 0.6196817043357922, 1.2328311836444077, 4.499075583973605, -1.193892171440563, -0.9519367138644295, 0.039681965141318415, 4.63187967816261, -4.720997654258964, 0.23541016773861212, -0.12611679806360096, -0.48011624772144934, -1.504554633327706, -1.1362649570741414, -2.8365696136563203, -7.255690149229855], [0.47418797866617274, 2.5837201451890195, -2.3974754206595796, 5.300155011476887, -7.30165919365861, -3.69623411065529, 7.106033600990731, -6.144469628736402, -3.1417859022259353, -2.283191801241927, 1.8897392855864128, 1.4609666816838522, -4.394630217663911, 0.8701584869844912, -3.5340346178382367, -1.3603407194290613, 3.5467201684856002, 2.6545478492440617, 4.3850220024201185, -2.9016233187957883, -1.344125219152536, 3.173001231733709, -2.9310852965690977, 2.375539988060698, -7.718722087582256, -6.038147011622459, -1.4711333143286291, -4.441799246362329, 2.1840717498166597, -3.443819053877558, 4.295405710291536, 1.5189399951373432, 1.9566826737468206, 0.5570698814363805, -0.002119239498693082, 2.7880066329945583, -0.12921064940567498, 1.3857676965225711, -2.485082152694067, -5.015298831786753, -3.2942747088580235, -3.4644176689992667, -4.525886214182226, 1.2136920410142387, -5.576705731029836, 2.298726195248532, 3.9996551748632103, 0.7061508154822748, 0.7333761528589113, -4.0781451833195, 2.432323424550988, -0.02254615451357589, -10.132134070340134, 0.06751565627337286, -1.5956106939778756, 1.0693080473297278, -7.769986460482656, -0.3222513530964759, 3.421387958841236, 2.366906069947249, -3.179590442626728, 1.1744768434478376, 6.576142851670416, -2.4334194070774897, 0.6410404255694161], [-1.812557228274693, 3.578188288913943, 0.36163161069991107, 3.780271983176718, -5.733917542613578, -0.6149224932251167, 2.9566958461199033, -1.6573993384649344, -5.509833060246982, 0.20165793266006438, 0.5024231208472071, -0.574044129657994, -3.093289224888729, -0.8336671198792858, -4.747586698415094, 1.4412735229372746, 3.8028559556123014, 2.919029645522475, 3.7273805247188814, -2.5659935239876654, 0.6099837447633693, 5.709209459702654, -1.954099442604315, 0.7195883661055416, -3.2606027620341425, -3.5332674600121337, 0.7017817873791462, 0.03301301342933788, 2.22631274808669, -3.103006726590786, -0.9514050765716833, 0.5852733378905705, 1.8248889210473882, 0.29771006269297334, -1.2419387206528651, 2.6706417365589155, -4.07710734024945, 1.7270584593327487, -0.203423966794188, -3.435941494462183, 0.266956865574584, -4.210216201964213, 0.08369447963735044, 0.5383294272286859, -3.8889427442497944, -0.13112367844762635, 3.6371130650631103, -0.899225195316755, -0.5263331130510821, 0.2078835522303179, 2.601708219459098, 1.205841263561212, -6.564847831987354, -0.43626058113318467, -2.9650145515699524, -0.36752771957602737, -3.2247797409942245, -3.980948356090215, 1.5047063914632604, 2.169092345926246, -3.685736508546485, -0.7201175979522595, 2.5505179568596685, -2.9806288454459438, -4.516554134512239], [-1.708615261636, -1.3191208372823313, -1.7238578608130495, 6.1709982171532864, 1.256793045597202, -2.2712454866741387, 5.108995098955955, -7.077959674113623, 0.8985621033084343, -3.1170512969099815, 3.462698098556695, 4.405048121739608, -0.5903942128347561, 2.0653166664302227, -0.1561121879394876, -4.30568541005071, 5.363915633564219, 0.7487865926843347, 6.30158176628849, -2.508287773778969, 1.3411204052187187, -1.608452242018955, 4.111184961180178, 2.923856493257883, -6.130438982377385, -4.455549234845981, -3.6375119311843216, -7.544256704465794, -3.7050846775301816, -1.2549895529416646, -2.849399274980214, 5.193955927777519, 3.857801204301332, 3.7804496617220535, 6.051262572051301, 2.5705909415377164, 5.127473851401099, -0.591367488442209, 1.7591835381795706, -1.5088506102717438, -4.832706740511817, 1.1691837256081121, -2.65281499161228, -2.3435096777397177, 0.5638610192056633, 0.2396459612569446, 0.17105830226142898, 3.1019888356462153, 0.8552636496133198, -6.235188465138563, 0.39825169856192943, -2.6025707630383663, -3.0800339557825653, -0.6947506026201561, 0.3520607740110523, 6.3077930438840975, -3.003549500170411, 3.0646982187449434, 4.651418709552583, -3.5046343622743334, -1.4584427804109557, 2.717162274086858, 9.234862127269652, 0.3469767014106993, 5.44276928866117]]"
+          },
+          {
+            "call": "gpt_logits(W2, VAL[:64].reshape(2, 32))[:, -1]",
+            "compare": "isclose",
+            "tol": {
+              "rel": 0,
+              "abs": 1e-09
+            },
+            "expect": "[[0.7042474059189975, 2.25479492728495, 0.9446365968381512, -5.809966749701581, -6.00916052074713, 0.7332276611554475, 1.4890460983253928, -1.3331660469271323, 0.6346800222703342, -6.399000016636747, -0.8244021343777961, 0.1194163165925195, -0.0983186502124099, -8.727646644890621, -5.095275239646807, -8.707137770288728, -7.583121463248408, -10.65711342852298, -7.579815107102457, -4.953790893601804, -3.72030407397148, -4.487290667999354, -5.178844631259669, -5.815628402930417, -7.434482838383606, -7.759853126666293, -11.733368315244398, -7.846513246087733, -6.34692312644036, -6.110417791283206, -6.270900155979514, -8.027558496945565, -4.493511645965201, -7.018910618825574, -5.420227169252917, -3.737930512761126, -6.087984032767544, -7.862975949330198, -6.094883593801815, 2.2821978343320897, -0.010090397970977369, 2.3761302934632558, -2.2730939896283364, 6.650874081873224, -2.0214015320616934, -1.8228095772633677, 3.5932716227629755, 5.271911920643564, -2.1867252948294036, -1.5015723355710782, -0.33922304261119435, 0.8710303401384442, -1.0567262456685784, 2.781666246782199, 3.685250964317946, -0.6600879939613018, -1.9117330400759371, 4.1655660949909326, 5.158888680167715, 2.2556944333463504, -0.25479932594220805, 1.9853231962385687, -7.2647290969279155, 1.1063450932690633, -5.512044692411961], [-1.056840714069014, 1.6674722234503327, -0.5553977633126772, -6.578018268767806, -6.449947306614835, 1.094106665836779, 0.1416014363272759, -4.251293792039021, -0.5731664884485912, -6.852021223049047, -0.8147343702466506, -0.9346618199318847, -1.9207565203628667, -1.4951210711669132, -6.537276003992213, -8.634572590724343, -8.506710438342942, -6.2651748782280885, -7.192422953861144, -7.459780758060769, -6.557996448070563, -1.2801441724665636, -5.503901201819021, -10.037795750282738, -5.6267377527591735, -8.040918434868782, -7.220051662970269, -6.095615071540194, -7.30138567781273, -8.178059850945782, -3.613077922269629, -9.5105739723823, -6.90136156010014, -5.10018683109211, -8.494085666341174, -4.406324919785046, -6.8222074727717015, -7.364141116280565, -5.074253730079957, 8.426119313857447, -0.5310963308087413, -3.099742931560472, -3.989109868164405, 7.686556743613907, -0.622299905552487, -3.569112909208623, -0.18917647296564877, 6.983093071621762, -2.1361889087034065, -4.143064077672825, 1.0291179556336074, 2.1837647096706228, -0.738325644746653, 6.304730832124441, -1.0569678999089307, -1.351483112851213, 2.1509090599506986, -2.7060069435340264, 0.7298053611761985, 4.734391327844157, -0.17990910395879744, 1.3096616647501804, -2.482898974728917, 2.6556781226783492, -5.767182582879278]]"
+          },
+          {
+            "call": "held_out_bits(planted(4, 1), VAL[:96])",
+            "compare": "isclose",
+            "tol": {
+              "rel": 0,
+              "abs": 1e-09
+            },
+            "expect": "12.103373897377232"
+          },
+          {
+            "call": "bigram_bits(VAL[:300], VAL[300:400], 0.5)",
+            "compare": "isclose",
+            "tol": {
+              "rel": 0,
+              "abs": 1e-09
+            },
+            "expect": "5.5615085584081845"
+          },
+          {
+            "call": "held_out_bits(W2, VAL)",
+            "compare": "isclose",
+            "tol": {
+              "rel": 0,
+              "abs": 1e-09
+            },
+            "expect": "2.5121497768367202"
+          },
+          {
+            "call": "bigram_bits(TRAIN, VAL, 1.0)",
+            "compare": "isclose",
+            "tol": {
+              "rel": 0,
+              "abs": 1e-09
+            },
+            "expect": "3.5423709012311"
+          },
+          {
+            "call": "held_out_bits(W2, VAL) < bigram_bits(TRAIN, VAL, 1.0)",
+            "compare": "equal",
+            "expect": "True"
+          }
+        ],
+        "budget": 3000,
+        "how": "Submit runs 10 hidden tests, each within $10^{-9}$ of ours. Three planted models check the mask, the norms, the heads, the scale and a second block, and one test reads a batch of two windows. The rest check both losses in bits on short texts and on the held-out 25,000 characters, then the comparison. Text: Andrej Karpathy's Tiny Shakespeare (MIT licence); the weights were trained on its first 225,000 characters for this course.",
+        "mutants": [
+          {
+            "source": "import numpy as np\n\n\ndef gpt_logits(W, idx):\n    idx = np.asarray(idx)\n    T = idx.shape[-1]\n    d = W[\"wte\"].shape[1]\n    dh = d // N_HEAD\n    x = W[\"wte\"][idx] + W[\"wpe\"][:T]\n    mask = np.triu(np.full((T, T), -np.inf), 1)\n    n_layer = sum(1 for k in W if k.endswith(\".qkv_w\"))\n    for i in range(n_layer):\n        p = f\"h{i}.\"\n        a = layer_norm(x, W[p + \"ln1_g\"], W[p + \"ln1_b\"])\n        qkv = a @ W[p + \"qkv_w\"] + W[p + \"qkv_b\"]\n        q, k, v = (np.swapaxes(qkv[..., j * d:(j + 1) * d].reshape(*idx.shape, N_HEAD, dh), -2, -3) for j in range(3))\n        att = softmax(q @ np.swapaxes(k, -1, -2) / np.sqrt(dh))\n        z = np.swapaxes(att @ v, -2, -3).reshape(*idx.shape, d)\n        x = x + z @ W[p + \"proj_w\"] + W[p + \"proj_b\"]\n        a2 = layer_norm(x, W[p + \"ln2_g\"], W[p + \"ln2_b\"])\n        x = x + np.maximum(a2 @ W[p + \"fc_w\"] + W[p + \"fc_b\"], 0.0) @ W[p + \"out_w\"] + W[p + \"out_b\"]\n    return layer_norm(x, W[\"lnf_g\"], W[\"lnf_b\"]) @ W[\"head_w\"] + W[\"head_b\"]\n\n\ndef held_out_bits(W, ids):\n    ids = np.asarray(ids)\n    n = (len(ids) - 1) // 32\n    X = ids[:n * 32].reshape(n, 32)\n    Y = ids[1:n * 32 + 1].reshape(n, 32)\n    z = gpt_logits(W, X)\n    z = z - z.max(-1, keepdims=True)\n    lp = z - np.log(np.exp(z).sum(-1, keepdims=True))\n    return float(-np.take_along_axis(lp, Y[..., None], -1).mean() / np.log(2))\n\n\ndef bigram_bits(train, val, alpha):\n    train, val = np.asarray(train), np.asarray(val)\n    C = np.zeros((65, 65))\n    np.add.at(C, (train[:-1], train[1:]), 1)\n    P = (C + alpha) / (C + alpha).sum(1, keepdims=True)\n    return float(-np.log2(P[val[:-1], val[1:]]).mean())\n",
+            "test": 2,
+            "symptom": "No causal mask: each position reads the characters after it."
+          },
+          {
+            "source": "import numpy as np\n\n\ndef gpt_logits(W, idx):\n    idx = np.asarray(idx)\n    T = idx.shape[-1]\n    d = W[\"wte\"].shape[1]\n    dh = d // N_HEAD\n    x = W[\"wte\"][idx] + W[\"wpe\"][:T]\n    mask = np.triu(np.full((T, T), -np.inf), 1)\n    n_layer = sum(1 for k in W if k.endswith(\".qkv_w\"))\n    for i in range(n_layer):\n        p = f\"h{i}.\"\n        a = x\n        qkv = a @ W[p + \"qkv_w\"] + W[p + \"qkv_b\"]\n        q, k, v = (np.swapaxes(qkv[..., j * d:(j + 1) * d].reshape(*idx.shape, N_HEAD, dh), -2, -3) for j in range(3))\n        att = softmax(q @ np.swapaxes(k, -1, -2) / np.sqrt(dh) + mask)\n        z = np.swapaxes(att @ v, -2, -3).reshape(*idx.shape, d)\n        x = x + z @ W[p + \"proj_w\"] + W[p + \"proj_b\"]\n        a2 = layer_norm(x, W[p + \"ln2_g\"], W[p + \"ln2_b\"])\n        x = x + np.maximum(a2 @ W[p + \"fc_w\"] + W[p + \"fc_b\"], 0.0) @ W[p + \"out_w\"] + W[p + \"out_b\"]\n    return layer_norm(x, W[\"lnf_g\"], W[\"lnf_b\"]) @ W[\"head_w\"] + W[\"head_b\"]\n\n\ndef held_out_bits(W, ids):\n    ids = np.asarray(ids)\n    n = (len(ids) - 1) // 32\n    X = ids[:n * 32].reshape(n, 32)\n    Y = ids[1:n * 32 + 1].reshape(n, 32)\n    z = gpt_logits(W, X)\n    z = z - z.max(-1, keepdims=True)\n    lp = z - np.log(np.exp(z).sum(-1, keepdims=True))\n    return float(-np.take_along_axis(lp, Y[..., None], -1).mean() / np.log(2))\n\n\ndef bigram_bits(train, val, alpha):\n    train, val = np.asarray(train), np.asarray(val)\n    C = np.zeros((65, 65))\n    np.add.at(C, (train[:-1], train[1:]), 1)\n    P = (C + alpha) / (C + alpha).sum(1, keepdims=True)\n    return float(-np.log2(P[val[:-1], val[1:]]).mean())\n",
+            "test": 2,
+            "symptom": "Attention reads the raw stream: the first layer norm is left out."
+          },
+          {
+            "source": "import numpy as np\n\n\ndef gpt_logits(W, idx):\n    idx = np.asarray(idx)\n    T = idx.shape[-1]\n    d = W[\"wte\"].shape[1]\n    dh = d // N_HEAD\n    x = W[\"wte\"][idx] + W[\"wpe\"][:T]\n    mask = np.triu(np.full((T, T), -np.inf), 1)\n    n_layer = sum(1 for k in W if k.endswith(\".qkv_w\"))\n    for i in range(n_layer):\n        p = f\"h{i}.\"\n        a = layer_norm(x, W[p + \"ln1_g\"], W[p + \"ln1_b\"])\n        qkv = a @ W[p + \"qkv_w\"] + W[p + \"qkv_b\"]\n        q, k, v = (np.swapaxes(qkv[..., j * d:(j + 1) * d].reshape(*idx.shape, N_HEAD, dh), -2, -3) for j in range(3))\n        att = softmax(q @ np.swapaxes(k, -1, -2) / np.sqrt(dh) + mask)\n        z = np.swapaxes(att @ v, -2, -3).reshape(*idx.shape, d)\n        x = x + z @ W[p + \"proj_w\"] + W[p + \"proj_b\"]\n        a2 = layer_norm(x, W[p + \"ln2_g\"], W[p + \"ln2_b\"])\n        x = x + np.maximum(a2 @ W[p + \"fc_w\"] + W[p + \"fc_b\"], 0.0) @ W[p + \"out_w\"] + W[p + \"out_b\"]\n    return x @ W[\"head_w\"] + W[\"head_b\"]\n\n\ndef held_out_bits(W, ids):\n    ids = np.asarray(ids)\n    n = (len(ids) - 1) // 32\n    X = ids[:n * 32].reshape(n, 32)\n    Y = ids[1:n * 32 + 1].reshape(n, 32)\n    z = gpt_logits(W, X)\n    z = z - z.max(-1, keepdims=True)\n    lp = z - np.log(np.exp(z).sum(-1, keepdims=True))\n    return float(-np.take_along_axis(lp, Y[..., None], -1).mean() / np.log(2))\n\n\ndef bigram_bits(train, val, alpha):\n    train, val = np.asarray(train), np.asarray(val)\n    C = np.zeros((65, 65))\n    np.add.at(C, (train[:-1], train[1:]), 1)\n    P = (C + alpha) / (C + alpha).sum(1, keepdims=True)\n    return float(-np.log2(P[val[:-1], val[1:]]).mean())\n",
+            "test": 2,
+            "symptom": "The final layer norm lnf is left out."
+          },
+          {
+            "source": "import numpy as np\n\n\ndef gpt_logits(W, idx):\n    idx = np.asarray(idx)\n    T = idx.shape[-1]\n    d = W[\"wte\"].shape[1]\n    dh = d // N_HEAD\n    x = W[\"wte\"][idx]\n    mask = np.triu(np.full((T, T), -np.inf), 1)\n    n_layer = sum(1 for k in W if k.endswith(\".qkv_w\"))\n    for i in range(n_layer):\n        p = f\"h{i}.\"\n        a = layer_norm(x, W[p + \"ln1_g\"], W[p + \"ln1_b\"])\n        qkv = a @ W[p + \"qkv_w\"] + W[p + \"qkv_b\"]\n        q, k, v = (np.swapaxes(qkv[..., j * d:(j + 1) * d].reshape(*idx.shape, N_HEAD, dh), -2, -3) for j in range(3))\n        att = softmax(q @ np.swapaxes(k, -1, -2) / np.sqrt(dh) + mask)\n        z = np.swapaxes(att @ v, -2, -3).reshape(*idx.shape, d)\n        x = x + z @ W[p + \"proj_w\"] + W[p + \"proj_b\"]\n        a2 = layer_norm(x, W[p + \"ln2_g\"], W[p + \"ln2_b\"])\n        x = x + np.maximum(a2 @ W[p + \"fc_w\"] + W[p + \"fc_b\"], 0.0) @ W[p + \"out_w\"] + W[p + \"out_b\"]\n    return layer_norm(x, W[\"lnf_g\"], W[\"lnf_b\"]) @ W[\"head_w\"] + W[\"head_b\"]\n\n\ndef held_out_bits(W, ids):\n    ids = np.asarray(ids)\n    n = (len(ids) - 1) // 32\n    X = ids[:n * 32].reshape(n, 32)\n    Y = ids[1:n * 32 + 1].reshape(n, 32)\n    z = gpt_logits(W, X)\n    z = z - z.max(-1, keepdims=True)\n    lp = z - np.log(np.exp(z).sum(-1, keepdims=True))\n    return float(-np.take_along_axis(lp, Y[..., None], -1).mean() / np.log(2))\n\n\ndef bigram_bits(train, val, alpha):\n    train, val = np.asarray(train), np.asarray(val)\n    C = np.zeros((65, 65))\n    np.add.at(C, (train[:-1], train[1:]), 1)\n    P = (C + alpha) / (C + alpha).sum(1, keepdims=True)\n    return float(-np.log2(P[val[:-1], val[1:]]).mean())\n",
+            "test": 2,
+            "symptom": "No position embeddings."
+          },
+          {
+            "source": "import numpy as np\n\n\ndef gpt_logits(W, idx):\n    idx = np.asarray(idx)\n    T = idx.shape[-1]\n    d = W[\"wte\"].shape[1]\n    dh = d // N_HEAD\n    x = W[\"wte\"][idx] + W[\"wpe\"][:T]\n    mask = np.triu(np.full((T, T), -np.inf), 1)\n    n_layer = sum(1 for k in W if k.endswith(\".qkv_w\"))\n    for i in range(n_layer):\n        p = f\"h{i}.\"\n        a = layer_norm(x, W[p + \"ln1_g\"], W[p + \"ln1_b\"])\n        qkv = a @ W[p + \"qkv_w\"] + W[p + \"qkv_b\"]\n        q, k, v = (np.swapaxes(qkv[..., j * d:(j + 1) * d].reshape(*idx.shape[:-1], N_HEAD, T, dh), -2, -2) for j in range(3))\n        att = softmax(q @ np.swapaxes(k, -1, -2) / np.sqrt(dh) + mask)\n        z = np.swapaxes(att @ v, -2, -3).reshape(*idx.shape, d)\n        x = x + z @ W[p + \"proj_w\"] + W[p + \"proj_b\"]\n        a2 = layer_norm(x, W[p + \"ln2_g\"], W[p + \"ln2_b\"])\n        x = x + np.maximum(a2 @ W[p + \"fc_w\"] + W[p + \"fc_b\"], 0.0) @ W[p + \"out_w\"] + W[p + \"out_b\"]\n    return layer_norm(x, W[\"lnf_g\"], W[\"lnf_b\"]) @ W[\"head_w\"] + W[\"head_b\"]\n\n\ndef held_out_bits(W, ids):\n    ids = np.asarray(ids)\n    n = (len(ids) - 1) // 32\n    X = ids[:n * 32].reshape(n, 32)\n    Y = ids[1:n * 32 + 1].reshape(n, 32)\n    z = gpt_logits(W, X)\n    z = z - z.max(-1, keepdims=True)\n    lp = z - np.log(np.exp(z).sum(-1, keepdims=True))\n    return float(-np.take_along_axis(lp, Y[..., None], -1).mean() / np.log(2))\n\n\ndef bigram_bits(train, val, alpha):\n    train, val = np.asarray(train), np.asarray(val)\n    C = np.zeros((65, 65))\n    np.add.at(C, (train[:-1], train[1:]), 1)\n    P = (C + alpha) / (C + alpha).sum(1, keepdims=True)\n    return float(-np.log2(P[val[:-1], val[1:]]).mean())\n",
+            "test": 2,
+            "symptom": "Splits the heads by reshaping alone, so a head gets a block of positions, not of features."
+          },
+          {
+            "source": "import numpy as np\n\n\ndef gpt_logits(W, idx):\n    idx = np.asarray(idx)\n    T = idx.shape[-1]\n    d = W[\"wte\"].shape[1]\n    dh = d // N_HEAD\n    x = W[\"wte\"][idx] + W[\"wpe\"][:T]\n    mask = np.triu(np.full((T, T), -np.inf), 1)\n    n_layer = sum(1 for k in W if k.endswith(\".qkv_w\"))\n    for i in range(n_layer):\n        p = f\"h{i}.\"\n        a = layer_norm(x, W[p + \"ln1_g\"], W[p + \"ln1_b\"])\n        qkv = a @ W[p + \"qkv_w\"] + W[p + \"qkv_b\"]\n        q, k, v = (np.swapaxes(qkv[..., j * d:(j + 1) * d].reshape(*idx.shape, N_HEAD, dh), -2, -3) for j in range(3))\n        att = softmax(q @ np.swapaxes(k, -1, -2) / np.sqrt(d) + mask)\n        z = np.swapaxes(att @ v, -2, -3).reshape(*idx.shape, d)\n        x = x + z @ W[p + \"proj_w\"] + W[p + \"proj_b\"]\n        a2 = layer_norm(x, W[p + \"ln2_g\"], W[p + \"ln2_b\"])\n        x = x + np.maximum(a2 @ W[p + \"fc_w\"] + W[p + \"fc_b\"], 0.0) @ W[p + \"out_w\"] + W[p + \"out_b\"]\n    return layer_norm(x, W[\"lnf_g\"], W[\"lnf_b\"]) @ W[\"head_w\"] + W[\"head_b\"]\n\n\ndef held_out_bits(W, ids):\n    ids = np.asarray(ids)\n    n = (len(ids) - 1) // 32\n    X = ids[:n * 32].reshape(n, 32)\n    Y = ids[1:n * 32 + 1].reshape(n, 32)\n    z = gpt_logits(W, X)\n    z = z - z.max(-1, keepdims=True)\n    lp = z - np.log(np.exp(z).sum(-1, keepdims=True))\n    return float(-np.take_along_axis(lp, Y[..., None], -1).mean() / np.log(2))\n\n\ndef bigram_bits(train, val, alpha):\n    train, val = np.asarray(train), np.asarray(val)\n    C = np.zeros((65, 65))\n    np.add.at(C, (train[:-1], train[1:]), 1)\n    P = (C + alpha) / (C + alpha).sum(1, keepdims=True)\n    return float(-np.log2(P[val[:-1], val[1:]]).mean())\n",
+            "test": 3,
+            "symptom": "Scales the scores by the model width, not the head width."
+          },
+          {
+            "source": "import numpy as np\n\n\ndef gpt_logits(W, idx):\n    idx = np.asarray(idx)\n    T = idx.shape[-1]\n    d = W[\"wte\"].shape[1]\n    dh = d // N_HEAD\n    x = W[\"wte\"][idx] + W[\"wpe\"][:T]\n    mask = np.triu(np.full((T, T), -np.inf), 1)\n    n_layer = sum(1 for k in W if k.endswith(\".qkv_w\"))\n    for i in range(1):\n        p = f\"h{i}.\"\n        a = layer_norm(x, W[p + \"ln1_g\"], W[p + \"ln1_b\"])\n        qkv = a @ W[p + \"qkv_w\"] + W[p + \"qkv_b\"]\n        q, k, v = (np.swapaxes(qkv[..., j * d:(j + 1) * d].reshape(*idx.shape, N_HEAD, dh), -2, -3) for j in range(3))\n        att = softmax(q @ np.swapaxes(k, -1, -2) / np.sqrt(dh) + mask)\n        z = np.swapaxes(att @ v, -2, -3).reshape(*idx.shape, d)\n        x = x + z @ W[p + \"proj_w\"] + W[p + \"proj_b\"]\n        a2 = layer_norm(x, W[p + \"ln2_g\"], W[p + \"ln2_b\"])\n        x = x + np.maximum(a2 @ W[p + \"fc_w\"] + W[p + \"fc_b\"], 0.0) @ W[p + \"out_w\"] + W[p + \"out_b\"]\n    return layer_norm(x, W[\"lnf_g\"], W[\"lnf_b\"]) @ W[\"head_w\"] + W[\"head_b\"]\n\n\ndef held_out_bits(W, ids):\n    ids = np.asarray(ids)\n    n = (len(ids) - 1) // 32\n    X = ids[:n * 32].reshape(n, 32)\n    Y = ids[1:n * 32 + 1].reshape(n, 32)\n    z = gpt_logits(W, X)\n    z = z - z.max(-1, keepdims=True)\n    lp = z - np.log(np.exp(z).sum(-1, keepdims=True))\n    return float(-np.take_along_axis(lp, Y[..., None], -1).mean() / np.log(2))\n\n\ndef bigram_bits(train, val, alpha):\n    train, val = np.asarray(train), np.asarray(val)\n    C = np.zeros((65, 65))\n    np.add.at(C, (train[:-1], train[1:]), 1)\n    P = (C + alpha) / (C + alpha).sum(1, keepdims=True)\n    return float(-np.log2(P[val[:-1], val[1:]]).mean())\n",
+            "test": 4,
+            "symptom": "Runs the first block only."
+          },
+          {
+            "source": "import numpy as np\n\n\ndef gpt_logits(W, idx):\n    idx = np.asarray(idx)\n    T = idx.shape[0]\n    d = W[\"wte\"].shape[1]\n    dh = d // N_HEAD\n    x = W[\"wte\"][idx] + W[\"wpe\"][:T]\n    mask = np.triu(np.full((T, T), -np.inf), 1)\n    n_layer = sum(1 for k in W if k.endswith(\".qkv_w\"))\n    for i in range(n_layer):\n        p = f\"h{i}.\"\n        a = layer_norm(x, W[p + \"ln1_g\"], W[p + \"ln1_b\"])\n        qkv = a @ W[p + \"qkv_w\"] + W[p + \"qkv_b\"]\n        q, k, v = (np.swapaxes(qkv[..., j * d:(j + 1) * d].reshape(*idx.shape, N_HEAD, dh), -2, -3) for j in range(3))\n        att = softmax(q @ np.swapaxes(k, -1, -2) / np.sqrt(dh) + mask)\n        z = np.swapaxes(att @ v, -2, -3).reshape(*idx.shape, d)\n        x = x + z @ W[p + \"proj_w\"] + W[p + \"proj_b\"]\n        a2 = layer_norm(x, W[p + \"ln2_g\"], W[p + \"ln2_b\"])\n        x = x + np.maximum(a2 @ W[p + \"fc_w\"] + W[p + \"fc_b\"], 0.0) @ W[p + \"out_w\"] + W[p + \"out_b\"]\n    return layer_norm(x, W[\"lnf_g\"], W[\"lnf_b\"]) @ W[\"head_w\"] + W[\"head_b\"]\n\n\ndef held_out_bits(W, ids):\n    ids = np.asarray(ids)\n    n = (len(ids) - 1) // 32\n    X = ids[:n * 32].reshape(n, 32)\n    Y = ids[1:n * 32 + 1].reshape(n, 32)\n    z = gpt_logits(W, X)\n    z = z - z.max(-1, keepdims=True)\n    lp = z - np.log(np.exp(z).sum(-1, keepdims=True))\n    return float(-np.take_along_axis(lp, Y[..., None], -1).mean() / np.log(2))\n\n\ndef bigram_bits(train, val, alpha):\n    train, val = np.asarray(train), np.asarray(val)\n    C = np.zeros((65, 65))\n    np.add.at(C, (train[:-1], train[1:]), 1)\n    P = (C + alpha) / (C + alpha).sum(1, keepdims=True)\n    return float(-np.log2(P[val[:-1], val[1:]]).mean())\n",
+            "test": 5,
+            "symptom": "Takes T from the first axis, so a batch of windows fails."
+          },
+          {
+            "source": "import numpy as np\n\n\ndef gpt_logits(W, idx):\n    idx = np.asarray(idx)\n    T = idx.shape[-1]\n    d = W[\"wte\"].shape[1]\n    dh = d // N_HEAD\n    x = W[\"wte\"][idx] + W[\"wpe\"][:T]\n    mask = np.triu(np.full((T, T), -np.inf), 1)\n    n_layer = sum(1 for k in W if k.endswith(\".qkv_w\"))\n    for i in range(n_layer):\n        p = f\"h{i}.\"\n        a = layer_norm(x, W[p + \"ln1_g\"], W[p + \"ln1_b\"])\n        qkv = a @ W[p + \"qkv_w\"] + W[p + \"qkv_b\"]\n        q, k, v = (np.swapaxes(qkv[..., j * d:(j + 1) * d].reshape(*idx.shape, N_HEAD, dh), -2, -3) for j in range(3))\n        att = softmax(q @ np.swapaxes(k, -1, -2) / np.sqrt(dh) + mask)\n        z = np.swapaxes(att @ v, -2, -3).reshape(*idx.shape, d)\n        x = x + z @ W[p + \"proj_w\"] + W[p + \"proj_b\"]\n        a2 = layer_norm(x, W[p + \"ln2_g\"], W[p + \"ln2_b\"])\n        x = x + np.maximum(a2 @ W[p + \"fc_w\"] + W[p + \"fc_b\"], 0.0) @ W[p + \"out_w\"] + W[p + \"out_b\"]\n    return layer_norm(x, W[\"lnf_g\"], W[\"lnf_b\"]) @ W[\"head_w\"] + W[\"head_b\"]\n\n\ndef held_out_bits(W, ids):\n    ids = np.asarray(ids)\n    n = (len(ids) - 1) // 32\n    X = ids[:n * 32].reshape(n, 32)\n    Y = ids[1:n * 32 + 1].reshape(n, 32)\n    z = gpt_logits(W, X)\n    z = z - z.max(-1, keepdims=True)\n    lp = z - np.log(np.exp(z).sum(-1, keepdims=True))\n    return float(-np.take_along_axis(lp, Y[..., None], -1).mean())\n\n\ndef bigram_bits(train, val, alpha):\n    train, val = np.asarray(train), np.asarray(val)\n    C = np.zeros((65, 65))\n    np.add.at(C, (train[:-1], train[1:]), 1)\n    P = (C + alpha) / (C + alpha).sum(1, keepdims=True)\n    return float(-np.log2(P[val[:-1], val[1:]]).mean())\n",
+            "test": 6,
+            "symptom": "Returns the GPT's loss in nats, not bits."
+          },
+          {
+            "source": "import numpy as np\n\n\ndef gpt_logits(W, idx):\n    idx = np.asarray(idx)\n    T = idx.shape[-1]\n    d = W[\"wte\"].shape[1]\n    dh = d // N_HEAD\n    x = W[\"wte\"][idx] + W[\"wpe\"][:T]\n    mask = np.triu(np.full((T, T), -np.inf), 1)\n    n_layer = sum(1 for k in W if k.endswith(\".qkv_w\"))\n    for i in range(n_layer):\n        p = f\"h{i}.\"\n        a = layer_norm(x, W[p + \"ln1_g\"], W[p + \"ln1_b\"])\n        qkv = a @ W[p + \"qkv_w\"] + W[p + \"qkv_b\"]\n        q, k, v = (np.swapaxes(qkv[..., j * d:(j + 1) * d].reshape(*idx.shape, N_HEAD, dh), -2, -3) for j in range(3))\n        att = softmax(q @ np.swapaxes(k, -1, -2) / np.sqrt(dh) + mask)\n        z = np.swapaxes(att @ v, -2, -3).reshape(*idx.shape, d)\n        x = x + z @ W[p + \"proj_w\"] + W[p + \"proj_b\"]\n        a2 = layer_norm(x, W[p + \"ln2_g\"], W[p + \"ln2_b\"])\n        x = x + np.maximum(a2 @ W[p + \"fc_w\"] + W[p + \"fc_b\"], 0.0) @ W[p + \"out_w\"] + W[p + \"out_b\"]\n    return layer_norm(x, W[\"lnf_g\"], W[\"lnf_b\"]) @ W[\"head_w\"] + W[\"head_b\"]\n\n\ndef held_out_bits(W, ids):\n    ids = np.asarray(ids)\n    n = len(ids) // 32\n    X = ids[:n * 32].reshape(n, 32)\n    Y = ids[1:n * 32 + 1].reshape(n, 32)\n    z = gpt_logits(W, X)\n    z = z - z.max(-1, keepdims=True)\n    lp = z - np.log(np.exp(z).sum(-1, keepdims=True))\n    return float(-np.take_along_axis(lp, Y[..., None], -1).mean() / np.log(2))\n\n\ndef bigram_bits(train, val, alpha):\n    train, val = np.asarray(train), np.asarray(val)\n    C = np.zeros((65, 65))\n    np.add.at(C, (train[:-1], train[1:]), 1)\n    P = (C + alpha) / (C + alpha).sum(1, keepdims=True)\n    return float(-np.log2(P[val[:-1], val[1:]]).mean())\n",
+            "test": 6,
+            "symptom": "Counts one window too many when the length is a multiple of 32."
+          },
+          {
+            "source": "import numpy as np\n\n\ndef gpt_logits(W, idx):\n    idx = np.asarray(idx)\n    T = idx.shape[-1]\n    d = W[\"wte\"].shape[1]\n    dh = d // N_HEAD\n    x = W[\"wte\"][idx] + W[\"wpe\"][:T]\n    mask = np.triu(np.full((T, T), -np.inf), 1)\n    n_layer = sum(1 for k in W if k.endswith(\".qkv_w\"))\n    for i in range(n_layer):\n        p = f\"h{i}.\"\n        a = layer_norm(x, W[p + \"ln1_g\"], W[p + \"ln1_b\"])\n        qkv = a @ W[p + \"qkv_w\"] + W[p + \"qkv_b\"]\n        q, k, v = (np.swapaxes(qkv[..., j * d:(j + 1) * d].reshape(*idx.shape, N_HEAD, dh), -2, -3) for j in range(3))\n        att = softmax(q @ np.swapaxes(k, -1, -2) / np.sqrt(dh) + mask)\n        z = np.swapaxes(att @ v, -2, -3).reshape(*idx.shape, d)\n        x = x + z @ W[p + \"proj_w\"] + W[p + \"proj_b\"]\n        a2 = layer_norm(x, W[p + \"ln2_g\"], W[p + \"ln2_b\"])\n        x = x + np.maximum(a2 @ W[p + \"fc_w\"] + W[p + \"fc_b\"], 0.0) @ W[p + \"out_w\"] + W[p + \"out_b\"]\n    return layer_norm(x, W[\"lnf_g\"], W[\"lnf_b\"]) @ W[\"head_w\"] + W[\"head_b\"]\n\n\ndef held_out_bits(W, ids):\n    ids = np.asarray(ids)\n    n = (len(ids) - 1) // 32\n    X = ids[:n * 32].reshape(n, 32)\n    Y = ids[1:n * 32 + 1].reshape(n, 32)\n    z = gpt_logits(W, X)\n    z = z - z.max(-1, keepdims=True)\n    lp = z - np.log(np.exp(z).sum(-1, keepdims=True))\n    return float(-np.take_along_axis(lp, Y[..., None], -1).mean() / np.log(2))\n\n\ndef bigram_bits(train, val, alpha):\n    train, val = np.asarray(train), np.asarray(val)\n    C = np.zeros((65, 65))\n    both = np.concatenate([train, val])\n    np.add.at(C, (both[:-1], both[1:]), 1)\n    P = (C + alpha) / (C + alpha).sum(1, keepdims=True)\n    return float(-np.log2(P[val[:-1], val[1:]]).mean())\n",
+            "test": 7,
+            "symptom": "Counts the bigram on the training and held-out text together."
+          },
+          {
+            "source": "import numpy as np\n\n\ndef gpt_logits(W, idx):\n    idx = np.asarray(idx)\n    T = idx.shape[-1]\n    d = W[\"wte\"].shape[1]\n    dh = d // N_HEAD\n    x = W[\"wte\"][idx] + W[\"wpe\"][:T]\n    mask = np.triu(np.full((T, T), -np.inf), 1)\n    n_layer = sum(1 for k in W if k.endswith(\".qkv_w\"))\n    for i in range(n_layer):\n        p = f\"h{i}.\"\n        a = layer_norm(x, W[p + \"ln1_g\"], W[p + \"ln1_b\"])\n        qkv = a @ W[p + \"qkv_w\"] + W[p + \"qkv_b\"]\n        q, k, v = (np.swapaxes(qkv[..., j * d:(j + 1) * d].reshape(*idx.shape, N_HEAD, dh), -2, -3) for j in range(3))\n        att = softmax(q @ np.swapaxes(k, -1, -2) / np.sqrt(dh) + mask)\n        z = np.swapaxes(att @ v, -2, -3).reshape(*idx.shape, d)\n        x = x + z @ W[p + \"proj_w\"] + W[p + \"proj_b\"]\n        a2 = layer_norm(x, W[p + \"ln2_g\"], W[p + \"ln2_b\"])\n        x = x + np.maximum(a2 @ W[p + \"fc_w\"] + W[p + \"fc_b\"], 0.0) @ W[p + \"out_w\"] + W[p + \"out_b\"]\n    return layer_norm(x, W[\"lnf_g\"], W[\"lnf_b\"]) @ W[\"head_w\"] + W[\"head_b\"]\n\n\ndef held_out_bits(W, ids):\n    ids = np.asarray(ids)\n    n = (len(ids) - 1) // 32\n    X = ids[:n * 32].reshape(n, 32)\n    Y = ids[1:n * 32 + 1].reshape(n, 32)\n    z = gpt_logits(W, X)\n    z = z - z.max(-1, keepdims=True)\n    lp = z - np.log(np.exp(z).sum(-1, keepdims=True))\n    return float(-np.take_along_axis(lp, Y[..., None], -1).mean() / np.log(2))\n\n\ndef bigram_bits(train, val, alpha):\n    train, val = np.asarray(train), np.asarray(val)\n    C = np.zeros((65, 65))\n    np.add.at(C, (train[:-1], train[1:]), 1)\n    P = (C + 1) / (C + 1).sum(1, keepdims=True)\n    return float(-np.log2(P[val[:-1], val[1:]]).mean())\n",
+            "test": 7,
+            "symptom": "Always adds 1, whatever alpha is."
+          },
+          {
+            "source": "import numpy as np\n\n\ndef gpt_logits(W, idx):\n    idx = np.asarray(idx)\n    T = idx.shape[-1]\n    d = W[\"wte\"].shape[1]\n    dh = d // N_HEAD\n    x = W[\"wte\"][idx] + W[\"wpe\"][:T]\n    mask = np.triu(np.full((T, T), -np.inf), 1)\n    n_layer = sum(1 for k in W if k.endswith(\".qkv_w\"))\n    for i in range(n_layer):\n        p = f\"h{i}.\"\n        a = layer_norm(x, W[p + \"ln1_g\"], W[p + \"ln1_b\"])\n        qkv = a @ W[p + \"qkv_w\"] + W[p + \"qkv_b\"]\n        q, k, v = (np.swapaxes(qkv[..., j * d:(j + 1) * d].reshape(*idx.shape, N_HEAD, dh), -2, -3) for j in range(3))\n        att = softmax(q @ np.swapaxes(k, -1, -2) / np.sqrt(dh) + mask)\n        z = np.swapaxes(att @ v, -2, -3).reshape(*idx.shape, d)\n        x = x + z @ W[p + \"proj_w\"] + W[p + \"proj_b\"]\n        a2 = layer_norm(x, W[p + \"ln2_g\"], W[p + \"ln2_b\"])\n        x = x + np.maximum(a2 @ W[p + \"fc_w\"] + W[p + \"fc_b\"], 0.0) @ W[p + \"out_w\"] + W[p + \"out_b\"]\n    return layer_norm(x, W[\"lnf_g\"], W[\"lnf_b\"]) @ W[\"head_w\"] + W[\"head_b\"]\n\n\ndef held_out_bits(W, ids):\n    ids = np.asarray(ids)\n    n = (len(ids) - 1) // 32\n    X = ids[:n * 32].reshape(n, 32)\n    Y = ids[1:n * 32 + 1].reshape(n, 32)\n    z = gpt_logits(W, X)\n    z = z - z.max(-1, keepdims=True)\n    lp = z - np.log(np.exp(z).sum(-1, keepdims=True))\n    return float(-np.take_along_axis(lp, Y[..., None], -1).mean() / np.log(2))\n\n\ndef bigram_bits(train, val, alpha):\n    train, val = np.asarray(train), np.asarray(val)\n    C = np.zeros((65, 65))\n    np.add.at(C, (train[:-1], train[1:]), 1)\n    P = (C + alpha) / (C + alpha).sum(1, keepdims=True)\n    return float(-np.log(P[val[:-1], val[1:]]).mean())\n",
+            "test": 7,
+            "symptom": "Returns the bigram's loss in nats."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "The two-block GPT scores 2.5121 bits a character on the held-out text, and the add-one bigram 3.5424: it wins by 1.0302 bits.",
+        "generic": "Read the first failing test.",
+        "byKey": {
+          "test-2": "With flat attention only the plumbing matters. Check the causal mask, the order inside a block (norm, sublayer, add back), the position rows added to the embeddings, and `lnf` before the head.",
+          "test-3": "Cut queries, keys and values into 4 heads of consecutive features, $(T, 4, d/4)$ then heads first, and divide the scores by $\\sqrt{d/4}$, the head's width.",
+          "test-4": "Run every block in turn: count the `h<i>.qkv_w` arrays rather than assuming one.",
+          "test-5": "Take $T$ from the last axis of `idx`, so a batch of windows of shape $(B, T)$ works too.",
+          "test-6": "Cut $\\lfloor (n - 1)/32 \\rfloor$ windows for $n$ ids, so every target has its input. Then average $-\\log_2 p$, the loss in nats divided by $\\ln 2$.",
+          "test-7": "Count pairs in `train` only, add `alpha` to all $65 \\times 65$ counts, and average $-\\log_2 P$ over the pairs of `val`. Counting the held-out pairs too is a leak."
+        }
+      },
+      "explain": {
+        "text": "Both models are scored on the same 25,000 held-out characters, in bits: 2.5121 against 3.5424. The GPT's attention reads up to 32 characters back, where the bigram reads one."
+      }
+    },
+    {
+      "id": "e-agent-harness",
+      "difficulty": 5,
+      "skills": [
+        "llm-agents"
+      ],
+      "tags": [
+        "agent-loop"
+      ],
+      "pace": 720,
+      "title": "A harness with a scorecard",
+      "prose": "A model is a function of the messages so far. It returns `{\"type\": \"answer\", \"text\": ...}` or `{\"type\": \"tool_call\", \"name\": ..., \"arguments\": <JSON text>}`. `TOOLS` maps a name to a Python function. `scripted(*replies)` builds a stand-in model, and `call`, `raw_call`, `answer` and `trace` help the tests.",
+      "question": "Write `run_harness(question, model, tools, max_steps)`, returning `(status, messages)`. Append each reply as an assistant message and each tool's outcome as a `tool` message with the tool's `name`. The outcome is `{\"result\": value}`, or `{\"error\": text}` for an unknown name (its text lists the tool names), broken JSON or a tool that raises. Stop with `\"answered\"` on an answer, `\"repeating\"` once the last 3 calls match in name and arguments text, and `\"capped\"` after `max_steps` model calls. Then write `scorecard(run, expected, required)`, returning `(success, tool calls, errors)`. A run succeeds when it answered `expected` and every tool in `required` returned a result at least once.",
+      "widget": {
+        "kind": "code",
+        "language": "python",
+        "starter": "import json\n\n\ndef run_harness(question, model, tools, max_steps):\n    # messages start as [{\"role\": \"user\", \"content\": question}]\n    # each step: reply = model(messages), appended as an assistant message; an answer ends the run (\"answered\")\n    # a tool call: its result {\"result\": value} or {\"error\": message}, appended as a tool message with the tool's name\n    # stop with \"repeating\" when the last 3 calls are identical, and with \"capped\" after max_steps model calls\n    ...\n\n\ndef scorecard(run, expected, required):\n    # (success, tool calls, errors)\n    ...\n",
+        "solution": "import json\n\n\ndef run_harness(question, model, tools, max_steps):\n    messages = [{\"role\": \"user\", \"content\": question}]\n    calls = []\n    for _ in range(max_steps):\n        reply = model(messages)\n        messages.append({\"role\": \"assistant\", \"content\": reply})\n        if reply[\"type\"] == \"answer\":\n            return \"answered\", messages\n        name = reply[\"name\"]\n        if name not in tools:\n            result = {\"error\": f\"unknown tool {name}; the tools are \" + \", \".join(sorted(tools))}\n        else:\n            try:\n                args = json.loads(reply[\"arguments\"])\n            except ValueError:\n                result = {\"error\": \"the arguments are not valid JSON\"}\n            else:\n                try:\n                    result = {\"result\": tools[name](**args)}\n                except Exception as e:\n                    result = {\"error\": str(e)}\n        messages.append({\"role\": \"tool\", \"name\": name, \"content\": result})\n        calls.append((name, reply[\"arguments\"]))\n        if len(calls) >= 3 and calls[-1] == calls[-2] == calls[-3]:\n            return \"repeating\", messages\n    return \"capped\", messages\n\n\ndef scorecard(run, expected, required):\n    status, messages = run\n    results = [m for m in messages if m[\"role\"] == \"tool\"]\n    errors = sum(1 for m in results if \"error\" in m[\"content\"])\n    used = {m[\"name\"] for m in results if \"result\" in m[\"content\"]}\n    success = (status == \"answered\" and messages[-1][\"content\"][\"text\"] == expected\n               and all(t in used for t in required))\n    return success, len(results), errors\n",
+        "prelude": "import json\n\nCLOSES = {(\"CORR\", \"2024-03-04\"): 101.25, (\"CORR\", \"2024-03-15\"): 104.5,\n          (\"HALL\", \"2024-03-04\"): 31.1, (\"HALL\", \"2024-03-15\"): 29.8}\n\n\ndef get_close(ticker, date):\n    if (ticker, date) not in CLOSES:\n        raise ValueError(f\"no close for {ticker} on {date}\")\n    return CLOSES[(ticker, date)]\n\n\ndef pct_change(a, b):\n    return round(100 * (b - a) / a, 2)\n\n\nTOOLS = {\"get_close\": get_close, \"pct_change\": pct_change}\n\n\ndef call(name, **args):\n    return {\"type\": \"tool_call\", \"name\": name, \"arguments\": json.dumps(args)}\n\n\ndef raw_call(name, text):\n    return {\"type\": \"tool_call\", \"name\": name, \"arguments\": text}\n\n\ndef answer(text):\n    return {\"type\": \"answer\", \"text\": text}\n\n\ndef scripted(*replies):\n    \"\"\"A stand-in model: it gives these replies in turn, whatever it reads, then repeats the last one.\"\"\"\n    n = [0]\n\n    def model(messages):\n        r = replies[min(n[0], len(replies) - 1)]\n        n[0] += 1\n        return r\n    return model\n\n\ndef trace(run):\n    \"\"\"A short view of a run: the status, then one tag per message after the question.\"\"\"\n    status, messages = run\n    tags = []\n    for m in messages[1:]:\n        c = m[\"content\"]\n        if m[\"role\"] == \"assistant\":\n            tags.append(\"answer\" if c[\"type\"] == \"answer\" else \"call \" + c[\"name\"])\n        else:\n            tags.append(m[\"role\"] + (\" error\" if \"error\" in c else \" result\"))\n    return [status] + tags\n",
+        "examples": [
+          {
+            "setup": "m = scripted(call('get_close', ticker='CORR', date='2024-03-15'), answer('104.5'))",
+            "call": "trace(run_harness('q', m, TOOLS, 6))",
+            "compare": "equal",
+            "expect": "['answered', 'call get_close', 'tool result', 'answer']"
+          },
+          {
+            "setup": "m = scripted(call('get_close', ticker='CORR', date='2024-03-15'), answer('104.5'))",
+            "call": "list(scorecard(run_harness('q', m, TOOLS, 6), '104.5', ['get_close']))",
+            "compare": "equal",
+            "expect": "[True, 1, 0]"
+          }
+        ],
+        "tests": [
+          {
+            "setup": "m = scripted(answer('101.25'))",
+            "call": "trace(run_harness('q', m, TOOLS, 6))",
+            "compare": "equal",
+            "expect": "['answered', 'answer']"
+          },
+          {
+            "setup": "m = scripted(call('get_close', ticker='CORR', date='2024-03-04'), answer('101.25'))",
+            "call": "trace(run_harness('q', m, TOOLS, 6))",
+            "compare": "equal",
+            "expect": "['answered', 'call get_close', 'tool result', 'answer']"
+          },
+          {
+            "setup": "m = scripted(call('get_close', ticker='HALL', date='2024-03-15'), answer('29.8'))",
+            "call": "run_harness('q', m, TOOLS, 6)[1][2]",
+            "compare": "equal",
+            "expect": "{'role': 'tool', 'name': 'get_close', 'content': {'result': 29.8}}"
+          },
+          {
+            "setup": "m = scripted(call('get_close', ticker='CORR', date='2024-03-29'), call('get_close', ticker='CORR', date='2024-03-15'), answer('104.5'))",
+            "call": "trace(run_harness('q', m, TOOLS, 6))",
+            "compare": "equal",
+            "expect": "['answered', 'call get_close', 'tool error', 'call get_close', 'tool result', 'answer']"
+          },
+          {
+            "setup": "m = scripted(raw_call('get_close', '{ticker: CORR}'), answer('none'))",
+            "call": "trace(run_harness('q', m, TOOLS, 6))",
+            "compare": "equal",
+            "expect": "['answered', 'call get_close', 'tool error', 'answer']"
+          },
+          {
+            "setup": "m = scripted(call('get_price', ticker='CORR'), answer('none'))\nrun = run_harness('q', m, TOOLS, 6)",
+            "call": "trace(run) + [all(n in run[1][2]['content'].get('error', '') for n in TOOLS)]",
+            "compare": "equal",
+            "expect": "['answered', 'call get_price', 'tool error', 'answer', True]"
+          },
+          {
+            "setup": "m = scripted(call('pct_change', a=10, b=11), call('pct_change', a=10, b=12), call('pct_change', a=10, b=11), call('pct_change', a=10, b=12), call('pct_change', a=10, b=11))",
+            "call": "trace(run_harness('q', m, TOOLS, 4))",
+            "compare": "equal",
+            "expect": "['capped', 'call pct_change', 'tool result', 'call pct_change', 'tool result', 'call pct_change', 'tool result', 'call pct_change', 'tool result']"
+          },
+          {
+            "setup": "m = scripted(call('get_close', ticker='HALL', date='2024-03-04'))",
+            "call": "trace(run_harness('q', m, TOOLS, 6))",
+            "compare": "equal",
+            "expect": "['repeating', 'call get_close', 'tool result', 'call get_close', 'tool result', 'call get_close', 'tool result']"
+          },
+          {
+            "setup": "m = scripted(call('get_close', ticker='CORR', date='2024-03-04'), call('get_close', ticker='CORR', date='2024-03-15'), call('get_close', ticker='CORR', date='2024-03-29'), answer('3.21'))",
+            "call": "trace(run_harness('q', m, TOOLS, 6))",
+            "compare": "equal",
+            "expect": "['answered', 'call get_close', 'tool result', 'call get_close', 'tool result', 'call get_close', 'tool error', 'answer']"
+          },
+          {
+            "setup": "m = scripted(call('pct_change', a=1, b=2), call('pct_change', a=1, b=3), call('pct_change', a=1, b=2), call('pct_change', a=1, b=3), call('pct_change', a=1, b=2), call('pct_change', a=1, b=3))",
+            "call": "trace(run_harness('q', m, TOOLS, 6))",
+            "compare": "equal",
+            "expect": "['capped', 'call pct_change', 'tool result', 'call pct_change', 'tool result', 'call pct_change', 'tool result', 'call pct_change', 'tool result', 'call pct_change', 'tool result', 'call pct_change', 'tool result']"
+          },
+          {
+            "setup": "m = scripted(call('get_close', ticker='HALL', date='2024-03-04'), call('get_close', ticker='HALL', date='2024-03-15'), call('pct_change', a=31.1, b=29.8), answer('-4.18'))",
+            "call": "list(scorecard(run_harness('q', m, TOOLS, 6), '-4.18', ['get_close', 'pct_change']))",
+            "compare": "equal",
+            "expect": "[True, 3, 0]"
+          },
+          {
+            "setup": "m = scripted(answer('101.25'))",
+            "call": "list(scorecard(run_harness('q', m, TOOLS, 6), '101.25', ['get_close']))",
+            "compare": "equal",
+            "expect": "[False, 0, 0]"
+          },
+          {
+            "setup": "m = scripted(call('get_close', ticker='CORR', date='2024-03-29'), answer('104.5'))",
+            "call": "list(scorecard(run_harness('q', m, TOOLS, 6), '104.5', ['get_close']))",
+            "compare": "equal",
+            "expect": "[False, 1, 1]"
+          },
+          {
+            "setup": "m = scripted(call('get_close', ticker='CORR', date='2024-03-04'), call('pct_change', a=1, b=2), call('get_close', ticker='CORR', date='2024-03-04'), call('pct_change', a=1, b=2), call('get_close', ticker='CORR', date='2024-03-04'), call('pct_change', a=1, b=2), answer('101.25'))",
+            "call": "list(scorecard(run_harness('q', m, TOOLS, 6), '101.25', ['get_close']))",
+            "compare": "equal",
+            "expect": "[False, 6, 0]"
+          }
+        ],
+        "how": "Submit runs 14 hidden tests. Ten read runs through `trace`: an answer at once, good calls, a tool that fails, broken JSON, an unknown tool, the step cap and three kinds of repeated calls. Four score runs: a success, an answer with no tool call, a required tool that only failed, and a capped run.",
+        "mutants": [
+          {
+            "source": "import json\n\n\ndef run_harness(question, model, tools, max_steps):\n    messages = [{\"role\": \"user\", \"content\": question}]\n    calls = []\n    for _ in range(max_steps):\n        reply = model(messages)\n        messages.append({\"role\": \"assistant\", \"content\": reply})\n        if reply[\"type\"] == \"answer\":\n            return \"answered\", messages\n        name = reply[\"name\"]\n        if name not in tools:\n            result = {\"error\": f\"unknown tool {name}; the tools are \" + \", \".join(sorted(tools))}\n        else:\n            try:\n                args = json.loads(reply[\"arguments\"])\n            except ValueError:\n                result = {\"error\": \"the arguments are not valid JSON\"}\n            else:\n                result = {\"result\": tools[name](**args)}\n        messages.append({\"role\": \"tool\", \"name\": name, \"content\": result})\n        calls.append((name, reply[\"arguments\"]))\n        if len(calls) >= 3 and calls[-1] == calls[-2] == calls[-3]:\n            return \"repeating\", messages\n    return \"capped\", messages\n\n\ndef scorecard(run, expected, required):\n    status, messages = run\n    results = [m for m in messages if m[\"role\"] == \"tool\"]\n    errors = sum(1 for m in results if \"error\" in m[\"content\"])\n    used = {m[\"name\"] for m in results if \"result\" in m[\"content\"]}\n    success = (status == \"answered\" and messages[-1][\"content\"][\"text\"] == expected\n               and all(t in used for t in required))\n    return success, len(results), errors\n",
+            "test": 4,
+            "symptom": "Lets a tool's own failure raise, so one holiday date ends the run."
+          },
+          {
+            "source": "import json\n\n\ndef run_harness(question, model, tools, max_steps):\n    messages = [{\"role\": \"user\", \"content\": question}]\n    calls = []\n    for _ in range(max_steps):\n        reply = model(messages)\n        messages.append({\"role\": \"assistant\", \"content\": reply})\n        if reply[\"type\"] == \"answer\":\n            return \"answered\", messages\n        name = reply[\"name\"]\n        if name not in tools:\n            result = {\"error\": f\"unknown tool {name}; the tools are \" + \", \".join(sorted(tools))}\n        else:\n            args = json.loads(reply[\"arguments\"])\n            if True:\n                try:\n                    result = {\"result\": tools[name](**args)}\n                except Exception as e:\n                    result = {\"error\": str(e)}\n        messages.append({\"role\": \"tool\", \"name\": name, \"content\": result})\n        calls.append((name, reply[\"arguments\"]))\n        if len(calls) >= 3 and calls[-1] == calls[-2] == calls[-3]:\n            return \"repeating\", messages\n    return \"capped\", messages\n\n\ndef scorecard(run, expected, required):\n    status, messages = run\n    results = [m for m in messages if m[\"role\"] == \"tool\"]\n    errors = sum(1 for m in results if \"error\" in m[\"content\"])\n    used = {m[\"name\"] for m in results if \"result\" in m[\"content\"]}\n    success = (status == \"answered\" and messages[-1][\"content\"][\"text\"] == expected\n               and all(t in used for t in required))\n    return success, len(results), errors\n",
+            "test": 5,
+            "symptom": "Parses the arguments with no check, so broken JSON raises."
+          },
+          {
+            "source": "import json\n\n\ndef run_harness(question, model, tools, max_steps):\n    messages = [{\"role\": \"user\", \"content\": question}]\n    calls = []\n    for _ in range(max_steps):\n        reply = model(messages)\n        messages.append({\"role\": \"assistant\", \"content\": reply})\n        if reply[\"type\"] == \"answer\":\n            return \"answered\", messages\n        name = reply[\"name\"]\n        if False:\n            result = {\"error\": f\"unknown tool {name}; the tools are \" + \", \".join(sorted(tools))}\n        else:\n            try:\n                args = json.loads(reply[\"arguments\"])\n            except ValueError:\n                result = {\"error\": \"the arguments are not valid JSON\"}\n            else:\n                try:\n                    result = {\"result\": tools[name](**args)}\n                except Exception as e:\n                    result = {\"error\": str(e)}\n        messages.append({\"role\": \"tool\", \"name\": name, \"content\": result})\n        calls.append((name, reply[\"arguments\"]))\n        if len(calls) >= 3 and calls[-1] == calls[-2] == calls[-3]:\n            return \"repeating\", messages\n    return \"capped\", messages\n\n\ndef scorecard(run, expected, required):\n    status, messages = run\n    results = [m for m in messages if m[\"role\"] == \"tool\"]\n    errors = sum(1 for m in results if \"error\" in m[\"content\"])\n    used = {m[\"name\"] for m in results if \"result\" in m[\"content\"]}\n    success = (status == \"answered\" and messages[-1][\"content\"][\"text\"] == expected\n               and all(t in used for t in required))\n    return success, len(results), errors\n",
+            "test": 6,
+            "symptom": "Looks the tool up with no check, so an unknown name raises."
+          },
+          {
+            "source": "import json\n\n\ndef run_harness(question, model, tools, max_steps):\n    messages = [{\"role\": \"user\", \"content\": question}]\n    calls = []\n    for _ in range(max_steps + 1):\n        reply = model(messages)\n        messages.append({\"role\": \"assistant\", \"content\": reply})\n        if reply[\"type\"] == \"answer\":\n            return \"answered\", messages\n        name = reply[\"name\"]\n        if name not in tools:\n            result = {\"error\": f\"unknown tool {name}; the tools are \" + \", \".join(sorted(tools))}\n        else:\n            try:\n                args = json.loads(reply[\"arguments\"])\n            except ValueError:\n                result = {\"error\": \"the arguments are not valid JSON\"}\n            else:\n                try:\n                    result = {\"result\": tools[name](**args)}\n                except Exception as e:\n                    result = {\"error\": str(e)}\n        messages.append({\"role\": \"tool\", \"name\": name, \"content\": result})\n        calls.append((name, reply[\"arguments\"]))\n        if len(calls) >= 3 and calls[-1] == calls[-2] == calls[-3]:\n            return \"repeating\", messages\n    return \"capped\", messages\n\n\ndef scorecard(run, expected, required):\n    status, messages = run\n    results = [m for m in messages if m[\"role\"] == \"tool\"]\n    errors = sum(1 for m in results if \"error\" in m[\"content\"])\n    used = {m[\"name\"] for m in results if \"result\" in m[\"content\"]}\n    success = (status == \"answered\" and messages[-1][\"content\"][\"text\"] == expected\n               and all(t in used for t in required))\n    return success, len(results), errors\n",
+            "test": 7,
+            "symptom": "Allows one model call more than the cap."
+          },
+          {
+            "source": "import json\n\n\ndef run_harness(question, model, tools, max_steps):\n    messages = [{\"role\": \"user\", \"content\": question}]\n    calls = []\n    for _ in range(max_steps):\n        reply = model(messages)\n        messages.append({\"role\": \"assistant\", \"content\": reply})\n        if reply[\"type\"] == \"answer\":\n            return \"answered\", messages\n        name = reply[\"name\"]\n        if name not in tools:\n            result = {\"error\": f\"unknown tool {name}; the tools are \" + \", \".join(sorted(tools))}\n        else:\n            try:\n                args = json.loads(reply[\"arguments\"])\n            except ValueError:\n                result = {\"error\": \"the arguments are not valid JSON\"}\n            else:\n                try:\n                    result = {\"result\": tools[name](**args)}\n                except Exception as e:\n                    result = {\"error\": str(e)}\n        messages.append({\"role\": \"tool\", \"name\": name, \"content\": result})\n        calls.append(name)\n        if len(calls) >= 3 and calls[-1] == calls[-2] == calls[-3]:\n            return \"repeating\", messages\n    return \"capped\", messages\n\n\ndef scorecard(run, expected, required):\n    status, messages = run\n    results = [m for m in messages if m[\"role\"] == \"tool\"]\n    errors = sum(1 for m in results if \"error\" in m[\"content\"])\n    used = {m[\"name\"] for m in results if \"result\" in m[\"content\"]}\n    success = (status == \"answered\" and messages[-1][\"content\"][\"text\"] == expected\n               and all(t in used for t in required))\n    return success, len(results), errors\n",
+            "test": 7,
+            "symptom": "Compares the tool names only, so three closes on three dates look like a loop."
+          },
+          {
+            "source": "import json\n\n\ndef run_harness(question, model, tools, max_steps):\n    messages = [{\"role\": \"user\", \"content\": question}]\n    calls = []\n    for _ in range(max_steps):\n        reply = model(messages)\n        messages.append({\"role\": \"assistant\", \"content\": reply})\n        if reply[\"type\"] == \"answer\":\n            return \"answered\", messages\n        name = reply[\"name\"]\n        if name not in tools:\n            result = {\"error\": f\"unknown tool {name}; the tools are \" + \", \".join(sorted(tools))}\n        else:\n            try:\n                args = json.loads(reply[\"arguments\"])\n            except ValueError:\n                result = {\"error\": \"the arguments are not valid JSON\"}\n            else:\n                try:\n                    result = {\"result\": tools[name](**args)}\n                except Exception as e:\n                    result = {\"error\": str(e)}\n        messages.append({\"role\": \"tool\", \"name\": name, \"content\": result})\n        calls.append((name, reply[\"arguments\"]))\n        if calls.count(calls[-1]) >= 3:\n            return \"repeating\", messages\n    return \"capped\", messages\n\n\ndef scorecard(run, expected, required):\n    status, messages = run\n    results = [m for m in messages if m[\"role\"] == \"tool\"]\n    errors = sum(1 for m in results if \"error\" in m[\"content\"])\n    used = {m[\"name\"] for m in results if \"result\" in m[\"content\"]}\n    success = (status == \"answered\" and messages[-1][\"content\"][\"text\"] == expected\n               and all(t in used for t in required))\n    return success, len(results), errors\n",
+            "test": 10,
+            "symptom": "Stops on any three equal calls, even when other calls come between them."
+          },
+          {
+            "source": "import json\n\n\ndef run_harness(question, model, tools, max_steps):\n    messages = [{\"role\": \"user\", \"content\": question}]\n    calls = []\n    for _ in range(max_steps):\n        reply = model(messages)\n        messages.append({\"role\": \"assistant\", \"content\": reply})\n        if reply[\"type\"] == \"answer\":\n            return \"answered\", messages\n        name = reply[\"name\"]\n        if name not in tools:\n            result = {\"error\": f\"unknown tool {name}; the tools are \" + \", \".join(sorted(tools))}\n        else:\n            try:\n                args = json.loads(reply[\"arguments\"])\n            except ValueError:\n                result = {\"error\": \"the arguments are not valid JSON\"}\n            else:\n                try:\n                    result = {\"result\": tools[name](**args)}\n                except Exception as e:\n                    result = {\"error\": str(e)}\n        messages.append({\"role\": \"user\", \"name\": name, \"content\": result})\n        calls.append((name, reply[\"arguments\"]))\n        if len(calls) >= 3 and calls[-1] == calls[-2] == calls[-3]:\n            return \"repeating\", messages\n    return \"capped\", messages\n\n\ndef scorecard(run, expected, required):\n    status, messages = run\n    results = [m for m in messages if m[\"role\"] == \"tool\"]\n    errors = sum(1 for m in results if \"error\" in m[\"content\"])\n    used = {m[\"name\"] for m in results if \"result\" in m[\"content\"]}\n    success = (status == \"answered\" and messages[-1][\"content\"][\"text\"] == expected\n               and all(t in used for t in required))\n    return success, len(results), errors\n",
+            "test": 2,
+            "symptom": "Sends each tool result back as a user message, not a tool message."
+          },
+          {
+            "source": "import json\n\n\ndef run_harness(question, model, tools, max_steps):\n    messages = [{\"role\": \"user\", \"content\": question}]\n    calls = []\n    for _ in range(max_steps):\n        reply = model(messages)\n        messages.append({\"role\": \"assistant\", \"content\": reply})\n        if reply[\"type\"] == \"answer\":\n            return \"answered\", messages\n        name = reply[\"name\"]\n        if name not in tools:\n            result = {\"error\": f\"unknown tool {name}; the tools are \" + \", \".join(sorted(tools))}\n        else:\n            try:\n                args = json.loads(reply[\"arguments\"])\n            except ValueError:\n                result = {\"error\": \"the arguments are not valid JSON\"}\n            else:\n                try:\n                    result = tools[name](**args)\n                except Exception as e:\n                    result = {\"error\": str(e)}\n        messages.append({\"role\": \"tool\", \"name\": name, \"content\": result})\n        calls.append((name, reply[\"arguments\"]))\n        if len(calls) >= 3 and calls[-1] == calls[-2] == calls[-3]:\n            return \"repeating\", messages\n    return \"capped\", messages\n\n\ndef scorecard(run, expected, required):\n    status, messages = run\n    results = [m for m in messages if m[\"role\"] == \"tool\"]\n    errors = sum(1 for m in results if \"error\" in m[\"content\"])\n    used = {m[\"name\"] for m in results if \"result\" in m[\"content\"]}\n    success = (status == \"answered\" and messages[-1][\"content\"][\"text\"] == expected\n               and all(t in used for t in required))\n    return success, len(results), errors\n",
+            "test": 2,
+            "symptom": "Appends the bare value, not a dict with the key result."
+          },
+          {
+            "source": "import json\n\n\ndef run_harness(question, model, tools, max_steps):\n    messages = [{\"role\": \"user\", \"content\": question}]\n    calls = []\n    for _ in range(max_steps):\n        reply = model(messages)\n        messages.append({\"role\": \"assistant\", \"content\": reply})\n        if reply[\"type\"] == \"answer\":\n            return \"answered\", messages\n        name = reply[\"name\"]\n        if name not in tools:\n            result = {\"error\": f\"unknown tool {name}; the tools are \" + \", \".join(sorted(tools))}\n        else:\n            try:\n                args = json.loads(reply[\"arguments\"])\n            except ValueError:\n                result = {\"error\": \"the arguments are not valid JSON\"}\n            else:\n                try:\n                    result = {\"result\": tools[name](**args)}\n                except Exception as e:\n                    result = {\"error\": str(e)}\n        messages.append({\"role\": \"tool\", \"name\": name, \"content\": result})\n        calls.append((name, reply[\"arguments\"]))\n        if len(calls) >= 3 and calls[-1] == calls[-2] == calls[-3]:\n            return \"repeating\", messages\n    return \"capped\", messages\n\n\ndef scorecard(run, expected, required):\n    status, messages = run\n    results = [m for m in messages if m[\"role\"] == \"tool\"]\n    errors = sum(1 for m in results if \"error\" in m[\"content\"])\n    used = {m[\"name\"] for m in results if \"result\" in m[\"content\"]}\n    success = (status == \"answered\" and messages[-1][\"content\"][\"text\"] == expected)\n    return success, len(results), errors\n",
+            "test": 12,
+            "symptom": "Grades the answer alone, never checking the required tools."
+          },
+          {
+            "source": "import json\n\n\ndef run_harness(question, model, tools, max_steps):\n    messages = [{\"role\": \"user\", \"content\": question}]\n    calls = []\n    for _ in range(max_steps):\n        reply = model(messages)\n        messages.append({\"role\": \"assistant\", \"content\": reply})\n        if reply[\"type\"] == \"answer\":\n            return \"answered\", messages\n        name = reply[\"name\"]\n        if name not in tools:\n            result = {\"error\": f\"unknown tool {name}; the tools are \" + \", \".join(sorted(tools))}\n        else:\n            try:\n                args = json.loads(reply[\"arguments\"])\n            except ValueError:\n                result = {\"error\": \"the arguments are not valid JSON\"}\n            else:\n                try:\n                    result = {\"result\": tools[name](**args)}\n                except Exception as e:\n                    result = {\"error\": str(e)}\n        messages.append({\"role\": \"tool\", \"name\": name, \"content\": result})\n        calls.append((name, reply[\"arguments\"]))\n        if len(calls) >= 3 and calls[-1] == calls[-2] == calls[-3]:\n            return \"repeating\", messages\n    return \"capped\", messages\n\n\ndef scorecard(run, expected, required):\n    status, messages = run\n    results = [m for m in messages if m[\"role\"] == \"tool\"]\n    errors = sum(1 for m in results if \"error\" in m[\"content\"])\n    used = {m[\"name\"] for m in results}\n    success = (status == \"answered\" and messages[-1][\"content\"][\"text\"] == expected\n               and all(t in used for t in required))\n    return success, len(results), errors\n",
+            "test": 13,
+            "symptom": "Counts a required tool as used even when every call to it failed."
+          },
+          {
+            "source": "import json\n\n\ndef run_harness(question, model, tools, max_steps):\n    messages = [{\"role\": \"user\", \"content\": question}]\n    calls = []\n    for _ in range(max_steps):\n        reply = model(messages)\n        messages.append({\"role\": \"assistant\", \"content\": reply})\n        if reply[\"type\"] == \"answer\":\n            return \"answered\", messages\n        name = reply[\"name\"]\n        if name not in tools:\n            result = {\"error\": f\"unknown tool {name}; the tools are \" + \", \".join(sorted(tools))}\n        else:\n            try:\n                args = json.loads(reply[\"arguments\"])\n            except ValueError:\n                result = {\"error\": \"the arguments are not valid JSON\"}\n            else:\n                try:\n                    result = {\"result\": tools[name](**args)}\n                except Exception as e:\n                    result = {\"error\": str(e)}\n        messages.append({\"role\": \"tool\", \"name\": name, \"content\": result})\n        calls.append((name, reply[\"arguments\"]))\n        if len(calls) >= 3 and calls[-1] == calls[-2] == calls[-3]:\n            return \"repeating\", messages\n    return \"capped\", messages\n\n\ndef scorecard(run, expected, required):\n    status, messages = run\n    results = [m for m in messages if m[\"role\"] == \"tool\"]\n    errors = sum(1 for m in results if \"error\" in m[\"content\"])\n    used = {m[\"name\"] for m in results if \"result\" in m[\"content\"]}\n    success = (status == \"answered\" and messages[-1][\"content\"][\"text\"] == expected\n               and all(t in used for t in required))\n    return success, sum(1 for m in messages if m[\"role\"] == \"assistant\"), errors\n",
+            "test": 11,
+            "symptom": "Counts the model calls, the final answer included, as tool calls."
+          }
+        ]
+      },
+      "feedback": {
+        "correct": "The loop turns every failure into a message the model can read, and stops three ways. The scorecard credits only answered runs whose required tools returned a result.",
+        "generic": "Read the first failing test.",
+        "byKey": {
+          "test-2": "Append the reply as an `assistant` message, then the outcome as a `tool` message whose `content` is a dict, `{\"result\": value}` on success.",
+          "test-4": "A tool that raises is not the end of the run: catch the exception and send its text back as `{\"error\": ...}`, so the model can try again.",
+          "test-5": "Parse the arguments inside a check: text that is not valid JSON becomes an error result, not an exception.",
+          "test-6": "Check the name before looking it up, and make the error list the real tool names, so the model can correct its call.",
+          "test-7": "Count model calls, at most `max_steps` of them. Two calls repeat only when both the name and the arguments text match.",
+          "test-10": "Only the last 3 calls in a row count as a loop: alternating calls never trigger it, and the cap stops them.",
+          "test-11": "Count the `tool` messages for the second number, not the model's replies.",
+          "test-12": "A right answer is not enough: every tool in `required` must have returned a result.",
+          "test-13": "A required tool counts as used only when it returned a result; a call that came back as an error does not."
+        }
+      },
+      "explain": {
+        "text": "A harness must never crash on a bad call: the error goes back to the model as the tool's result. A run counts as a success only when it answers right and used the tools the task needs, so a guess that happens to match fails."
+      }
+    }
+  ]
+}
