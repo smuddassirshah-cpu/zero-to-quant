@@ -52,6 +52,7 @@ l16 is reading only (F15). It states in outline, with the source named and the p
 - l15 uses three stages (before block 0, after each block) and a one-letter pair; the brief's repeated-name pair shows no effect in this model (above).
 - H4.2 is `patch_into_clean` (a name not used elsewhere); the module's own `reverse_patch` is not shipped to that item.
 - l16 has 11 screens and `minutes` 13.
+- l13's transfer screen uses an order-book model, not the brief's homework-1 question (does block 1's MLP "know the answer"?); the experiment question stays with the L1 longform.
 
 ## interp_ops_l4.py as shipped
 
@@ -60,7 +61,7 @@ v1.0, imports NumPy and `interp_ops_l2` (ship `interp_ops_l2.py` and `interp-ind
 - `HEADS = ((0, 0), (0, 1), (1, 0), (1, 1))`
 - `second_half_loss(model, seqs, hook=None) -> float`: mean loss of the predictions at positions 9 to 15.
 - `head_means(model, seqs) -> {(l, h): (50,)}`: each head's mean output over every sequence and position.
-- `ablation_hook(layer, head, mode="zero", means=None)`: a `run_model` hook; `mode` "zero" or "mean" (then `means[(l, h)]`); ValueError otherwise.
+- `ablation_hook(layer, head, mode="zero", means=None)`: a `run_model` hook; `mode` "zero" or "mean" (then `means[(l, h)]`); ValueError otherwise; mean mode needs `means` (from `head_means`), and without it fails only when the run reaches the head (TypeError). No resample mode.
 - `run_with_ablation(model, seqs, layer, head, mode="zero") -> float`: second-half loss with one head ablated (mean over these seqs).
 - `ablation_table(model, seqs, mode="zero") -> {(l, h): float}`: every head in turn.
 - `patching_pairs(seed=7, m=100) -> [(clean, corrupt, target, other)]`: the draw above.
@@ -68,7 +69,7 @@ v1.0, imports NumPy and `interp_ops_l2` (ship `interp_ops_l2.py` and `interp-ind
 - `share_recovered(ld_clean, ld_corrupt, ld_patch) -> float`: ValueError when the two differences are equal.
 - `patch_heads(model, source, dest, heads) -> logits`: dest run with the listed heads' outputs from the source run.
 - `patch_head(model, clean, corrupt, layer, head) -> logits` (clean into corrupted) and `reverse_patch(model, clean, corrupt, layer, head) -> logits` (corrupted into clean).
-- `patching_table(model, pairs, pos=15) -> ({(l, h): mean share}, mean clean difference, mean corrupted difference)`.
+- `patching_table(model, pairs, pos=15) -> ({(l, h): mean share}, mean clean difference, mean corrupted difference)`. It loops over the fixed `HEADS` (2 by 2, unlike `ablation_table`, which loops over the model's layers) and raises ValueError on a pair whose two differences are equal: skip same-answer pairs first.
 - `gpt_stages(weights, ids) -> [stream before block 0, after block 0, after block 1]`, `gpt_finish(weights, x, stage) -> logits`, `gpt_patch_head(weights, clean_ids, corrupt_ids, layer, head) -> logits`.
 
 For ai-safety L3: a trigger scan is `second_half_loss` on planted sequences; `ablation_table(model, seqs)` ranks heads; `patching_table(model, pairs)` takes any (clean, corrupt, target, other) pairs, for example untriggered against triggered. Cached head outputs of a hooked run are read-only views: copy before editing.

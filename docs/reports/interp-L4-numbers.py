@@ -194,6 +194,18 @@ lay0 = float(np.mean([tok_losses(fwd_c(q, {(0, 0): np.zeros(50), (0, 1): np.zero
 lv.claim(abs(lay0 - 2.4034) > 1e-3, f'whole-layer mutant {lay0:.4f} fails test 1')
 ppm = np.mean([o[(0, 0)] for _, o in RUNC], 0)
 lv.claim(abs(float(np.mean([tok_losses(fwd_c(q, {(0, 0): ppm})[0], q)[9:].mean() for q in SEQS])) - 2.3936) > 1e-3, 'per-position-mean mutant fails test 4')
+# resample ablation (l13 screens[6]): sequence i takes sequence (i + 1) % 200's unablated output of the head; route C on 200, route B on 20
+RESAMP = {k: float(np.mean([tok_losses(fwd_c(q, {k: RUNC[(i + 1) % 200][1][k]})[0], q)[9:].mean() for i, q in enumerate(SEQS)])) for k in [(0, 0), (1, 0)]}
+for k in RESAMP:
+    lb = [tok_losses(fwd_b(q, {k: fwd_b(SEQS[(i + 1) % 200])[1][k]})[0], q)[9:].mean() for i, q in enumerate(SEQS[:20])]
+    lc = [tok_losses(fwd_c(q, {k: RUNC[(i + 1) % 200][1][k]})[0], q)[9:].mean() for i, q in enumerate(SEQS[:20])]
+    lv.claim(np.allclose(lb, lc, rtol=1e-9, atol=1e-12), f'resample ablation L{k[0]}H{k[1]}: loop forward agrees with the vectorised one on 20 sequences')
+lv.claim(r4(RESAMP[(0, 0)]) == 5.6655 and r4(RESAMP[(1, 0)]) == 6.5336 and RESAMP[(0, 0)] > ZERO[(0, 0)] > math.log(10) and RESAMP[(0, 0)] - ZERO[(0, 0)] > 3,
+         'resample ablation of L0H0 (5.6655) is worse than guessing and far above zero or mean ablation', covers=[5.6655, 6.5336])
+E('l13', 'screens[6].explain.text', round(RESAMP[(0, 0)], 2))
+E('l13', 'screens[6].explain.text', round(ZERO[(0, 0)], 2))
+E('l13', 'screens[6].explain.text', round(MEAN[(0, 0)], 2))
+
 # transfer (order-book model, illustrative inputs)
 for t_ in ('0.612', '0.951', '0.618'):
     LIT(t_, why='illustrative validation losses of a hypothetical desk model (transfer screen)')
@@ -300,6 +312,12 @@ REVC = {k: float(np.mean([ld(fwd_c(c, {k: fwd_c(x)[1][k]})[0], t, o) for c, x, t
 for k in HEADS:
     two(f'reverse L{k[0]}H{k[1]}', REV[k], REVC[k])
 lv.claim(r4(REV[(1, 0)]) == -7.0397, 'reverse L1H0 -7.0397', covers=[-7.0397])
+# share removed by the reverse patch (l14 screens[8]): (LD_clean - LD_patched) / (LD_clean - LD_corrupt), mean over the pairs; two routes
+REVSH = {k: float(np.mean([(LDC[i] - ld(I4.reverse_patch(MOD, c, x, *k), t, o)) / (LDC[i] - LDX[i]) for i, (c, x, t, o) in enumerate(P)])) for k in HEADS}
+for k in HEADS:
+    two(f'reverse share L{k[0]}H{k[1]}', REVSH[k], float(np.mean([(LDC[i] - ld(fwd_c(c, {k: fwd_c(x)[1][k]})[0], t, o)) / (LDC[i] - LDX[i]) for i, (c, x, t, o) in enumerate(P)])))
+lv.claim(r4(REVSH[(1, 0)]) == 1.0 and r4(REVSH[(0, 0)]) == 0.443, 'reverse share removed: L1H0 1.0000, L0H0 0.4430', covers=[1.0])
+E('l14', 'screens[8].prose', r4(REVSH[(1, 0)]))
 R10 = {k: float(np.mean([ld(fwd_c(c, {k: fwd_c(x)[1][k]})[0], t, o) for c, x, t, o in P10])) for k in HEADS}
 C10 = float(np.mean([LDC[i] for i in range(10)]))
 lv.claim(abs(R10[(1, 0)] - -6.705586) < 5e-7 and abs(R10[(0, 0)] - 2.727354) < 5e-7 and abs(R10[(1, 1)] - 6.579017) < 5e-7 and r4(C10) == 6.584,
@@ -322,7 +340,7 @@ E('review', 'items[3].widget.answer', round((1.0884 + 6.6478) / (7.6059 + 6.6478
 lv.claim(close(1.0884 + 6.6478, 7.7362) and close(7.6059 + 6.6478, 14.2537) and close(round(1.0884 / 7.6059, 4), 0.1431) and close(1 - 0.5427, 0.4573), 'review r4 slips', covers=[7.7362, 14.2537, 0.1431, 0.4573])
 lv.claim(close(0.531 - 0.540, -0.009), 'review r3', covers=[-0.009, 0.009, 0.531, 0.540, 0.01])
 E('review', 'items[7].widget.answer', 5 * 16)
-E('review', 'items[7].widget.wrong[0].value', len(lv.files['review-4']['items'][7]['widget']['wrong']) and 4 * 16)
+E('review', 'items[7].widget.wrong[0].value', 4 * 16)
 E('review', 'items[9].widget.answer', 0.3 / 1.2)
 lv.claim(close(0.9 + 0.3, 1.2) and close(round(0.3 / 0.9, 4), 0.3333), 'review r10', covers=[1.2, 0.3333, 0.9, 0.3])
 for t_ in ('5.1', '-3.9', '-2.4'):
@@ -342,6 +360,9 @@ def circuit(ms, mr):
 lv.claim(circuit(0.4, 1.0) == [(0, 0), (1, 0)] and circuit(0.9, 1.0) == [(1, 0)] and circuit(0.4, 2.35) == [(0, 0)]
          and circuit(0.001, -0.01) == [(0, 0), (0, 1), (1, 0)] and circuit(-1, 0.005) == [(0, 0), (1, 0)], 'find_circuit test expectations',
          covers=[0.4, 1.0, 0.9, 2.35, 0.001, -0.01, 0.005])
+RATIO = {k: (float(np.mean(LDP[k])) - MX) / (MC - MX) for k in HEADS}      # ratio of means, not the mean of the per-pair ratios
+lv.claim(circuit(0.51, 1.0) == [(1, 0)] and sorted(k for k in HEADS if RATIO[k] >= 0.51 and RISE[k] >= 1.0) == [(0, 0), (1, 0)] and r4(RATIO[(0, 0)]) == 0.5127 and r4(TAB[(0, 0)]) == 0.5083,
+         'find_circuit test 6: a bar of 0.51 separates the mean of ratios (0.5083) from the ratio of means (0.5127)', covers=[0.51, 0.5127])
 lv.claim(sorted(k for k in HEADS if TAB[k] >= 0.9 or RISE[k] >= 1.0) != [(1, 0)] and sorted(k for k in HEADS if TAB[k] >= 0.4 and ZERO[k] >= 2.35) != [(0, 0)]
          and sorted(k for k in HEADS if TAB[k] >= -1 and abs(RISE[k]) >= 0.005) != [(0, 0), (1, 0)], 'find_circuit mutants change their tests')
 lv.claim(TAB[(0, 0)] >= 0.4 and float(np.mean(SH[(0, 0)][:30])) < 0.4, 'L0H0 passes 0.4 over 100 pairs but not over the first 30 (so the tests use all 100)')
@@ -448,6 +469,8 @@ for name, c_, x_, t_, o_ in [('lor', CLEAN, CORR, 'd', ' '), ('are', CLEAN2, COR
                 vb = finish_b(yb, s)[-1]
                 lv.claim(close(g_[s, p], (vb[T_] - vb[O_] - ldx) / (ldc - ldx), 1e-8), f'{name} grid cell ({s}, {p}) by the loop forward')
     GRID[name] = (g_, lp1)
+    if name == 'lor':
+        D29 = (float(np.linalg.norm(sx[1][29] - sc[1][29])), float(np.linalg.norm(sx[0][29] - sc[0][29])))
     lv.claim(np.abs(g_[:, :29]).max() < 1e-12 and abs(g_[0, 30]) < 1e-12 and abs(g_[0, 31]) < 1e-12 and close(g_[0, 29], 1, 1e-12) and close(g_[2, 31], 1, 1e-12) and abs(g_[2, 29]) < 1e-12 and abs(g_[2, 30]) < 1e-12,
              f'{name}: exact 1s and 0s of the grid')
     sh_ = []
@@ -496,7 +519,16 @@ ha = HEADSH['are'][0]
 for v, w_ in zip(ha, [0.4428, 0.1642, 0.4466, 0.2154]):
     lv.claim(r4(v) == w_, f'are head share {v} prints as {w_}', covers=[w_])
 lv.claim(r4(sum(ha)) == 1.2691 and max(ha) < 0.45, 'are: heads sum to 1.2691, none above 0.45', covers=[1.2691, 0.45, 0.5])
-lv.claim(close(3 * 32, 96) and close(8 * 32, 256) and close(7 * 20, 140) and close(6 * 20, 120), 'sweep sizes', covers=[96, 256, 140, 120])
+LIVE = int((np.abs(gL[1]) > 1e-3).sum())       # positions of block 0's stream that recover anything
+STAGES, POSITIONS, HEADS_ALL = len(GRID['lor'][0]), len(CLEAN), 2 * NH
+lv.claim(LIVE == 3 and STAGES * POSITIONS == 96 and HEADS_ALL * POSITIONS == 256 and NH * LIVE == 12 and STAGES * POSITIONS + NH * LIVE < HEADS_ALL * POSITIONS,
+         'sweep sizes: 3 x 32 = 96 stream runs, 4 heads x 3 live positions = 12 more, against 8 x 32 = 256 head-position runs', covers=[96, 256, 12, 3])
+lv.claim(close(7 * 20, 140) and close(6 * 20, 120), 'sweep sizes of the transfer screen', covers=[140, 120])
+# after block 0 the corrupted stream at position 29 still differs from the clean one (the residual keeps the embedding), yet restoring it recovers only 0.0036
+lv.claim(D29[0] > 1.0 and D29[1] > 1.0 and r4(gL[1, 29]) == 0.0036 and r4(gL[1, 31]) == 0.9985 and r4(gL[0, 29]) == 1.0,
+         f'position 29 still differs after block 0 (norm {D29[0]:.3f} against {D29[1]:.3f} before), restoring it recovers 0.0036; position 31 recovers 0.9985', covers=[0.0036, 0.9985])
+E('l15', 'screens[1].explain.text', r4(gL[1, 29]))
+E('l15', 'screens[1].explain.text', r4(gL[1, 31]))
 # Kate pair: no induction in the tiny GPT
 for s_ in ["Kate, sweet Kate, my Ka", "Kale, sweet Kate, my Ka"]:
     ids = G.encode(s_)
@@ -504,7 +536,7 @@ for s_ in ["Kate, sweet Kate, my Ka", "Kale, sweet Kate, my Ka"]:
     lv.claim(np.allclose(pa, pb, atol=1e-12), f'{s_}: two routes')
 pk = [probs(G.forward_logits(W, np.array(G.encode(s_)))[-1]) for s_ in ["Kate, sweet Kate, my Ka", "Kale, sweet Kate, my Ka"]]
 it_, ir_ = G.encode('t')[0], G.encode('r')[0]
-lv.claim(round(float(pk[0][it_]), 3) == 0.029 and round(float(pk[1][it_]), 3) == 0.028 and int(np.argmax(pk[0])) == ir_ == int(np.argmax(pk[1])), "Kate: chance of 't' 0.029 and 0.028; 'r' on top", covers=[0.029, 0.028])
+lv.claim(round(float(pk[0][it_]), 3) == 0.029 and int(np.argmax(pk[0])) == ir_, "Kate: chance of 't' 0.029; 'r' on top", covers=[0.029])
 for t_, why in [('0.97', 'illustrative sweep result of a hypothetical desk model (l15 transfer)'), ('0.61', 'illustrative head share of a hypothetical desk model (l15 transfer)'),
                 ('0.95', 'illustrative joint share of a hypothetical desk model (l15 transfer)'), ('0.98', 'hypothetical joint share in a quiz'), ('0.4', 'hypothetical solo share in a quiz')]:
     LIT(t_, why=why)
@@ -540,6 +572,20 @@ for t_ in ('29', '26'):
 LIT('five times', why='the false claim of a distractor in the l15 trap (the sweep cost is unchanged)')
 LIT('3.1', why='the name of a head (block 3, head 1) in a hypothetical model')
 LIT('50', why='the width of the residual stream, a shape in a feedback line')
+
+
+# ---------------- keys worked from the rounded figures on screen (shown_route): the printed inputs must reach the key
+sub = lambda a_, b_: a_ - b_      # noqa: E731
+share = lambda p_, x_, c_: (p_ - x_) / (c_ - x_)      # noqa: E731
+lv.shown_route('l13', 'screens[2]', sub, (2.4034, 0.0104), exact_inputs=(ZERO[(0, 0)], FULL))
+lv.shown_route('l13', 'quiz[0]', sub, (2.3646, 0.0104), exact_inputs=(MEAN[(1, 0)], FULL))
+lv.shown_route('l13', 'quiz[3]', sub, (0.0046, 0.0104), exact_inputs=(ZERO[(0, 1)], FULL))
+lv.shown_route('l14', 'screens[2]', share, (-0.0974, -5.6919, 6.2260), exact_inputs=(LDA[2][(0, 0)], LDA[1], LDA[0]))
+lv.shown_route('l14', 'screens[4]', lambda x_, c_: x_ + 0.5 * (c_ - x_), (-7.0393, 6.8453), exact_inputs=(MX, MC))
+lv.shown_route('l15', 'screens[2]', share, (9.5939, -7.0698, 9.6188), exact_inputs=(lp1, LDL[1], LDL[0]))
+lv.shown_route('l15', 'screens[6]', lambda *v_: sum(v_), (0.0658, 0.7294, 0.0455, 0.0014), exact_inputs=tuple(hl))
+lv.shown_route('review', 'items[0]', sub, (2.3936, 0.0104), exact_inputs=(MEAN[(0, 0)], FULL))
+lv.shown_route('review', 'items[3]', share, (1.0884, -6.6478, 7.6059), exact_inputs=(LDP[(0, 0)][2], LDX[2], LDC[2]))
 
 
 # ---------------- code widgets

@@ -396,9 +396,14 @@
       "call": "share_recovered(1.0, 0.0, 1.2)",
       "expect": "1.2",
       "compare": "isclose"
+     },
+     {
+      "call": "[share_recovered(5.0, 1.0, 3.0), share_recovered(-2.0, 2.0, -1.0)]",
+      "expect": "[0.5, 0.75]",
+      "compare": "isclose"
      }
     ],
-    "how": "Submit runs 5 hidden tests: two hand cases, pair A's 0.4694, the ends 0 and 1, a `raises` test for equal differences, and a patch that overshoots to 1.2, each to relative $10^{-9}$.",
+    "how": "Submit runs 6 hidden tests: a hand case, pair A's 0.4694, the ends 0 and 1, a `raises` test for equal differences, a patch that overshoots to 1.2, and two cases that fix the denominator, its sign included, each to relative $10^{-9}$.",
     "mutants": [
      {
       "source": "def share_recovered(ld_clean, ld_corrupt, ld_patch):\n    if ld_clean == ld_corrupt:\n        raise ValueError('the two runs agree: nothing to recover')\n    return (ld_clean - ld_patch) / (ld_clean - ld_corrupt)\n",
@@ -414,6 +419,16 @@
       "source": "def share_recovered(ld_clean, ld_corrupt, ld_patch):\n    if ld_clean == ld_corrupt:\n        raise ValueError('the two runs agree: nothing to recover')\n    return min(1.0, max(0.0, (ld_patch - ld_corrupt) / (ld_clean - ld_corrupt)))\n",
       "test": 5,
       "symptom": "Clips the share to [0, 1], hiding a patch that overshoots."
+     },
+     {
+      "source": "def share_recovered(ld_clean, ld_corrupt, ld_patch):\n    if ld_clean == ld_corrupt:\n        raise ValueError('the two runs agree: nothing to recover')\n    return (ld_patch - ld_corrupt) / abs(ld_clean - ld_corrupt)\n",
+      "test": 6,
+      "symptom": "Divides by the size of the gap, so a clean difference below the corrupted one flips the sign."
+     },
+     {
+      "source": "def share_recovered(ld_clean, ld_corrupt, ld_patch):\n    if ld_clean == ld_corrupt:\n        raise ValueError('the two runs agree: nothing to recover')\n    return (ld_patch - ld_corrupt) / (abs(ld_clean) + abs(ld_corrupt))\n",
+      "test": 6,
+      "symptom": "Divides by |clean| + |corrupted|, right only when the two differences have opposite signs."
      }
     ]
    },
@@ -440,7 +455,8 @@
     "byKey": {
      "test-1": "Test 1 wants the patched distance from the corrupted run on top: $(0 - (-4))/(6 - (-4)) = 0.4$.",
      "test-4": "Test 4 gives equal clean and corrupted differences: raise `ValueError` before dividing.",
-     "test-5": "Test 5 patches past the clean value: report 1.2, do not clip it."
+     "test-5": "Test 5 patches past the clean value: report 1.2, do not clip it.",
+     "test-6": "Test 6 has both differences positive, then a clean difference below the corrupted one: divide by `ld_clean - ld_corrupt`, sign included."
     }
    },
    "explain": {
@@ -554,7 +570,7 @@
    "type": "ladder",
    "difficulty": 3,
    "title": "Write the patch",
-   "prose": "Write `patch_head(model, clean, corrupt, layer, head)`: take the head's output from the clean run and paste it into the corrupted run at every position. Return the patched logits.",
+   "prose": "Write `patch_head(model, clean, corrupt, layer, head)`: take the head's output from the clean run and paste it into the corrupted run at every position. Return the patched logits. Outputs cached from a hooked run are read-only: `.copy()` one before editing it.",
    "canvas": {
     "kind": "bars",
     "params": {
@@ -798,7 +814,7 @@
    "type": "ladder",
    "difficulty": 2,
    "title": "A pair with nothing to recover",
-   "prose": "Drawing 100 usable pairs took 131 draws. In 14, the corrupted context pointed to the same token as the clean one. In 17, token 1's earlier copy sat at position 8, so the token after it was in the second half.",
+   "prose": "Drawing 100 usable pairs took 131 draws. In 14, the corrupted context pointed to the same token as the clean one. In 17, the token at position 15 sat last in the corrupted first half, so the token after it was in the second half, not a first-half answer.",
    "canvas": {
     "kind": "table",
     "params": {
@@ -816,7 +832,7 @@
        "14"
       ],
       [
-       "earlier copy at position 8",
+       "token 15 last in the first half",
        "17"
       ]
      ]
@@ -882,7 +898,7 @@
    "type": "generalise",
    "difficulty": 2,
    "title": "Two directions",
-   "prose": "Pasting clean into corrupted asks whether a head's clean output is **enough** to restore the answer. Pasting corrupted into clean asks whether the clean answer **needs** it. Pasting L1H0's corrupted output into the clean run moves the mean difference from 6.8453 to −7.0397.\n$$\\text{share} = \\frac{LD_{\\text{patched}} - LD_{\\text{corrupt}}}{LD_{\\text{clean}} - LD_{\\text{corrupt}}}$$",
+   "prose": "Pasting clean into corrupted asks whether a head's clean output is **enough** to restore the answer. Pasting corrupted into clean asks whether the clean answer **needs** it. Pasting L1H0's corrupted output into the clean run moves the mean difference from 6.8453 to −7.0397, a mean share removed of 1.0000.\n$$\\text{share removed} = \\frac{LD_{\\text{clean}} - LD_{\\text{patched}}}{LD_{\\text{clean}} - LD_{\\text{corrupt}}}$$",
    "question": "What does the reverse patch of L1H0 show?",
    "widget": {
     "kind": "choice",
