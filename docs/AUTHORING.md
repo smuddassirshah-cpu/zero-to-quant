@@ -461,6 +461,7 @@ A live, never graded training run (ENGINE-BACKLOG 1237). The learner presses Run
 - **The canvas.** Must be `series`, with `params.series` declaring each id in the widget's `series` (an empty `values: []` is fine), `params.y: [min, max]` (the range cannot be known before the run) and `params.length` of at least `steps` (the x axis is fixed; `length` is the series canvas's x width when values arrive later). The widget writes `state.series.<id>.values` as points arrive.
 - **Runner.** The same Pyodide worker as `code`, so imports load packages the same way and one run goes at a time (Run waits while a graded check is running). `ZQ.widgets.trainPlan` builds the harness (read by `tools/test-trainer.mjs`).
 - **Why a mode of `code.js` and not a separate widget file.** It shares the private Python runner (`Py`) and `Editor`; the player change is one line (`graded` is false for `trainer`).
+- **Playthrough runs the loop (ENGINE-BACKLOG 1271).** `playthrough.mjs` presses Run on every trainer it meets (lessons), waits up to `ZQ_TRAINER_SECONDS` (default 8) and presses Stop if it is still reporting. A traceback, a data file that will not load or a package that will not download fails the lesson, so a supplied loop with a renamed helper no longer passes. A loop that stops at its step cap or time cap, or is still going at the budget, passes. Test: `tools/test-playthrough-trainer.mjs` (needs `--local-cdn`).
 
 ## 4. Canvases
 
