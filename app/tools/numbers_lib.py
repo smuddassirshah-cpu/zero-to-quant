@@ -41,6 +41,7 @@ trailing-zero integer to its last non-zero digit; "25%" also by value x 100; sig
 Strict: Level(course, n, coverage="strict") or ZQ_NUMBERS_STRICT=1 makes an uncovered number fail the run; coverage="off" skips it; --verbose lists them all.
     lv.literal("12,500", why="a round figure from the brief, not a computed result")   # a deliberately unchecked number; why is required
 """
+import ast
 import json
 import math
 import os
@@ -308,6 +309,59 @@ def _zq_lib_source():
 
 ZQ_LIB = _zq_lib_source()
 
+_TYPED_FUNCS = {'abs', 'round', 'min', 'max', 'sum', 'isclose', 'sqrt', 'exp', 'log', 'log10', 'log2', 'pow', 'all', 'any', 'fabs'}
+_SRC_CACHE = {}
+
+
+def _typed_only(node):
+    """True when an expression holds only number literals, arithmetic, comparisons, `and`/`or`/`not` and a few pure functions of literals
+    (`abs(0.70 - 0.55 - 0.15) < 1e-12`, `(6 * 11 + 2 * 2) / 8 == 9.5`, `a == 1 and b == 2` written with literals): a claim that checks the arithmetic of
+    typed operands, never a figure read from the content or computed by the script (ENGINE-BACKLOG 1272)."""
+    seen = {'num': False}
+
+    def ok(n):
+        if isinstance(n, ast.Constant):
+            if isinstance(n.value, (int, float)) and not isinstance(n.value, bool):
+                seen['num'] = True
+            return isinstance(n.value, (int, float, bool))
+        if isinstance(n, ast.UnaryOp):
+            return ok(n.operand)
+        if isinstance(n, ast.BinOp):
+            return ok(n.left) and ok(n.right)
+        if isinstance(n, ast.BoolOp):
+            return all(ok(v) for v in n.values)
+        if isinstance(n, ast.Compare):
+            return ok(n.left) and all(ok(c) for c in n.comparators)
+        if isinstance(n, (ast.Tuple, ast.List)):
+            return all(ok(e) for e in n.elts)
+        if isinstance(n, ast.Call):
+            f = n.func
+            name = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.value.id in ('math', 'np', 'numpy') else None
+            return name in _TYPED_FUNCS and all(ok(a) for a in n.args) and all(ok(k.value) for k in n.keywords)
+        return False
+    return ok(node) and seen['num'] and not isinstance(node, ast.Constant)
+
+
+def _typed_call(frame_info, pos, kw, method='claim'):
+    """Parse the caller's file, find the innermost `.<method>(...)` call spanning the frame's line and test its condition argument (position `pos` or keyword `kw`)."""
+    try:
+        fn = frame_info.filename
+        if fn not in _SRC_CACHE:
+            with open(fn, encoding='utf-8') as fh:
+                _SRC_CACHE[fn] = ast.parse(fh.read())
+        best = None
+        for n in ast.walk(_SRC_CACHE[fn]):
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr in ((method,) if isinstance(method, str) else method) and n.lineno <= frame_info.lineno <= (n.end_lineno or n.lineno):
+                if best is None or (n.end_lineno - n.lineno) < (best.end_lineno - best.lineno):
+                    best = n
+        if best is None:
+            return False
+        arg = best.args[pos] if len(best.args) > pos else next((k.value for k in best.keywords if k.arg == kw), None)
+        return arg is not None and _typed_only(arg)
+    except Exception:
+        return False
+
+
 class Level:
     def __init__(self, course, n, coverage=None):
         self.course, self.n, self.files, self.results, self.coverage = course, n, {}, [], coverage
@@ -421,7 +475,7 @@ class Level:
         if covers:
             import inspect
             ctx = ''.join((inspect.stack()[1].code_context or []))
-            if re.search(r'claim\(\s*[-+*/%().\deE\s]+(==|<=|>=|<|>|!=)[-+*/%().\deE\s]+,', ctx):
+            if re.search(r'claim\(\s*[-+*/%().\deE\s]+(==|<=|>=|<|>|!=)[-+*/%().\deE\s]+,', ctx) or _typed_call(inspect.stack()[1], 0, 'ok'):
                 # typed operands only (2 + 6 + 5 - 1 == 12): it checks the arithmetic, not that the operands are the screen's (session AK, three reviews)
                 if not hasattr(self, '_const_claims'):
                     self._const_claims = []
@@ -434,6 +488,12 @@ class Level:
         so a number script exits 0 after the content is fixed."""
         label = label or f'{ref} {path} says {phrase!r}'
         self._cover(*covers)
+        if covers:
+            import inspect
+            if _typed_call(inspect.stack()[1], 3, 'ok', ('claim_text', 'stated')) or _typed_call(inspect.stack()[2], 3, 'ok', ('claim_text', 'stated')):
+                if not hasattr(self, '_const_claims'):
+                    self._const_claims = []
+                self._const_claims.append(label)
         try:
             txt = self.text(ref, path)
         except KeyError as e:
