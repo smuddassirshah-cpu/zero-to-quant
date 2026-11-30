@@ -138,6 +138,7 @@ GPT_MUTANTS = [
      "Splits the heads by reshaping alone, so a head gets a block of positions, not of features."),
     (mutate(GPT_SOLUTION, " / np.sqrt(dh) + mask", " / np.sqrt(d) + mask"), "Scales the scores by the model width, not the head width."),
     (mutate(GPT_SOLUTION, "for i in range(n_layer):", "for i in range(1):"), "Runs the first block only."),
+    (mutate(GPT_SOLUTION, "for i in range(n_layer):", "for i in range(2):"), "Runs exactly two blocks, so a one-block model raises a KeyError."),
     (mutate(GPT_SOLUTION, "T = idx.shape[-1]", "T = idx.shape[0]"), "Takes T from the first axis, so a batch of windows fails."),
     (mutate(GPT_SOLUTION, ".mean() / np.log(2))", ".mean())"), "Returns the GPT's loss in nats, not bits."),
     (mutate(GPT_SOLUTION, "n = (len(ids) - 1) // 32", "n = len(ids) // 32"), "Counts one window too many when the length is a multiple of 32."),
@@ -262,6 +263,23 @@ def scorecard(run, expected, required):
 '''
 
 AGENT_MUTANTS = [
+    (mutate(AGENT_SOLUTION, 'messages.append({"role": "assistant", "content": reply})',
+            'messages.append({"role": "assistant", "content": reply["text"] if reply["type"] == "answer" else reply})'),
+     "Stores an answer as its bare text, not as the reply dict."),
+    (mutate(AGENT_SOLUTION, 'messages.append({"role": "tool", "name": name, "content": result})',
+            'messages.append({"role": "tool", "content": result})'),
+     "Leaves the tool's name off each tool message."),
+    (mutate(mutate(AGENT_SOLUTION, '        calls.append((name, reply["arguments"]))\n        if len(calls) >= 3 and calls[-1] == calls[-2] == calls[-3]:\n            return "repeating", messages\n', ''),
+            '        name = reply["name"]\n', '        name = reply["name"]\n        calls.append((name, reply["arguments"]))\n        if len(calls) >= 3 and calls[-1] == calls[-2] == calls[-3]:\n            return "repeating", messages\n'),
+     "Checks for a repeat before the call runs, so the third identical call is never made."),
+    (mutate(AGENT_SOLUTION, 'success = (status == "answered" and messages[-1]["content"]["text"] == expected\n               and all(t in used for t in required))',
+            'success = all(t in used for t in required)'),
+     "Credits the required tools without checking that the run answered, so a capped run succeeds."),
+    (mutate(AGENT_SOLUTION, 'status == "answered" and messages[-1]["content"]["text"] == expected\n               and all(',
+            'status == "answered" and all('),
+     "Never compares the answer with expected, so a wrong answer succeeds."),
+    (mutate(AGENT_SOLUTION, 'calls.append((name, reply["arguments"]))', 'calls.append(reply["arguments"])'),
+     "Compares the arguments text alone, so two different tools called alike look like a loop."),
     (mutate(AGENT_SOLUTION, '''                try:
                     result = {"result": tools[name](**args)}
                 except Exception as e:
@@ -365,6 +383,7 @@ TOL9 = {"rel": 0, "abs": 1e-9}
 # ---------------------------------------------------------------- the exit: a two-block GPT against the bigram
 gpt_tests = [
     {"call": "list(gpt_logits(W2, VAL[:10]).shape)", "compare": "equal"},
+    {"call": "list(gpt_logits(planted(2, 1), VAL[:3]).shape)", "compare": "equal"},
     {"call": "gpt_logits(planted(1, 1, flat=True), VAL[:6])", "compare": "isclose", "tol": TOL9},
     {"call": "gpt_logits(planted(2, 1), VAL[:7])", "compare": "isclose", "tol": TOL9},
     {"call": "gpt_logits(planted(3, 2), VAL[40:48])", "compare": "isclose", "tol": TOL9},
@@ -389,20 +408,22 @@ gpt_widget = {
     "data": {"gpt-w2-embed.json": "content/data/ai/gpt-w2-embed.json", "gpt-w2-block0.json": "content/data/ai/gpt-w2-block0.json",
              "gpt-w2-block1.json": "content/data/ai/gpt-w2-block1.json", "tiny-shakespeare.txt": "content/data/ai/tiny-shakespeare.txt"},
     "examples": gpt_examples, "tests": gpt_tests, "budget": 3000,
-    "how": "Submit runs 10 hidden tests, each within $10^{-9}$ of ours. Three planted models check the mask, the norms, "
-           "the heads, the scale and a second block, and one test reads a batch of two windows. The rest check both losses in bits "
-           "on short texts and on the held-out 25,000 characters, then the comparison. Text: Andrej Karpathy's Tiny "
-           "Shakespeare (MIT licence); the weights were trained on its first 225,000 characters for this course.",
+    "how": "Submit runs 11 hidden tests, each within $10^{-9}$ of ours. One checks that a one-block model runs, three "
+           "planted models check the mask, the norms, the heads, the scale and a second block, and one test reads a batch of two windows. The rest check both losses in bits "
+           "on short texts and on the held-out 25,000 characters, then the comparison. Text: Tiny Shakespeare (public "
+           "domain, via Andrej Karpathy's char-rnn); the weights were trained on its first 225,000 characters for this course.",
     "mutants": mutants_of(GPT_PRELUDE, GPT_MUTANTS, gpt_tests),
 }
 
 items.append({
     "id": "e-gpt-exit", "difficulty": 5, "skills": ["gpt-forward", "gpt-train"], "tags": ["gpt-beats-bigram"], "pace": 780,
     "title": "Two blocks against the bigram",
-    "prose": "`W2` holds the two-block tiny GPT that `gpt` level 3 trained: vocabulary 65, context 32, width 32, 4 heads, MLP "
-             "128, a ReLU MLP and an untied head with a bias. Block $i$'s arrays are `h<i>.ln1_g`, `ln1_b`, `qkv_w`, `qkv_b`, "
-             "`proj_w`, `proj_b`, `ln2_g`, `ln2_b`, `fc_w`, `fc_b`, `out_w` and `out_b`, as in level 2; rows are positions, "
-             "and `qkv_w` holds the queries, keys and values side by side. `TRAIN` and `VAL` are the first 225,000 and the last 25,000 characters of the course's "
+    "prose": "`W2` holds a two-block tiny GPT of 30,721 numbers, trained with level 3's recipe on the first 225,000 characters. "
+             "It is not level 3's one-block model, which scores worse, so expect other figures. Its vocabulary is 65, its context 32 "
+             "and its width 32 with 4 heads, its MLP is a ReLU of width 128, and its head is untied with a bias. "
+             "Block $i$'s arrays are `h<i>.ln1_g`, `ln1_b`, `qkv_w`, `qkv_b`, "
+             "`proj_w`, `proj_b`, `ln2_g`, `ln2_b`, `fc_w`, `fc_b`, `out_w` and `out_b`, as in level 2. "
+             "Rows are positions, and `qkv_w` holds the queries, keys and values side by side. `TRAIN` and `VAL` are the first 225,000 and the last 25,000 characters of the course's "
              "Shakespeare as ids. `layer_norm`, `softmax` and `planted(seed, n_layer, flat)` are defined for you.",
     "question": "Write `gpt_logits(W, idx)` in NumPy for a model with any number of blocks, and for `idx` of shape $(T,)$ "
                 "or $(B, T)$. Then write `held_out_bits(W, ids)`, the mean loss in bits per character over side-by-side "
@@ -412,15 +433,17 @@ items.append({
     "feedback": fb(f"The two-block GPT scores {r(gpt_bits, 4)} bits a character on the held-out text, and the add-one bigram "
                    f"{r(bigram_b, 4)}: it wins by {r(bigram_b - gpt_bits, 4)} bits.",
                    "Read the first failing test.",
-                   {"test-2": "With flat attention only the plumbing matters. Check the causal mask, the order inside a block "
+                   {"test-2": "A weight set holds as many blocks as it has, and this planted model has one: count the `h<i>.qkv_w` "
+                              "arrays in `W` rather than assuming two.",
+                    "test-3": "With flat attention only the plumbing matters. Check the causal mask, the order inside a block "
                               "(norm, sublayer, add back), the position rows added to the embeddings, and `lnf` before the head.",
-                    "test-3": "Cut queries, keys and values into 4 heads of consecutive features, $(T, 4, d/4)$ then heads "
+                    "test-4": "Cut queries, keys and values into 4 heads of consecutive features, $(T, 4, d/4)$ then heads "
                               "first, and divide the scores by $\\sqrt{d/4}$, the head's width.",
-                    "test-4": "Run every block in turn: count the `h<i>.qkv_w` arrays rather than assuming one.",
-                    "test-5": "Take $T$ from the last axis of `idx`, so a batch of windows of shape $(B, T)$ works too.",
-                    "test-6": "Cut $\\lfloor (n - 1)/32 \\rfloor$ windows for $n$ ids, so every target has its input. Then "
+                    "test-5": "Run every block in turn: count the `h<i>.qkv_w` arrays rather than assuming one.",
+                    "test-6": "Take $T$ from the last axis of `idx`, so a batch of windows of shape $(B, T)$ works too.",
+                    "test-7": "Cut $\\lfloor (n - 1)/32 \\rfloor$ windows for $n$ ids, so every target has its input. Then "
                               "average $-\\log_2 p$, the loss in nats divided by $\\ln 2$.",
-                    "test-7": "Count pairs in `train` only, add `alpha` to all $65 \\times 65$ counts, and average $-\\log_2 P$ "
+                    "test-8": "Count pairs in `train` only, add `alpha` to all $65 \\times 65$ counts, and average $-\\log_2 P$ "
                               "over the pairs of `val`. Counting the held-out pairs too is a leak."}),
     "explain": {"text": f"Both models are scored on the same 25,000 held-out characters, in bits: {r(gpt_bits, 4)} against "
                         f"{r(bigram_b, 4)}. The GPT's attention reads up to 32 characters back, where the bigram reads one."}})
@@ -452,6 +475,9 @@ agent_tests = [
      "call": f"list(scorecard(run_harness('q', m, {A}), '104.5', ['get_close']))", "compare": "equal"},
     {"setup": "m = scripted(call('get_close', ticker='CORR', date='2024-03-04'), call('pct_change', a=1, b=2), call('get_close', ticker='CORR', date='2024-03-04'), call('pct_change', a=1, b=2), call('get_close', ticker='CORR', date='2024-03-04'), call('pct_change', a=1, b=2), answer('101.25'))",
      "call": f"list(scorecard(run_harness('q', m, {A}), '101.25', ['get_close']))", "compare": "equal"},
+    {"setup": "m = scripted(call('get_close', ticker='CORR', date='2024-03-04'), answer('104.5'))\n"
+              "m2 = scripted(raw_call('get_price', '{\"ticker\": \"CORR\"}'), raw_call('get_close', '{\"ticker\": \"CORR\"}'), raw_call('get_price', '{\"ticker\": \"CORR\"}'), answer('none'))",
+     "call": f"list(scorecard(run_harness('q', m, {A}), '101.25', ['get_close'])) + trace(run_harness('q', m2, {A}))", "compare": "equal"},
 ]
 agent_examples = [
     {"setup": "m = scripted(call('get_close', ticker='CORR', date='2024-03-15'), answer('104.5'))",
@@ -465,9 +491,10 @@ with_expects(AGENT_PRELUDE, AGENT_SOLUTION, agent_examples, DATA)
 agent_widget = {
     "kind": "code", "language": "python", "starter": AGENT_STARTER, "solution": AGENT_SOLUTION, "prelude": AGENT_PRELUDE,
     "examples": agent_examples, "tests": agent_tests,
-    "how": "Submit runs 14 hidden tests. Ten read runs through `trace`: an answer at once, good calls, a tool that fails, "
+    "how": "Submit runs 15 hidden tests. Ten read runs through `trace`: an answer at once, good calls, a tool that fails, "
            "broken JSON, an unknown tool, the step cap and three kinds of repeated calls. Four score runs: a success, an "
-           "answer with no tool call, a required tool that only failed, and a capped run.",
+           "answer with no tool call, a required tool that only failed, and a capped run. The last test scores a wrong "
+           "answer, then traces two different tools called with the same arguments.",
     "mutants": mutants_of(AGENT_PRELUDE, AGENT_MUTANTS, agent_tests),
 }
 
@@ -489,7 +516,15 @@ items.append({
     "feedback": fb("The loop turns every failure into a message the model can read, and stops three ways. The scorecard "
                    "credits only answered runs whose required tools returned a result.",
                    "Read the first failing test.",
-                   {"test-2": "Append the reply as an `assistant` message, then the outcome as a `tool` message whose "
+                   {"test-1": "Append every reply, the answer too, as `{\"role\": \"assistant\", \"content\": reply}`.",
+                    "test-3": "Give each `tool` message the tool's `name` beside its `content`.",
+                    "test-8": "The repeat check reads the last 3 calls after each one runs: the third identical call is made, "
+                              "then the loop stops with `repeating`.",
+                    "test-14": "A capped run never succeeds, whatever tools it used: success needs the status `answered`.",
+                    "test-15": "The answer must equal `expected`: a run that used the right tools and answered wrongly is not a "
+                               "success. And two calls repeat only when both the name and the arguments text match: compare the pair, "
+                               "not the arguments alone.",
+                    "test-2": "Append the reply as an `assistant` message, then the outcome as a `tool` message whose "
                               "`content` is a dict, `{\"result\": value}` on success.",
                     "test-4": "A tool that raises is not the end of the run: catch the exception and send its text back "
                               "as `{\"error\": ...}`, so the model can try again.",

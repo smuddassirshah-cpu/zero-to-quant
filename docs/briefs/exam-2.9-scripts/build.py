@@ -197,13 +197,13 @@ items.append(parts(
          "Count each pair of neighbours, then apply the tie rule.")),
      ("How many tokens is the text after five merges?",
       num(6, 0, [("four", 8, 0), ("six", 4, 0)], label="Tokens"),
-      fb("The merges are `ti`, `tic`, `tick`, ` tick` and ` ticke`. That leaves `tick`, ` ticke`, `t`, ` ticke`, `t`, "
-         "`s`: 6 tokens.",
+      fb("The merges are `ti`, `tic`, `tick`, space-`tick` and space-`ticke`. That leaves `tick`, space-`ticke`, `t`, "
+         "space-`ticke`, `t`, `s`: 6 tokens.",
          "After each merge, count the pairs again on the new sequence.",
-         {"four": "8 is after four merges. The fifth joins ` tick` and `e`, which stand together twice.",
+         {"four": "8 is after four merges. The fifth joins space-`tick` and `e`, which stand together twice.",
           "six": "4 is after six merges. Stop at five."}))],
-    "Three pairs tie at the start, and the rule picks the one that comes first. After five merges each `ticket` is one "
-    "token and a `t`; a sixth merge would join those too."))
+    "Three pairs tie at the start, and the rule picks the one that comes first. After five merges each space-`ticket` is "
+    "two tokens, space-`ticke` and `t`; a sixth merge would join those too."))
 
 # 8 (gpt l3): bits per byte back to nats per token
 bpb8, b8 = 1.15, 4.0
@@ -513,7 +513,7 @@ items.append(item(
         "names": "Calls 1 and 2 search for 'debt' and call 3 for 'covenant': the arguments differ, so that is no repeat.",
         "early": "The check reads the last 3 calls after each one runs, so the third identical call is made."}),
     "A repeat check is cheaper than the cap: three identical calls in a row give the same result, so a fourth adds "
-    "nothing, and the loop stops after 5 calls. The cap still bounds a model that keeps varying its calls."))
+    "nothing. The loop stops after 5 calls. The cap still bounds a model that keeps varying its calls."))
 
 # ================================================================ difficulty 4
 # A (gpt l18): small steps in bf16
