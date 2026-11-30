@@ -53,3 +53,28 @@ All 96 graded numeric and choice keys not named above (99 parts in all) recomput
 ## Graded keys I believe are wrong
 
 None. Three keys are right but their wording lets a defensible reading land elsewhere and should be fixed with the stem: ml-int/problems-2.json p2-vol-clusters part 2 (W1), interp/problems-4.json p-trade-sweep part 1 (W3) and interp/problems-3.json p-sae-three part 4 (W6).
+
+## Fix pass
+
+Targeted edits to the seven sets, their number scripts (problems sections) and two report rows. Every changed number was recomputed in the script: strict key and `shown_route` for keys worked from rounded figures, and each slip through `lv.slip` or its `slip` string. Counts: 16 findings, 14 fixed, 2 declined, 0 disputed, 0 deferred.
+
+- W1 fixed (ml-int/problems-2 p2-vol-clusters 1 and 2): part 1 asks for "the centre that starts at 12 after the first update"; part 2 says "Count the first assignment, to the starting centres, as pass 1. How many assignment passes run in all, including the last one that changes no label?" The key stays 4 and the `no-final` slip stays 3 (passes after the first update); feedback and explain now say pass 1 uses the starting centres. Script claim added: 4 passes in all, 3 after the first update.
+- W2 fixed (interp/problems-4 p-card-heads 4 and 5): part 4 is now "The protected losses under zero ablation are 0.830 for H1, 0.560 for H3 and -0.005 for H2. What share of their sum does H1 hold?", key 0.599 (0.830/1.385 = 0.59928; tol 0.0005), slips 0.595 (H2 made positive), 0.597 (H2 left out), 0.473 (raw ablated losses). The H2 reading (old key -0.005) is now a given in that stem and its sign is explained in part 4. Part 5 carries the 0.599: the patch share (0.77, computed in the part from 3.2, -1.8 and 2.05) minus 0.599, key 0.171 (exact 0.17072; tol 0.002; shown route 0.77 - 0.599), slips 0.042, -0.369, 0.77 (no subtraction), -0.171. Difficulty 4 kept: part 4 uses three earlier figures and part 5 uses part 4's.
+- W3 fixed (interp/problems-4 p-trade-sweep 1): "How many patched runs does a sweep make over every stage at positions 17 to 23?" Key 28 and slips unchanged; the explanation now says the six runs at the first stage for positions 18 to 23 also recover exactly 0 (script claim: six positions, 18 to 23).
+- W4 fixed (interp/problems-2 p-repeat-five 4): "prediction 5 starts the repeat and is left out". Key -2.889 unchanged.
+- W5 fixed (ml-int/problems-3 p1-overlap 5 explain): the plain t overstates by a factor near 2.6 here; the full factor for these autocorrelations would be sqrt(h) = 3.2. Script claim: 1 + 2 sum(rho_k) = 10, its root 3.2, and the 9-lag Bartlett 2.6 below it.
+- W6 fixed (interp/problems-3 p-sae-three 4): "best signed cosine"; the `abs` slip and its feedback are kept.
+- W7 fixed (interp/problems-4 p-yen-graph 4 explain): "...close to the graph's 0.4444, but a share depends on its baseline: part 5 changes it."
+- N1 fixed: form stated in interp-2 p-rank-one 2 ("Give a whole number."), interp-3 p-hexagon 3, ml-int-1 p2-score-scale 1 and p3-two-days 1 ("Give a decimal."). "Give a whole number." was refused for the last three: the validator reads it as 0 places, which marks the decimal slips (2.3333, 16.97, 2.5) right after rounding, so those keys, whole numbers as they are, ask for a decimal.
+- N2 fixed: correct options trimmed or distractors lengthened (interp-1 p-frozen-divisor 5 and p-six-blocks 5, ml-int-1 p3-two-days 4, ml-int-3 p3-five-seeds 5); the correct option is now within about 10 characters of the longest distractor in each.
+- N3 fixed: ml-int-2 p1-one-head 4 `absolute` 0.208 (tol 0.003) to 0.21 (tol 0.005); ml-int-3 p1-overlap 3 `one-sided` renamed `no-factor-2` (id, byKey line and script slip).
+- N4 fixed: interp-4 p-trade-sweep 3 says "each patched at every position".
+- N5 fixed: ml-int-1 p3-two-days prose states the signal ("twice feature 1 plus feature 2, plus noise"); the part 3 explanation shows 6 + 4.05 = 10.05 against 10.3 (script claim covers 10.05).
+- N6 declined: the opener repeats the step of `q3-purge`, but the item also carries the HAC factor and the judgement in part 5, and the reviewer called it fine as an opener; re-rating moves no graded answer.
+- N7 fixed: ml-int-3 p2-steps-on-a-slope 5 option, `stump` why, `deeper` why, feedback and explain say "a linear fit" ("Ridge (or plain least squares)" in the option).
+- N8 declined: the review marks it optional; the later parts already restate what they carry, and tying p-six-blocks 4, p-sae-three 5 and p3-two-days 4 to earlier figures would change graded keys for no error.
+- N9 fixed: ml-int-1 p2-score-scale 4 tol 0.06 to 0.1 (13.2 to 13.4); the wrong values 79.7 and 108.75 stay far outside.
+
+Graded keys, tolerances and slips changed: interp-4 p-card-heads part 4 key -0.005 (tol 0.0005) to 0.599 (0.0005), wrong 0.005 and 0.001 to 0.595, 0.597, 0.473; part 5 key 0.77 (0.005) to 0.171 (0.002), wrong 0.64 and 0.23 to 0.042, -0.369, 0.77, -0.171; ml-int-1 p2-score-scale 4 tol 0.06 to 0.1; ml-int-2 p1-one-head 4 `absolute` 0.208 (0.003) to 0.21 (0.005); ml-int-3 p1-overlap 3 slip id `one-sided` to `no-factor-2`. No other key moved.
+
+Checks (from `app/`): validator 0 errors, no new warning on the seven files; voice scan 0 and 0 on both courses; `run-number-scripts.mjs --only interp-L` (4 of 4) and `--only ml-int-L` (3 of 3) pass, and all seven scripts pass with `ZQ_NUMBERS_STRICT=1`; `grade-all.mjs --strict-feedback` 0 failures on all seven; fresh-check, same-course-reuse and playthrough results in the hand-back.

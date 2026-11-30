@@ -516,8 +516,8 @@ lv.shown_route(PR, pnum((2, 1)), lambda a, b: math.hypot(a, b), (-4.67, 6), exac
 pred = float(np.array([1., -1.]) @ b_two)
 agree('p3 prediction at (1, -1): lstsq fit against -14/3 - 6', pred, float(Fr(-14, 3) - 6), covers=[10.67])
 ans_p(2, 2, round(pred, 2))
-lv.claim(np.array([2., 1.]) @ x1v == 10 and abs(np.array([2., 1.]) @ X2[1] + 0.25 - 10.3) < 1e-12 and np.array([2., 1.]) @ np.array([1., -1.]) == 1,
-         'p3 the true coefficients (2, 1) fit day 1 exactly, leave noise 0.25 on day 2 and give 1 at (1, -1)', covers=[0.25, 2, 1])
+lv.claim(np.array([2., 1.]) @ x1v == 10 and abs(np.array([2., 1.]) @ X2[1] + 0.25 - 10.3) < 1e-12 and abs(np.array([2., 1.]) @ X2[1] - 10.05) < 1e-12 and np.array([2., 1.]) @ np.array([1., -1.]) == 1,
+         'p3 the true coefficients (2, 1) fit day 1 exactly, leave noise 0.25 on day 2 and give 1 at (1, -1); the day-2 target 10.3 sits 0.25 above 6 + 4.05 = 10.05', covers=[0.25, 2, 1, 10.05])
 lv.slip(PR, pnum((2, 0)), 'over-norm-sq', ('printed', 10 / 25), ('unrounded', 10 / float(x1v @ x1v)))
 lv.slip(PR, pnum((2, 0)), 'one-feature', ('printed', 10 / 4), ('unrounded', 10 / x1v[1]))
 lv.slip(PR, pnum((2, 1)), 'l1-norm', ('printed', 4.67 + 6), ('unrounded', float(np.abs(b_two).sum())))

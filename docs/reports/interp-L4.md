@@ -88,7 +88,7 @@ Added later (branch `ai-ps-interp`): `problems-4.json`, "Testing what a part doe
 
 | Item | Difficulty | Parts | Lessons drawn on |
 |---|---|---|---|
-| `p-card-heads`: three heads under zero and mean ablation (protected loss, the share due to the average write, a negative protected loss), then one patch | 4 | 5 numeric | l13, l14 |
+| `p-card-heads`: three heads under zero and mean ablation (protected loss, the share due to the average write, H1's share of the summed protected loss with H2's negative one inside it), then the patch share set against that ablation share (a chain after the fix pass) | 4 | 5 numeric | l13, l14 |
 | `p-trade-sweep`: a residual sweep on 24-character messages; runs needed, a share, heads that overlap, a patched difference from its share | 5 | 4 numeric | l14, l15 |
 | `p-yen-graph`: an illustrative graph (error share, edge share, path product), then the suppression measured against two baselines (0.45 against 0, 0.32 against a corrupted prompt) | 4 | 5 numeric | l16, l13, l14 |
 

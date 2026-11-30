@@ -352,6 +352,8 @@ E(PR, pp(0, 3) + '.widget.answer', round(t_nw, 2))
 lv.shown_route(PR, pp(0, 3), lambda t, f: t / f, (-2.57, 2.59), exact_inputs=(t_p, fac_A))
 lv.claim(round(-0.013 / 0.00506, 2) == -2.57 and round(math.sqrt(6.7), 2) == 2.59 and round(-2.57 / 2.59, 2) == -0.99 and round(t_nw) == -1 and math.sqrt(10) > fac_A,
          'p1 printed working: 0.00506, -2.57, 2.59, -0.99 (about -1); the plain t overstates by about sqrt(h)', covers=[0.00506, -2.57, 2.59, -0.99, -1])
+lv.claim(abs(1 + 2 * sum(rho) - 10) < 1e-12 and round(math.sqrt(10), 1) == 3.2 and round(fac_A, 1) == 2.6 and fac_A < math.sqrt(10),
+         'p1 for rho_k = 1 - k/10 the full variance factor 1 + 2 sum(rho_k) is 10 (sqrt = 3.2, the no-weights slip) and the 9-lag Bartlett factor is 2.6, below it', covers=[2.6, 3.2])
 lv.slip(PR, pp(0, 0), 'purge-h', ('printed', 1000 - 250 - 10), ('unrounded', 740))
 lv.slip(PR, pp(0, 0), 'no-purge', ('printed', 1000 - 250), ('unrounded', 750))
 lv.slip(PR, pp(0, 1), 'by-n', ('printed', -0.013 / (0.08 / 250)), ('unrounded', -0.013 / (0.08 / 250)))
@@ -359,7 +361,7 @@ lv.slip(PR, pp(0, 1), 'sd-not-se', ('printed', -0.013 / 0.08), ('unrounded', -0.
 lv.slip(PR, pp(0, 1), 'sign', ('printed', 0.013 / 0.00506), ('unrounded', -t_p))
 lv.slip(PR, pp(0, 2), 'variance', ('printed', 1 + 2 * 2.85), ('unrounded', fac_A ** 2))
 lv.slip(PR, pp(0, 2), 'no-weights', ('printed', math.sqrt(1 + 2 * 4.5)), ('unrounded', math.sqrt(1 + 2 * sum(rho))))
-lv.slip(PR, pp(0, 2), 'one-sided', ('printed', math.sqrt(1 + 2.85)), ('unrounded', math.sqrt(1 + sum((1 - k / 10) * r for k, r in zip(range(1, 10), rho)))))
+lv.slip(PR, pp(0, 2), 'no-factor-2', ('printed', math.sqrt(1 + 2.85)), ('unrounded', math.sqrt(1 + sum((1 - k / 10) * r for k, r in zip(range(1, 10), rho)))))
 lv.slip(PR, pp(0, 3), 'times', ('printed', -2.57 * 2.59), ('unrounded', t_p * fac_A))
 lv.slip(PR, pp(0, 3), 'by-variance', ('printed', -2.57 / 6.7), ('unrounded', t_p / fac_A ** 2))
 lv.slip(PR, pp(0, 3), 'sign', ('printed', 2.57 / 2.59), ('unrounded', -t_nw))

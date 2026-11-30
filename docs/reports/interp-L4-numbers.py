@@ -712,22 +712,38 @@ E('problems', pw(0, 2) + '.answer', round(float(SH3), 3))
 E('problems', pw(0, 2) + '.wrong[0].value', round(float(PM['H3'] / PZ['H3']), 3)); E('problems', pw(0, 2) + '.wrong[1].value', round(float((PZ['H3'] - PM['H3']) / ZER['H3']), 3))
 lv.claim(PZ['H3'] - PM['H3'] == Fp('0.522') and PZ['H3'] == Fp('0.56'), 'problem 1 H3 gap 0.522 of 0.560', covers=[0.522, 0.560])
 two('problem 1 H2 protected (zero), signed', float(PZ['H2']), 0.415 - 0.420)
-E('problems', pw(0, 3) + '.answer', float(PZ['H2']))
-E('problems', pw(0, 3) + '.wrong[0].value', float(-PZ['H2'])); E('problems', pw(0, 3) + '.wrong[1].value', float(PM['H2']))
-lv.claim(PZ['H2'] < 0 and max(PZ, key=PZ.get) == 'H1', 'problem 1 H2 protects a negative amount; H1 protects the most')
+lv.claim(PZ['H2'] == Fp('-0.005') and PZ['H2'] < 0 and max(PZ, key=PZ.get) == 'H1', 'problem 1 H2 protects a negative amount (-0.005), given in part 4; H1 protects the most', covers=[float(PZ['H2'])])
+# part 4: the share of the summed zero-ablation protected loss that H1 holds (chain: parts 1 and 3 and the H2 reading)
+SUMP = PZ['H1'] + PZ['H3'] + PZ['H2']
+SHH1 = PZ['H1'] / SUMP
+lv.claim(SUMP == Fp('1.385') and PZ['H1'] == Fp('0.830') and PZ['H3'] == Fp('0.560'), 'problem 1 the protected losses 0.830, 0.560 and -0.005 add to 1.385', covers=[float(SUMP)])
+two('problem 1 H1 share of the summed protected loss', float(SHH1), 0.830 / (0.830 + 0.560 - 0.005))
+E('problems', pw(0, 3) + '.answer', round(float(SHH1), 3))
+E('problems', pw(0, 3) + '.wrong[0].value', round(float(PZ['H1'] / (PZ['H1'] + PZ['H3'] - PZ['H2'])), 3))
+E('problems', pw(0, 3) + '.wrong[1].value', round(float(PZ['H1'] / (PZ['H1'] + PZ['H3'])), 3))
+E('problems', pw(0, 3) + '.wrong[2].value', round(float(ZER['H1'] / sum(ZER.values())), 3))
+lv.claim(len({round(float(v), 3) for v in (SHH1, PZ['H1'] / (PZ['H1'] + PZ['H3'] - PZ['H2']), PZ['H1'] / (PZ['H1'] + PZ['H3']), ZER['H1'] / sum(ZER.values()))}) == 4,
+         'problem 1 part 4 key and its three slips are four different values at three places', covers=[])
+# part 5: the patch share minus the ablation share (chain: part 4)
 SP1 = two('problem 1 share recovered by H1', I4.share_recovered(3.2, -1.8, 2.05), float((q(2.05) - q(-1.8)) / (q(3.2) - q(-1.8))))
-E('problems', pw(0, 4) + '.answer', round(SP1, 2))
-E('problems', pw(0, 4) + '.wrong[0].value', round(2.05 / 3.2, 2)); E('problems', pw(0, 4) + '.wrong[1].value', round(float((q(3.2) - q(2.05)) / 5), 2))
-lv.claim(q(2.05) + q(1.8) == Fp('3.85') and q(3.2) + q(1.8) == 5, 'problem 1 patch working 3.85 / 5', covers=[3.85, 5])
+lv.claim(q(2.05) + q(1.8) == Fp('3.85') and q(3.2) + q(1.8) == 5 and abs(SP1 - 0.77) < 1e-12, 'problem 1 patch working 3.85 / 5 = 0.77', covers=[3.85, 5, 0.77])
+DIF = two('problem 1 patch share minus ablation share', SP1 - float(SHH1), float((q(2.05) - q(-1.8)) / (q(3.2) - q(-1.8)) - SHH1))
+E('problems', pw(0, 4) + '.answer', round(DIF, 3))
+lv.shown_route('problems', pw(0, 4), lambda a, b: a - b, (0.77, 0.599), exact_inputs=(SP1, float(SHH1)))
+E('problems', pw(0, 4) + '.wrong[0].value', round(2.05 / 3.2 - 0.599, 3)); E('problems', pw(0, 4) + '.wrong[1].value', round(float((q(3.2) - q(2.05)) / 5) - 0.599, 3))
+E('problems', pw(0, 4) + '.wrong[2].value', round(SP1, 2)); E('problems', pw(0, 4) + '.wrong[3].value', round(0.599 - SP1, 3))
+lv.claim(round(SP1 - 0.599, 3) == 0.171 and round(SP1 - float(SHH1), 3) == 0.171 and 0.77 > 0.599, 'problem 1 patch share 0.77 exceeds ablation share 0.599 by 0.171 from the printed or the exact figures', covers=[0.171, 0.599])
 
 # problem 2: a residual sweep on 24-character messages
 NPOS, CHG, NBLK = 24, 17, 3
 stages = NBLK + 1
 live = [p for p in range(NPOS) if p >= CHG]
-RUNS = two('problem 2 runs over positions 17 to 23 at every stage', stages * len(live), sum(1 for st in range(stages) for p in range(NPOS) if p >= CHG))
+RUNS = two('problem 2 runs over every stage at positions 17 to 23', stages * len(live), sum(1 for st in range(stages) for p in range(NPOS) if p >= CHG))
 E('problems', pw(1, 0) + '.answer', RUNS)
 E('problems', pw(1, 0) + '.wrong[0].value', stages * NPOS); E('problems', pw(1, 0) + '.wrong[1].value', stages * (NPOS - 1 - CHG)); E('problems', pw(1, 0) + '.wrong[2].value', NBLK * len(live))
 lv.claim(len(live) == 7 and stages == 4, 'problem 2 seven live positions, four stages', covers=[7, 4])
+same_tok = [p for p in range(NPOS) if p > CHG]   # the first stage embeds only the token at each position, so positions 18 to 23 are identical in both runs
+lv.claim(len(same_tok) == 6 and min(same_tok) == 18 and max(same_tok) == 23 and len(live) - len(same_tok) == 1, 'problem 2 at the first stage only position 17 can differ: six of the seven runs there recover 0 (positions 18 to 23)', covers=[min(same_tok), len(same_tok)])
 LDC, LDX = 5.6, -2.4
 GAP = two('problem 2 the gap between the runs', LDC - LDX, float(q(5.6) - q(-2.4)))
 S2a = two('problem 2 share after block 1 at the last position', I4.share_recovered(LDC, LDX, 4.8), float((q(4.8) - q(-2.4)) / (q(5.6) - q(-2.4))))
