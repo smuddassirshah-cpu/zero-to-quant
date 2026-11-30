@@ -71,3 +71,7 @@ None.
 ## Backlog
 
 Two bullets under "Raised later (gpt level 5)": `drag-point` tolerance on a log axis, and point labels beside a reference line on a log plane.
+
+## Module notes from review-gpt-5 (gpt_ops_l5.py left unchanged, v1.0)
+
+For whoever imports the module next, as a later version: (1) `to_bf16` is the nearest bf16 to `float32(x)`, as hardware converts; callers that need a float64 input rounded once use `round_bits(x, 8, 127)`. (2) NaN payloads are not special-cased (a carry turns 0x7F800001 into inf); start with `if x != x: return x`. (3) `round_bits` does not model subnormals: fp16 underflow goes through `to_fp16`, never `round_bits`. No widget or stated value reaches any of these, so the file and its SHA are unchanged.
