@@ -1030,16 +1030,18 @@ ex._rec(np.array_equal(pns['TRAIN'], _ids[:225000]) and np.array_equal(pns['VAL'
 cw = pns['W2']
 ex._rec(cw['wte'].shape == (65, 32) and cw['wpe'].shape == (32, 32) and cw['h0.fc_w'].shape == (32, 128),
         'e-gpt-exit: vocabulary 65, context 32, width 32, MLP 128', '')
-for v in (65, 32, 4, 128, 225000, 25000, 3, 2):
+ex._rec(sum(v_.size for v_ in cw.values()) == 30721 and sum(1 for k_ in cw if k_.endswith('.qkv_w')) == 2,
+        'e-gpt-exit: W2 holds 30,721 numbers in two blocks, as the prose says', '')
+for v in (65, 32, 4, 128, 225000, 25000, 3, 2, 30721):
     say(iid, 'prose', v)
 say(iid, 'question', 32)
 say(iid, 'widget.how', '10^{-9}')
-for v in (10, 25000):
+for v in (11, 25000):
     say(iid, 'widget.how', v)
 say(iid, 'widget.how', 225000)
-say(iid, 'feedback.byKey.test-3', 4)
-say(iid, 'feedback.byKey.test-6', 32)
-say(iid, 'feedback.byKey.test-7', 65)
+say(iid, 'feedback.byKey.test-4', 4)
+say(iid, 'feedback.byKey.test-7', 32)
+say(iid, 'feedback.byKey.test-8', 65)
 
 
 def agent_route_b(ns):
@@ -1088,7 +1090,7 @@ def agent_route_b(ns):
 iid = 'e-agent-harness'
 code_checks(iid, cwd=DATA, swap=agent_route_b)
 ex._rec(abs(round(100 * (29.8 - 31.1) / 31.1, 2) - (-4.18)) < 1e-12, 'e-agent-harness: HALL moved -4.18% from 31.1 to 29.8', '')
-say(iid, 'widget.how', 14)
+say(iid, 'widget.how', 15)
 say(iid, 'widget.how', 'Ten')
 say(iid, 'widget.how', 'Four')
 say(iid, 'widget.how', 'three')
