@@ -1691,6 +1691,8 @@ const checkCanvas = (file, where, c) => {
     if (c.tap != null && c.tap !== 'sides') err(file, `${where}.tap`, 'tap is "sides" (each side one tappable object, ids left and right)');
   }
   if (c.kind === 'number-line') listOf(S.arrows).forEach((q, i) => { if (isObj(q) && q.side != null && !['above', 'below'].includes(q.side)) err(file, `${where}.state.arrows[${i}].side`, 'side is "above" or "below"'); });
+  if (c.kind === 'graph') listOf(P.edges).forEach((q, i) => { if (isObj(q) && q.labelAt != null && !(typeof q.labelAt === 'number' && q.labelAt >= 0 && q.labelAt <= 1)) err(file, `${where}.params.edges[${i}].labelAt`, 'labelAt is a number from 0 to 1 (a fraction along the edge; ENGINE-BACKLOG 1277)'); });
+  if (c.kind === 'distribution' && P.hlines != null) { if (!Array.isArray(P.hlines)) err(file, `${where}.params.hlines`, 'hlines is a list of { id, y, label }'); else P.hlines.forEach((q, i) => { if (!isObj(q) || !Number.isFinite(+q.y)) err(file, `${where}.params.hlines[${i}]`, 'a distribution hline needs a numeric y (ENGINE-BACKLOG 1277)'); }); }
   if (c.kind === 'graph') listOf(P.nodes).forEach((q, i) => { if (isObj(q) && q.shape != null && !['circle', 'pill', 'rect', 'diamond'].includes(q.shape)) err(file, `${where}.params.nodes[${i}].shape`, 'shape is circle, pill, rect or diamond'); });
   if (['area', 'table'].includes(c.kind) && S.dim != null && !Array.isArray(S.dim)) err(file, `${where}.state.dim`, 'dim is a list of ids');
   /* item 471: interleave, lanes of steps over shared variables; the engine checks names, locks, expressions, state.schedule and the enumeration limit */

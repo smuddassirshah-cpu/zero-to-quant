@@ -3029,3 +3029,52 @@ Source: finding class in `docs/reviews/review-exam-2.8.md`, `review-nn-train-4.m
 Status block (engine pass AK, reachable):
 - 1269: done. See the report.
 - 1270: done. See the report.
+
+
+### Engine pass AL (AI-strand inbox bullets): `docs/reports/engine-al.md`
+Source: `docs/BACKLOG-INBOX.md` bullets raised by AI-strand levels and not yet numbered (data README bullets skipped: handled).
+
+1271. [Must] `playthrough.mjs` runs each `trainer` loop for a short budget (`ZQ_TRAINER_SECONDS`, default 8) and fails the lesson on a traceback, a data-load failure or a package failure. [inbox: ai-safety 1]
+1272. [Should] `numbers_lib`: the "check by hand: typed operands" listing reads the claim by syntax tree (literals inside `abs(...)`, `and`/`or`, multi-line calls, `claim_text` and `stated`); warn-only. [inbox: post-train 4, review-post-train-4 finding 17]
+1273. [Should] `grade-all.mjs --code --timing`: each graded case against its limit, SLOW over a third. [inbox: sequence 4, ml-int 3]
+1274. [Must] `numbers_lib._stated`: a power of ten or `e` exponent past float range ($10^{434}$, 1e500) is skipped, not an `OverflowError`. [inbox: ml-int 2]
+1275. [Should] Drill `PATTERNS`: add `ml-from-scratch` ("ML from scratch"). [inbox: ml-int 2, brief item A3.7]
+1276. [Should] `table` cell `text: true`: an editable cell with a string answer that reads as a number is graded as text; validator rule. [inbox: ai-papers 2]
+1277. [Should] Canvas label overlaps on a phone: `graph` edge `labelAt`; `distribution` `hlines`; `matrix` column labels widen their columns; `number-line` point labels lift above raised interval rows. Validator checks for `labelAt` and distribution `hlines`. [inbox: ml-int 1, interp 4, ai-safety 2, post-train 4, ai-papers 2]
+1278. [Could] `plane` with `xScale: "log"` and an `xLabel`: a derive caption drawn over the x-axis label. Not reproduced: the caption is an HTML line under the SVG. Needs the author's screen. [inbox: ai-papers 2]
+1279. [Could] `graph`: an edge-drawing mode (tap two nodes to add a directed edge), graded against an edge set. [inbox: sequence 4]
+1280. [Could] `graph`: `layout: "force"` with a `seed` and `groups`, or a validator warning when an edge passes within a radius of a node it does not join. [inbox: representations 5]
+1281. [Could] `graph`: a `labelSize` or a short numeric label shrinking to 10 px before it is cut; a rect node growing to three lines before cutting. [inbox: representations 5, llm-apps 2]
+1282. [Should] `scatter`: accept `[x, y, group]` arrays and id-keyed patches (`{ "p0": { "group": "c1" } }`) in `state.points` (the playthrough throws `.points.some is not a function`; arrays draw NaN). [inbox: representations 5, ml-int 2]
+1283. [Could] `pair` of `graph` and `matrix`: a graph `height` honoured when stacked, or a side-by-side minimum. [inbox: representations 5]
+1284. [Could] Matrix `expression` answers: an optional per-entry note, or a `table` matrix preset with per-cell slips routing one `byKey` line. [inbox: ml-int 1]
+1285. [Should] `numbers_lib` `Level.from_shown(ref, path, expr, inputs)` and a validator warning when a hint's `a/b` misses the key's tolerance (partly met by `shown_route`, 1270). [inbox: ml-int 3]
+1286. [Should] Drill constraint reader checks only calls whose head is the drill's `fn` (a prelude helper `_cd_ok(11)` is read as a call of the function). [inbox: ml-int 2]
+1287. [Should] `playthrough.mjs --session <id>` sits a course's own set session (`drills/sessions/*.json`). [inbox: ml-int 2]
+1288. [Could] `graph`: a bent edge between row-mates routes round (or lifts clear of) the nodes it would cross. [inbox: gpt 2]
+1289. [Could] `bars`: a derive function `softmax(list, tau)` (or `sum` over an array param). [inbox: gpt 2]
+1290. [Could] `plane` `yScale: "log"`: honour a log `y` range independently of `x`; label both end ticks of a log axis when they are powers of ten. [inbox: gpt 3, ai-papers 1]
+1291. [Could] `drag-point` on a log axis: a relative tolerance (`tolRel`). `plane` log axes: a point label avoids a `vlines` label near it. [inbox: gpt 5]
+1292. [Could] `scatter`: label collision avoidance or per-point `labelPos`; a `legend` position option. [inbox: llm-apps 1, interp 3]
+1293. [Could] `array` wrapped ranges: repeat a range's label on each row it covers, or a stronger band. [inbox: llm-apps 1]
+1294. [Should] Code-widget mutants: `"fails": "some"` asserting only that a mutant fails at least one test (platform-dependent output). [inbox: llm-apps 1]
+1295. [Should] `code` heavy-import allowance counts imports in test `setup` lines and in shipped `.py` data modules. [inbox: llm-apps 2]
+1296. [Could] Validator: a shipped `.py` data module's imports of other content data modules are also shipped, or a `requires` list. [inbox: llm-apps 3]
+1297. [Could] `bars`: rotated or wrapped category labels, or a horizontal mode, for 12 to 20 named bars; `state.exact` or per-bar error bars. [inbox: interp 1, post-train 4]
+1298. [Could] `voice-scan.py`: skip doubled words in a cell marked as quoted model output (`quote: true`). [inbox: post-train 1]
+1299. [Should] `table` canvas: `state.cells` patch to fill a cell during an explanation. [inbox: ai-papers 1]
+1300. [Could] `tap-regions` on prose: authored spans (`[[metric]]...[[/]]`) as tap regions. [inbox: ai-papers 1]
+1301. [Could] `matrix` canvas: a capped frame scrolling a large heat matrix at full cell size. [inbox: interp 2]
+1302. [Should] `distribution`: `scale` and `loc` on continuous families (t). [inbox: ai-safety 1]
+1303. [Could] `grid` `paths`: `loop: true` drawing a closed cycle arrow. [inbox: ai-safety 1]
+1304. [Could] AUTHORING section 9: state fitted constants at a precision that survives the build; accept a same-runtime identity for searches (L-BFGS-B). [inbox: ai-papers 2]
+
+Status block (engine pass AL):
+- 1271: done. `tools/playthrough.mjs` (`runTrainers`), `tools/test-playthrough-trainer.mjs` (CI python leg), AUTHORING "trainer". The 8 trainer lessons pass.
+- 1272: done. `tools/numbers_lib.py` (`_typed_only`, `_typed_call`), `tools/test-numbers-lib.py`.
+- 1273: done. `tools/grade-all.mjs`, `tools/code-runner.mjs`, `tools/test-grade-code.mjs`, AUTHORING section 9.
+- 1274: done. `tools/numbers_lib.py` (`_stated`), `tools/test-numbers-lib.py`.
+- 1275: done. `js/screens/drill-lib.js`, `tools/test-validate-drill-index.mjs`, AUTHORING section 5. The six `mi-` drills still need `pattern` added by a content agent.
+- 1276: done. `js/engine/widgets/table.js`, `tools/validate.mjs`, `tools/test-grade-all.mjs`, `tools/test-validate-table-wrong.mjs`, AUTHORING "table".
+- 1277: done for the four listed. `graph.js`, `distribution.js`, `matrix.js`, `number-line.js`, README-B and README, `tools/test-canvas-labels.mjs` (CI ui leg), `tools/test-validate-canvas-ai.mjs`. The `plane` log-axis caption was not reproduced (1278).
+- 1278 to 1304: numbered only, not implemented.
