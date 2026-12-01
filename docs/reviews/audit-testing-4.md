@@ -150,3 +150,7 @@ Counts: 23 rows; 22 correct, 0 wrong, 1 imprecise, 0 misleading, 0 unverified.
 Follow-ups:
 
 1. l17-ratio-of-likelihoods.json | `screens[4].prose` | imprecise, minor | The first statement of Wilks' theorem says "with the null inside the range" and names no range; before the fix it read "the null value inside the parameter range". | Casella and Berger 10.3.1: the null value must lie in the interior of the parameter space. | Replace "take independent data from a regular model, with the null inside the range." with "take independent data from a regular model, with the null value inside the parameter range." (15 words; the concepts script's phrase checks are unaffected).
+
+## Orchestrator follow-up (fix-pass read)
+
+Applied by the orchestrator under the session 14 rule: l17 `screens[4].prose` and the summary line that carried the same phrase now read "with the null value inside the parameter range". Gates: validator 0 errors, voice 0 and 0, `testing-L4-concepts.py` 462 checks 0 failed, playthrough of l17 green desktop and `--mobile`. Number scripts `--changed 33fe497`: 24 of 27 passed; the other 3 (`cnn-L3`, `gpt-L3`, `ml-int-L3`) timed out at the local 150 s limit under parallel load, the same three that passed alone in 125 to 143 s for the validation fixer (CI allows 300 s).
