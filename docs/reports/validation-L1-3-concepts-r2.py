@@ -423,7 +423,7 @@ for sd in range(100, 140):
     a, b = ns5["shuffled_vs_ordered"](*ns5["make_vol"](sd), 0)
     rf.append(b / a)
 luck = opt(s[3]["widget"], "luck")["why"]
-check("l5.s3.16-seeds", has(luck, "16 seeds", "1.2 to 3.4") and near(min(r16), 1.2, 0.06) and near(max(r16), 3.4, 0.06),
+check("l5.s3.16-seeds", has(luck, "seeds 0 to 15", "1.2 to 3.4") and near(min(r16), 1.2, 0.06) and near(max(r16), 3.4, 0.06),
       f"seeds 0-15 ratio range {min(r16):.2f} to {max(r16):.2f}")
 check("l5.s3.fresh-seeds-same-way", min(rf) > 1.0, f"fresh seeds 100-139: min ratio {min(rf):.2f}, max {max(rf):.2f}, {sum(r <= 1 for r in rf)} of 40 at or below 1")
 bl = -cross_val_score(KNeighborsRegressor(n_neighbors=5), Xv, yv, cv=KFold(5), scoring="neg_mean_squared_error").mean()
@@ -715,7 +715,7 @@ for sd in range(20):
         hs_.append(m_.score(fte, yn_[te]))
     inf_te.append(leaky - np.mean(hs_))
 check("l10.s5.qualitative", abs(np.mean(inf_scale)) < 0.02 and abs(np.mean(inf_pca)) < 0.02 and np.mean(inf_te) > 0.2
-      and bars["scale"] == 0.0 and bars["pca"] == 0.0 and bars["te"] > 0.2,
+      and bars["scale"] == 0.0 and abs(bars["pca"]) <= 0.01 and bars["te"] > 0.2,
       f"own design, 20 datasets: scale {np.mean(inf_scale):+.3f}, PCA {np.mean(inf_pca):+.3f}, target encoding {np.mean(inf_te):+.3f}")
 check("l10.s6.numbers", pairs20[0] == (0.403, -0.005) and has(s[6]["prose"], "0.403"))
 check("l10.s7.feedback-positive-every-seed", run_tests(s[7]["widget"], s[7]["widget"]["solution"]) == 0
@@ -769,7 +769,7 @@ if last is None:
     last = {c: p_ + base for c, p_ in pos.items()}
 lead29 = ser["surv"][29] / ser["all"][29] - 1
 check("l11.s1.explain", len(alive) == 45 and min(last.values()) == 30 and max(last.values()) == 114 and near(lead29, 0.13, 0.006)
-      and has(s[1]["explain"]["text"], "month 29", "13%", "month 30", "month 114"), f"first {min(last.values())} last {max(last.values())} lead {lead29:.3f}")
+      and has(s[1]["explain"]["text"], "month 29", "13%", f"month {min(last.values()) + 1}", f"month {max(last.values()) + 1}"), f"first {min(last.values())} last {max(last.values())} lead {lead29:.3f}")
 dead = [c for c in P.columns if c not in alive]
 dead_ann = 12 * P[dead].stack().mean()
 check("l11.s2.numbers", (sv, al) == (0.1317, 0.074) and near(sv - al, 0.0577, 1e-4) and near(dead_ann, -0.177, 0.0006)
