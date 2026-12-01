@@ -1,0 +1,95 @@
+# Concept audit: backtest L1 to L3, round 2 (blind)
+
+Blind commit: `3981fd4` (branch `audit-s15-backtest-r2`, base `claude/concept-audit-session-15-bo9h7d`). No earlier review, audit, ledger, author report or inbox of this course was opened before the first commit of this round. Earlier scripts were not read.
+
+## Files read
+
+All 18 files of levels 1 to 3, in full: `l1-one-bar-at-a-time`, `l2-data-layer`, `l3-signal-to-position`, `l4-accounting`, `review-1`, `homework-1`, `l5-next-open`, `l6-commissions-and-spread`, `l7-slippage`, `l8-catching-look-ahead`, `review-2`, `homework-2`, `l9-sharpe`, `l10-drawdown-calmar`, `l11-turnover`, `l12-benchmark`, `review-3`, `homework-3`. The course has no fluency file for these lessons. Stage 2 (`curriculum.json`, topic 2.3), so the full ledger applies.
+
+## Sources
+
+- Chan, *Quantitative Trading*, ch. 3 (backtesting: look-ahead bias, transaction costs).
+- López de Prado, *Advances in Financial Machine Learning*, ch. 11 and 12 (dangers of backtesting).
+- Sharpe (1994), "The Sharpe Ratio", *Journal of Portfolio Management* (excess-return definition).
+- Lo (2002), "The Statistics of Sharpe Ratios", *Financial Analysts Journal* (iid standard error, autocorrelation and annualisation).
+- Grinold and Kahn, *Active Portfolio Management*, ch. 5 (information ratio) and ch. 16 (transaction costs, turnover); Almgren, Thum, Hauptmann and Li (2005), "Direct Estimation of Equity Market Impact" (square-root impact).
+- Harris, *Trading and Exchanges*, ch. 4 to 6 (orders, auctions) and ch. 21 (transaction cost measurement).
+- Bacon, *Practical Portfolio Performance Measurement and Attribution*, ch. 3 to 6 (drawdown, Calmar, beta, alpha); Young (1991) for the Calmar ratio; Magdon-Ismail, Atiya, Pratap and Abu-Mostafa (2004), "On the Maximum Drawdown of a Brownian Motion"; Jensen (1968) for alpha.
+- pandas reference for `rolling(center=True)`, `shift`, `pct_change`, `cummax`, `sort_index(kind="stable")`; NumPy reference for `np.round` (half to even), `np.allclose`, `np.busday_count`.
+
+## Ledger and script
+
+- Ledger: `docs/reports/audit-backtest-1-3-r2-ledger.md`, 2,971 rows: correct 2,964, wrong 3, imprecise 4 (two rows for finding 3), misleading 0, unverified 0.
+- Script: `docs/reports/backtest-L1-3-concepts-r2.py`, 278 checks. Every check reads the JSON at its path. It exits 1 with 7 failing checks, which are findings 1 to 5 (findings 1 and 2 fail two checks each). Finding 6 is a reading of prose and has no check.
+- Simulations in the script, all with fixed seeds: Lo's standard error and the tail below 0 (40,000 paths at 1, 3 and 4 years); the five-year maximum drawdown at a median of −12% (12,000 paths at three Sharpe levels); √12 against autocorrelated monthly returns (20,000 paths); beta of a random half-time holder (400 paths).
+- Fresh seeds: the leak and honest Sharpes, the next-open fill, the lookback 1 to lookback 2 share ratio, the look-ahead verdicts and the capacity table were rerun on `make_bars(seed=1..40)`, and the capacity claim again on seeds 2302 to 2341.
+
+## Verdict
+
+| severity | serious | minor | total |
+|---|---|---|---|
+| wrong | 0 | 3 | 3 |
+| imprecise | 0 | 3 | 3 |
+| misleading | 0 | 0 | 0 |
+
+No definition, method, convention or graded key in these three levels is wrong. Look-ahead, cost and annualisation conventions are stated and used consistently: decide at the close, fill at the next open; half the spread per fill; signal-day volume in the impact; √252 with the sample sd; the risk-free rate as 0, said in l9. Every quoted strategy figure reproduces on the lesson seed, and every claim that is not tied to the seed holds on fresh seeds. The three `wrong` are two feedback lines that their named mistake does not reach, and one line of a wrong option that misnames what `pct_change(-5)` returns. The fix-pass read of the round 1 fix found no `wrong`.
+
+## What was checked
+
+1. Every graded number, accept line and slip value was recomputed from the mistake its line names (ledger basis column; the `key` and `slip` checks of the script, the rest by hand).
+2. Engine figures were rebuilt from the lessons' own code, executed from the JSON: l1 (337 bars), l5 (20.38, 0.82, 0.57, £221, the slider's eleven points), l6 (£495,327, £61,150, £1.37bn, 3.17 bp, the ten bars of screen 9), l7 (the six-row capacity table, the half of flips above a 10% cap), l8 (0.60 twice, 9.78, 1.218% and 1.228%, both tables), l9 (rules A and B), l10 (peak, trough, −23.1%, 346 bars), l11 (three lines, 3.33 bp, 0.97, the table at two constants), l12 (beta, alpha, information ratio, the eight-row table, 0.66 against 0.60).
+3. Look-ahead: the engine reads `bars.iloc[: t + 1]`; fills use `orders.iloc[t - 1]` at `open[t]`; impact uses `vols[t - 1]`; `adv_shares` is shifted one bar; `drawdown` uses `cummax`. The homework repair that reads the next close says so and is run before the loop. A same-close fill passes `lookahead_check`, as l8 says.
+4. Code widgets: `grade-all.mjs --code --strict-feedback` under Pyodide on the 14 code files other than l8 exits 0 (33 widgets), and on l8 with the pytest widget set aside. For the widgets with no authored mutants, 23 wrong programs were written for this round and run through the page grader on scratch copies: each first fails the test its `byKey` line names, except the two truncating programs in l3 (finding 1). The script replays the same programs natively with the widgets' own tests.
+5. The l8 `screens[7]` pytest widget cannot run in node (Pyodide stops on `fsync`). It was replayed natively with the widget's own prelude, postlude and seven tests under pytest: the solution passes; the starter and a cut at the end first fail test 2, a cut outside the data test 1, a Sharpe threshold test 3, a second test on `engine` test 5, a merged function test 7. A missing or misnamed second function first fails test 5 (finding 2). Observation, not a finding: a test with one middle cut, or one that compares only the last target before the cut, passes all seven checks, since no hidden engine leaks late. The model solution's cuts (100, 200, 300) would not catch `late_engine` either, so no hidden test is proposed.
+6. Cross-course pointers were opened and hold: micro l2, l6, l12; fin-ml l10 (turnover over n − 1 changes, 7.31 bp and 0.927, twice the expected cost); validation l9 (`centred_vs_trailing`) and l10; pytest l11 (0.25) and l12; git l10 and l12; plotting (negative drawdowns).
+7. l5's 20.38 counts day 0 as a flat day with return 0. On the 1,259 defined returns alone it is 20.40. That is the course's own rule from l9 (every day the capital was committed), so it is passed as correct and noted here.
+
+## Fix-pass read (round 1 fix)
+
+Range `4c1ac92..8410189`, course folder only. One row per changed claim.
+
+| site | claim | verdict | basis |
+|---|---|---|---|
+| l1 `screens[3].feedback.byKey.test-1` | a longer or shorter slice differs on the hand frame | correct | authored mutants `t + 2`, whole frame, `:t` first fail test 1 (page grader) |
+| l1 `screens[5].feedback.byKey.test-1` | no shift, then `fillna(0)` | correct | mutants NaN, `shift(-1)`, `shift(1)` first fail test 1 |
+| l1 `quiz[3].widget.options[2].why` | at most three bars, not 337 | correct | script `l1.q3.337`, `l1.q3.why` |
+| l2 `screens[5].feedback.byKey.test-12`, `test-13` and `how` | an open above the high or below the low is missed by a close-only check | correct | mutants first fail tests 12 and 13; the two new hidden tests pass the solution |
+| l2 `screens[8].feedback.byKey.test-1`, `test-9` and `how` | same file written; dates not passed on | correct | mutants first fail tests 1 and 9; `ranged_fetch(ticker)` returns all five years |
+| l3 `screens[3].feedback.byKey.test-1` | first bar is 0, not NaN | correct | mutant first fails test 1 |
+| l3 `screens[6].feedback.byKey.test-1` | a flip from +10,000 to −10,000 is −20,000 | correct | mutant first fails test 1 |
+| l4 `screens[6].feedback.byKey.test-1` | signs in `cash -= qty * price + cost` | correct | mutants `abs(qty)` and `- cost` first fail test 1 |
+| l5 `screens[5].feedback.byKey.test-1` | drop the last row's order | correct | both mutants first fail test 1 |
+| l5 `screens[6].feedback.byKey.test-5` | book every trade through `pf.fill` | correct | mutant first fails test 5 |
+| l7 `screens[8].prose` | at £10m a 10% cap would cut about half of the flips | correct | script `l7.s8.half`: 52% |
+| l7 `screens[8].feedback.byKey.test-1` | signal-day volume, signed price move, fees | correct | three mutants first fail test 1 |
+| l7 `screens[10].explain.text` | gone by £100k on these bars; 0.28 within noise | correct | script `l7.s10` rows; standard error about 0.45 over five years (Lo 2002) |
+| l8 `screens[4].feedback.byKey.test-8`, `test-9` and `how` | padded leak needs the noisy form; one part in a million needs 1e-9 | correct | mutants first fail tests 8 and 9; both new hidden tests pass the solution |
+| l8 `screens[5].explain.text` | neither end cut can catch a leak | correct | derivation; test 6 of screen 4 |
+| l8 `quiz[2]` feedback and explain | an empty comparison catches nothing; engines stop on an empty frame | correct | script `l8.q2.empty` |
+| l9 `screens[2].prose`, `summary.ideas[0]` | Sharpe is mean excess return over the sd of excess return; risk-free 0 here | correct | Sharpe (1994) |
+| l9 `screens[8].prose` | Lo's standard error holds for independent, normal returns | correct | Lo (2002); script `l9.mc.se1`, `se3`, `se4` |
+| l10 `screens[9].prose` | a flat curve also gets `math.inf` | correct | `calmar` returns inf when the drawdown is 0; the warning to screen is sound |
+| l10 `screens[11].explain.text` | about half of such paths fall further; a cut 3 points below triggers on roughly one in four | correct | script `l10.s11.mc`: 0.20 to 0.28 at Sharpe 0.5 to 2 |
+| l11 `screens[11].explain.text` | a loss by £1m on 39 of 40 fresh seeds; £10,000 from −0.90 to 1.23 | correct | script `l11.s11.fresh`: seeds 1 to 40 give exactly these; seeds 2302 to 2341 give 38 of 40 |
+| l12 `screens[9].explain.text`, `screens[11].widget.options[3].why` | 0.66 on equity returns against 0.60 on the starting £1m | correct | script `l12.s11.gross`: 0.6582 and 0.6036 |
+| homework-1 `items[0].feedback.byKey.test-2` | each bar is marked after its fill | correct | both mutants first fail test 2 |
+| homework-1 `items[1].prose` | run the repair once before the loop: it reads the next close | correct | the solution uses `c.shift(-1)`; statement is accurate |
+| homework-1 `items[8].feedback.byKey.test-1`, `test-2` | a target earns the next bar's return | correct | mutants first fail tests 1 and 2 |
+| homework-2 `items[0].feedback.byKey.test-1` | impact as `q * (price - open)` on every fill | correct | mutants first fail test 1 |
+| homework-2 `items[7].widget.model` | each slice priced as a fresh order; carried impact shrinks the saving | correct | Almgren et al. (2005): impact of a sliced order is not independent across slices |
+
+Fix-pass `wrong`: 0.
+
+## Findings
+
+1. `l3-signal-to-position.json` | `screens[5].feedback.byKey.test-4` | wrong, minor | The line says "Round, do not truncate", but truncation never reaches it. | Replay through the page grader and script checks `mut.l3.s5.t4.astype` and `mut.l3.s5.t4.trunc`: `(s * max_units).astype(int)` and `np.trunc` first fail test 2 (−666.67 becomes −666), so the learner sees the generic line. Only `np.floor` first fails test 4. Ruling: a `test-N` line whose named mistake first fails another test is `wrong`. | Add `"test-2": "−0.66667 × 1,000 = −666.67 should be −667 shares. `astype(int)` alone cuts towards zero, so call `np.round` first."` and change test-4 to `"0.5 × 7 = 3.5 rounds to 4 here and 0.123 × 7 = 0.861 rounds to 1. Round to the nearest share, do not round down."` Add two mutants: `(s * max_units).astype(int)` at test 2 and `np.floor(s * max_units).astype(int)` at test 4.
+
+2. `l8-catching-look-ahead.json` | `screens[7].feedback.byKey.test-7` | wrong, minor | "Write both test functions, each named `test_...`" is shown only when both checks sit in one function. A missing second function, or one not named `test_...`, first fails test 5. | Native pytest replay, script checks `mut.l8.s7.t7.missing` and `mut.l8.s7.t7.misnamed`: both first fail test 5, whose line says the second test "should check `engine_with_costs`". A learner whose `check_engine_with_costs` does check it is not told about the name. `mut.l8.s7.t7.merged` reaches test 7. | Change test-5 to `"A leaky engine with costs passed. Write a second test that checks `engine_with_costs`, and name it `test_...` so that pytest collects it."` and test-7 to `"Only one test was collected. Split the two checks into two functions, each named `test_...`."`
+
+3. `l11-turnover.json` | `screens[4].widget.answer` and `screens[4].prose` | imprecise, minor | The key 12.6% takes turnover as 2 a day. Screens 2 and 3 have just taught that the entry from 0 counts and that the sum is divided by all the days. On the eight days drawn that gives 15/8 = 1.875 and 11.8%, which is outside the band and has no line. | Script check `l11.s4.convention`; the lesson's own `turnover([1, -1, 1, -1, 1, -1, 1, -1])` is 1.875. The key is right only for the long run, which the item does not say. | Append to the prose: `"Over a long run the first entry from 0 no longer matters, so take its turnover as 2 a day."` Add `{"id": "entry", "value": 0.1181, "tol": {"abs": 0.0006}}` to `wrong` with `"entry": "You counted the entry from 0 over the eight days drawn: 15 units in 8 days. Over a long run every day is a flip, so use 2 a day."`
+
+4. `l10-drawdown-calmar.json` | `screens[4].explain.text` | imprecise, minor | "About eight years of growth to dig out of its worst hole" reads the ratio 0.2311/0.0302 = 7.6 as a recovery time. Recovering from −23.1% needs a gain of 30.1%, which takes ln(1.301)/ln(1.0302) = 8.8 years at that rate. | Script check `l10.s4.digout`. Screen 9 words the same number correctly ("its worst fall was nearly eight years of its growth"). | Replace the second sentence with `"Rule A grows 3% a year and once fell 23%: the fall cost nearly eight years of growth."`
+
+5. `review-1.json` | `items[1].widget.options[2].why` | wrong, minor | "That is the future return, not the past one." `close.pct_change(-5)` is `close[t] / close[t+5] - 1`, the return measured back from the later bar. Its sign is the opposite of the next five bars' return. | Script check `rev1.vector.neg`: on `make_bars()` the sign matches the forward return on 0% of bars. pandas reference, `pct_change(periods)`. The forward return is `close.shift(-5) / close - 1`. The option is rightly a wrong option; only its reason misnames the quantity. | `"A negative period divides today's close by the close five bars ahead. That reads the future, which the loop cannot see."`
+
+6. `l12-benchmark.json` | `screens[5].explain.text` | imprecise, minor | "The same trap appears when a net strategy is compared with a gross benchmark" names the direction that understates the strategy. The trap of this screen, and of `quiz[3]`, is the comparison that flatters it. | Derivation: costs lower a curve, so net strategy against gross benchmark lowers the strategy's lead; gross strategy against net benchmark raises it, which `quiz[3]` keys as the error. Bacon ch. 3 on like-for-like benchmarks. | Replace the last sentence with `"The same trap appears when a gross strategy is compared with a net benchmark, or a total-return strategy with a price-only index: compare like with like."`
