@@ -152,6 +152,73 @@ def exhaustive():
                 assert key not in wr.values() and len(set(wr.values())) == len(wr)
 
 
+def full_value_check(seeds=60):
+    """rule-billions carries "scale": 1e9 (ENGINE-BACKLOG 1405), so the full count 12 L d^2 typed out is accepted.
+    The count is rebuilt here from L and d alone; the engine's own grader (fluency-rules.mjs, numericGrade, the numeric
+    widget line for line) grades the typed texts on the widget gen.playerItem hands the player."""
+    import json
+    import subprocess
+    from fluency_check import APP
+    doc = json.load(open(os.path.join(APP, 'content/courses/gpt/fluency-l13-counting-parameters.json')))
+    fam = next(x for x in doc['families'] if x['id'] == 'rule-billions')
+    assert float(fam['widget'].get('scale')) == 1e9, fam['widget'].get('scale')
+    js = ("import fs from 'node:fs'; import { gen, numericGrade } from './tools/fluency-rules.mjs';"
+          "const q = JSON.parse(fs.readFileSync(0, 'utf8'));"
+          "const r = gen.sample(q.fam, { seeds: q.seeds, set: q.set });"
+          "const out = r.items.map((it, i) => { const w = gen.playerItem(it, { id: q.set }, i).widget;"
+          " return { vars: it.vars, widget: w, graded: (q.texts[i] || []).map((t) => numericGrade(w, t)) }; });"
+          "process.stdout.write(JSON.stringify({ failed: r.failed, items: out }));")
+
+    def run(texts):
+        q = {'fam': fam, 'seeds': seeds, 'set': 'fluency-l13-counting-parameters', 'texts': texts}
+        p = subprocess.run(['node', '--input-type=module', '-e', js], cwd=APP, input=json.dumps(q),
+                           capture_output=True, text=True, check=True)
+        return json.loads(p.stdout)
+
+    first = run([])
+    assert first['failed'] == 0 and len(first['items']) >= seeds // 2, (first['failed'], len(first['items']))
+    texts, expect = [], []
+    for it in first['items']:
+        L, d = int(sp.Rational(it['vars']['nl'])), int(sp.Rational(it['vars']['d']))
+        N = 12 * L * d * d                                  # the full count, an integer
+        w = it['widget']
+        tol = float(w['tol']['abs'])
+        assert float(w['scale']) == 1e9
+        key = R(N, 10 ** 9)
+        assert abs(float(key) - float(w['answer'])) < 1e-12
+        assert abs(float(key) - float(w['answer'])) <= tol
+        slips = rule_billions({'nl': L, 'd': d})[1]
+        # a slip typed in billions, and the same slip typed as its full count (12 L d, or 12 d^2)
+        sl = {'no-square': 12 * L * d}
+        if 'no-depth' in slips:
+            sl['no-depth'] = 12 * d * d
+        assert all(R(v, 10 ** 9) == slips[k] for k, v in sl.items())
+        ten = 10 * N
+        assert abs(float(10 * key) - float(w['answer'])) > tol
+        e = len(str(N)) - 1
+        mant = '%.12g' % (N / 10 ** e)
+        commas = '{:,}'.format(N)
+        fulls = [str(N), mant + 'e' + str(e), mant + 'E' + str(e), mant + 'e+' + str(e), commas]
+        t = ['%.1f' % float(key)] + fulls + [str(ten)]
+        want = [(True, None)] * 6 + [(False, None)]
+        for k, v in sl.items():
+            t += ['%.9f' % (v / 10 ** 9), str(v)]
+            want += [(False, k)] * 2
+        texts.append(t)
+        expect.append(want)
+    res = run(texts)
+    bad = 0
+    for it, want, typed in zip(res['items'], expect, texts):
+        got = [(g['ok'], g['key']) for g in it['graded']]
+        if got != want:
+            bad += 1
+            print('FAIL rule-billions full value', it['vars'], list(zip(typed, got)))
+    assert bad == 0, bad
+    print('rule-billions full value: %d draws, up to %d typed texts each, all graded as expected' % (len(texts), len(texts[0])))
+
+
+full_value_check()
+
 exhaustive()
 S = 'fluency-l13-counting-parameters'
 ck = Checker('gpt')
