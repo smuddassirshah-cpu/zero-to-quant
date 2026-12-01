@@ -1,0 +1,119 @@
+# Concept audit, round 2 (blind): Stationarity and ARMA, levels 1 to 3
+
+Auditor: Fable, blind (no earlier review, audit, ledger, author report or inbox of this course opened before the ledger and findings below were written and committed). Audit session 15, 1 December 2026.
+
+Blind commit: `997c7b9` (`claude/concept-audit-session-15-bo9h7d`), branch `audit-s15-arma-r2`.
+
+## Files read
+
+All 21 content files of `app/content/courses/arma/` (Stage 2, full ledger): lessons `l1` to `l12`, `review-1` to `review-3`, `homework-1` to `homework-3`, `problems-1` to `problems-3`; `course.json` for the level map. The course has no fluency files. Every prose, question, option, why, hint, feedback line, explain, accept line, key, slip value, hidden test, model answer and rubric line was read. Embedded canvas data were loaded and recomputed, not read by eye.
+
+## Sources
+
+- Hamilton, *Time Series Analysis* (1994): ch. 3 (stationary ARMA processes, sections 3.2 to 3.5, invertibility 3.7), ch. 4 (forecasting, section 4.2; partial autocorrelation 4.8), ch. 5 (estimation, section 5.2), ch. 15 (trends, sections 15.1 to 15.3), ch. 17 (Dickey-Fuller, sections 17.4 and 17.7, Table B.6), ch. 19 (cointegration, section 19.2).
+- Brockwell and Davis, *Introduction to Time Series and Forecasting*: sections 1.4 to 1.6 (stationarity, sample ACF), 2.4 (Bartlett's formula), 3.2 (ACF and PACF of ARMA), 5.1 and 5.5 (estimation, order selection).
+- Box, Jenkins and Reinsel, *Time Series Analysis*: ch. 3, ch. 6 to 8 (identification, Table 6.1; diagnostic checking), section 9.1.
+- Tsay, *Analysis of Financial Time Series*: ch. 2 (sections 2.2 to 2.6), ch. 3 (section 3.1).
+- Casella and Berger, *Statistical Inference*: section 5.2 (sample variance), section 8.3 (tests, p-values).
+- Papers: Dickey and Fuller (1979); Said and Dickey (1984); MacKinnon (1994, 2010); Kwiatkowski, Phillips, Schmidt and Shin (1992); Box and Pierce (1970); Ljung and Box (1978); Kendall (1954); Roll (1984); Nelson and Kang (1981); Engle and Granger (1987); Bollerslev (1986); Hansen and Hodrick (1980); Jegadeesh and Titman (1993); Cont (2001); Akaike (1974); Schwarz (1978); Burnham and Anderson, *Model Selection and Multimodel Inference*, section 2.6.
+- statsmodels 0.15.0 (`adfuller`, `kpss`, `acf`, `pacf`, `acorr_ljungbox`, `ARIMA`, `mackinnonp`, `mackinnoncrit`) as the reference for printed output; Pyodide 0.27.7 through `grade-all --code` for the hidden tests.
+
+## Ledger and script
+
+- Ledger: `docs/reports/audit-arma-1-3-r2-ledger.md`, 1,293 rows: 1,277 correct, 4 wrong, 11 imprecise, 1 misleading, 0 unverified. One row per claim group of every screen, quiz item, review item, homework item and problem part (prose and question; widget with key, accept, every wrong option, slip and hidden test; hints; feedback lines; explain; model and rubric).
+- Script: `docs/reports/arma-L1-3-concepts-r2.py`, 538 checks, 14 failing (each a finding below; finding 7 is a source claim with no script check). Every check reads the JSON. It recomputes printed figures at their printed precision from the items' own inputs (seeded generators exec'd from the widgets' preludes; embedded canvas data), runs 24 Monte Carlo checks on fresh fixed seeds, checks 17 course pointers against the named lessons, and runs 52 named wrong programs through the hidden tests with the page's compare rules.
+
+## Verdict
+
+| Severity | Serious | Minor | Total |
+|---|---|---|---|
+| wrong | 0 | 4 | 4 |
+| imprecise | 0 | 10 | 10 |
+| misleading | 0 | 1 | 1 |
+| Total | 0 | 15 | 15 |
+
+No definition, theorem, method or graded key is wrong. All four `wrong` are printed figures false at their printed precision (three numbers and one count). None comes from the round 1 fix text. The fix-pass read below finds 0 `wrong`; one `misleading` (finding 14) sits on code the round 1 fix changed. The course does not meet the convergence rule on this round (4 new `wrong` on the strict count, against at most 1).
+
+## What was checked
+
+- Every graded number and slip value, recomputed from the mistake its feedback line names (numeric keys, table cells, drag targets, all `wrong[]` values of lessons, reviews, homework and problem sets).
+- Every printed figure, at its printed precision, from the item's own printed inputs or its seeded data: 12 lessons' tables, captions and bars against `make_price`, `make_ar1`, `make_walk`, `make_wn`, `make_arma`, `make_volume`, `make_pair` and `simulate_garch`; statsmodels 0.15 output for every ADF, KPSS, ACF, PACF, Ljung-Box and ARIMA figure.
+- Monte Carlo on fresh seeds: Dickey-Fuller size at −2.86 and at −1.645 (250, 120 and 360 days); power at φ = 0.98, 0.96, 0.933 and the hourly 0.990; "1,000 days raise that to 85%"; "80% at about 270 days"; the no-constant test; significance of a time trend on a walk; Bartlett's sd for an AR(1); size of Ljung-Box and the bar-by-bar alarm rate; the m − p − q rule (size on 9 against 10 degrees of freedom); bias and sd of the least-squares φ at 100 and 500 days; likelihood against moments for an MA(1); out-of-sample ARMA(1, 1) against ARMA(2, 2) on 160 fresh seeds; coverage of the forecast interval with estimated parameters; coverage at φ = 0.95, 60 days, h = 10; φ-hat below 1 on a walk; the Roll model; the ARMA(1, 1) forecast error variance; the satellite signal-plus-noise ACF; the problem set's screen shares.
+- Definitions and conditions: weak and strict stationarity, white noise (weak and strict), I(d), the three Dickey-Fuller cases and their critical values, the KPSS null, Ljung-Box degrees of freedom on raw data and on residuals, AR(1) and MA(1) moments, invertibility, the ARMA(1, 1) ACF, AIC and BIC parameter counts as statsmodels counts them, forecast error variances and their limits, the half-life and its Ornstein-Uhlenbeck reading.
+- Conventions: log returns, sample sd with ddof = 1, one denominator in the ACF, `const` as the mean in `ARIMA`, 1.96 against statsmodels' 1.959964, one-sided Dickey-Fuller rejection.
+- Code widgets: 45 Python widgets pass under Pyodide (`grade-all --code`, 0 failures). The course has no `byKey["test-N"]` line, so there is none to replay; 52 named wrong programs were run instead, and 51 fail a hidden test. The round 1 test 8 of `l5` screen 7 is first failed by the positive-bars-only program, as intended.
+
+## Fix-pass read (round 1 fix)
+
+Range `cf02e50..4771ae7`, content strings of `app/content/courses/arma/` only. Every new or changed sentence is a row. Sites count screens from 1 as the learner sees them: `s8` is `screens[7]`.
+
+| Site | Claim | Verdict | Basis |
+|---|---|---|---|
+| l1 s8 explain | A spread that jumps and stays high is not stationary; clustering around one fixed long-run variance (GARCH) is still weakly stationary | correct | Bollerslev (1986), Theorem 1: finite constant unconditional variance when α + β < 1 |
+| l1 quiz q-regime explain | A lasting tripled spread breaks stationarity; a GARCH process is weakly stationary though its conditional variance changes daily | correct | same |
+| l2 s10 option and explain | "Daily independent noise with mean 2 and sd 1"; "This noise keeps all three promises" | correct | Brockwell and Davis, Example 1.4.1 |
+| l2 s11 feedback | sd jumps from 0.60% to 1.96%, "a factor of more than 3" | correct | plotted halves 0.603 and 1.955, ratio 3.24 (script) |
+| l2 s11 explain | Rolling sd triples "and stays there"; GARCH long-run variance fixed, so weakly stationary | correct | Bollerslev (1986) |
+| l2 quiz q-white-noise prose | "independent draws from one distribution" | correct | makes the series iid, so strictly and weakly stationary |
+| l3 s2 table, accept, hint | standard error 0.01932; −0.0976/0.01932 = −5.05 | correct | recomputed 0.019324 and −5.0522 (script) |
+| l3 s5 prose | "MacKinnon (1994, 2010) refined them, and statsmodels uses his values" | correct | statsmodels `adfuller`: p-values MacKinnon (1994), critical values MacKinnon (2010) |
+| l4 s8 hint, explain | Not rejecting "leaves a stochastic trend in play"; "cannot be ruled out, and differencing is the safe fix" | correct | non-rejection is not proof; Hamilton section 17.7 |
+| l4 s11 prose | The smallest d whose difference is stationary is the order | correct | Hamilton section 15.1 |
+| l5 s6 hint | 1.96 × 0.04472 = 0.0877 | correct | 0.08765 |
+| l5 s7 test 8, `how` | `lags_outside_band(make_ar1(-0.6, 500, 7), 4)` is `[1, 2, 3, 4]`; "one series has negative bars" | correct | solution passes under Pyodide; the positive-bars-only program first fails test 8 (script) |
+| l5 s8 hint, explain | "A walk has no fixed variance and no level it returns to" | correct | Var = tσ²; a driftless walk has constant mean, so the old "no fixed mean" was the error |
+| l6 s12 prose | On ARMA(p, q) residuals Q(m) has m − p − q degrees of freedom: 10 for model 1, 9 for model 2 | correct | Box and Pierce (1970), Ljung and Box (1978); p = 0.32 is χ²₉; Monte Carlo size 5.1% on 9 df against 3.3% on 10 (script) |
+| l6 s12 option none | "`model_df` = p + q to allow for the fitted coefficients" | correct | statsmodels `acorr_ljungbox` docs |
+| l7 s2 explain | Bid-ask bounce differs from a negative-φ AR(1): one negative bar at lag 1, then nothing | correct | Roll (1984): the changes are an MA(1) |
+| l7 s5 explain | Drop 20 days and the slopes agree to 2 places, 0.633 and 0.632 | correct | recomputed 0.6330 and 0.6320 (script) |
+| l7 s9 explain | At φ = 1 the solve divides by 0; with drift the mean moves, without it the variance tσ² never settles | correct | Hamilton section 15.1 |
+| l7 s11 prose | Jegadeesh and Titman: past winners keep beating past losers; own-return autocorrelation "would be" one simple source | correct | Jegadeesh and Titman (1993); hedged as a supposition |
+| l8 s3 hint | 0.6314² = 0.399 | correct | 0.39867 |
+| l8 s8 prose | Q(10) = 12.80, p = 0.17 on 10 − 1 = 9 degrees of freedom | correct | recomputed 12.796 and 0.172 (script) |
+| l9 s9 explain | MA(1) residuals pass, p = 0.78 on 9 degrees of freedom | correct | recomputed 0.775 (script) |
+| l10 s7 explain | Q = 3.6617, p = 0.8863 on 10 − 2 = 8 degrees of freedom | correct | recomputed (script) |
+| l11 s7 accept, hint, feedback, explain | 1.96√(0.9683/(1 − 0.7764²)) = 3.060; 0.9683/(1 − 0.6028) = 2.4378 | correct | 3.06023 and 2.43781 |
+| l11 s8 accept | 1.96√(0.9611(1 + 0.6186²)) = 2.259 | correct | 2.25943 |
+| l12 s3 hint, explain | ln 0.5 = −0.69315, ln 0.8 = −0.22314, ratio 3.106 | correct | 3.10628 |
+| l12 s6 key, accept, feedback, explain | 13.30 days from the printed b = −0.0508 | correct | ln 0.5/ln 0.9492 = 13.295; the band ±0.02 also takes the unrounded 13.288 |
+| l12 s8 prose, canvas, feedback, explain | φ runs from 0.9298 to 0.9686; upper end 21.73 days; 9.52 to 21.73 | correct | 0.929796, 0.968604; 9.523 and 21.727 from the printed ends. The explain canvas point `l` still sits at x = 0.9297 (a coordinate, not a printed claim) |
+| l12 s9 prose, explain | b = −0.00506, φ-hat = 0.99494, 137 days | correct | recomputed −0.0050576 and 136.7 (script) |
+| review-1 r-telescope explain | 0.18232 − 0.10536 = 0.07696, or 0.0770 to 4 places | correct | ln 1.08 = 0.076961 |
+| review-1 r-ct option A | Failing both "leaves a stochastic trend in play" | correct | as l4 s8 |
+| homework-2 h-moments explain | At \|φ\| ≥ 1 the variance denominator is zero or negative; at φ = 1 the mean's is zero as well | correct | with shocks independent of the past, as lesson 7 assumes, no stationary solution exists (Brockwell and Davis, section 3.1) |
+| homework-3 h-coverage explain | Test seeds give 0.95 and 0.62; about 0.8 over 1,600 fresh seeds; 40-run shares scatter by about ±0.07 | correct | 0.82 on 480 fresh seeds with the model solution; binomial sd 0.06 (script) |
+| homework-3 h-fit-forecast starter, solution, generic | ADF on `x[:n_train]`, not on the whole series | correct as text; **misleading** as graded | the solution is right, but no hidden test tells it from the old `adfuller(x)`: finding 14 |
+
+Fix-pass count for this round: 0 wrong, 0 imprecise, 1 misleading (finding 14).
+
+## Findings
+
+1. `l1-returns-not-prices.json` | `screens[0].explain.text` | imprecise, minor | "The daily return's sd was 1.19% in training and 1.29% in 2023." The 1.29 is the divide-by-n sd. The lesson's own sd, two screens later, is the sample sd with ddof = 1. | The 175 returns of 2023 from `make_price(12)` have sd 1.2978% with ddof = 1 and 1.2941% with ddof = 0; training is 1.1897% either way at 2 places (script). Casella and Berger, section 5.2. | Replace the sentence with: "The daily return's sample sd was 1.19% in training and 1.30% in 2023."
+
+2. `l1-returns-not-prices.json` | `screens[0].hints[2].text` | wrong, minor | "The 2023 prices are all above £218." Two 2023 closes are not. | Minimum 2023 close £217.58; 2 of 175 closes are at or below £218 (script). The explain's "above £217.58" is right. | "Training prices stay between £99 and £161. The 2023 prices are all above £217. The returns stay in about ±3% throughout."
+
+3. `l1-returns-not-prices.json` | `screens[7].hints[2].text` | wrong, minor | "their spread jumps from about 0.7% to 2.2%." The plotted second half has sd 2.1%. | Sample sd of the plotted returns: 0.747% for days 1 to 250 and 2.114% for days 251 to 500 (script). Exact value to 1 place: 2.1%. | "The bond has a fixed centre, par. The returns keep a mean near 0, but their spread jumps from about 0.7% to 2.1%."
+
+4. `l1-returns-not-prices.json` | `screens[11].prose` | imprecise, minor | "Every model on a desk, from a factor regression to a GARCH, is fitted to returns." The same screen's explain, lesson 4's spread and lesson 8's order flow are models of levels. | An "every" claim that the course itself contradicts: `l4` screen 12 keeps a cointegrating spread in levels; `l10` screen 12 models log volume. | "Most models on a desk, from a factor regression to a GARCH, are fitted to returns." The rest of the prose is unchanged.
+
+5. `l2-what-stays-the-same.json` | `screens[10].feedback.byKey.fit` | imprecise, minor | "That is how the calm-year model reached 2020 unchanged." The item names no year; 2020 belongs to lesson 1's quiz. | The prose says only "a calm year" and "a stormy one" (script check on the two strings). | "You fitted before checking. That is how the calm-year model reached the stormy year unchanged."
+
+6. `l4-differencing.json` | `screens[9].widget.options[0].text` and `screens[9].explain.text` | imprecise, minor | "Differencing a stationary series adds a negative lag-1 correlation" is stated as a rule. It holds for an AR(1), white noise or an MA(1), not for every stationary series. | For stationary x the differences have ρ₁ = (2ρ₁ˣ − 1 − ρ₂ˣ)/(2(1 − ρ₁ˣ)). The stationary AR(2) x = 1.5x₋₁ − 0.6x₋₂ + ε gives +0.550 (simulated +0.556, script). What is general is that the autocorrelations of the differences sum to −½ (Hamilton, section 15.3). | Option text: "Differencing this stationary AR(1) adds a negative lag-1 correlation and throws away its level, which was already modellable". Explain, first sentence: "For a series that is already I(0), the right $d$ is 0: differencing this AR(1) adds a spurious negative correlation, and any stationary series loses its level."
+
+7. `l5-own-past.json` | `screens[10].prose` | imprecise, minor | "A stylised fact (Tsay, chapter 2): the daily returns of a broad index have lag-1 autocorrelation close to 0." The source named does not say this. | Tsay, chapter 2, Example 2.1 reports significant serial correlation in a value-weighted index's returns and discusses why index returns show it (section 2.2). The stylised fact of no linear autocorrelation is Cont (2001), fact 1. Basis is my recollection of both texts; the fixer must confirm against the books. No script check. | "A stylised fact (Cont, 2001): the daily returns of a liquid index show almost no linear autocorrelation." The rest of the prose is unchanged.
+
+8. `l6-pure-noise.json` | `screens[7].prose` | imprecise, minor | "The colleague's bar-by-bar reading raises an alarm on 64% of noise samples at 20 lags." The 64% is the model of independent bars at exactly 5% each; the rate on 500-day noise is lower. | Simulation, 40,000 samples of 500 days: at least one of 20 bars outside ±1.96/√n in 61.6% (se 0.24), mean count 0.959. Under white noise Var(ρ̂ₖ) = (n − k)/(n(n + 2)) < 1/n, so each bar strays a little under 5% of the time. | "The colleague's bar-by-bar reading raises an alarm on about 60% of noise samples at 20 lags. Ljung-Box promises 5%." Screen 2's 64%, computed under its stated assumptions, can stay.
+
+9. `l8-partial.json` | `screens[4].widget.options[2].why` | wrong, minor | "Lag 11 at −0.107 is one stray bar after nine inside the band." Eight bars are inside. | PACF of `make_arma([0.5, 0.3], [], 500, 11)`: lags 1 and 2 outside, lags 3 to 10 inside (8 bars), lag 11 outside (script). The same line's "lags 3 to 10" is right. | "Lag 11 at −0.107 is one stray bar after eight inside the band. A real AR(11) would not leave lags 3 to 10 empty."
+
+10. `l9-shocks-that-linger.json` | `screens[2].explain.text` | imprecise, minor | "The sample variance of the 500 days is 1.3513." That is the divide-by-n variance; the course's sample sd is ddof = 1. | `make_arma([], [0.6], 500, 21)`: 1.3540 with ddof = 1, 1.3513 with ddof = 0 (script). Casella and Berger, section 5.2. | "The sample variance of the 500 days is 1.3540."
+
+11. `l10-combining.json` | `screens[8].explain.text` | imprecise, minor | The trap presents the out-of-sample reversal as what happens when a model is chosen in sample. It is likely, not reliable, and the item gives no fresh-seed rate. | On 160 fresh seeds of the same ARMA(1, 1), fitted on 400 days and scored on the last 100, ARMA(1, 1) beats ARMA(2, 2) on 64% of seeds; mean gap 0.0057, sd of the gap 0.021 (script). Seed 32's gap of 0.0122 is inside that noise. Ruling of session 14: a keyed claim about a model's effect on a data panel states its fresh-seed range. | First sentence of the explain: "In sample ARMA(2, 2) led by 0.0281; out of sample it trails by 0.0122, and on 160 fresh seeds the smaller model wins about two times in three."
+
+12. `l11-forecast-intervals.json` | `screens[2].explain.text` | wrong, minor | "The gap … 0.1315 shrinks to $0.2822$ of itself in 5 days." From the printed φ-hat it is 0.2821. | 0.7764⁵ = 0.282116 (script). 0.2822 comes from the unrounded 0.776423. The same screen's feedback gives 0.28 and its key −0.0560; both stand. | "The gap $x_n - \hat\mu = 0.1315$ shrinks to $0.2821$ of itself in 5 days, so the forecast is −0.0560."
+
+13. `l12-half-life.json` | `quiz[0].explain.text` | imprecise, minor | "$|x_t| \approx 0.6|x_{t-1}|$ on average." For a stationary series the average size does not shrink at all; only the expected value given today does. | Simulation of the stationary AR(1) with φ = −0.6: E|x_t|/E|x_{t−1}| = 1.00 (script). The half-life times E[x_{t+h} | x_t] = φʰxₜ (Hamilton, eq. 4.2.19). | "The expected value a day later is $-0.6$ times today's gap, so its size halves in $\ln 0.5/\ln 0.6 = 1.357$ days, while the sign alternates."
+
+14. `homework-3.json` | `items[6].widget.tests` | misleading, minor | The round 1 fix made the solution test for a unit root on the training days only, but no hidden test tells that from the old whole-series test. A learner who writes `adfuller(x)`, a look-ahead, passes all 8 tests and is told the pipeline is right. | Script mutant "ADF on the whole series": passes every hidden test. With statsmodels 0.15, `make_ar1(0.95, 500, 14)` has ADF p = 0.166 on its first 300 days and 0.001 on all 500: the model solution raises `ValueError`, the look-ahead program returns order (1, 0), the starter returns a dict and fails. | Add the hidden test `{"call": "fit_and_forecast(make_ar1(0.95, 500, 14), 1, 1, 10, 300)", "expect": "ValueError", "compare": "raises"}` and, in `how`, change "8 hidden tests" to "9 hidden tests" and add: "One slow AR(1) rejects a unit root on all 500 days but not on its first 300, so it must raise `ValueError`." The fixer confirms the test under Pyodide (model passes, starter fails, look-ahead program fails) and inside the 60 s budget.
+
+15. `homework-3.json` | `items[5].explain.text` | imprecise, minor | `half_life_report` reads `adfuller`'s ordinary p-value, and its first test feeds it the residual of a fitted regression. On such a residual that p-value is too small. The item does not say so; item 8's model answer does, in a bracket. | On the residual of one unrelated walk regressed on another (1,000 days, 20,000 pairs), the ordinary 5% Dickey-Fuller point rejects 14.9% of the time (script). Engle and Granger (1987); Hamilton, section 19.2; MacKinnon (2010), N = 2. The verdict on the lesson's pair is unaffected (t = −5.13, beyond the Engle-Granger 1% point). | Add a third sentence to the explain: "For a spread built with an estimated hedge ratio, as here, the ordinary ADF p-value is too small: use the Engle-Granger test of the Cointegration course."
