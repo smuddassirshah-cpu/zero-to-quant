@@ -910,6 +910,11 @@
             "source": "from collections import Counter\n\n\ndef dedup_lines(text):\n    lines = [l for l in text.split('\\n') if l != '']\n    c = Counter(lines)\n    return list(dict.fromkeys(lines)), sum(1 for v in c.values() if v > 1)\n",
             "test": 2,
             "symptom": "Counts each repeated line once, not each repeat."
+          },
+          {
+            "source": "def dedup_lines(text):\n    seen, kept, removed = set(), [], 0\n    for line in text.split('\\n'):\n        line = line.strip()\n        if line == '':\n            continue\n        if line in seen:\n            removed += 1\n        else:\n            seen.add(line)\n            kept.append(line)\n    return kept, removed\n",
+            "test": 6,
+            "symptom": "Strips each line, so a trailing space no longer makes a line different."
           }
         ]
       },
@@ -935,7 +940,8 @@
         "correct": "On the slice you keep 5,920 lines and remove 1,686.",
         "generic": "Not quite. Check the first failing test.",
         "byKey": {
-          "test-4": "Test 4 is only blank lines. Skip them; they are neither kept nor counted as removed.",
+          "test-1": "Test 1 has a blank line and a repeated `All:`. Skip blank lines and compare the other lines exactly as written.",
+          "test-2": "Test 2 repeats `a` twice and `b` once. Count every removed copy, 3 in all.",
           "test-6": "Test 6 has lines that differ only in case or a trailing space. Exact deduplication treats them as different."
         }
       },
@@ -1074,6 +1080,16 @@
             "source": "def shingles(text, n):\n    return [text[i:i + n] for i in range(len(text) - n + 1)]\n\n\ndef jaccard(a, b):\n    return len(a & b) / len(a | b)\n",
             "test": 1,
             "symptom": "Returns a list, so repeated shingles are counted again."
+          },
+          {
+            "source": "def shingles(text, n):\n    return {text[i:i + n] for i in range(max(1, len(text) - n + 1))}\n\n\ndef jaccard(a, b):\n    return len(a & b) / len(a | b)\n",
+            "test": 3,
+            "symptom": "Always makes at least one shingle, so a text shorter than n gives itself."
+          },
+          {
+            "source": "def shingles(text, n):\n    return {text[i:i + n] for i in range(len(text) - n + 1)}\n\n\ndef jaccard(a, b):\n    return round(len(a & b) / len(a | b), 4)\n",
+            "test": 9,
+            "symptom": "Rounds the score to 4 places, as the screen prints it, so the exact test misses."
           }
         ]
       },
@@ -1099,8 +1115,11 @@
         "correct": "Your sets and scores match: 0.8925 for the two stories.",
         "generic": "Not quite. Check the first failing test.",
         "byKey": {
+          "test-1": "Test 1 has the shingle `ab` twice. Return a set, so each shingle counts once.",
+          "test-2": "Test 2 is a text exactly `n` long, which has one shingle. Let the start run up to `len(text) - n` inclusive.",
           "test-3": "Test 3 has a text shorter than `n`, which has no shingles: return an empty set.",
-          "test-9": "Test 9 is the two stories. Divide by the union `a | b`, not by one set's size."
+          "test-6": "Test 6 shares 2 of 4 different items. Divide by the union, which counts the shared items once.",
+          "test-9": "Test 9 is the two stories, 83 shared of 93. Return the exact ratio; the 0.8925 on screen is rounded."
         }
       },
       "explain": {

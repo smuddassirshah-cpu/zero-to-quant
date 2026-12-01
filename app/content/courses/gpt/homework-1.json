@@ -262,6 +262,11 @@
             "source": "def near_duplicates(docs, threshold):\n    sets = [{d.lower()[i:i + 5] for i in range(len(d) - 4)} for d in docs]\n    pairs = []\n    for i in range(len(docs)):\n        for j in range(i + 1, len(docs)):\n            a, b = sets[i], sets[j]\n            if a and b and len(a & b) / len(a | b) >= threshold:\n                pairs.append([i, j])\n    return pairs\n",
             "test": 10,
             "symptom": "Lower-cases the texts first, so a pair that differs only in case looks identical."
+          },
+          {
+            "source": "def near_duplicates(docs, threshold):\n    sets = [{d[i:i + 5] for i in range(len(d) - 4)} for d in docs]\n    pairs = []\n    for i in range(len(docs)):\n        for j in range(i + 1, len(docs)):\n            a, b = sets[i], sets[j]\n            if a and b and round(len(a & b) / len(a | b), 2) >= threshold:\n                pairs.append([i, j])\n    return pairs\n",
+            "test": 8,
+            "symptom": "Rounds the similarity to two places before comparing, so a pair exactly on a threshold of 1/3 is dropped."
           }
         ]
       },
@@ -269,8 +274,10 @@
         "correct": "Your filter flags exactly the near copies at every threshold.",
         "generic": "Not quite. Check the first failing test.",
         "byKey": {
+          "test-2": "Test 2 needs the Jaccard similarity: shared shingles over the union of the two sets, not over the larger set.",
           "test-5": "Test 5 has texts under 5 characters. Their shingle sets are empty; never flag them.",
-          "test-8": "Test 8 sits exactly on the threshold. Flag a pair when its similarity is at least the threshold.",
+          "test-7": "Test 7 sets the threshold to 1.0, so the identical pair sits exactly on it. Flag a pair when its similarity is at least the threshold.",
+          "test-8": "Test 8 sits exactly on the threshold, a similarity of 1/3. Compare the exact ratio; rounding it first drops the pair.",
           "test-9": "Test 9 repeats a 5-character run. Shingles form a set, so the repeat counts once: the true similarity is 5/6.",
           "test-10": "Test 10 differs only in case. Compare the characters exactly as given."
         }

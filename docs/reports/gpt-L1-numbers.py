@@ -452,7 +452,7 @@ E('l3', 'screens[8].widget.how', '3,000'); E('l3', 'screens[8].widget.how', 30);
 t39 = lv.files['l3-encode-and-decode']['screens'][9]['widget']['tests']
 lv.claim(all((t.get('tol') or {}).get('rel') == 1e-8 or float(t['expect']) == 0.0 for t in t39 if t.get('compare') == 'isclose'), 'l3 bits widget: isclose tests at a relative 1e-8 (an absolute band where the expected loss is 0)')
 E('l3', 'screens[9].widget.how', '1e-8'); E('l3', 'screens[9].widget.how', round(bg_val, 4))
-E('l3', 'screens[9].feedback.byKey.test-3', round(math.log2(65), 4))
+E('l3', 'screens[9].explain.text', round(math.log2(65), 4))
 for v in ('3.10', '3.8', '2.60', '3.0'):
     E('l3', 'screens[10].prose', v)
 E('l3', 'screens[10].widget.options[0].text', round(bpb(3.10, 3.8), 2)); E('l3', 'screens[10].widget.options[0].text', round(bpb(2.60, 3.0), 2))
