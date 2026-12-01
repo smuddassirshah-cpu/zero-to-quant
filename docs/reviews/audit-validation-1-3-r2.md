@@ -182,3 +182,40 @@ New `wrong` in this round: 1 (finding 2), with none standing from the fix-pass r
 - `node tools/grade-all.mjs --local-cdn <pkgs> --code --strict-feedback --file <each of the 22 files>`: 221 widgets checked, 44 Python code widgets run, 0 failures, exit 0.
 - No playthrough: no content file was changed.
 - Inbox: three bullets appended under "Raised later (audit validation r2)".
+
+## Fix pass
+
+Fixer: Opus, branch `fix-s15-validation-r2` from 51bcf7d, first fix commit 54bdbc0. Each basis is my own run or derivation (scratch script in the round folder, plus the new `fix.*` checks in `docs/reports/validation-L1-3-concepts-r2.py`).
+
+1. fixed (wording; the limit of the test is recorded, no test added). True as stated. Basis: the page harness runs `exec(_setup, globals())`, so only the global name is swapped; my run of a correct joined-score solution that imports `TimeSeriesSplit` inside the function passes tests 1 to 5, and test 6's setup then stops with a NameError (it returns 1.7351 if a global import is also present). A new test cannot help. The real `TimeSeriesSplit` always gives equal test blocks (checked for 5 lengths, 5 split counts, 3 window sizes), so a mean of fold MSEs equals the joined MSE exactly unless the splitter is swapped. Any swap test would be numbered after test 6, which such code already fails, and a swap that patched the module would persist in the shared Pyodide session. So the test itself is the problem: `widget.how` and `feedback.byKey.test-6` now say that test 6 swaps the name and that the starter's import must stay (auditor's text). Limit: correct code that bypasses the global name still fails test 6, now with a line that says why; code that builds its own folds never meets the short block. The auditor's inbox item (a test field that patches and restores a module attribute) covers the engine side, so it is not repeated.
+2. fixed differently. True as stated: my run of the solution gives (−0.06, −0.06) on test 8. New line: "In every test with columns to choose, the leaky score is positive and the honest one is below 0." Basis: same run, tests 1 to 7 give leaky 0.14 to 0.403 and honest −0.005 to −0.948; test 8 has one column and $k = 1$.
+3. fixed differently. True as stated. Basis: the lesson's `purged_train_idx` at $h = 5$, embargo 5, drops rows $e$ to $e + 8$ (9 rows); rows after the block whose 5-, 20- and 60-day averages hold a test day number 4, 19 and 59, so a full embargo at $h = 5$ is 55 rows (López de Prado, AFML 7.4.2: the embargo follows the purge). Auditor's text with two additions: "and no embargo" in the first sentence (my run at $h = 1$: 4.9685 both ways with embargo 0, but 4.9685 against 5.14 with embargo 5) and "With $h = 5$" to name the run. The embargo moves the purged score from 7.0581 to 7.0351, 0.33%.
+4. fixed differently. True as stated. Basis: my quadrature of the mean largest of $N$ standard normals: $N = 3$ 0.8463 against 1.4823 (42.9% under), $N = 40$ 2.1608 against 2.7162 (20.4%), $N = 2$ 52%, $N = 100$ 17%; and $E[\max] \le \sqrt{2 \ln N}$ for every $N$ (Jensen on $e^{t \max}$, then $t = \sqrt{2 \ln N}$). The auditor's "a little under" would fail the round 1 check of its finding 8 (17% to 28% is not a little), so the line reads "averages less than", and a new sentence follows: "The rule runs high: by over two fifths for 3 tries, and by about a fifth for 40."
+5. fixed. True as stated. Basis: my own Monte Carlo with scikit-learn (`Ridge`, `KFold(5, shuffle=True)`, the `make_loans` design, 2,500 datasets per case, seed 4242, fold sd by `np.std` as Lesson 2 computes it): 1.70 at $\alpha = 10$, 1.66 at $\alpha = 1$, 1.88 at $\alpha = 30$ for 200 loans by 15 features; 1.84 for 400 by 8. "About 1.7 to 1.9" covers these. Auditor's text.
+6. fixed. True as stated: `screens[10].prose` is a paper's 12-month return model, and the volatility model is the lesson's earlier example, where shuffled folds let it copy neighbours. Auditor's text.
+7. fixed. True as stated. Basis: my `TimeSeriesSplit(10)` on 1,500 rows puts days 956 to 1,091, which hold day 1,000, in fold 7's test block; expanding is lower in folds 2 to 7 (fold 7: 3.361 against 3.396) and rolling in folds 8 to 10. Auditor's text.
+8. fixed. True as stated. Basis: my run of `make_panel()`: adding the month-114 firm to today's 45 lowers 12 times the mean by 0.49 points; leaving it out of all 60 lifts it by 0.37. Auditor's text.
+
+Fix-pass read follow-ups (round 1 fix): its 4 imprecise rows are findings 3, 4, 5 and 8, and its misleading rows are finding 1; all are closed above.
+
+Standing round 1 observations.
+
+- `l8-regime-shift` `screens[7].explain.text`: fixed, "the two halves give" to "the two parts give". Basis: the split is days 0 to 999 against 1,000 to 1,499 (`widget.options[0]`), 1,000 and 500 days.
+- `l5-shuffling-lies` `quiz[1].widget.options[1].text`: fixed, "better than a coin" to "better than the base rate". Basis: 58.1 − 50 = 8.1 and 58.1 − 51.0 = 7.1 (each computed twice).
+- `l5-shuffling-lies` `screens[7]`: fixed by a change of block. The shaded test block moves from fold 3 to fold 2 (days 4 to 6), so the later and earlier counts differ (9 against 3). Prose, `accept`, shade, hints and highlight, `feedback` updated; the explain is unchanged and still true. Screen 8 keeps its own fold-3 canvas.
+
+Keys and slips changed, each computed twice: `l5-shuffling-lies` `screens[7]` key 6 to 9 (days 7 to 15: 15 − 6 = 9; three folds of three days = 9); slip `before` 7 to 10 (days 6 to 15, a test day counted: 15 − 5 = 10; 9 + 1 = 10); new slip `earlier` 3 (days 1 to 3: 4 − 1 = 3; one fold of three = 3) with its own `byKey` line. No other key or slip changed.
+
+Tests added: none (finding 1 gives the reason).
+
+Checks updated to read the JSON: r2 script `l5.s7.blocked` reads the key from the grid; new `l5.s7.later-differs-from-earlier` and ten `fix.*` checks of the new lines (182 checks became 193). Round 1 script: `l5.S7 key` reads the grid; its finding 11 check also accepts "covered N rows", with N the lesson's purge plus embargo.
+
+Gates at the fix commit:
+
+- `docs/reports/validation-L1-3-concepts-r2.py`: exit 0, 193 checks, 0 failed. `docs/reports/validation-L1-3-concepts.py`: exit 0, 375 checks, 0 failed.
+- `run-number-scripts --changed 51bcf7d`: 18 scripts, 15 passed at once. Three (`cnn-L3-numbers`, `gpt-L3-numbers`, `ml-int-L3-numbers`) timed out at the 150 s default while the playthroughs ran beside them. Each then passed alone with `--timeout 600`, in 125 s, 125 s and 143 s, so there are 0 failures. `--only validation`: 4 of 4 passed.
+- Validator: 0 errors. The validation files gain two `O2-long-sentence` targets (`l3` `screens[3]`, `l7` `screens[7]`), and `l5` `screens[7]`'s existing `O2-explain-answer` warning now names 9. `content/manifest.json` is not committed.
+- Voice (`voice-scan.py 35 --summary`): 0 sentences over 35 words, 0 explanations over three sentences.
+- `grade-all --code --strict-feedback --file`: 0 failures on each of the 8 edited files.
+- Playthrough desktop and `--mobile` of the 8 edited lessons: 16 of 16 green.
+- Inbox: nothing new (the auditor's module-patch item covers finding 1's limit).

@@ -809,7 +809,7 @@
           {
             "id": "always",
             "text": "Rolling is better in every fold",
-            "why": "Before the change expanding wins narrowly in folds 2 to 7: more data, steadier coefficients."
+            "why": "Expanding wins narrowly in folds 2 to 7, up to and including the fold that holds the change: more data, steadier coefficients."
           },
           {
             "id": "never",
@@ -960,7 +960,7 @@
             "compare": "isclose"
           }
         ],
-        "how": "Check runs 6 hidden tests on `make_signals(seed)`, already defined, which returns `(X, y)`. Each MSE is compared with math.isclose against the solution run in this browser's scikit-learn 1.6.1. The first run loads scikit-learn, NumPy and SciPy, which takes 10 to 30 seconds; later runs are quick.",
+        "how": "Check runs 6 hidden tests on `make_signals(seed)`, already defined, which returns `(X, y)`. Test 6 swaps in a splitter whose last block is short, so build the folds with `TimeSeriesSplit` as the starter does, and keep its import at the top. Each MSE is compared with math.isclose against the solution run in this browser's scikit-learn 1.6.1. The first run loads scikit-learn, NumPy and SciPy, which takes 10 to 30 seconds; later runs are quick.",
         "mutants": [
           {
             "source": "import numpy as np\nfrom sklearn.model_selection import TimeSeriesSplit\nfrom sklearn.linear_model import Ridge\n\ndef walk_forward_mse(X, y, n_splits, rolling=None):\n    \"\"\"Ridge(alpha=1.0), refitted on every fold. rolling=None is an\n    expanding window; a number keeps only that many latest rows.\"\"\"\n    cv = TimeSeriesSplit(n_splits=n_splits, max_train_size=rolling)\n    preds, actual = [], []\n    for train, test in cv.split(X):\n        model = Ridge(alpha=1.0).fit(X[train], y[train])\n        preds.append(model.predict(X[test]))\n        actual.append(y[test])\n    ...\n    return round(float(mse), 4)\n",
@@ -1002,7 +1002,7 @@
         "byKey": {
           "error": "Your code did not load, so no test ran. Look for a syntax slip, such as a missing bracket, colon or indent, in the error under the editor.",
           "test-1": "If test 1 stopped with an error, check that every `...` is replaced. If its number is off, refit on `X[train]` in every fold and predict `X[test]`.",
-          "test-6": "Test 6 cuts the last test block to 40 days, as a calendar fold can. A mean of fold MSEs then weights that short block like the others: join the predictions and score once."
+          "test-6": "Test 6 swaps in a `TimeSeriesSplit` whose last test block is 40 days, as a calendar fold can be. A mean of fold MSEs then weights that short block like the others: join the predictions and score once. If you already join them, keep the starter's import and its `cv = TimeSeriesSplit(...)` line, because the test swaps that name."
         }
       },
       "explain": {

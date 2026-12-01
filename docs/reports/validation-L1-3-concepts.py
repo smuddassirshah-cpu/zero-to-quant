@@ -323,7 +323,7 @@ v0 = get(L5, 'screens.5.canvas.state.values'); s0 = two_scores(*make_vol(7, phi=
 check('l5.S5 with no memory the two scores agree within about 2%', abs(s0[0] - v0['shuf']) < 6e-5 and abs(s0[1] - v0['ord']) < 6e-5 and abs(v0['ord'] / v0['shuf'] - 1.02) < 0.006)
 blk = -cross_val_score(KNeighborsRegressor(n_neighbors=5), Xv, yv, cv=KFold(5), scoring='neg_mean_squared_error').mean()
 check('l5.S7 unshuffled KFold scores 7.10', abs(nums(get(L5, 'screens.7.explain.text'))[1] - blk) < 0.006, f'{blk:.4f}')
-key('l5.S7 key', L5, 'screens.7.widget.answer', 6)
+_tc = sorted(int(c[3:]) for c in get(L5, 'screens.7.canvas.state.shade.test.ids')); key('l5.S7 key', L5, 'screens.7.widget.answer', get(L5, 'screens.7.canvas.params.cols') - _tc[-1])
 yc = (yv > Xv[:, 0]).astype(int); kc = KNeighborsClassifier(n_neighbors=5); q = nums(get(L5, 'quiz.1.prose'))
 got = [100 * cross_val_score(kc, Xv, yc, cv=KFold(5, shuffle=True, random_state=0)).mean(), 100 * kc.fit(Xv[:800], yc[:800]).score(Xv[800:], yc[800:]), 100 * yc[800:].mean()]
 check('l5.q-hit hit rates 58.1%, 52.5%, base 51.0%', np.allclose(got, [x for x in q if 50 < x < 60][:3], atol=0.06), str(np.round(got, 2)))
@@ -393,7 +393,7 @@ key('l7.q-embargo key', L7, 'quiz.1.widget.answer', len(touched_after(60)))
 t7 = get(L7, 'screens.7.explain.text') + ' ' + get(L7, 'screens.7.widget.options.2.why'); look = max(int(x) for x in re.findall(r'(\d+)-day', get(L5, 'screens.2.prose')))
 emb_used = int(nums(get(L7, 'screens.5.canvas.params.categories.1.label'))[0])
 check('l7.S7 FINDING 11: "size the embargo to the features\' lookback" against the lesson\'s own run (embargo 5, features that look back 60 days)',
-      not re.search(r'lookback|how far the features look back', t7) or emb_used >= look - 1 or bool(re.search(r'covered only|a full (one|embargo)', t7)), f'embargo used {emb_used}; rows after a block whose 60-day average holds a test day: {len(touched_after(look))}')
+      not re.search(r'lookback|how far the features look back', t7) or emb_used >= look - 1 or bool(re.search(r'covered only|a full (one|embargo)', t7)) or f'covered {5 - 1 + emb_used} rows' in t7, f'embargo used {emb_used}; rows after a block whose 60-day average holds a test day: {len(touched_after(look))}')
 key('review-2 r-purge', 'review-2', 'items.2.widget.answer', 9 + 9 + 3); slp('review-2 r-purge', 'review-2', 'items.2.widget', 'h', 23)
 key('homework-2 h-count', 'homework-2', 'items.2.widget.answer', 1000 - 100 - 19 - 19 - 10); slp('homework-2 h-count', 'homework-2', 'items.2.widget', 'h', 850); slp('homework-2 h-count', 'homework-2', 'items.2.widget', 'noemb', 862)
 
