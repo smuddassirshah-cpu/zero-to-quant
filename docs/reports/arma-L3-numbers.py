@@ -179,7 +179,10 @@ hw = (ci[:, 1] - ci[:, 0]) / 2
 for h in (1, 5, 30):
     lv.expect('l11', 'screens[1].explain.text', r(hw[h - 1], 4))
 lv.expect('l11', 'screens[6].prose', r(-ci[29, 0], 4)); lv.expect('l11', 'screens[6].prose', r(ci[29, 1], 4))
-lv.expect('l11', 'screens[6].widget.accept', r(1.96 * math.sqrt(s2 / (1 - phi ** 2)), 4))
+# audit arma 1-3 F7: printed figures from the printed inputs phi = 0.7764, sigma2 = 0.9683
+lv.expect('l11', 'screens[6].widget.accept', r(1.96 * math.sqrt(r(s2, 4) / (1 - r(phi, 4) ** 2)), 3))
+lv.expect('l11', 'screens[6].hints[2].text', r(r(s2, 4) / (1 - r(r(phi, 4) ** 2, 4)), 4))
+lv.expect('l11', 'screens[6].explain.text', r(1.96 * math.sqrt(r(s2, 4) / (1 - r(phi, 4) ** 2)), 3))
 lv.expect('l11', 'screens[2].widget.answer', r(mu + phi ** 5 * (S41[-1] - mu), 4))
 lv.expect('l11', 'screens[2].explain.text', r(phi ** 5, 4))
 lv.expect('l11', 'screens[4].widget.answer', r(1.96 * math.sqrt(s2 * (1 + phi ** 2)), 3))
@@ -190,6 +193,7 @@ lv.expect('l11', 'screens[6].widget.wrong[1].value', r(1.96 * s2 / (1 - phi ** 2
 mt, thh, s2m = fm.params
 lv.expect('l11', 'screens[7].prose', r(fm.resid[-1], 4))
 lv.expect('l11', 'screens[7].widget.answer', r(1.96 * math.sqrt(s2m * (1 + thh ** 2)), 3))
+lv.expect('l11', 'screens[7].widget.accept', r(1.96 * math.sqrt(r(s2m, 4) * (1 + r(thh, 4) ** 2)), 3))  # audit arma 1-3 F8: from the printed inputs
 lv.expect('l11', 'screens[7].widget.wrong[0].value', r(1.96 * math.sqrt(s2m * (1 + 2 * thh ** 2)), 3))
 lv.expect('l11', 'screens[7].explain.text', r(mt + thh * fm.resid[-1], 4))
 W4 = make_walk(4, 500)
@@ -241,14 +245,22 @@ X = np.column_stack([np.ones(1000), px])
 u = py - X @ np.linalg.lstsq(X, py, rcond=None)[0]
 b, se = df_reg(u)
 lv.expect('l12', 'screens[7].prose', r(b, 4)); lv.expect('l12', 'screens[7].prose', r(se, 4))
-lv.expect('l12', 'screens[5].widget.accept', r(1 + b, 4)); lv.expect('l12', 'screens[5].explain.text', r(hl(1 + b), 3))
+# audit arma 1-3 F15 to F17: half-lives from the printed b and se, at printed precision
+bp, sep = r(b, 4), r(se, 4)
+lv.expect('l12', 'screens[5].widget.accept', r(1 + bp, 4)); lv.expect('l12', 'screens[5].explain.text', r(hl(1 + bp), 2))
+lv.expect('l12', 'screens[5].widget.answer', r(hl(1 + bp), 2)); lv.expect('l12', 'screens[5].widget.accept', r(hl(1 + bp), 2))
+lv.expect('l12', 'screens[5].feedback.byKey.approx', r(hl(1 + bp), 2))
 lv.expect('l12', 'screens[5].widget.wrong[1].value', r(math.log(2) / -b, 2)); lv.expect('l12', 'screens[5].widget.wrong[0].value', r(hl(-b), 2))
-lv.expect('l12', 'screens[7].prose', r(1 + b - 1.96 * se, 4)); lv.expect('l12', 'screens[7].prose', r(1 + b + 1.96 * se, 4))
-lv.expect('l12', 'screens[7].explain.text', r(hl(1 + b - 1.96 * se), 2)); lv.expect('l12', 'screens[7].explain.text', r(hl(1 + b + 1.96 * se), 2))
+lo_p, hi_p = r(1 + bp - 1.96 * sep, 4), r(1 + bp + 1.96 * sep, 4)
+lv.expect('l12', 'screens[7].prose', lo_p); lv.expect('l12', 'screens[7].prose', hi_p)
+lv.expect('l12', 'screens[7].explain.text', r(hl(lo_p), 2)); lv.expect('l12', 'screens[7].explain.text', r(hl(hi_p), 2))
+lv.expect('l12', 'screens[7].widget.accept', r(hl(hi_p), 2)); lv.expect('l12', 'screens[7].feedback.byKey.lo', lo_p)
 lv.expect('l12', 'screens[7].explain.text', r(math.sqrt((1 - 0.95 ** 2) / 1000), 4))
 w26 = make_walk(26, 1000)
 bw, _ = df_reg(w26)
-lv.expect('l12', 'screens[8].prose', r(bw, 4)); lv.expect('l12', 'screens[8].prose', r(1 + bw, 4)); lv.expect('l12', 'screens[8].prose', round(hl(1 + bw)))
+lv.expect('l12', 'screens[8].prose', r(bw, 5)); lv.expect('l12', 'screens[8].prose', r(1 + bw, 5)); lv.expect('l12', 'screens[8].prose', round(hl(1 + bw)))
+lv.expect('l12', 'screens[8].prose', round(hl(1 + r(bw, 5))))  # audit arma 1-3 F17: 137 from the printed phi too
+lv.expect('l12', 'screens[8].explain.text', r(1 + bw, 5))
 lv.expect('l12', 'screens[8].explain.text', r(adfuller(w26)[1], 2))
 b100, _ = df_reg(make_ar1(0.95, 100, 1))
 lv.expect('l12', 'screens[10].explain.text', r(hl(1 + b100), 1))

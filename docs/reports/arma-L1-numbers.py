@@ -146,7 +146,9 @@ claim(np.allclose(w71, canvas_series('l3', 0, 'left'), atol=1e-3), 'l3 hook top 
 lv.expect('l3', 'screens[0].explain.text', r(math.log(0.5) / math.log(0.9), 1))           # 6.6
 import statsmodels.api as sm
 f = sm.OLS(np.diff(a72), sm.add_constant(a72[:-1])).fit()
-lv.expect('l3', 'screens[1].widget.accept', r(f.params[1], 4)); lv.expect('l3', 'screens[1].widget.accept', r(f.bse[1], 4))
+lv.expect('l3', 'screens[1].widget.accept', r(f.params[1], 4)); lv.expect('l3', 'screens[1].widget.accept', r(f.bse[1], 5))
+# audit arma 1-3 F6: the printed division, from the printed inputs, gives the key
+lv.expect('l3', 'screens[1].widget.accept', r(r(f.params[1], 4) / r(f.bse[1], 5), 2)); lv.expect('l3', 'screens[1].hints[2].text', r(f.bse[1], 5))
 lv.expect('l3', 'screens[1].widget.answer', r(f.tvalues[1], 2))
 lv.expect('l3', 'screens[1].widget.wrong[0].value', r(f.bse[1] / f.params[1], 3))
 lv.expect('l3', 'screens[1].explain.text', r(1 + f.params[1], 3))
