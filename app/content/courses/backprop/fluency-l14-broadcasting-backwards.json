@@ -1,0 +1,585 @@
+{
+  "id": "fluency-l14-broadcasting-backwards",
+  "lesson": "l14-broadcasting-backwards",
+  "title": "Fluency: broadcasting backwards",
+  "n": 20,
+  "pass": 0.9,
+  "minutes": 12,
+  "families": [
+    {
+      "id": "row-bias",
+      "weight": 2,
+      "skill": "the gradient of a bias row",
+      "vars": {
+        "g11": {
+          "int": [
+            -5,
+            5
+          ],
+          "not": [
+            0
+          ]
+        },
+        "g12": {
+          "int": [
+            -5,
+            5
+          ],
+          "not": [
+            0
+          ]
+        },
+        "g13": {
+          "int": [
+            -5,
+            5
+          ],
+          "not": [
+            0
+          ]
+        },
+        "g21": {
+          "int": [
+            -5,
+            5
+          ],
+          "not": [
+            0
+          ]
+        },
+        "g22": {
+          "int": [
+            -5,
+            5
+          ],
+          "not": [
+            0
+          ]
+        },
+        "g23": {
+          "int": [
+            -5,
+            5
+          ],
+          "not": [
+            0
+          ]
+        },
+        "g31": {
+          "int": [
+            -5,
+            5
+          ],
+          "not": [
+            0
+          ]
+        },
+        "g32": {
+          "int": [
+            -5,
+            5
+          ],
+          "not": [
+            0
+          ]
+        },
+        "g33": {
+          "int": [
+            -5,
+            5
+          ],
+          "not": [
+            0
+          ]
+        },
+        "j": {
+          "int": [
+            1,
+            3
+          ]
+        }
+      },
+      "let": {
+        "c1": "(g11 + g21 + g31)/10",
+        "c2": "(g12 + g22 + g32)/10",
+        "c3": "(g13 + g23 + g33)/10",
+        "key": "if(j == 1, c1, if(j == 2, c2, c3))",
+        "top": "if(j == 1, g11, if(j == 2, g12, g13))/10",
+        "mid": "if(j == 1, g21, if(j == 2, g22, g23))/10",
+        "low": "if(j == 1, g31, if(j == 2, g32, g33))/10",
+        "across": "if(j == 1, g11 + g12 + g13, if(j == 2, g21 + g22 + g23, g31 + g32 + g33))/10",
+        "mean": "key/3"
+      },
+      "where": [
+        "key != 0",
+        "top != key",
+        "across != key",
+        "across != top",
+        "across != mean",
+        "top != mean"
+      ],
+      "prompt": "A bias $\\mathbf{{b}}$ of shape `(3,)` is added to each of the 3 rows of $\\mathbf{{X}}$, and $\\mathbf{{G}} = \\partial L/\\partial \\mathbf{{Y}} = \\begin{{pmatrix}} {g11/10} & {g12/10} & {g13/10} \\\\ {g21/10} & {g22/10} & {g23/10} \\\\ {g31/10} & {g32/10} & {g33/10} \\end{{pmatrix}}$. What is $\\partial L/\\partial b_{j}$?",
+      "widget": {
+        "kind": "numeric",
+        "answer": "{key}",
+        "tol": {
+          "abs": 0.001
+        },
+        "placeholder": "a decimal"
+      },
+      "wrong": [
+        {
+          "id": "one-row",
+          "value": "{top}",
+          "tol": {
+            "abs": 0.001
+          },
+          "line": "You took row 1 only. All three rows used $b_{j}$, so all three entries of column {j} count."
+        },
+        {
+          "id": "mean",
+          "value": "{mean}",
+          "tol": {
+            "abs": 0.004
+          },
+          "line": "You averaged column {j}. Each row's use adds in full: there is no division by 3."
+        },
+        {
+          "id": "wrong-axis",
+          "value": "{across}",
+          "tol": {
+            "abs": 0.001
+          },
+          "line": "You added across row {j}, which is `G.sum(axis=1)`. The bias was copied down the rows, so add down column {j}."
+        }
+      ],
+      "solution": [
+        "Broadcasting copied $\\mathbf{{b}}$ down the 3 rows, so $\\partial L/\\partial b_{j}$ adds column {j} of $\\mathbf{{G}}$.",
+        "${top} {mid:+} {low:+} = {key}$."
+      ]
+    },
+    {
+      "id": "column-bias",
+      "weight": 1,
+      "skill": "the gradient of a bias column",
+      "vars": {
+        "g11": {
+          "int": [
+            -5,
+            5
+          ],
+          "not": [
+            0
+          ]
+        },
+        "g12": {
+          "int": [
+            -5,
+            5
+          ],
+          "not": [
+            0
+          ]
+        },
+        "g13": {
+          "int": [
+            -5,
+            5
+          ],
+          "not": [
+            0
+          ]
+        },
+        "g21": {
+          "int": [
+            -5,
+            5
+          ],
+          "not": [
+            0
+          ]
+        },
+        "g22": {
+          "int": [
+            -5,
+            5
+          ],
+          "not": [
+            0
+          ]
+        },
+        "g23": {
+          "int": [
+            -5,
+            5
+          ],
+          "not": [
+            0
+          ]
+        },
+        "i": {
+          "int": [
+            1,
+            2
+          ]
+        }
+      },
+      "let": {
+        "key": "if(i == 1, g11 + g12 + g13, g21 + g22 + g23)/10",
+        "e1": "if(i == 1, g11, g21)/10",
+        "e2": "if(i == 1, g12, g22)/10",
+        "e3": "if(i == 1, g13, g23)/10",
+        "down": "if(i == 1, g11 + g21, g12 + g22)/10",
+        "mean": "key/3"
+      },
+      "where": [
+        "key != 0",
+        "e1 != key",
+        "down != key",
+        "down != e1",
+        "down != mean",
+        "e1 != mean"
+      ],
+      "prompt": "A column $\\mathbf{{c}}$ of shape `(2, 1)` is added to $\\mathbf{{X}}$, of shape `(2, 3)`, and $\\mathbf{{G}} = \\partial L/\\partial \\mathbf{{Y}} = \\begin{{pmatrix}} {g11/10} & {g12/10} & {g13/10} \\\\ {g21/10} & {g22/10} & {g23/10} \\end{{pmatrix}}$. What is $\\partial L/\\partial c_{i}$?",
+      "widget": {
+        "kind": "numeric",
+        "answer": "{key}",
+        "tol": {
+          "abs": 0.001
+        },
+        "placeholder": "a decimal"
+      },
+      "wrong": [
+        {
+          "id": "first",
+          "value": "{e1}",
+          "tol": {
+            "abs": 0.001
+          },
+          "line": "You took one entry. $c_{i}$ was copied into all three columns of row {i}."
+        },
+        {
+          "id": "mean",
+          "value": "{mean}",
+          "tol": {
+            "abs": 0.004
+          },
+          "line": "You averaged row {i}. The three copies add."
+        },
+        {
+          "id": "wrong-axis",
+          "value": "{down}",
+          "tol": {
+            "abs": 0.001
+          },
+          "line": "You added down column {i}, the rule for a bias row. $c_{i}$ was copied across row {i}, so add across it."
+        }
+      ],
+      "solution": [
+        "Broadcasting copied $c_{i}$ across row {i}, so $\\partial L/\\partial c_{i}$ adds row {i} of $\\mathbf{{G}}$.",
+        "${e1} {e2:+} {e3:+} = {key}$, kept in a `(2, 1)` column with `keepdims=True`."
+      ]
+    },
+    {
+      "id": "scalar",
+      "weight": 1,
+      "skill": "the gradient of a broadcast scalar",
+      "vars": {
+        "g11": {
+          "int": [
+            -5,
+            5
+          ],
+          "not": [
+            0
+          ]
+        },
+        "g12": {
+          "int": [
+            -5,
+            5
+          ],
+          "not": [
+            0
+          ]
+        },
+        "g13": {
+          "int": [
+            -5,
+            5
+          ],
+          "not": [
+            0
+          ]
+        },
+        "g21": {
+          "int": [
+            -5,
+            5
+          ],
+          "not": [
+            0
+          ]
+        },
+        "g22": {
+          "int": [
+            -5,
+            5
+          ],
+          "not": [
+            0
+          ]
+        },
+        "g23": {
+          "int": [
+            -5,
+            5
+          ],
+          "not": [
+            0
+          ]
+        }
+      },
+      "let": {
+        "c1": "(g11 + g21)/10",
+        "c2": "(g12 + g22)/10",
+        "c3": "(g13 + g23)/10",
+        "key": "(g11 + g12 + g13 + g21 + g22 + g23)/10",
+        "mean": "key/6",
+        "row1": "(g11 + g12 + g13)/10"
+      },
+      "where": [
+        "key != 0",
+        "c1 != key",
+        "c1 != mean",
+        "row1 != key",
+        "row1 != c1",
+        "row1 != mean"
+      ],
+      "prompt": "One number $s$, of shape `()`, is added to every entry of $\\mathbf{{X}}$, of shape `(2, 3)`, and $\\mathbf{{G}} = \\partial L/\\partial \\mathbf{{Y}} = \\begin{{pmatrix}} {g11/10} & {g12/10} & {g13/10} \\\\ {g21/10} & {g22/10} & {g23/10} \\end{{pmatrix}}$. What is $\\partial L/\\partial s$?",
+      "widget": {
+        "kind": "numeric",
+        "answer": "{key}",
+        "tol": {
+          "abs": 0.001
+        },
+        "placeholder": "a decimal"
+      },
+      "wrong": [
+        {
+          "id": "one-col",
+          "value": "{c1}",
+          "tol": {
+            "abs": 0.001
+          },
+          "line": "You added column 1 only. $s$ went into every column."
+        },
+        {
+          "id": "one-row",
+          "value": "{row1}",
+          "tol": {
+            "abs": 0.001
+          },
+          "line": "You added row 1 only. $s$ went into both rows."
+        },
+        {
+          "id": "mean",
+          "value": "{mean}",
+          "tol": {
+            "abs": 0.004
+          },
+          "line": "You divided by 6. The six copies add."
+        }
+      ],
+      "solution": [
+        "Every entry of $\\mathbf{{Y}}$ used $s$, so both axes are summed: `G.sum()`.",
+        "The column sums are ${c1}$, ${c2}$ and ${c3}$, and ${c1} + {c2:()} + {c3:()} = {key}$."
+      ]
+    },
+    {
+      "id": "mean-gradient",
+      "weight": 1,
+      "skill": "the gradient of a mean",
+      "vars": {
+        "r": {
+          "int": [
+            2,
+            12
+          ]
+        },
+        "c": {
+          "int": [
+            2,
+            12
+          ]
+        }
+      },
+      "let": {
+        "n": "r*c",
+        "key": "1/(r*c)"
+      },
+      "where": [
+        "r != c"
+      ],
+      "prompt": "`L = Y.mean()` for `Y` of shape `({r}, {c})`. What is $\\partial L/\\partial Y_{{ij}}$ for one entry? Give 4 decimal places, or a fraction.",
+      "widget": {
+        "kind": "numeric",
+        "answer": "{key}",
+        "tol": {
+          "abs": 6e-05
+        },
+        "placeholder": "a decimal or a fraction",
+        "accept": "$\\frac{{1}}{{{n}}}$, or a decimal within 0.00006"
+      },
+      "wrong": [
+        {
+          "id": "sum",
+          "value": "1",
+          "tol": {
+            "abs": 6e-05
+          },
+          "line": "That is the gradient of `sum()`. The mean divides by the count."
+        },
+        {
+          "id": "rows",
+          "value": "{1/r}",
+          "tol": {
+            "abs": 6e-05
+          },
+          "line": "You divided by the {r} rows. `mean()` with no axis divides by all {n} entries."
+        },
+        {
+          "id": "cols",
+          "value": "{1/c}",
+          "tol": {
+            "abs": 6e-05
+          },
+          "line": "You divided by the {c} columns. `mean()` with no axis divides by all {n} entries."
+        }
+      ],
+      "solution": [
+        "`Y` has ${r} \\times {c} = {n}$ entries, and the mean is their sum over {n}.",
+        "So every entry gets $\\frac{{1}}{{{n}}} = {key:dp4}$."
+      ]
+    },
+    {
+      "id": "fee-rate",
+      "weight": 1,
+      "skill": "a rate broadcast over trades",
+      "vars": {
+        "n1": {
+          "int": [
+            10,
+            60
+          ],
+          "step": 5
+        },
+        "n2": {
+          "int": [
+            10,
+            60
+          ],
+          "step": 5
+        },
+        "n3": {
+          "int": [
+            10,
+            60
+          ],
+          "step": 5
+        },
+        "n4": {
+          "int": [
+            10,
+            60
+          ],
+          "step": 5
+        }
+      },
+      "let": {
+        "tot": "n1 + n2 + n3 + n4",
+        "key": "(n1 + n2 + n3 + n4)/10",
+        "avg": "(n1 + n2 + n3 + n4)/40",
+        "big": "max(n1, n2, n3, n4)/10"
+      },
+      "where": [
+        "big != avg"
+      ],
+      "prompt": "A broker charges every trade the same fee rate $f$, broadcast over four trades of £{n1},000, £{n2},000, £{n3},000 and £{n4},000; the total cost $C$ is the sum. By how many pounds does $C$ rise if $f$ rises by one basis point (0.0001)?",
+      "widget": {
+        "kind": "numeric",
+        "answer": "{key}",
+        "tol": {
+          "abs": 0.001
+        },
+        "unit": "£",
+        "placeholder": "pounds"
+      },
+      "wrong": [
+        {
+          "id": "average",
+          "value": "{avg}",
+          "tol": {
+            "abs": 0.001
+          },
+          "line": "You used the average trade. The fee hits all four, so the notionals add."
+        },
+        {
+          "id": "largest",
+          "value": "{big}",
+          "tol": {
+            "abs": 0.001
+          },
+          "line": "You used the largest trade only. All four trades pay the fee."
+        }
+      ],
+      "solution": [
+        "$f$ is used by every trade, so $\\partial C/\\partial f$ is the sum of the notionals, £{tot},000.",
+        "One basis point adds $0.0001 \\times {tot}{{,}}000 = {key}$ pounds."
+      ]
+    },
+    {
+      "id": "broadcast-shape",
+      "weight": 1,
+      "skill": "the shape of a broadcast sum",
+      "vars": {
+        "a": {
+          "int": [
+            2,
+            12
+          ]
+        },
+        "b": {
+          "int": [
+            2,
+            12
+          ]
+        },
+        "nm": {
+          "pick": [
+            "c.grad",
+            "x",
+            "h"
+          ]
+        }
+      },
+      "prompt": "`{nm}` has shape `({a}, 1)` and `g` has shape `({b},)`. What is the shape of `{nm} + g`?",
+      "widget": {
+        "kind": "expression",
+        "answer": "({a}, {b})",
+        "label": "Shape"
+      },
+      "wrong": [
+        {
+          "id": "kept-column",
+          "tex": "({a}, 1)",
+          "line": "You expected the shape of `{nm}`. A shape `({b},)` lines up with the last axis, as `(1, {b})`, so the sum stretches to {a} by {b}."
+        }
+      ],
+      "solution": [
+        "Line the shapes up from the right: `({a}, 1)` and `(1, {b})`.",
+        "Each axis of length 1 stretches to match, so the sum has shape $({a}, {b})$."
+      ]
+    }
+  ]
+}
