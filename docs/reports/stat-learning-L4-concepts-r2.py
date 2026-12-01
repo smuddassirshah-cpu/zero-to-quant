@@ -509,7 +509,7 @@ def l19():
         note(f, 'screens[1].explain.text', 'rings, 30 fresh seed pairs (500 to 529): the four flexible learners score %.4f to %.4f; logistic %.4f to %.4f' % (rg[:, 1:].min(), rg[:, 1:].max(), rg[:, 0].min(), rg[:, 0].max()))
         # FINDING 3 (imprecise): "Two more seed pairs give ... 0.96 to 0.98" names no seeds, and fresh pairs run wider than that
         txt = get(f, 'screens[1].explain.text'); named = '9 with 10' in txt and '11 with 12' in txt
-        fr = re.search(r'30 fresh pairs give (0\.\d+) to (0\.\d+)', txt)
+        fr = re.search(r'30 fresh pairs, seeds 500 to 529, give (0\.\d+) to (0\.\d+)', txt)
         ok(f, 'screens[1].explain.text', named and fr is not None and float(fr.group(1)) == round(rg[:, 1:].min(), 2) and float(fr.group(2)) == round(rg[:, 1:].max(), 2), 'the two seed pairs are not named, or the fresh range is not printed as %.2f to %.2f' % (rg[:, 1:].min(), rg[:, 1:].max()))
         qd = np.array([[LEARN[k]().fit(*make_quadrants(300, s)).score(*make_quadrants(300, s + 1000)) for k in ('logistic', 'additive', 'knn')] for s in range(700, 715)])
         ok(f, 'screens[2].explain.text', abs(qd[:, 0].mean() - 0.5) < 0.05 and abs(qd[:, 1].mean() - 0.5) < 0.05 and qd[:, 2].min() > 0.75, 'quadrants fresh pairs: %s' % qd.mean(0))
