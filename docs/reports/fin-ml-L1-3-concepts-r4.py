@@ -466,7 +466,10 @@ def linear_extensions(ids, deps):
 
 
 def accepted(spec):
-    ans = spec["answer"]; groups = spec.get("same") or []
+    ans = spec["answer"]
+    if isinstance(spec.get("after"), dict):   # fix pass r4: precedence rules (order.js `after`), which ignore `same`
+        return linear_extensions(ans, spec["after"])
+    groups = spec.get("same") or []
     if groups and not isinstance(groups[0], list):
         groups = [groups]
     gk = lambda i: next((f"g{k}" for k, g in enumerate(groups) if i in g), i)
@@ -478,7 +481,9 @@ valid = linear_extensions(spec["answer"], {"sr": ["pnl"], "sk": ["pnl"], "em": [
 acc = accepted(spec)
 check("hw3.I4.order", acc == valid, f"{len(acc)} orders accepted, {len(valid)} respect every dependency the lines state (for example pnl, nv, em, sr, sk, se, dsr is refused)")
 h2 = L("homework-2"); spec = h2["items"][2]["widget"]
-valid = linear_extensions(spec["answer"], {"p2": ["p1"], "p3": ["p1"], "p4": ["p2", "p3"], "p5": ["p2", "p3"], "p6": ["p4", "p5"]})
+# fix pass r4: the backward join needs no earlier step (merge_asof sorts by date for itself; the stock-then-date sort
+# of p1 is not the order it needs, and pandas 2.2.3 raises "left keys must be sorted" on it), so "p3": ["p1"] is dropped
+valid = linear_extensions(spec["answer"], {"p2": ["p1"], "p4": ["p2", "p3"], "p5": ["p2", "p3"], "p6": ["p4", "p5"]})
 acc = accepted(spec)
 check("hw2.I2.order", acc == valid, f"{len(acc)} orders accepted, {len(valid)} are leak-free (shifting each feature a day and then ranking by date is refused)")
 if "--no-order" not in sys.argv:
@@ -544,6 +549,46 @@ for nfile, expect in (("problems-1", {(0, 0): 0.75 * 0.016 * 2, (0, 2): 64 * 0.9
         wd = items[i]["parts"][j]["widget"]
         check(f"{nfile}.I{i}.p{j}", close(wd["answer"], val, wd["tol"]["abs"] + 1e-9), f"key {wd['answer']}, recomputed {val:.6f}")
 check("problems-2.I0.explain.sum", has(L("problems-2")["items"][0]["parts"][3]["explain"]["text"], ffd(0.35, 1e-4).sum(), 3), f"{ffd(0.35, 1e-4).sum():.4f}")
+
+# ---------------------------------------------------------------- fix pass r4 (docs/reviews/audit-fin-ml-1-3-r4.md, ## Fix pass)
+# finding 1: entering no earlier than the day after the last exit leaves every c_t at 1 under the inclusive windows
+t4 = l4["screens"][9]["explain"]["text"]
+rng = np.random.default_rng(4)
+s_, e_, t = [], [], 0
+for _ in range(200):
+    hold = int(rng.integers(0, 11)); s_.append(t); e_.append(t + hold); t += hold + 1 + int(rng.integers(0, 3))
+cc = g4["concurrency"](s_, e_, e_[-1] + 1); uu = g4["average_uniqueness"](s_, e_, e_[-1] + 1)
+check("fix.l4.S9.day-after", "day after the last trade closed" in t4 and max(cc) == 1 and np.allclose(uu, 1), f"max c_t {max(cc)}, n_eff {sum(uu):.2f} of {len(uu)}")
+# finding 11: the l2 noise phrases now name multiples of the daily sd, and the multiples hold
+l2q = l2["quiz"]; w3 = l2q[3]["widget"]["options"][1]["why"]; pr3 = l2q[3]["prose"]
+bar = float(re.search(r"±([\d.]+)%", pr3).group(1)); lo, hi = map(float, re.search(r"from ([\d.]+)% to ([\d.]+)%", pr3).groups())
+check("fix.l2.noise-phrases", "days' noise" not in json.dumps(l2) and "day's noise" not in json.dumps(l2) and bar / lo == 3 and bar / hi == 0.5 and "three daily standard deviations when calm and half of one when wild" in w3
+      and "ten daily standard deviations" in l2q[0]["explain"]["text"] and "$k = 10$" in l2q[0]["prose"] and "\\sigma = 1\\%" in l2q[0]["prose"])
+# finding 10: the typical five-day move is named as the daily sd times sqrt 5 (figures checked by l1.S5.prose.typical)
+check("fix.l1.S5.named", "daily sd times $\\sqrt{5}$" in l1["screens"][5]["prose"])
+# finding 8: raising the threshold keeps a subset, so recall never rises and can stay level
+pp = rng.uniform(0, 1, 400); win = rng.uniform(0, 1, 400) < pp
+rec = [win[pp > th].sum() / win.sum() for th in np.linspace(0.5, 0.65, 16)]
+check("fix.l3.quiz3.recall", all(b <= a for a, b in zip(rec, rec[1:])) and "Recall cannot rise" in l3["quiz"][3]["widget"]["options"][2]["why"])
+# findings 3 and 4: the l12 study's positions and labels as the prose now states them
+g12 = ns(l12["screens"][3]["widget"]["prelude"]); pr12 = l12["screens"][3]["prose"]; sol12 = l12["screens"][3]["widget"]["solution"]
+sz = rng.uniform(-1, 1, 30); conv = np.convolve(sz, np.ones(10) / 10)[:30]
+check("fix.l12.S3.positions", "sums the last 10 AFML sizes and divides by 10" in pr12 and "np.ones(H) / H" in sol12 and "H, WIDTH, COST_BP = 10," in sol12
+      and all(abs(conv[k] - sz[max(0, k - 9):k + 1].sum() / 10) < 1e-12 for k in range(30)))
+up_to = [100, 101, 99, 101.5]        # time limit 3, no touch at 3%, ends higher -> 1
+lo_then_up = [100, 96.9, 100, 105]   # lower barrier first, ends higher -> 0
+to_down = [100, 99, 100, 99.5]       # time limit, ends lower -> 0
+check("fix.l12.S3.label", "The label is binary here" in pr12 and g12["tb_label"](up_to, 0, 0.03, 3) == 1 and g12["tb_label"](lo_then_up, 0, 0.03, 3) == 0 and g12["tb_label"](to_down, 0, 0.03, 3) == 0)
+h3m = h3["items"][7]["widget"]["model"]; h3s = h3["items"][6]["widget"]["solution"]
+check("fix.hw3.I7.positions", "the last 10 AFML sizes" in h3m and "summed and divided by 10" in h3m and "np.convolve(size, np.ones(h) / h)[:len(size)]" in h3s and "h=10" in h3["items"][6]["widget"]["starter"])
+# finding 9: the window conventions the homework prose now states
+check("fix.hw3.I6.window", "the $h$ days after its entry" in h3["items"][6]["prose"] and "i+1 .. i+h" in h3["items"][6]["widget"]["starter"] and "from its entry day to its first-touch day" in l4["screens"][2]["prose"])
+# finding 7
+check("fix.hw2.I6.rules", "stationarity test" not in h2["items"][6]["explain"]["text"])
+# findings 5 and 6, and the orchestrator's note: every order of both homework items through the widget's logic
+if "--no-order" not in sys.argv:
+    r = subprocess.run(["node", os.path.join(ROOT, "docs", "reports", "fin-ml-L1-3-order-r4-fix.mjs")], capture_output=True, text=True)
+    check("fix.hw.order-replay", r.returncode == 0, r.stdout.strip()[-300:])
 
 print(f"{N} checks, {len(FAILS)} failing" + (": " + ", ".join(FAILS) if FAILS else ""))
 sys.exit(1 if FAILS else 0)
