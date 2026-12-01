@@ -50,3 +50,7 @@ Per level, stage A then stage B, one commit each ("<course> L<n>: strict coverag
 - After any content edit: validator 0 errors, voice scan 0 and 0, the level's number script through the runner, `same-course-reuse` clean, playthrough of each changed file with and without `--mobile` in the foreground.
 
 Report `docs/reports/ai-backlog-<group>.md`: per level, uncovered count before, checks added, literals added with reasons, content findings, feedback lines and mutants added.
+
+### Feedback backlog outside the three groups (measured 1 Dec, `grade-all --code --strict-feedback`, one job)
+
+interp, llm-apps, ai-safety, ai-papers: 0 failures (ai-papers homework-1 fails only under CPU load: rerun alone before believing a timeout). representations: 18 (feedback-unreachable 7, feedback-missing 11). nn-train: 89 feedback-missing before the audit fix pass, which added 28 on eight lessons. Stage B of the method above applies; CI's `grade-all --code --strand ai` is warn-only on feedback, so these never turned it red.
