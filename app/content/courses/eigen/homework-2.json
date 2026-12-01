@@ -591,14 +591,31 @@
             }
           }
         ],
-        "how": "Check runs 8 hidden tests on three tables of returns, each answer within 1e-6. You may use NumPy. The first run loads it: 1 to 3 seconds."
+        "how": "Check runs 8 hidden tests on three tables of returns, each answer within 1e-6. You may use NumPy. The first run loads it: 1 to 3 seconds.",
+        "mutants": [
+          {
+            "source": "import numpy as np\n\ndef risk_from_returns(R, W):\n    \"\"\"Sigma from R (a row per day), the\n    variance of each portfolio (a column\n    of W), and the least variance of a\n    portfolio of length 1.\"\"\"\n    ...\n",
+            "test": 1,
+            "symptom": "leaves the ..."
+          },
+          {
+            "source": "import numpy as np\n\ndef risk_from_returns(R, W):\n    \"\"\"Sigma from R (a row per day), the\n    variance of each portfolio (a column\n    of W), and the least variance of a\n    portfolio of length 1.\"\"\"\n    R = np.asarray(R, dtype=float)\n    W = np.asarray(W, dtype=float)\n    D = R - R.mean(axis=0)                       # demean each asset\n    Sigma = D @ D.T / len(R)                     # divide by n days\n    variances = np.sum(W * (Sigma @ W), axis=0)  # w^T Sigma w\n    least = float(np.linalg.eigvalsh(Sigma)[0])  # smallest\n    return Sigma, variances, least\n",
+            "test": 1,
+            "symptom": "Sigma one row per day, not square in assets"
+          },
+          {
+            "source": "import numpy as np\n\ndef risk_from_returns(R, W):\n    \"\"\"Sigma from R (a row per day), the\n    variance of each portfolio (a column\n    of W), and the least variance of a\n    portfolio of length 1.\"\"\"\n    R = np.asarray(R, dtype=float)\n    W = np.asarray(W, dtype=float)\n    D = R - R.mean(axis=0)                       # demean each asset\n    Sigma = D.T @ D / (len(R) - 1)                     # divide by n days\n    variances = np.sum(W * (Sigma @ W), axis=0)  # w^T Sigma w\n    least = float(np.linalg.eigvalsh(Sigma)[0])  # smallest\n    return Sigma, variances, least\n",
+            "test": 1,
+            "symptom": "divides by n - 1"
+          }
+        ]
       },
       "feedback": {
         "correct": "$\\boldsymbol{\\Sigma}$, each $\\mathbf{w}^T\\boldsymbol{\\Sigma}\\mathbf{w}$, and the smallest eigenvalue as the least variance of length 1.",
         "generic": "Some tests failed. Read the first failing test against the description above.",
         "byKey": {
-          "error": "Your code stopped with an error. Check that `Sigma` is square, one row and column per asset.",
-          "test-1": "Test 1 expects $\\boldsymbol{\\Sigma}$ with entries 6.5, 3 and 2. Subtract each asset's mean first, and divide by the 4 days, not by 3.",
+          "error": "Your code did not load, so no test ran. Look for a syntax slip, such as a missing bracket or colon.",
+          "test-1": "Test 1 expects $\\boldsymbol{\\Sigma}$ with entries 6.5, 3 and 2, one row and column per asset. Subtract each asset's mean first, and divide by the 4 days, not by 3.",
           "test-2": "Test 2 reads the portfolios down the columns of `W`: $(1, -1)$ and $(0, 1)$. Each variance needs the cross terms $2w_iw_j\\Sigma_{ij}$ as well as the diagonal.",
           "test-3": "Test 3 expects 0.5. Over $|\\mathbf{w}| = 1$, $\\mathbf{w}^T\\boldsymbol{\\Sigma}\\mathbf{w}$ is least along the eigenvector with the smallest eigenvalue, and equals that eigenvalue.",
           "test-5": "Test 5 expects 5.2, 0.6 and 14. Take each column of `W` as one portfolio, cross terms included.",
