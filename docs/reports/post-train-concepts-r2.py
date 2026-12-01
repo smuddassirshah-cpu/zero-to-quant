@@ -6,8 +6,9 @@ and by Monte Carlo otherwise, with enough replications to separate the claim fro
 Run with the venv Python and one BLAS thread, from anywhere:
     OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 <venv>/bin/python docs/reports/post-train-concepts-r2.py
 Exit 0 means every simulated claim behaves as the content says. A check that fails because the content is wrong stays
-failing (finding 1 at this commit: three C1 lines, exit 1). Lines marked NOTE support an `imprecise` finding: the content
-is true under one reading, so they do not fail the script.
+failing. At the audit commit finding 1 failed three C1 lines (exit 1); the fix pass rewrote those checks, and the NOTE
+lines that supported the other findings, as checks of the corrected sentences, so the script exits 0 on the fixed text.
+Lines marked NOTE report a figure without testing a sentence.
 """
 import json
 import math
@@ -62,7 +63,9 @@ def c1():
         check("C1 new line 0.76 to 0.80 after %r" % prompt[:12], 0.755 <= nl <= 0.805, "%.4f" % nl)
         shown = sum(p[G.VOCAB.index(c)] for c in "WAHT")
         check("C1 the four capitals on the canvas (W, A, H, T) together under a tenth", shown < 0.1, "%.4f" % shown)
-        check("C1 capitals together under a tenth (finding 1: false, all 26 capitals take about a fifth)", caps < 0.1, "%.4f" % caps)
+        check("C1 all 26 capitals together take about a fifth (finding 1, fixed)", 0.15 <= caps <= 0.25 and round(caps, 1) == 0.2, "%.4f" % caps)
+        check("C1 the line names four capitals shown and all 26", "The four capitals shown get under a tenth between them, and all 26 about a fifth."
+              in lesson("l1-base-or-assistant")["screens"][1]["widget"]["options"][1]["why"] and len([c for c in G.VOCAB if c.isupper()]) == 26)
         check("C1 space not among the five likeliest", " " not in top5, repr(top5))
     return W
 
@@ -88,7 +91,12 @@ def c2(W):
         ids = apply_template([{"role": "user", "content": qn}, {"role": "assistant", "content": "I know Romeo."}])
         vals.append(masked_loss(S, ids, loss_mask(ids)))
     check("C2 the first is homework-1's 0.9070", abs(vals[0] - 0.9070) < 5e-5)
-    note("C2 finding 10", "masked loss of the reply 'I know Romeo.' after three questions: %s (same 14 marked targets each time)" % np.round(vals, 4))
+    marks = [sum(loss_mask(apply_template([{"role": "user", "content": qn}, {"role": "assistant", "content": "I know Romeo."}])))
+             for qn in ["Who is Romeo?", "Who is Pistol?", "Speak."]]
+    check("C2 finding 10, fixed: same 14 marked targets, yet the question's content moves the masked loss (only its length drops out)",
+          marks == [14, 14, 14] and max(vals) - min(vals) > 0.2, "%s" % np.round(vals, 4))
+    l3 = lesson("l3-loss-masking")
+    check("C2 l3 no longer says only the reply decides the loss", "only the reply decides" not in json.dumps(l3) and "whatever the question" not in json.dumps(l3))
 
 
 # ---------------------------------------------------------------- C3: l4 Adam's first step
@@ -168,7 +176,9 @@ def c5():
     lab = rng.random(400000) < sig(m)
     bayes = np.mean((m > 0) == lab)
     check("C5 noisy labels cap accuracy well below 1", 0.6 < bayes < 0.9, "%.4f" % bayes)
-    note("C5 finding 4", "over many pairs the true weights score %.3f; the 0.74 on 100 test pairs is one draw with SE %.3f" % (bayes, math.sqrt(bayes * (1 - bayes) / 100)))
+    se = math.sqrt(bayes * (1 - bayes) / 100)
+    check("C5 finding 4, fixed: over many pairs the true weights score about 0.82; on 100 pairs SE about 0.04",
+          round(bayes, 2) == 0.82 and round(se, 2) == 0.04, "%.4f, SE %.4f" % (bayes, se))
 
 
 # ---------------------------------------------------------------- C6: l7 the KL-penalised optimum
@@ -246,7 +256,7 @@ def c7():
     soft /= soft.sum()
     q1, q2 = run(1.0, False, ref), run(1.0, False, [0.25] * 4)
     check("C7 without the reference terms the optimum is softmax(r / beta), whatever the start", np.abs(q1 - soft).max() < 1e-6 and np.abs(q2 - soft).max() < 1e-6)
-    note("C7 finding 6", "no-reference DPO settles at %s: finite, tied to the uniform policy, no longer to the reference" % np.round(q1, 4))
+    check("C7 finding 6, fixed: no-reference DPO settles at a finite point that is not pi*", np.abs(q1 - ref * np.exp(r) / (ref * np.exp(r)).sum()).max() > 0.05, "%s" % np.round(q1, 4))
     from post_ops_l2 import dpo_pairs, dpo_toy
     c0 = dpo_toy(dpo_pairs(list(r), 4000, 0), list(ref), 1.0, 200, 10.0)[2]
     c1_ = dpo_toy(dpo_pairs(list(r), 4000, 1), list(ref), 1.0, 200, 10.0)[2]
@@ -420,9 +430,11 @@ def c12():
     pn = 2 * stats.norm.sf(0.06 / math.sqrt(0.25 / 250))
     pb = stats.binom.sf(139, 250, 0.5) + stats.binom.cdf(110, 250, 0.5)
     check("C12 hit rate 140 of 250: about 1 in 17 by the normal curve, 1 in 15 exactly", round(1 / pn) == 17 and round(1 / pb) == 15, "%.4f %.4f" % (pn, pb))
-    check("C12 the gap 0.841 against 0.836: SE of one score 0.0164, of the gap about 0.023",
-          abs(math.sqrt(0.841 * 0.159 / 500) - 0.0164) < 5e-5 and abs(math.sqrt(0.841 * 0.159 / 500 + 0.836 * 0.164 / 500) - 0.0233) < 5e-4)
-    note("C12 finding 8", "0.841 x 500 = %.1f: not a whole number of questions" % (0.841 * 500))
+    s1 = math.sqrt(0.840 * 0.160 / 500)
+    check("C12 the gap 0.840 against 0.836: SE of one score 0.0164, of the gap about 0.023; gap 0.004 under a third, SE about four times it",
+          abs(s1 - 0.0164) < 5e-5 and abs(math.sqrt(0.840 * 0.160 / 500 + 0.836 * 0.164 / 500) - 0.0233) < 5e-4 and 0.004 < s1 / 3 and round(s1 / 0.004) == 4)
+    check("C12 finding 8, fixed: 0.840 and 0.836 are whole numbers of 500 questions (420 and 418)",
+          abs(0.840 * 500 - 420) < 1e-9 and abs(0.836 * 500 - 418) < 1e-9 and not re.search(r"0\.841(?!\d)", json.dumps(lesson("l13-error-bars"))))
 
 
 # ---------------------------------------------------------------- C13: l14 paired comparisons
@@ -548,10 +560,14 @@ def c15():
     # correlated strategies: the independent average overstates the best of 200
     sh = rng.standard_normal((100000, 1))
     corr = (math.sqrt(0.5) * sh + math.sqrt(0.5) * rng.standard_normal((100000, 200))).max(1).mean() / 2
-    note("C15 finding 7", "200 noise strategies with pairwise correlation 0.5: best Sharpe averages %.2f, not 1.37" % corr)
+    l16 = lesson("l16-judges-and-many-benchmarks")["screens"][11]
+    check("C15 finding 7, fixed: correlated strategies average well under 1.37, so the screen says independent", corr < 1.2
+          and "independent noise" in l16["prose"] and "independent noise" in l16["explain"]["text"], "correlation 0.5: %.2f" % corr)
     p3w = stats.binom.sf(2, 20, 0.025)
     p3a = stats.binom.sf(2, 20, 0.05)
-    note("C15 finding 5", "20 independent null benchmarks: chance of 3 or more significant wins %.4f; of 3 or more significant changes either way %.4f" % (p3w, p3a))
+    p1w = stats.binom.sf(0, 20, 0.025)
+    check("C15 finding 5, fixed: three of 20 null benchmarks winning is unlikely, one false win is not",
+          p3w < 0.02 and p3a < 0.1 and 0.3 < p1w < 0.5, "P(3+ wins) %.4f, P(3+ either way) %.4f, P(1+ win) %.4f" % (p3w, p3a, p1w))
 
 
 if __name__ == "__main__":

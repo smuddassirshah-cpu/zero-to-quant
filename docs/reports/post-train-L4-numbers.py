@@ -187,8 +187,14 @@ zz = (1.96 + 0.8416) ** 2
 lv.claim(abs(zz - 7.849) < 5e-4 and abs(0.32 * zz - 2.512) < 5e-4 and abs(0.32 * 7.849 / 0.0004 - 6279.2) < 0.05 and abs(nd.ppf(0.8) - 0.8416) < 5e-5,
          'power table: 7.849, 2.512, 6279.2, z 0.8416', covers=[7.849, 2.512, 6279.2, 0.8416, 0.32, 0.0004, 0.02])
 lv.claim(abs(0.32 * 7.849 / 0.0016 - 1569.8) < 0.05 and P.questions_needed(0.8, 0.04, 0.8, 0.05) == qn_b(0.8, 0.04, 0.8, 0.05) == 1570, 'gain 0.04: 1,570 questions', covers=[1569.8, 1570, 0.04, 0.0016, 3140])
-se841 = two('SE at 0.841, n = 500', math.sqrt(0.841 * 0.159 / 500), se_b([1] * 4205 + [0] * 795) * math.sqrt(10), 1e-12, covers=[0.0164, 0.841, 0.159, 0.836])
-lv.claim(0.005 < se841 / 3 and abs(math.sqrt(0.841 * 0.159 / 500 + 0.836 * 0.164 / 500) - 0.023) < 0.0005, 'gap 0.005 under a third of 0.0164; gap SE about 0.023', covers=[0.005, 0.023, 0.016, se841 / 3])
+# l13 trap (round 2 fix pass, finding 8): 0.840 = 420/500 and 0.836 = 418/500, whole numbers of questions
+lv.claim(round(0.840 * 500, 9) == 420 and round(0.836 * 500, 9) == 418, 'l13 trap: 0.840 and 0.836 are 420 and 418 right of 500', covers=[0.840, 0.836, 500])
+se840 = two('SE at 0.840, n = 500', math.sqrt(0.840 * 0.160 / 500), se_b([1] * 420 + [0] * 80), 1e-12, covers=[0.0164, 0.840, 0.160, 0.836])
+lv.claim(round(se840, 4) == 0.0164 and abs(0.840 - 0.836 - 0.004) < 1e-12, 'l13 trap: SE 0.0164 and gap 0.004', covers=[0.0164, 0.004])
+lv.claim(0.004 < se840 / 3 and round(se840 / 0.004) == 4 and abs(math.sqrt(0.840 * 0.160 / 500 + 0.836 * 0.164 / 500) - 0.023) < 0.0005, 'gap 0.004 under a third of 0.0164 (about a quarter); gap SE about 0.023', covers=[0.004, 0.023, 0.016, se840 / 3])
+_iv = F(L13)['screens'][7]['explain']['canvas']['intervals'][0]
+lv.claim(abs(_iv['from'] - (0.840 - 1.96 * se840)) < 1e-12 and abs(_iv['to'] - (0.840 + 1.96 * se840)) < 1e-12 and F(L13)['screens'][7]['canvas']['state']['points'][0]['x'] == 0.84,
+         'l13 trap canvas: point at 0.840, interval 0.840 +/- 1.96 SE', covers=[_iv['from'], _iv['to']])
 wl, wh = P.wilson(197, 200)
 sl, sh = proportion_confint(197, 200, alpha=0.05, method='wilson')
 two('Wilson low', wl, sl, covers=[wl])
