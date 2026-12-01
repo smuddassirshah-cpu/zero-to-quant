@@ -65,3 +65,28 @@ Round 1: there is no previous fix to read.
 9. `l16-groups-nobody-labelled.json` | `screens[9].feedback.byKey.x1` | imprecise, minor | The example meant to separate the mean from the median, "12 for 10, 12, 14", has mean 12 and median 12. | Arithmetic. | "You swapped in the median. It minimises the sum of absolute distances; squares give the mean, 34 for 30, 32, 40, whose median is 32."
 
 10. `l15-widest-street.json` `screens[8].widget.tests`; `l16-groups-nobody-labelled.json` `screens[4].widget.tests`; `l17-a-small-network.json` `screens[7].widget.tests` | imprecise, minor (hidden tests pass a wrong program) | Three programs that break the stated contract pass every hidden test: `pick_gamma` that ignores `n_val`; `inertia` that ignores `labels` and takes the nearest centre; `gd_step` that tests `w1 > 0` in place of `w1 * x > 0`. | Page grader: key `null` for each (script section 8 notes). A fourth, `max_iter` left at 200 in l17 `screens[8]`, also passes, but the `how` text discloses that the bands cannot check everything. | Add one hidden test to each (existing tests unchanged; each passes the solution, fails the starter and fails the named program, natively and in the page grader). l15 `screens[8]`: `{"call": "list(pick_gamma(Xr_tr, yr_tr, 0.1, n_val=30))", "expect": "[0.1, 0.9667]", "compare": "isclose"}`, and in `how` "5 hidden tests" becomes "6 hidden tests" with "and one with 30 validation rows". l16 `screens[4]`: `{"call": "inertia(S, [1, 1, 1, 0, 0, 0], [[12], [34]])", "expect": "2968.0", "compare": "isclose"}`, appended last so `test-10` keeps its number, and in `how` "10 hidden tests" becomes "11 hidden tests" with "The very last scores labels that are not the nearest centres." l17 `screens[7]`: `{"call": "list(gd_step(-0.5, 2, -2, 3, 0.1))", "expect": "[-0.9, 2.1, 0.3042]", "compare": "isclose"}`, and in `how` "5 hidden tests" becomes "6 hidden tests" with "and a negative input".
+
+## Overlap with earlier reads
+
+Read after commit `7413a73`: `docs/reviews/review-stat-learning-4.md` (34 findings: 10 wrong, 7 unclear, 17 minor, with its fix pass) and `docs/reviews/review-delta-stat-learning-4.md` (13 findings: 0 wrong, 4 unclear, 9 minor, with its fix pass). The two L1 to L3 audits, `review-problems-stat-learning-1-3.md` and `review-reuse-af-hits-reauthor-stat-learning.md` name no conceptual defect in a level 4 file.
+
+| found by | count |
+|---|---:|
+| this audit only | 10 |
+| earlier reads only | 47 |
+| both | 0 |
+
+- All 47 earlier findings were fixed before the blind commit, and this read found none of them still standing: the slips `unsq`, `half` and `order`, the 842.15 sentence, the runtime sentence, the squared-error split, the refit sentence and the 300 spline columns all recompute.
+- All 10 findings here are new: no earlier read named the same defect at the same site. New `wrong`: 3 (findings 1, 3 and 4).
+- Three of the ten sit on text the fix passes wrote. Finding 7: the first fix pass wrote "hurt distance-based learners most" into l19 `summary.ideas[1]` (its finding 27). Finding 8: the delta fix pass wrote the `test-6` line of l19 `screens[7]` (its finding 8). Finding 1: the first reader measured seed 1 at 0.9733 with three units against 0.82 at seed 0 and used it for a hidden test (its finding 18), but the sentence that states the seed 0 scores as a rule was not questioned.
+- Finding 4 contradicts the first reader's continuity note, "validation split from l4": l4 chooses $k$ on test rows and never splits off validation rows.
+- Finding 5 (14 `byKey.error` lines) and finding 3 ("always") were in the content at both earlier reads and were passed.
+
+## Gates
+
+- Validator (`node tools/validate.mjs`): 0 errors, 6,495 warnings; `content/manifest.json` restored.
+- Number scripts (`run-number-scripts.mjs --only stat-learning`): 8 of 514 scripts, 8 passed, 0 new failures; exit 0.
+- Concepts script `docs/reports/stat-learning-L4-concepts.py`: 577 checks, 20 failed, 12 notes; exit 1. The 20 failures are findings 1, 3, 4 and 5. No earlier concepts script covers level 4.
+- `grade-all.mjs --code --file` on l15 to l19, review-4, homework-4 and problems-4: 94 widgets and 14 Python code widgets, 0 failures; exit 0. On the four fluency files: 160 draws, 0 failures; exit 0.
+- No content was edited, so no voice scan or playthrough was due.
+- Inbox: 3 bullets appended blind to `docs/BACKLOG-INBOX.md` under "Raised later (audit stat-learning 4 r1)".
