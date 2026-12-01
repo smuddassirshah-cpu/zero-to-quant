@@ -1172,6 +1172,18 @@
       "compare": "equal"
      }
     ],
+    "mutants": [
+     {
+      "source": "import numpy as np\nnp.random.seed(0)\nfrom sklearn.neural_network import MLPClassifier\n\ndef mlp_width_report(widths, seed):\n    # one MLPClassifier per width h, fitted on Xr_tr, yr_tr\n    # (solver='lbfgs', alpha=0.01, random_state=seed, max_iter=500)\n    # return the test accuracies on Xr_te, yr_te, rounded to 4 places\n    out = []\n    for h in widths:\n        m = MLPClassifier(hidden_layer_sizes=(h,), solver=\"lbfgs\", alpha=0.01,\n                          max_iter=500)\n        m.fit(Xr_tr, yr_tr)\n        out.append(round(m.score(Xr_te, yr_te), 4))\n    return out\n",
+      "test": 2,
+      "symptom": "random_state left out, so each fit draws new starting weights; np.random.seed(0) pins one such draw"
+     },
+     {
+      "source": "import numpy as np\nnp.random.seed(2)\nfrom sklearn.neural_network import MLPClassifier\n\ndef mlp_width_report(widths, seed):\n    # one MLPClassifier per width h, fitted on Xr_tr, yr_tr\n    # (solver='lbfgs', alpha=0.01, random_state=seed, max_iter=500)\n    # return the test accuracies on Xr_te, yr_te, rounded to 4 places\n    out = []\n    for h in widths:\n        m = MLPClassifier(hidden_layer_sizes=(h,), solver=\"lbfgs\", alpha=0.01,\n                          max_iter=500)\n        m.fit(Xr_tr, yr_tr)\n        out.append(round(m.score(Xr_te, yr_te), 4))\n    return out\n",
+      "test": 3,
+      "symptom": "random_state left out, so each fit draws new starting weights; np.random.seed(2) pins one such draw"
+     }
+    ],
     "how": "Check runs 7 hidden tests, against bands rather than exact values, because a network's score differs a little between runtimes. One or two units must score under 0.75, three units within 0.03 of 0.82, and 8 or 64 units from 0.93 to 0.99 on three seeds. Two more runs of three units check that your seed and penalty are used: seed 1 reaches 0.93, and seed 5 stays under 0.85. The bands cannot check everything else: read your call against the comment."
    },
    "hints": [
@@ -1197,6 +1209,8 @@
     "generic": "Some tests failed. Width 8 should score between 0.93 and 0.99 on the test rows.",
     "byKey": {
      "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line.",
+     "test-2": "With seed 0, one and two units should both score under 0.75. If you left out `random_state`, each run starts from new weights: pass `random_state=seed`.",
+     "test-3": "With seed 0, three units should score within 0.03 of 0.82. If you left out `random_state`, each run starts from new weights: pass `random_state=seed`.",
      "test-6": "Seed 1 should reach 0.93 with three units. Pass `random_state=seed`.",
      "test-7": "Seed 5 should stay under 0.85 with three units. Pass `alpha=0.01`."
     }

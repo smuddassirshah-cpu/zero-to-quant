@@ -839,7 +839,7 @@ for i in range(N):
 q_ = np.array(q_)
 check(F19 + ' | screens[2] an interaction breaks the linear and additive models (fresh seeds)', q_[:, :2].max() < 0.7 and q_[:, 2:].min() > 0.78, 'logistic, additive at most %.3f; k-NN, SVM at least %.3f' % (q_[:, :2].max(), q_[:, 2:].min()))
 # rings on the two further seed pairs of quiz[0]
-qz = nums(at(F19, 'quiz[0].prose'))
+qz = [v for v in nums(at(F19, 'quiz[0].prose')) if v < 1]  # round 2 fix pass: the prose now names the seeds 9 to 12
 for (a, b), vals_ in (((9, 10), qz[:4]), ((11, 12), qz[4:8])):
     tr, te = make_rings(300, a), make_rings(300, b); got = [round(LEARNERS[n]().fit(*tr).score(*te), 4) for n in ('knn', 'svm', 'net', 'additive')]
     check(F19 + ' | quiz[0].prose rings on seeds %d, %d' % (a, b), all(abs(g - v) <= (0.03 if i == 2 else 1e-9) for i, (g, v) in enumerate(zip(got, vals_))), 'prose %s, recomputed %s (network within a band)' % (vals_, got))
@@ -883,6 +883,9 @@ has('problems-4', 'items[3].parts[1].explain.text', 300 / 129, 0.05, 'rows per p
 
 # ---------------------------------------------------------------------------------------------------------
 # 8. code widgets: solution, starter, mutants, routing of byKey lines, test counts in `how`
+# round 2 fix pass: l17 s8 tests 2 and 3 have byKey lines for an omitted random_state; the widget's mutants pin that program with np.random.seed
+for _m in at(*H).get('mutants', []):
+    M[H].append(('omit-seed-%d' % _m['test'], _m['symptom'], _m['source'])); TESTN_MUTANT[(H, 'test-%d' % _m['test'])] = 'omit-seed-%d' % _m['test']
 for (f, p), muts in M.items():
     spec = at(f, p); par = at(f, p.rsplit('.', 1)[0]); bk = par.get('feedback', {}).get('byKey', {})
     site = '%s | %s' % (f, p)
