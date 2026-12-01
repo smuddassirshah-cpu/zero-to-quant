@@ -129,3 +129,63 @@ Playthrough: not run, since no content file changed.
 Inbox: three bullets appended blind to `docs/BACKLOG-INBOX.md` under "Raised later (audit arma 1-3-r1)".
 
 After the blind commit the script changed in one place: the check of finding 4 now needs "GARCH" and the stationarity statement in the same sentence. Before, a long homework answer that names both in different paragraphs let it pass. No finding, verdict or ledger row changed after the blind commit.
+
+## Fix pass
+
+Opus fixer, branch `fix-s15-arma-1-3` from `cf02e50`. Each basis below is my own; figures were recomputed in the venv (statsmodels 0.15.0) and, for code, under Pyodide 0.27.7 through the page grader.
+
+1. fixed | Roll (1984): with $q_t = \pm 1$ independent, $\Delta p_t = \Delta m_t + \tfrac{s}{2}(q_t - q_{t-1})$ is an MA(1), $\rho_1 = -\tfrac{s^2/4}{\sigma^2 + s^2/2}$ and $\rho_k = 0$ for $k \ge 2$; an AR(1) would need $\rho_2 = \rho_1^2 > 0$. Auditor's text.
+2. fixed differently | Ljung and Box (1978) and Box, Jenkins and Reinsel 8.2.2: on ARMA(p, q) residuals $Q(m)$ is read against $\chi^2_{m-p-q}$; the constant is not counted. `chi2.sf` gives 0.319 for 10.40 on 9 (0.406 on 10), 0.172 for 12.80 on 9, 0.8863 for 3.6617 on 8; the number scripts confirm `model_df=1` behind l6, l8 and l9 and `model_df=2` in l10. l6 `screens[11].prose` now states the rule where Ljung-Box first meets fitted residuals ("On the residuals of an ARMA($p$, $q$) fit, $Q(m)$ has $m - p - q$ degrees of freedom: 10 for model 1, 9 for model 2."), and its option `why` says `model_df` $= p + q$. l8, l9 and l10 each name their degrees of freedom ($10 - 1 = 9$, $10 - 1 = 9$, $10 - 2 = 8$), which agree with the rule and with homework 2 and 3 (`model_df=p`, `model_df=p + q`). The optional `identify_ar` test was not added.
+3. fixed differently (l5 as proposed; l7 own wording) | A driftless walk from a fixed start has $E[x_t] = x_0$ and $\text{Var}(x_t) = t\sigma^2$; with drift $c$ the mean is $x_0 + ct$ (Hamilton 15.1). l7: "At $\phi = 1$ the first solve divides by $1 - \phi = 0$: with a drift the mean moves every day, and without one the variance $t\sigma^2$ never settles."
+4. fixed differently | Tsay 3.5; Francq and Zakoïan, *GARCH Models*, Theorem 2.2: GARCH(1, 1) is weakly stationary iff $\alpha + \beta < 1$, with constant unconditional variance $\omega/(1 - \alpha - \beta)$, while the conditional variance moves. The panels themselves show lasting breaks (l1 `screens[7]` return series: quarter sds 0.74, 0.75, 2.10, 2.08; l2 `screens[10]` block sds 0.59, 0.62, 1.92, 2.00), so the "not stationary" keys stand and the text now says why: l1 explain "whose spread jumps and stays high, as here, is not stationary; volatility that only clusters around one fixed long-run variance ... is still weakly stationary"; l1 quiz 3 explain "Read as a lasting shift, a tripled spread breaks stationarity ... a GARCH process like that is weakly stationary, though its variance given the recent past changes from day to day"; l2 explain "triples halfway through and stays there ... A GARCH process is different: its variance given the recent past moves with each shock, but its long-run variance is fixed, so it is still weakly stationary."
+5. fixed | Mean $c/(1 - \phi)$, variance $\sigma^2/(1 - \phi^2)$: at $\phi = -1.2$, $1 - \phi = 2.2$ and $1 - \phi^2 = -0.44$. Auditor's text.
+6. fixed | $-0.0976/0.0193 = -5.0570$ (false as stated at 2 places); unrounded se 0.019324, so the cell becomes 0.01932 and $-0.0976/0.01932 = -5.0518$. Slip `flip` $0.01932/(-0.0976) = -0.1980$, inside $-0.198 \pm 0.01$.
+7. fixed | $0.7764^2 = 0.6028$; $0.9683/0.3972 = 2.4378$; $1.96\sqrt{2.4378} = 3.0602$ (false as stated: 2.4381, 3.0604). Hint, accept, feedback and explain changed as proposed.
+8. fixed | $0.9611 \times 1.38267 = 1.32888$, root 1.15277, times 1.96 is 2.2594 (2.2593 false as stated). Accept now 2.259; the table keeps statsmodels' 2.2593.
+9. fixed | statsmodels 0.15 `adfuller` docstring: p-value "based on MacKinnon (1994, 2010)", critical values "Based on MacKinnon (2010)".
+10. fixed | Hamilton 17.4: a non-rejection does not establish the null, and the test has low power near $\phi = 1$. Auditor's text at all three sites.
+11. fixed | Box, Jenkins and Reinsel ch. 4: the order of integration is the smallest $d$; white noise differenced is stationary for every $d$ yet is I(0).
+12. fixed | $1.96/0.60 = 3.27$ and the unrounded 1.9553/0.6035 = 3.24, so "3.2" is false at its precision from the printed inputs; "more than 3" holds for both.
+13. fixed | Jegadeesh and Titman (1993) rank stocks against each other; Lo and MacKinlay (1990) split such profits into own autocovariance, cross-autocovariance and dispersion of means terms, so own-autocorrelation is one possible source.
+14. fixed | Hamilton 3.1 (strict stationarity needs identical joint distributions) and 3.2 (white noise has mean 0).
+15. fixed differently | From the printed $b = -0.0508$: $\ln 0.5/\ln 0.9492 = 13.2950$, and again by $\ln 0.9492 = -(0.0508 + 0.0508^2/2 + 0.0508^3/3 + \dots) = -0.052136$, $0.693147/0.052136 = 13.295$: 13.30. The key is changed 13.29 to 13.30 because the reveal fills in the key beside the accept line; accept, explain and the `approx` byKey line print 13.30. The tolerance ±0.02 still accepts the unrounded 13.288; the slips (0.23, 13.64, 13.51) are unchanged and clear of the band.
+16. fixed differently | From the printed $b$ and se: $1 - 0.0508 - 1.96 \times 0.0099 = 0.929796$, so 0.9298; $\ln 0.5/\ln 0.9298 = 9.523$, so 9.52 stays; $\ln 0.5/\ln 0.9686 = 21.726$, so 21.73. Prose, vline label, `lo` byKey line and explain say 0.9298; accept and explain say 21.73. Key 21.7 ± 0.15 unchanged.
+17. fixed | $\ln 0.5/\ln 0.9949 = 135.6$ (false as stated); unrounded $b = -0.0050576$, so $b = -0.00506$, $\hat\phi = 0.99494$, $\ln 0.5/\ln 0.99494 = 136.6$, 137 days. The explain line now quotes 0.99494 too.
+18. fixed differently | My own fresh runs of the item's call (`make_ar1(0.95, 70, s)`, AR(1) fit on 60 days, $h = 10$): seeds 90000 to 90599 give 0.817, seeds 91000 to 91999 give 0.796 (0.804 over 1,600; the audit had 0.844 over 800). The share over 40-run blocks has sd 0.05 to 0.075, and one fresh block gave 0.625, so "about ±0.07" is true and stays. New text names the test seeds and states "about 0.8 over 1,600 fresh seeds".
+19. fixed | Added hidden test 8, `lags_outside_band(make_ar1(-0.6, 500, 7), 4)` expecting `[1, 2, 3, 4]` (bars −0.612, 0.361, −0.231, 0.147 against 0.0877), and `how` says 8 tests with negative bars. Under Pyodide the model passes, the starter fails (`grade-all`), and the `r[k] > b` program returns `[2, 4]` and fails test 8 (concepts script `--pyodide`).
+20. fixed | Validation without look-ahead: the decision to model uses only `x[:n_train]`. Under Pyodide the new solution passes all 8 hidden tests and the starter fails (`grade-all`).
+21. fixed | Own statsmodels run on `make_ar1(0.6, 500, 5, c=1.0)[20:]`: ARIMA $\hat\phi = 0.6330$, $c = 0.9224$; least squares 0.6320 and 0.9303.
+
+Counts: 21 findings; fixed 15, fixed differently 6 (2, 3, 4, 15, 16, 18), disputed 0.
+
+Keys and slips changed: one key, l12 `screens[5].widget.answer` 13.29 to 13.30 (computed twice, above). No slip value changed; the l3 `flip` slip was rechecked against the new cell.
+
+Tests added: l5 `screens[6]` hidden test 8 (finding 19).
+
+Scripts: `docs/reports/arma-L1-3-concepts.py` reads the JSON as before; two checks changed. `l12.s5.key` now asks for the half-life from the printed $b$ at 2 places, with the unrounded fit inside the tolerance, and the F20 mutant is reversed (ADF on the whole series, the old solution, recorded as passing the tests). `arma-L1-numbers.py` and `arma-L3-numbers.py` assert the new printed figures from the printed inputs (l3 accept and hint, l11 `screens[6]` accept, hint and explain, l11 `screens[7]` accept, l12 `screens[5]`, `screens[7]` and `screens[8]`).
+
+Gates at the fix commit:
+
+| gate | result |
+|---|---|
+| concepts script, default | exit 0: 244 checks, 0 failed |
+| concepts script, `--pyodide` | exit 0: 220 checks, 0 failed |
+| concepts script, `--full` | exit 0: 268 checks, 0 failed (F18 check: seeded 0.62 and "about 0.8" against the fresh seeds 5000 to 5399) |
+| `run-number-scripts --only arma` | 8 of 8 passed |
+| validator | 0 errors, 6,505 warnings (6,503 before; none of the new ones is a shown-arithmetic or key warning) |
+| voice scan at 35 | 0 and 0 |
+| `grade-all --code --file` on all 15 edited files | 0 failures (l5 and homework-3 code widgets run under Pyodide) |
+| playthrough, 15 edited files, desktop and `--mobile` | 30 of 30 green; l6 replayed on desktop after its last edit, green |
+
+### Found by the fixer, counted with round 1
+
+The validator's `shown-arithmetic` rule flagged these at the base commit too. Each is `wrong`, minor (a printed figure false at its printed precision), and was fixed in a second commit at the orchestrator's request. Each fix was recomputed twice: by script and by hand. Keys and slips are unchanged.
+
+F1. `review-1` | `items[0].explain.text` | wrong, minor | "0.1823 - 0.1054 = 0.0770" is false: $0.1823 - 0.1054 = 0.0769$. The operands now have 5 places: "$0.18232 - 0.10536 = 0.07696 = \ln(108/100)$, or 0.0770 to 4 places". $\ln 1.2 = 0.182322$ and $\ln 0.9 = -0.105361$, and $0.18232 - 0.10536 = 0.07696$ by hand. Key 0.0770 unchanged.
+F2. `l5-own-past` | `screens[5].hints[2].text` | wrong, minor | "1.96 \times 0.0447 = 0.0877" is false: $1.96 \times 0.0447 = 0.087612$, which is 0.0876. Now "$1.96 \times 0.04472 = 0.0877$". $1/\sqrt{500} = 0.0447214$, and $0.08944 - 0.0017888 = 0.0876512$ by hand. The prose's "sd 0.0447" is a correct rounding and stays.
+F3. `l8-partial` | `screens[2].hints[2].text` | wrong, minor | "0.631^2 = 0.399" is false: $0.631^2 = 0.398161$, which is 0.398. Now "$0.6314^2 = 0.399$". Series A has $\hat\rho_1 = 0.631409$ (printed 0.6314 in l5, l6 and l8), and $0.36 + 0.03768 + 0.000986 = 0.398666$ by hand. The table cell 0.399 and the explain line stay.
+F4. `l12-half-life` | `screens[2].explain.text` (with `hints[2].text`) | wrong, minor | "-0.6931 / -0.2231 = 3.106" is false: the quotient is 3.10668, which is 3.107. The hint and explain now print $\ln 0.5 = -0.69315$ and $\ln 0.8 = -0.22314$, giving 3.10635, so 3.106. By hand, $0.22314 \times 3.1 = 0.691734$, and the remainder $0.001416/0.22314 = 0.00635$. The key 3.106 (exact 3.10628) and the `flip` slip 0.322 are unchanged.
+
+Checks: `arma-L1-3-concepts.py` has four new checks (`[fixer 1]` to `[fixer 4]`). Each reads the operands and the result from the JSON and redoes the operation at the precision of the printed result. All four fail on the pre-fix text, run through `ZQ_ARMA_DIR` on a scratch copy. `arma-L1-numbers.py`, `arma-L2-numbers.py` and `arma-L3-numbers.py` now assert the new operands and results.
+
+Second-commit gates: concepts default exit 0, 248 checks, 0 failed. Concepts `--pyodide` exit 0, 224 checks, 0 failed. `run-number-scripts --only arma`: 8 of 8 passed. Validator: 0 errors, 6,501 warnings, with no `shown-arithmetic` warning left in arma. Voice: 0 and 0. `grade-all --code --file`: 0 failures on all four files. Playthrough of l5, l8, l12 and review-1: green on desktop and `--mobile`.

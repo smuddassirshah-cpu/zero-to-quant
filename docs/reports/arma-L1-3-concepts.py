@@ -456,7 +456,8 @@ ck("l12.keys", near(P(f, "screens[2].widget.answer"), hl(.8), 5e-4) and near(P(f
 rows = P(f, "screens[5].canvas.params.rows"); b_, seb = num(rows[1][1]), num(rows[1][2])
 px, py = make_pair(3, 1000); Xp = np.column_stack([np.ones(1000), px]); u = py - Xp @ np.linalg.lstsq(Xp, py, rcond=None)[0]
 du = np.diff(u); bx = np.polyfit(u[:-1], du, 1)[0]
-ck("l12.s5.key", near(P(f, "screens[5].widget.answer"), hl(1 + bx), 0.005) and near(b_, bx, 6e-5))
+# fix pass: the key is the half-life from the printed b at the asked 2 places (13.30), and the tolerance still covers the unrounded fit
+ck("l12.s5.key", near(P(f, "screens[5].widget.answer"), round(hl(1 + b_), 2), 1e-9) and abs(hl(1 + bx) - P(f, "screens[5].widget.answer")) <= P(f, "screens[5].widget.tol.abs") and near(b_, bx, 6e-5))
 t = P(f, "screens[5].widget.accept"); phi_p = find(r"\\ln " + N + r" = ", t)
 te = P(f, "screens[5].explain.text"); phi_e = find(r"\\ln " + N + r" = ", te)
 ck("l12.s5.accept [F15]", agrees(raw(r"= " + N + r"\$", t.split("=", 1)[1]), hl(phi_p)) and agrees(raw(r"\\ln [\d.]+ = " + N + r"\$ days", te), hl(phi_e)),
@@ -493,6 +494,23 @@ it = P(f, "items[2]"); k20 = .5 ** (20 / 12); sd20 = 6 * math.sqrt(1 - k20 ** 2)
 ck("p3.swap", near(it["parts"][0]["widget"]["answer"], 9 * k20, 1e-5) and near(it["parts"][1]["widget"]["answer"], sd20, 1e-3) and near(it["parts"][2]["widget"]["answer"], norm.sf((9 - 9 * k20) / sd20), 1e-4) and near(it["parts"][3]["widget"]["answer"], norm.sf(1.5), 1e-6))
 it = P(f, "items[3]")
 ck("p3.dual", near(it["parts"][0]["widget"]["answer"], 21 - math.log(750), 1e-3) and near(it["parts"][2]["widget"]["answer"], 1.13 * .88 ** 6, 1e-5) and near(it["parts"][3]["widget"]["answer"], 1 + math.log(.5 / 1.13) / math.log(.88), 1e-3))
+
+# ---------------------------------------------------------------- fix pass: shown arithmetic found by the fixer (counted with round 1)
+# Each line's printed operation is redone from its own printed operands, at the precision of its printed result.
+t = P("review-1", "items[0].explain.text"); a_, b_, c_ = (raw(r"= " + N + r" - [\d.]+ = ", t), raw(r"= [\d.]+ - " + N + r" = ", t), raw(r"= [\d.]+ - [\d.]+ = " + N, t))
+ck("r1.i0.shown [fixer 1]", None not in (a_, b_, c_) and agrees(c_, num(a_) - num(b_)) and agrees(a_, math.log(1.2)) and agrees(b_, -math.log(0.9)) and near(P("review-1", "items[0].widget.answer"), round(math.log(1.08), 4), 1e-9),
+   "review-1 explain: %s - %s printed as %s" % (a_, b_, c_))
+t = P("l5-own-past", "screens[5].hints[2].text"); a_, c_ = raw(r"1\.96 \\times " + N + r" = ", t), raw(r"1\.96 \\times [\d.]+ = " + N, t)
+ck("l5.s5.shown [fixer 2]", None not in (a_, c_) and agrees(c_, 1.96 * num(a_)) and agrees(a_, 1 / math.sqrt(500)) and agrees(c_, P("l5-own-past", "screens[5].widget.answer")),
+   "l5 hint: 1.96 x %s printed as %s" % (a_, c_))
+t = P("l8-partial", "screens[2].hints[2].text"); a_, c_ = raw(r"\$" + N + r"\^2 = ", t), raw(r"\^2 = " + N, t)
+r1A = acf_many(make_ar1(0.6, 500, 5)[None, :], 1)[0, 0]   # series A, lag 1, as statsmodels computes it
+ck("l8.s2.shown [fixer 3]", None not in (a_, c_) and agrees(c_, num(a_) ** 2) and agrees(c_, num(P("l8-partial", "screens[2].canvas.params.rows")[2][1])) and agrees(a_, r1A),
+   "l8 hint: %s^2 printed as %s" % (a_, c_))
+t = P("l12-half-life", "screens[2].explain.text"); a_, b_, c_ = raw(r"\$" + N + r" / ", t), raw(r" / " + N + r" = ", t), raw(r" / [-−\d.]+ = " + N, t)
+th = P("l12-half-life", "screens[2].hints[2].text")
+ck("l12.s2.shown [fixer 4]", None not in (a_, b_, c_) and agrees(c_, num(a_) / num(b_)) and agrees(a_, math.log(0.5)) and agrees(b_, math.log(0.8)) and a_ in th and b_ in th and agrees(c_, P("l12-half-life", "screens[2].widget.answer")),
+   "l12 explain: %s / %s printed as %s" % (a_, b_, c_))
 
 # ---------------------------------------------------------------- facts the level leaves unsaid
 om, al, be = 2e-6, 0.08, 0.90; zg = rng.standard_normal((20000, 1200)); s2g = np.full(20000, om / (1 - al - be)); vg = {}
@@ -597,7 +615,7 @@ MUT = [  # (file, widget path, mistake, find, replace, expectation, needs ARIMA)
  ("homework-3", "items[4]", "look-ahead: fit on all days", "ARIMA(x[:n], order=(1, 0, 0)).fit()", "ARIMA(x, order=(1, 0, 0)).fit()", "fail", 1),
  ("homework-3", "items[5]", "no ADF refusal", "    if adfuller(x)[1] > alpha:\n        raise ValueError(\"cannot reject a unit root: no half-life\")\n", "", "fail", 0),
  ("homework-3", "items[6]", "look-ahead: refit on all days", "full = best_res.apply(x) ", "full = ARIMA(x, order=(best[0], 0, best[1])).fit() ", "fail", 1),
- ("homework-3", "items[6]", "ADF on the training days only (the proposed fix of F20)", "adfuller(x)[1] > 0.05", "adfuller(x[:n_train])[1] > 0.05", "pass", 1),
+ ("homework-3", "items[6]", "ADF on the whole series, test days included (the solution before the F20 fix; recorded, the tests cannot see it)", "adfuller(x[:n_train])[1] > 0.05", "adfuller(x)[1] > 0.05", "pass", 1),
 ]
 
 
