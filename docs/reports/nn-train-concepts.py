@@ -418,14 +418,20 @@ check("hw4 i[4] 18 seeds by the normal approximation; the t test asks for one or
 sim = 0.108 + 0.046 * r.standard_normal((20000, 10))
 check("l13 s[5] the minimum of ten draws is about 1.5 sd below the mean", abs((0.108 - sim.min(1).mean()) / 0.046 - 1.54) < 0.05)
 
-# ---------------------------------------------------------------- content claims that do not hold (findings; these stay failing)
-check("FINDING l2 s[8]: 'the heavy ball needs 15 steps' for a thousandfold cut at kappa = 19 (iterates, any start)", HB_STEPS_K19[2] <= 15,
-      f"iterates need {HB_STEPS_K19[0]} to {HB_STEPS_K19[2]} steps")
-check("FINDING l9 q[1]: constant's error = variance 0.5183 'plus the gap between the two means' = 0.5702", abs(0.5183 + gap - 0.5702) < 1e-3,
-      f"0.5183 + gap {gap:.3f} = {0.5183 + gap:.3f}; the squared gap gives 0.5702")
-check("FINDING l11 q[2]: at p = 1 the layer 'passes nothing' (zeros) in the lesson's mask expression", bool((m1 == 0).all()), f"mask {m1[:2]}")
-check("FINDING l12: the double-descent peak 'moves with the noise' (minimum-norm least squares)", len({v[0] for v in peaks.values()}) > 1,
-      "peak at p = " + ", ".join(str(v[0]) for v in peaks.values()) + " for noise sd 0.1, 0.5, 2.0")
+# ---------------------------------------------------------------- the four findings, as the fix pass corrected them (these were FINDING checks)
+r2_ = (math.sqrt(19) - 1) / (math.sqrt(19) + 1)
+check("FIXED l2 s[8]: at exactly the rate 0.6268 a thousandfold cut takes 15 steps; the real iterates need about 22 (20 to 23), a third of 66",
+      math.ceil(math.log(1000) / math.log(1 / r2_)) == 15 and HB_STEPS_K19[1] == 22 and 20 <= HB_STEPS_K19[0] and HB_STEPS_K19[2] <= 23 and HB_STEPS_K19[1] / gd_k == 1 / 3,
+      f"iterates need {HB_STEPS_K19[0]} to {HB_STEPS_K19[2]} steps, median {HB_STEPS_K19[1]}")
+check("FIXED l9 q[1]: constant's error = variance 0.5183 plus the squared gap of the means 0.0519 = 0.5702 (gap 0.228)",
+      abs(0.5183 + 0.0519 - 0.5702) < 1e-9 and abs(gap - 0.228) < 5e-4 and abs(round(gap ** 2, 4) - 0.0519) < 1e-9,
+      f"gap {gap:.4f}, squared {gap ** 2:.4f}")
+check("FIXED l11 q[2]: at p = 1 the lesson's mask is 0/0, which NumPy returns as nan, so no signal passes",
+      bool(np.isnan(m1).all()) and bool(np.isnan(np.ones(5) * m1).all()), f"mask {m1[:2]}")
+check("FIXED l12: the double-descent peak stays at p = n = 40 and grows with the noise (minimum-norm least squares)",
+      all(v[0] == 40 for v in peaks.values()) and peaks[0.1][1] < peaks[0.5][1] < peaks[2.0][1],
+      "peak at p = " + ", ".join(f"{v[0]} (height {v[1]:.1f})" for v in peaks.values()) + " for noise sd 0.1, 0.5, 2.0")
+check("FIXED l16 s[6]: against one shared baseline the chance of any false win is about 45%", abs(fw - 0.45) < 0.01, f"{fw:.3f}")
 
 print()
 print(f"{len(FAILS)} failing check(s)")
