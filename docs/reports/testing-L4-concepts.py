@@ -275,7 +275,7 @@ for i in range(reps):
     l1 = stats.t.logpdf(xx, df_, lo_, sc_).sum()
     zero += 2 * (l1 - l0) < 0.01
 chk('l17 quiz1 MC normal vs t is not chi-squared(1)', zero / reps > 0.3, f'share of statistics under 0.01: {zero/reps:.2f} (chi-squared(1) gives 0.08)')
-w4 = get('l17', 'screens[4].prose'); w5 = get('l17', 'summary.ideas[1]')
+w4 = get('l17', 'screens[4].prose').lower(); w5 = get('l17', 'summary.ideas[1]').lower()
 chk('l17 s4 Wilks names the null being true (finding 5)', any(t in w4 for t in ('null is true', 'under the null', 'if the null holds', 'when the null holds')), 'the theorem is stated with no "when the null is true"')
 chk('l17 summary Wilks names the null being true (finding 5)', any(t in w5 for t in ('null is true', 'under the null', 'if the null holds', 'when the null holds')), 'same omission in the summary')
 ncp = 50 * 2 * (1.2 * ln(1.2) - 0.2)      # mean drift of the statistic when lambda is 2.4, not 2
@@ -300,6 +300,9 @@ zz = (cnt - 50) / math.sqrt(40)
 p_any_hi, p_any_abs = (zz.max(1) >= zmon - 1e-9).mean(), (np.abs(zz).max(1) >= zmon - 1e-9).mean()
 why = get('l18', 'screens[2].widget.options[1].why')
 chk('l18 s2 Monday why: "one of five days will look this extreme" (finding 1)', 'will look this extreme' not in why, f'MC: some day reaches z >= 1.897 in {p_any_hi:.3f} of years, |z| >= 1.897 in {p_any_abs:.3f}; not a certainty')
+# Fix pass: the why now says some day lands "this far from 50" (12 or more either way) "in more than one year in four"
+p_far = (np.abs(cnt - 50).max(1) >= 12).mean()
+chk('l18 s2 Monday why: some day 12 or more from 50 in more than one year in four (fix pass)', 'this far from 50 in more than one year in four' in why and abs(p_far - p_any_abs) < 1e-12 and p_far - 4 * math.sqrt(p_far * (1 - p_far) / N) > 0.25, f'{p_far:.4f}')
 G = 2 * (O * np.log(O / E)).sum()
 num('l18', 'screens[3].widget.answer', G)
 wrongs('l18', 'screens[3].widget', {'half': G / 2, 'abs': 2 * np.abs(O * np.log(O / E)).sum()})
@@ -469,10 +472,26 @@ chk('f17 wilks-df key is the number fixed', fam('f17', 2)['widget']['answer'] ==
 chk('f18 independence df', ev(fam('f18', 3)['let']['key'], dict(r=3, c=5)) == 8 and ev(fam('f18', 0)['let']['key'], dict(rt=80, ct=70, tot=200)) == 28)
 chk('f18 goodness-of-fit key', abs(ev(fam('f18', 1)['let']['key'], dict(ee=50, d1=12, d2=-5, d3=-2, ss=ev(fam('f18', 1)['let']['ss'], dict(d1=12, d2=-5, d3=-2)))) - 198 / 50) < 1e-9)
 # slip collisions: two different named mistakes with one value (finding 8)
-coll = [(m, v) for m in range(2, 31) for v in range(2, 81) if m ** 3 == v ** 2 and 0.5 <= m * m / v <= 40 and abs(m * m / v - m / v) > 0.02 and abs(m * m / v - v / (m * m)) > 0.02]
-chk('f13 gamma-shape: the rate slip and the inverted slip never share a value (finding 8)', not coll, f'they coincide at (mean, variance) = {coll}; the first line wins')
-coll2 = [(m, v) for m in range(2, 31) for v in range(2, 81) if m ** 3 == v ** 2 and 0.05 <= m / v <= 5 and abs(m / v - v / m) > 0.002 and abs(m * m / v - m / v) > 0.002]
-chk('f13 gamma-rate: the inverted slip and the shape slip never share a value (finding 8)', not coll2, f'they coincide at (mean, variance) = {coll2}')
+# Fix pass: every (m, v) draw the family's own `where` list admits (read from the JSON) is enumerated; the key and each
+# slip, typed exactly or rounded to the places the prompt asks for, must fall inside no other value's tolerance window.
+def f13_clashes(i, dp):
+    F = fam('f13', i); out = []
+    for m in range(2, 31):
+        for v in range(2, 81):
+            env = dict(m=m, v=v)
+            if not all(ev(w, env) for w in F['where']):
+                continue
+            vals = [('key', ev(F['let']['key'], env), F['widget']['tol']['abs'])]
+            vals += [(w['id'], ev(w['value'].strip('{}'), {**env, **{k: ev(x, env) for k, x in F['let'].items()}}), w['tol']['abs']) for w in F['wrong']]
+            for (a, x, tx) in vals:
+                for (b, y, _t) in vals:
+                    if a != b and min(abs(y - x), abs(round(y, dp) - x)) <= tx + 1e-12:
+                        out.append((m, v, b, a))
+    return out
+coll = f13_clashes(1, 2)
+chk('f13 gamma-shape: the key and the two slips never share a grading window (finding 8)', not coll, f'clashes (m, v, typed, matched) = {coll[:6]}; the first line wins')
+coll2 = f13_clashes(2, 3)
+chk('f13 gamma-rate: the key and the two slips never share a grading window (finding 8)', not coll2, f'clashes (m, v, typed, matched) = {coll2[:6]}')
 
 # ---------------------------------------------------------------- code widgets: solution, starter, mutants (the page's compare rules)
 def close(x, y, tol):
@@ -535,6 +554,9 @@ spec, mu = code('l17', 'screens[9].widget', {'log0': ('term = total * log(lam / 
 err17 = get('l17', 'screens[9].feedback.byKey.error')
 chk('l17 s9 byKey.error names a log of 0, which fails test 8 and never gives key error (finding 2)', not ('log of 0' in err17 and mu['log0'] == 8), f'the log-of-0 program first fails test {mu["log0"]}; the page gives key test-{mu["log0"]}, and byKey has no such line')
 chk('l17 s9 tail mutant fails test 3', mu['tail+1'] == 3, str(mu))
+t8 = get('l17', 'screens[9].feedback.byKey.test-8'); env = {}; exec(spec['solution'], env)
+chk('l17 s9 byKey.test-8 names the log of 0, and the recorded mutant (no guard) first fails test 8 (fix pass)', mu['log0'] == 8 and 'log of 0' in t8 and [m['test'] for m in spec['mutants']] == [8] and first_fail(spec['mutants'][0]['source'], spec) == 8, str(mu))
+chk('l17 s9 byKey.test-8: with every count 0 the statistic is 2 n lam0 = 8 (fix pass)', '2n\\lambda_0 = 8' in t8 and env['lrt_poisson']([0, 0, 0, 0], 1)[0] == 2 * 4 * 1 == 8)
 spec, mu = code('l18', 'screens[9].widget', {'cells-1': ('df = (len(table) - 1) * (len(table[0]) - 1)', 'df = len(table) * len(table[0]) - 1')})
 chk('l18 s9 generic line (df) is where the cells-1 mutant fails first', mu['cells-1'] == 5, str(mu))
 env = {}; exec(spec['solution'], env)
@@ -553,6 +575,15 @@ for f, path in (('l13', 'screens[8]'), ('l15', 'screens[9]'), ('l18', 'screens[9
     line = get(f, path + '.feedback.byKey.error'); sp = get(f, path + '.widget')
     ff = first_fail(sp['starter'], sp)
     chk(f'{f} {path} byKey.error blames an unreplaced "...", which runs without error (finding 4)', not ('stopped with an error' in line and '`...`' in line and ff != 'error'), f'the starter, every ... unreplaced, loads and first fails test {ff}: key test-{ff}, not error')
+
+# Fix pass: every byKey.error of the level is load-only, and a syntax slip in the model solution reaches it
+for f, path in (('l13', 'screens[8]'), ('l15', 'screens[9]'), ('l17', 'screens[9]'), ('l18', 'screens[9]'), ('hw', 'items[4]')):
+    line = get(f, path + '.feedback.byKey.error'); sp = get(f, path + '.widget')
+    chk(f'{f} {path} byKey.error is load-only and a syntax slip gives key error (fix pass)', line.startswith('Your code did not load') and first_fail(sp['solution'].replace('):', ')', 1), sp) == 'error', line)
+# Fix pass, finding 7: the volatility figures are read as relative standard errors, sigma / sqrt(2n) over sigma
+for f, path, n_, fig in (('l15', 'screens[5].explain.text', 252, '4.45%'), ('l16', 'screens[9].explain.text', 200, '5%')):
+    s = get(f, path)
+    chk(f'{f} {path} reads {fig} as a standard error, not a bound (finding 7, fix pass)', 'standard error of $\\hat\\sigma$' in s and fig in s and 'within' not in s and 'known to' not in s and f'{100 / math.sqrt(2 * n_):.2f}'.rstrip('0').rstrip('.') + '%' == fig, s[-160:])
 
 print(f'{total} checks, {len(fails)} failed')
 sys.exit(1 if fails else 0)
