@@ -525,7 +525,7 @@
       }
      }
     ],
-    "how": "Submit runs 6 hidden tests. Tests 1 and 2 are exact (0.5759 and $\\ln 2$). Test 3 compares 3 steps exactly (relative $10^{-9}$). Tests 4 and 5 train on 4,000 pairs drawn from Bradley-Terry with the rewards $(0, 1, 2, -1)$ and need every chance within 0.02 of $\\pi^*$. Test 6 has two opposite verdicts. Test 7 repeats test 3 with $\\beta = 0.5$ and compares exactly (relative $10^{-9}$).",
+    "how": "Submit runs 7 hidden tests. Tests 1 and 2 are exact (0.5759 and $\\ln 2$). Test 3 compares 3 steps exactly (relative $10^{-9}$). Tests 4 and 5 train on 4,000 pairs drawn from Bradley-Terry with the rewards $(0, 1, 2, -1)$ and need every chance within 0.02 of $\\pi^*$. Test 6 has two opposite verdicts. Test 7 repeats test 3 with $\\beta = 0.5$ and compares exactly (relative $10^{-9}$).",
     "mutants": [
      {
       "source": "import math\nimport numpy as np\n\n\ndef dpo_loss(lp_w, lpref_w, lp_l, lpref_l, beta):\n    m = beta * (lp_w - lp_l)\n    return -math.log(1 / (1 + math.exp(-m)))\n\n\ndef dpo_toy(pairs, pi_ref, beta, steps, lr):\n    ref = np.log(np.asarray(pi_ref, dtype=float))\n    th = ref.copy()\n    k = len(th)\n    C = np.zeros((k, k))\n    for w, l in pairs:\n        C[w, l] += 1\n    for _ in range(steps):\n        lp = th - np.log(np.exp(th).sum())\n        h = lp - ref\n        c = -beta * (1 - 1 / (1 + np.exp(-beta * (h[:, None] - h[None, :])))) * C\n        th = th - lr * (c.sum(1) - c.sum(0)) / len(pairs)\n    p = np.exp(th - th.max())\n    return (p / p.sum()).tolist()\n",
@@ -639,7 +639,7 @@
      {
       "id": "yes",
       "text": "Yes: the reward model was the only extra model",
-      "why": "The margin compares policy and reference on both answers. Without $\\pi_{\\text{ref}}$ there is no leash."
+      "why": "The margin compares policy and reference on both answers. Without $\\pi_{\\text{ref}}$ nothing ties the policy to the SFT model."
      },
      {
       "id": "half",
@@ -673,7 +673,7 @@
     }
    },
    "explain": {
-    "text": "The reference log-ratios are where the KL penalty went. Drop them and nothing stops the policy drifting, which lesson 7 showed is unsafe."
+    "text": "The reference log-ratios are where the KL penalty went. Under Bradley-Terry labels, drop them and the policy settles at $\\pi \\propto e^{r/\\beta}$, whatever the SFT model said. Nothing then ties it to the reference, the leash lesson 7 kept."
    }
   },
   {
@@ -798,7 +798,7 @@
      {
       "id": "pi",
       "text": "The policy's probability, with no reference",
-      "why": "Without the reference ratio there is no leash."
+      "why": "Without the reference ratio nothing ties the policy to the SFT model."
      },
      {
       "id": "none",

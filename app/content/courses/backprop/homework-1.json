@@ -186,7 +186,8 @@
     "correct": "Forward to $s$, then $2s$, then one product per input.",
     "generic": "Not quite. Compare with the first failing test.",
     "byKey": {
-     "test-1": "Test 1 is $(2, 3, 1)$: 36, 24 and 12."
+     "test-1": "Test 1 is $(2, 3, 1)$: 36, 24 and 12.",
+     "test-2": "Test 2 has $z = 2$: the log's local derivative is $1/z$, not $z$."
     }
    },
    "explain": {
@@ -261,6 +262,11 @@
       "source": "import math\n\ndef grad_of(spec, values):\n    grads = {k: 0.0 for k in values}\n\n    def fwd(node):\n        if isinstance(node, str):\n            return values[node]\n        if isinstance(node, (int, float)):\n            return float(node)\n        op = node[0]\n        if op == \"add\":\n            return fwd(node[1]) + fwd(node[2])\n        if op == \"mul\":\n            return fwd(node[1]) * fwd(node[2])\n        if op == \"exp\":\n            return math.exp(fwd(node[1]))\n        if op == \"pow\":\n            return fwd(node[1]) ** node[2]\n        raise ValueError(op)\n\n    def back(node, g):\n        if isinstance(node, str):\n            grads[node] += g\n            return\n        if isinstance(node, (int, float)):\n            return\n        op = node[0]\n        if op == \"add\":\n            back(node[1], g)\n            back(node[2], g)\n        elif op == \"mul\":\n            back(node[1], g * fwd(node[2]))\n            back(node[2], g * fwd(node[1]))\n        elif op == \"exp\":\n            back(node[1], g * math.exp(fwd(node[1])))\n        elif op == \"pow\":\n            k = node[2]\n            back(node[1], g * fwd(node[1]) ** (k - 1))\n\n    back(spec, 1.0)\n    return grads\n",
       "test": 2,
       "symptom": "the power rule drops the factor $k$"
+     },
+     {
+      "source": "import math\n\ndef grad_of(spec, values):\n    grads = {k: 0.0 for k in values}\n\n    def fwd(node):\n        if isinstance(node, str):\n            return values[node]\n        if isinstance(node, (int, float)):\n            return float(node)\n        op = node[0]\n        if op == \"add\":\n            return fwd(node[1]) + fwd(node[2])\n        if op == \"mul\":\n            return fwd(node[1]) * fwd(node[2])\n        if op == \"exp\":\n            return math.exp(fwd(node[1]))\n        if op == \"pow\":\n            return fwd(node[1]) ** node[2]\n        raise ValueError(op)\n\n    def back(node, g):\n        if isinstance(node, str):\n            grads[node] += g\n            return\n        op = node[0]\n        if op == \"add\":\n            back(node[1], g)\n            back(node[2], g)\n        elif op == \"mul\":\n            back(node[1], g * fwd(node[2]))\n            back(node[2], g * fwd(node[1]))\n        elif op == \"exp\":\n            back(node[1], g * math.exp(fwd(node[1])))\n        elif op == \"pow\":\n            k = node[2]\n            back(node[1], g * k * fwd(node[1]) ** (k - 1))\n\n    back(spec, 1.0)\n    return grads\n",
+      "test": 3,
+      "symptom": "Forgets that a number can be a leaf, so the backward pass stops with an error on it."
      }
     ]
    },
@@ -269,7 +275,9 @@
     "generic": "Not quite. Compare with the first failing test.",
     "byKey": {
      "test-1": "Test 1 is the course expression: 6, $-4.5$, $-3$ and 1.",
-     "test-3": "Test 3 has a number, 2, as an input. It needs no gradient, but it still scales $v$."
+     "test-3": "Test 3 has a number, 2, as an input. It needs no gradient, but it still scales $v$.",
+     "test-2": "Test 2 squares a value: the power rule passes back $k x^{k-1}$, so keep the factor $k$.",
+     "test-6": "Test 6 uses $x$ three times: add each share into its gradient, never overwrite it."
     }
    },
    "explain": {

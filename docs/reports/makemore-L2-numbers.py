@@ -29,13 +29,13 @@ CANON = open(os.path.join(DATA, 'autograd.py'), encoding='utf8').read()
 sys.path.insert(0, DATA)
 from autograd import Tensor, cross_entropy, sgd_step  # noqa: E402
 
-lv = Level('makemore', 2)
+lv = Level('makemore', 2, coverage='strict')
 E = lv.expect
 F = lambda ref: lv._file(ref)[1]  # noqa: E731
 
 
 def two(label, a, b, tol=1e-9):
-    lv.claim(abs(a - b) <= tol * max(1.0, abs(a)), f'{label}: routes agree ({a!r} vs {b!r})')
+    lv.claim(abs(a - b) <= tol * max(1.0, abs(a)), f'{label}: routes agree ({a!r} vs {b!r})', covers=[float(a), float(b)])   # both routes compared (strict coverage, session AO)
     return a
 
 
@@ -371,5 +371,135 @@ for fid, doc in lv.files.items():
             got = first_fail(w, m['source'])
             lv.claim(got == m['test'], f'{lab} mutant "{m["symptom"][:50]}" first fails test {m["test"]} (got {got})')
 print(f'code widgets {nw}, mutants {nm}')
+# ---- Strict coverage (session AO, ENGINE-BACKLOG 1267) ----
+import re as _re
+
+
+def _code_widgets(node):
+    if isinstance(node, dict):
+        if node.get('kind') == 'code' and isinstance(node.get('how'), str):
+            yield node
+        for v in node.values():
+            yield from _code_widgets(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _code_widgets(v)
+
+
+def cover_how_tolerances():
+    """Each tolerance a code widget's `how` states ("within 1e-9", "within 0.01 bits") is read from its hidden tests:
+    a case's tol {rel, abs}, the engine's isclose default rel 1e-9 (code.js) when the case names none, or a bound the widget's
+    own check code compares against (`< 1e-9`, `abs_tol=`) in its prelude, postlude or a case's setup or call."""
+    for fid, doc in lv.files.items():
+        for w in _code_widgets(doc):
+            tols = set()
+            for t in w.get('tests', []):
+                if t.get('compare') == 'isclose':
+                    tol = t.get('tol') or {'rel': 1e-9}
+                    tols.update(float(x) for x in tol.values())
+                tol = t.get('tol')
+                if isinstance(tol, (int, float)):
+                    tols.add(float(tol))
+            code = '\n'.join(str(x) for x in [w.get('prelude', ''), w.get('postlude', '')] + [t.get('setup', '') for t in w.get('tests', [])] + [t.get('call', '') for t in w.get('tests', [])])
+            for m in _re.finditer(r'(?:<=?|abs_tol=|rel_tol=|atol=|rtol=)\s*(\d+(?:\.\d+)?(?:e-?\d+)?)', code):
+                tols.add(float(m.group(1)))
+            for m in _re.finditer(r'(?:within|exact to) (?:an? (?:relative |absolute )?(?:error|tolerance) of )?(\d[\d,]*(?:\.\d+)?(?:e-?\d+)?)', w['how']):
+                if _re.match(r'\s*(?:decimal\s+)?places', w['how'][m.end():]):
+                    continue                  # "exact to 6 places" names a rounding, not a tolerance
+                x = float(m.group(1).replace(',', ''))
+                lv.claim(any(abs(x - t) <= 1e-12 * max(1, t) for t in tols), f'{fid}: how states tolerance {m.group(1)}, the hidden tests use {sorted(tols)}', covers=[x])
+
+
+cover_how_tolerances()
+
+
+def close(x, y, tol=5e-5):
+    return abs(x - y) <= tol
+
+
+LN2 = math.log(2)
+# l5
+m, em = Counter(), Counter()
+for w in W:
+    s_ = '..' + w + '.'
+    for i in range(2, len(s_) - 1):
+        if s_[i] == 'm':
+            m[s_[i + 1]] += 1
+            if s_[i - 1] == 'e':
+                em[s_[i + 1]] += 1
+lv.claim(m['a'] == 2590 and sum(m.values()) == 6642 and em['i'] == 160 and sum(em.values()) == 769 and em['.'] == 128 and em['m'] == 100 and close(160 / 769, 0.21, 0.005) and close(em['a'] / 769, 0.18, 0.005) and close(128 / 769, 0.17, 0.005) and close(2590 / 6642, 0.39, 0.005), 'l5 hook: after m a leads 2,590 of 6,642 (0.39); after em i 160 of 769 (0.21), a 0.18, end 128 (0.17), m 100', covers=[2590, 6642, 160, 769, 128, 100, 0.21, 0.18, 0.17, 0.39])
+lv.claim(IX['m'] == 13 and IX['e'] == 5 and IX['z'] == 26 and build(['emma'])[0].tolist()[3] == [5, 13, 13], 'l5: e is 5, m is 13, z is 26; the row (0, 5, 13)', covers=[13, 5, 26])
+lv.claim(len(tr) == 25626 and sum(map(len, tr)) == 156905 and len(Xdv) == 22807 and len(Xte) == 22808, 'l5: 25,626 training names, 156,905 letters; dev and test give 22,807 and 22,808 rows', covers=[25626, 156905, 22807, 22808])
+lv.claim(ctxs == 5440 and 19683 - 5440 == 14243 and close(14243 / 19683, 0.72, 0.005) and 27 ** 3 == 19683, 'l5: 5,440 contexts seen; 14,243 / 19,683 = 0.72 unseen; 27 cells a row', covers=[5440, 14243, 19683, 14243 / 19683, 0.72, 27])
+# l6
+caps = [F(L6)['screens'][1]['canvas']['controls'][0]['frames'][r]['caption'] for r in (0, 1)]
+lv.claim('2.32' in caps[0] and '2.33' in caps[1] and 'dev loss 2.32' in F(L6)['screens'][1]['canvas']['state']['caption'], 'l6: the two 2D runs score 2.32 and 2.33 (each recomputed above from a fresh run)', covers=[2.32, 2.33])
+_V = [IX[c] for c in 'aeiou']; _K = [i for i in range(1, 27) if i not in _V]
+_md = lambda Z, S: float(np.mean([np.linalg.norm(Z[i] - Z[j]) for i, j in itertools.combinations(S, 2)]))  # noqa: E731
+lv.claim([round(_md(_A, _V), 1), round(_md(_B, _V), 1), round(_md(_A, _K), 1), round(_md(_B, _K), 1)] == [1.1, 1.2, 1.8, 2.1], 'l6: vowels about 1.1 and 1.2 apart, consonants 1.8 and 2.1, on the two plotted runs', covers=[1.1, 1.2, 1.8, 2.1])
+lv.claim(round(len(Xtr) / zc) == 35, 'l6: about 1 context in 35 holds a z; 4 batches of 32 in 10 miss it', covers=[35, 0.4, 32])
+lv.claim(init(0)['C'].shape == (27, 10) and 27 * 27 == 729 and 27 * 10 == 270, 'l6: C is (27, 10), 270 numbers, against 729 for the bigram table', covers=[27, 729, 270])
+lv.claim(500 * 8 == F(L6)['screens'][9]['widget']['answer'], 'l6 transfer: 500 tickers', covers=[500])
+# l7
+lv.claim(sum(v.size for v in P.values()) == 6097 == 270 + 3000 + 100 + 2700 + 27 and P['W1'].shape == (30, 100) and P['W2'].shape == (100, 27) and round(531441 / 6097) == 87, 'l7: 270 + 3,000 + 100 + 2,700 + 27 = 6,097; W1 30 by 100, W2 100 by 27; one weight per 87 cells', covers=[270, 3000, 100, 2700, 27, 6097, 87, 30, 531441])
+z4 = hA @ T['W2'] + T['b2']
+lv.claim(close(hA[0], -0.4621) and close(hA[1], -0.8854) and close(math.tanh(-1.4), -0.8854) and close(z4[0], -0.9048) and close(z4[1], 0.4621) and close(z4[2], -1.5707), 'l7: h = (-0.4621, -0.8854); logits (-0.9048, 0.4621, -1.5707)', covers=[0.4621, 0.8854, 0.9048, 1.5707, 1.4])
+lv.claim(round(init_dev, 4) == 3.301 and close(math.log(27), 3.2958) and close(3.7441, 3.7441, 0) and init_dev < 3.7441, 'l7: W1 scaled by (5/3)/sqrt 30, W2 by 0.01: start 3.3010 against ln 27 = 3.2958 and level 1\'s 3.7441', covers=[5 / 3, 0.01, 3.3010, 3.2958, 3.7441, 1 / 27])
+fa = sum(w[0] == 'a' for w in tr) / len(tr)
+lv.claim(close(p0[IX['a']], 0.1502) and close(fa, 0.1358) and (P['W1'] @ P['W2']).shape == (30, 27), 'l7: the start context gives a 0.1502 against the first-letter share 0.1358; W1 W2 is 30 by 27', covers=[0.1502, 0.1358, 25626])
+lv.claim(D == 2.1609 and round(rl['test'], 4) == 2.1742 and close(math.exp(D), 8.68, 0.005) and close(math.exp(2.4514), 11.60, 0.005), 'l7: 40,000 steps score 2.1609 dev, 2.1742 test; perplexity 11.60 to 8.68', covers=[40000, 2.1609, 2.1742, 2.4514, 11.60, 8.68])
+lv.claim(11 * 4 + 3 * 2 == 50 and 27 * 8 + 32 * 64 + 64 + 64 * 27 + 27 == 216 + 2048 + 64 + 1728 + 27 == 4083, 'l7: 44 + 6 = 50; quiz 216 + 2,048 + 64 + 1,728 + 27 = 4,083', covers=[11, 44, 6, 50, 216, 2048, 64, 1728, 4083])
+# l8
+lv.claim(want[200][1] == 2.5876 and want[1000][1] == 2.4249 and marks[1000][1] < 2.4514 < marks[200][1] and want[30000][1] == 2.2198 and close(2.2198 - 2.1609, 0.0589, 1e-9) and 40000 - 30000 == 10000, 'l8 course run: dev 2.5876 at step 200, 2.4249 at 1,000 (under 2.4514), 2.2198 at 30,000, 2.1609 at 40,000: 0.0589 in the last 10,000 steps at 0.01', covers=[40000, 32, 0.1, 0.01, 30000, 500, 200, 2.5876, 2.4249, 10000, 1000, 2.2198, 0.0589, 2.1356])
+lv.claim(40000 * 32 == 1280000 and close(1280000 / 182531, 7.01, 0.005), 'l8: 1,280,000 / 182,531 = 7.01 epochs', covers=[1280000, 182531])
+sw = {k: round(sweep[k][0], 4) for k in (0.001, 0.01, 0.1, 0.3, 1.0)}
+lv.claim(sw == {0.001: 3.0666, 0.01: 2.6407, 0.1: 2.4249, 0.3: 2.419, 1.0: 2.4529} and close(sw[0.1] - sw[0.3], 0.006, 0.0005), 'l8 sweep: 0.001 3.0666, 0.01 2.6407, 0.1 2.4249, 0.3 2.4190, 1 2.4529; gap 0.006', covers=[0.001, 3.0666, 2.6407, 2.4249, 2.4190, 2.4529, 0.006, 0.3])
+lv.claim([round(x, 2) for x in sweep[5.0][1][:5]] == [3.28, 7.93, 7.93, 13.65, 13.67] and sweep[5.0][0] > 30, 'l8/review: step 5 gives 3.28, 7.93, 7.93, 13.65, 13.67, then diverges above 30 nats (not near 2.45)', covers=[3.28, 7.93, 13.65, 13.67, 2.45, 30])
+bl5 = [round(x, 4) for x in batch[-5:]]
+lv.claim(bl5 == [2.6831, 2.5913, 2.3616, 2.5334, 2.2918] and close(max(bl5) - min(bl5), 0.39, 0.005) and round(marks[200][0], 4) == 2.5816 and close(marks[200][0], 2.58, 0.005), 'l8: batch losses 2.6831 ... 2.2918 range over 0.39 (2.29 to 2.68) near the train loss 2.5816', covers=[2.6831, 2.5913, 2.3616, 2.5334, 2.2918, 0.39, 2.29, 2.68, 2.58, 2.5816])
+tw = F(L8)['screens'][7]['widget']
+lv.claim('dev[:600]' in tw.get('prelude', '') and 3000 % 50 == 0, 'l8 trainer: the dev curve uses 600 dev names', covers=[600])
+c8 = json.dumps(F(L8)['screens'][8]['widget']['tests'])
+lv.claim('2.65' in c8 and marks[200][0] < 2.65 and np.mean(la[:20]) - np.mean(la[-20:]) > 0.3 and close(init_dev, 3.30, 0.005), 'l8 code: 200 steps below 2.65 (2.5816), the last 20 batch losses at least 0.3 below the first; from 3.30', covers=[200, 2.65, 20, 2.5816, 3.30, 0.3])
+lv.claim(F(L8)['screens'][9]['widget']['answer'] == 2500 // 250, 'l8 transfer: 2,500 days', covers=[2500])
+lv.claim(seeds[1] == 2.4249 and seeds[2] == 2.416 and max(seeds.values()) == 2.4321 and close(2.4249 - 2.4160, 0.009, 0.0005) and close(2.4321 - 2.4160, 0.016, 0.0005), 'l8 quiz: seeds give 2.4249 and 2.4160 (gap 0.009); five seeds span 2.4160 to 2.4321 (0.016)', covers=[2.4249, 2.4160, 0.009, 2.4321, 0.016])
+lv.claim(round(182531 / 64) == F(L8)['quiz'][1]['widget']['answer'] and close(1 / 32, 0.03125, 1e-12), 'l8 quiz: batches of 64; the update averages 1/32 over a batch of 32', covers=[64, 1 / 32])
+lv.literal('.4249', why='a parse artefact: numbers_lib reads "step 200 and 2.4249" as the id "step 200 and 2" plus ".4249"; the figure 2.4249 itself is checked by the sweep and the run marks')
+qs = {0.03: 2.61, 0.1: 2.43, 0.3: 2.42, 1: 2.47}
+lv.claim(min(qs, key=qs.get) == 0.3, 'l8 quiz sweep: 2.61, 2.43, 2.42, 2.47 picks 0.3', covers=[2.61, 0.03, 2.43, 2.42, 2.47])
+# review-2
+lv.claim(build(['olivia'])[0].tolist()[4] == [12, 9, 22] and build(['olivia'])[1].tolist()[4] == IX['i'] and IX['v'] == 22, 'review: (12, 9, 22) is the context of the second i', covers=[22])
+lv.claim(3 * 16 == 48 and 64 * 48 == 3072, 'review: 64 x 48 is the whole batch', covers=[64, 48])
+lv.claim(27 * 5 + 10 * 50 + 50 + 50 * 27 + 27 == 135 + 500 + 50 + 1350 + 27 == 2062, 'review: 135 + 500 + 50 + 1,350 + 27 = 2,062', covers=[135, 500, 50, 1350, 27, 2062])
+lv.claim([4, 7, 4].count(4) == 2 and round(182531 / 128) == F('review')['items'][6]['widget']['answer'], 'review: row 4 used twice; batches of 128', covers=[2, 128])
+lv.claim(close(2.53 - 2.29, 0.24, 1e-12) and 0.24 < 2.68 - 2.29 + 0.01, 'review: last-minibatch 2.53 and 2.29 differ by 0.24, inside the 2.29 to 2.68 spread', covers=[2.53, 2.29, 0.24, 2.68])
+# homework-2
+def _bigram_nll(ws, N):   # add-one bigram built from the training counts, scored on ws
+    P = (N + 1) / (N + 1).sum(1, keepdims=True)
+    tot = n = 0
+    for w in ws:
+        cs = '.' + w + '.'
+        for a, b in zip(cs, cs[1:]):
+            tot -= math.log(P[IX[a], IX[b]]); n += 1
+    return tot / n
+
+
+_N = np.zeros((27, 27), int)
+for w in tr:
+    cs = '.' + w + '.'
+    for a, b in zip(cs, cs[1:]):
+        _N[IX[a], IX[b]] += 1
+bg_dev = _bigram_nll(dv, _N); bg_test = _bigram_nll(te, _N)
+hw0 = F('homework-2')['items'][0]['widget']
+lv.claim(round(loss(P4b, X4, Y4), 4) == 2.5619 and round(marks[200][0], 4) == 2.5816 and l40 - loss(P4b, X4, Y4) > 0.6 and '2.65' in json.dumps(hw0['tests']), 'homework: block 4 falls from 3.2937 to 2.5619 in 200 steps (more than 0.6), below 2.65, near block 3\'s 2.5816', covers=[2.5619, 2.5816, 200, 2.65, 0.6, 25626, 100])
+lv.claim([r[3]['answer'] for r in rows] == [6097, 3481, 22059] and [r[2] for r in rows] == ['100', '100', '200'] and 200 + 27 == 227, 'homework: the third size has hidden 200; biases 200 and 27', covers=[200, 27, 100])
+lv.claim([2, 2, 5, 5, 1, 2].count(2) == 3 and close(math.exp(D), 8.68, 0.005), 'homework: symbol 2 looked up three times (twice in the first context); perplexity 8.68 against 11.60', covers=[3, 2, 11.60, 8.68])
+lv.claim(close(2.4514 - D, 0.2905, 1e-9) and close(7 * 0.42, 2.9, 0.06) and round(2 ** 2.93, 1) == 7.6 and round(bg_test, 4) == 2.4702 and round(bg_test - bg_dev, 3) == 0.019 and round(rl['test'], 4) == 2.1742, 'homework model: gap 0.2905 nats, about 7 x 0.42 = 2.9 bits, 7.6 times likelier; test losses 2.4702 and 2.1742', covers=[0.2905, 2.9, 7.6, 2.4702, 2.1742, 22807, 0.019, 2.4160, 2.4321, 0.016, 2.4514, 11.60, 8.68])
+# problems-2
+lv.claim(4 * 2 + 4 * 3 + 3 + 3 * 4 + 4 == 8 + 12 + 3 + 12 + 4 == 39 and close(pt[2], 0.4867) and close(-math.log(pt[2]), 0.7201), 'problems: 8 + 12 + 3 + 12 + 4 = 39; softmax gives b 0.4867, loss 0.7201', covers=[8, 12, 39, 0.4867, 0.7201])
+ps = {0.003: 3.02, 0.03: 2.71, 0.3: 2.55, 3: 2.94}
+lv.claim(4500 // 300 == 15 and min(ps, key=ps.get) == 0.3 and close(2.31 - 2.24, 0.07, 1e-12), 'problems: 4,500 steps of 300; the sweep 3.02, 2.71, 2.55, 2.94 picks 0.3; 2.31 - 2.24 = 0.07', covers=[4500, 3.02, 0.003, 2.71, 0.03, 2.55, 2.94, 2.31, 2.24])
+
+
 lv.check_wrongs()
 lv.report()

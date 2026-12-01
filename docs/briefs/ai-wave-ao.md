@@ -54,3 +54,5 @@ Report `docs/reports/ai-backlog-<group>.md`: per level, uncovered count before, 
 ### Feedback backlog outside the three groups (measured 1 Dec, `grade-all --code --strict-feedback`, one job)
 
 interp, llm-apps, ai-safety, ai-papers: 0 failures (ai-papers homework-1 fails only under CPU load: rerun alone before believing a timeout). representations: 18 (feedback-unreachable 7, feedback-missing 11). nn-train: 89 feedback-missing before the audit fix pass, which added 28 on eight lessons. Stage B of the method above applies; CI's `grade-all --code --strand ai` is warn-only on feedback, so these never turned it red.
+
+Scratch files: use your own folder `<scratchpad>/<your branch name>/`, never a shared name such as `r2` (a post-train auditor overwrote another agent's dump files there).

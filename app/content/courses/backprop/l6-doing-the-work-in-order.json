@@ -1387,6 +1387,11 @@
       "source": "def topo_order(node, parents):\n    order, seen = [], set()\n\n    def build(v):\n        if v not in seen:\n            seen.add(v)\n            order.append(v)\n            for p in parents[v]:\n                build(p)\n    build(node)\n    return order\n",
       "test": 1,
       "symptom": "appends before visiting the parents: a node comes before its inputs"
+     },
+     {
+      "source": "def topo_order(node, parents):\n    order, seen = [], set()\n\n    def build(v):\n        if v not in seen:\n            seen.add(v)\n            for p in parents[v]:\n                build(p)\n            order.append(v)\n    for v in parents:\n        build(v)\n    return order\n",
+      "test": 4,
+      "symptom": "Builds from every node in the dict, so a node that does not lead to the root is listed too."
      }
     ]
    },
@@ -1412,7 +1417,8 @@
     "generic": "Not quite. Check the first failing test.",
     "byKey": {
      "test-2": "Test 2 is a diamond: `x` feeds both `left` and `right`. Without a `seen` set, `x` appears twice.",
-     "test-4": "Test 4 has a node `t` that does not lead to `L`. Search from the root only."
+     "test-4": "Test 4 has a node `t` that does not lead to `L`. Search from the root only.",
+     "test-1": "Test 1 lists a node before its inputs: visit every parent first, then append the node."
     }
    },
    "explain": {

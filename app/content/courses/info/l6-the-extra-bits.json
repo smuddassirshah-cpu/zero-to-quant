@@ -1054,6 +1054,11 @@
       "source": "import math\n\ndef kl_bits(p, q):\n    \"\"\"D(p || q) in bits; math.inf if some q_i = 0 < p_i.\"\"\"\n    total = 0.0\n    for pi, qi in zip(p, q):\n        if pi == 0:\n            continue\n        if qi == 0:\n            continue\n        total += pi * math.log2(pi / qi)\n    return total\n",
       "test": 7,
       "symptom": "Skips a zero in q under a positive p instead of returning infinity."
+     },
+     {
+      "source": "import math\n\ndef kl_bits(p, q):\n    \"\"\"D(p || q) in bits; math.inf if some q_i = 0 < p_i.\"\"\"\n    total = 0.0\n    for pi, qi in zip(p, q):\n        if qi == 0:\n            return math.inf\n        total += pi * math.log2(pi / qi)\n    return total\n",
+      "test": 6,
+      "symptom": "Does not skip a term with p = 0, so log2(0) stops with an error."
      }
     ]
    },
@@ -1078,7 +1083,8 @@
      "error": "Your code stopped with an error. A zero in `q` should return `math.inf`, not divide by zero.",
      "test-6": "Test 6 has $p_3 = 0$. That term is skipped, whatever $q_3$ is.",
      "test-7": "Test 7 has $q_3 = 0$ under $p_3 = 0.5$. Return `math.inf`.",
-     "test-8": "Test 8 has $p_3 = q_3 = 0$. Check `pi == 0` first and skip the term: $0 \\log 0$ counts as 0, so the sum is 0."
+     "test-8": "Test 8 has $p_3 = q_3 = 0$. Check `pi == 0` first and skip the term: $0 \\log 0$ counts as 0, so the sum is 0.",
+     "test-1": "Test 1 came out wrong: weigh by `p` and put $p_i / q_i$ inside the log, not the other way round."
     }
    },
    "explain": {

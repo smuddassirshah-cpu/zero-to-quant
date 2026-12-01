@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.join(HERE, '..', '..', 'app', 'tools'))
 from numbers_lib import Level
 
 APP = os.path.join(HERE, '..', '..', 'app')
-lv = Level('info', 1)
+lv = Level('info', 1, coverage='strict')
 L2, LN2 = math.log2, math.log(2)
 
 
@@ -432,6 +432,159 @@ def check_table_totals(names):
 
 
 check_table_totals(['l1-*', 'l2-*', 'l3-*', 'l4-*', 'review-1', 'homework-1', 'problems-1'])
+
+# ---- Strict coverage (session AO, ENGINE-BACKLOG 1267) ----
+import re as _re
+
+
+def _code_widgets(node):
+    if isinstance(node, dict):
+        if node.get('kind') == 'code' and isinstance(node.get('how'), str):
+            yield node
+        for v in node.values():
+            yield from _code_widgets(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _code_widgets(v)
+
+
+def cover_how_tolerances():
+    """Each tolerance a code widget's `how` states ("within 1e-9", "within 0.01 bits") is read from its hidden tests:
+    a case's tol {rel, abs}, the engine's isclose default rel 1e-9 (code.js) when the case names none, or a bound the widget's
+    own check code compares against (`< 1e-9`, `abs_tol=`) in its prelude, postlude or a case's setup or call."""
+    for fid, doc in lv.files.items():
+        for w in _code_widgets(doc):
+            tols = set()
+            for t in w.get('tests', []):
+                if t.get('compare') == 'isclose':
+                    tol = t.get('tol') or {'rel': 1e-9}
+                    tols.update(float(x) for x in tol.values())
+                tol = t.get('tol')
+                if isinstance(tol, (int, float)):
+                    tols.add(float(tol))
+            code = '\n'.join(str(x) for x in [w.get('prelude', ''), w.get('postlude', '')] + [t.get('setup', '') for t in w.get('tests', [])] + [t.get('call', '') for t in w.get('tests', [])])
+            for m in _re.finditer(r'(?:<=?|abs_tol=|rel_tol=|atol=|rtol=)\s*(\d+(?:\.\d+)?(?:e-?\d+)?)', code):
+                tols.add(float(m.group(1)))
+            for m in _re.finditer(r'within (?:an? (?:relative |absolute )?(?:error|tolerance) of )?(\d[\d,]*(?:\.\d+)?(?:e-?\d+)?)', w['how']):
+                x = float(m.group(1).replace(',', ''))
+                lv.claim(any(abs(x - t) <= 1e-12 * max(1, t) for t in tols), f'{fid}: how states tolerance {m.group(1)}, the hidden tests use {sorted(tols)}', covers=[x])
+
+
+cover_how_tolerances()
+
+
+def close(a, b, tol=5e-4):
+    return abs(a - b) <= tol
+
+
+def code_from_lengths(ls):
+    """Canonical prefix code for word lengths (shortest first): returns the words in the given order."""
+    order = sorted(range(len(ls)), key=lambda i: (ls[i], i))
+    words, c, prev = [None] * len(ls), 0, ls[order[0]]
+    for k, i in enumerate(order):
+        if k:
+            c = (c + 1) << (ls[i] - prev)
+        prev = ls[i]
+        words[i] = format(c, f'0{ls[i]}b')
+    return words
+
+
+def prefix_free(words):
+    return not any(a != b and b.startswith(a) for a in words for b in words)
+
+
+def kraft(ls):
+    return sum(2.0 ** -l for l in ls)
+
+
+# l1: die plan, rare outcome, feed chances, quiz
+die = [2, 2, 3, 3, 3, 3]
+lv.claim(close(sum(die) / 6, 16 / 6, 1e-12) and close(16 / 6, 2.67, 0.005), 'l1 die plan: (2+2+3+3+3+3)/6 = 16/6 = 2.67', covers=[16 / 6, 2.67])
+lv.claim(close(s_bits(0.001), 10, 0.05), f'l1: chance 0.001 carries about 10 bits ({s_bits(0.001):.3f})', covers=[0.001])
+lv.claim(close(s_bits(1 / 32), 5, 1e-12) and 1 / (1 / 32) == 32, 'l1/l4 wrong option 32 bits: the reciprocal of the chance 1/32, not its log', covers=[32])
+FEED = [0.98, 0.0195, 0.0005]
+lv.claim(close(sum(FEED), 1, 1e-12), 'l1 feed chances 0.98, 0.0195, 0.0005 add to 1', covers=FEED)
+lv.claim(close(s_bits(1 / 4), 2, 1e-12) and close(s_bits(0.2), 2.3219, 1e-4), 'l1 quiz: chance 1/4 is 2 bits, 0.2 is rarer', covers=[1 / 4, 0.2])
+lv.claim(close(1 - 0.05, 0.95, 1e-12) and close(-math.log(0.05), 2.9957) and close(-math.log(0.05) / LN2, 4.32, 0.005) and close(LN2, 0.6931, 5e-5), 'l1 quiz: quiet day 0.95; -ln 0.05 = 2.9957; / 0.6931 = 4.32', covers=[0.05, 0.95, 2.9957, 0.6931, 4.32])
+
+# l2
+W = [1 / 2, 1 / 4, 1 / 8, 1 / 8]
+terms = [p * s_bits(p) for p in W]
+lv.claim(close(H(W), 1.75, 1e-12) and terms == [0.5, 0.5, 0.375, 0.375], 'l2/l3 weather: terms 0.5, 0.5, 0.375, 0.375 add to 1.75', covers=W + terms + [1.75, 0.125])
+lv.literal('A third', why='ordinal: "a third station", "a third outcome"; not the fraction one third')
+lv.claim(close(H([0.5, 0.5, 0]), 1, 1e-12), 'l2 edge coin: the two halves give 1 bit, the edge 0', covers=[1.0, 0.5])
+SIG = [0.6, 0.3, 0.1]
+lv.claim(all(close(s_bits(p), v) for p, v in zip(SIG, [0.737, 1.737, 3.322])) and close(H_b(SIG), 1.295), 'l2 signal: surprises 0.737, 1.737, 3.322', covers=[0.737, 1.737, 3.322])
+lv.claim(close(s_bits(1 / 6), 2.585), 'l2 quiz die: chance 1/6 each, log2 6 = 2.585', covers=[1 / 6, 2.585])
+lv.claim(close(s_bits(0.8), 0.322) and close(0.8 * s_bits(0.8), 0.258) and close(0.2 * s_bits(0.2), 0.464) and close(H([0.8, 0.2]), 0.722), 'l2 quiz coin 0.8: 0.322 bits, weighted 0.258 + 0.464 = 0.722', covers=[0.322, 0.258, 0.464, 0.722, 2.322])
+B = [0.98, 0.01, 0.01]
+lv.claim(close(s_bits(0.98), 0.029) and close(s_bits(0.01), 6.644) and close(H(B), 0.161) and close(sum(B), 1, 1e-12), 'l2 quiz signal B: 0.98 x 0.029 + 2 x 0.01 x 6.644 = 0.161', covers=B + [0.029, 6.644, 0.161])
+lv.claim(close(s_bits(1 / 5), 2.322) and close(H([0.2] * 5), math.log2(5), 1e-12), 'l2 quiz: chances 1/5 each carry log2 5 = 2.322 bits', covers=[1 / 5, 2.322])
+
+# l3
+ls_w = [1, 2, 3, 3]
+DAY = [4, 2, 1, 1]
+lv.claim(sum(c * l for c, l in zip(DAY, ls_w)) == 14 and sum(DAY) * 2 == 16 and DAY[0] == 4, 'l3 hook: dry came up four times; 14 bits against 16', covers=[4, 14, 16])
+lv.claim(code_from_lengths([3, 1, 2, 3]) == ['110', '0', '10', '111'], 'l3: rain, dry, cloud, snow words 110 | 0 | 10 | 111', covers=[110, 111])
+HU = [0.4, 0.3, 0.2, 0.1]
+lv.claim(huff_avg(HU)[1] == [1, 2, 3, 3] and code_from_lengths(huff_avg(HU)[1]) == ['0', '10', '110', '111'], 'l3 Huffman 0.4, 0.3, 0.2, 0.1: A 0, B 10, C 110, D 111', covers=HU + [0.6])
+dec = lambda s, words: [w for w in words if s.startswith(w)]
+lv.claim(len({'0110' == ''.join(x) for x in [('0', '1', '1', '0'), ('01', '10'), ('0', '1', '10'), ('01', '1', '0')]}) == 1 and len(dec('0110', ['0', '1', '01', '10'])) == 2, 'l3 trap: 0110 parses several ways under dry 0, cloud 1, rain 01, snow 10', covers=[110])
+lv.claim(close(kraft([1, 2, 2, 3]), 1.125, 1e-12), 'l3 Kraft: 1/2 + 1/4 + 1/4 + 1/8 = 1.125 > 1', covers=[1 / 2, 1 / 4, 1 / 8, 1.125])
+MSG = [0.5, 0.3, 0.15, 0.05]
+av, ls_m = huff_avg(MSG)
+lv.claim(ls_m == [1, 2, 3, 3] and [p * l for p, l in zip(MSG, ls_m)] == [0.5, 0.6, 0.44999999999999996, 0.15000000000000002] and close(av, 1.7, 1e-12) and close(sum(MSG), 1, 1e-12), 'l3 feed: 0.5 + 0.6 + 0.45 + 0.15 = 1.7', covers=MSG + [0.45, 1.7])
+lv.claim(close(kraft([2, 2, 2, 3]), 0.875, 1e-12) and close(1 - kraft([2, 2, 2, 3]), 1 / 8, 1e-12) and close(3 * 0.25, 3 / 4, 1e-12), 'l3 quiz: 3/4 + 1/8 = 0.875, 1/8 unused', covers=[3 / 4, 1 / 8, 1 / 4, 0.875])
+
+# l4
+lv.claim(close(math.log2(27), 4.7549, 5e-5), 'l4: equal chances over 27 symbols, log2 27 = 4.7549', covers=[4.7549])
+lv.claim(H([v / 10000 for v in Counter('a' * 10000).values()]) == 0, 'l4: a file of 10,000 a has entropy 0', covers=[10000])
+lv.claim(132 + 118 == 250 and close(132 / 250, 0.528, 1e-12) and close(118 / 250, 0.472, 1e-12), 'l4 share: 132 + 118 = 250 days, 0.528 and 0.472', covers=[132, 118, 250, 118 / 250, 0.528, 0.472])
+lv.claim(32 / 2 == 16 and close(math.log2(32), 5, 1e-12), 'l4 quiz: 32 halved once is 16; five halvings reach 1', covers=[0.5, 16])
+lv.claim(2_000_000 * 2.5 == 5_000_000 and 5_000_000 / 8 == 625_000, 'l4 quiz: 2,000,000 x 2.5 / 8 = 625,000 bytes', covers=[2_000_000, 5_000_000, 625_000, 2.5])
+lv.claim(min([4.2, 3.7, 3.1]) == 3.1, 'l4 quiz: the 3.1 model spends the fewest bits', covers=[4.2, 3.7, 3.1])
+
+# review-1
+lv.claim(not prefix_free(['0', '10', '11', '110']), 'review: 0, 10, 11, 110 is not a prefix code (11 starts 110)', covers=[110])
+R = [0.45, 0.25, 0.2, 0.1]
+q, merges = sorted(R), []
+while len(q) > 1:
+    merges.append(round(q[0] + q[1], 10))
+    q = sorted(q[2:] + [q[0] + q[1]])
+lv.claim(merges == [0.3, 0.55, 1.0], f'review Huffman 0.45, 0.25, 0.2, 0.1: merges {merges}', covers=R + merges)
+lv.claim(close(math.log(36), 3.58, 0.005) and close(math.log2(36), 5.17, 0.005), 'review dice: 36 outcomes, ln 36 = 3.58 nats', covers=[36, 3.58])
+lv.claim(close(kraft([1, 3, 3, 3, 3]), 1, 1e-12), 'review: 1/2 + 4 x 1/8 = 1', covers=[1 / 8])
+OPTS = {'c': [0.35, 0.3, 0.35], 'a': [0.6, 0.2, 0.2], 'b': [0.5, 0.5, 0], 'd': [0.8, 0.1, 0.1]}
+lv.claim(max(OPTS, key=lambda k: H(OPTS[k])) == 'c' and max(abs(p - 1 / 3) for p in OPTS['c']) < 0.04 and close(H(OPTS['b']), 1, 1e-12), 'review: 0.35, 0.3, 0.35 (closest to 1/3 each) carries the most', covers=[0.35, 0.3, 1 / 3, 0.6, 0.8])
+lv.claim(close(0.6 * s_bits(0.6), 0.442) and close(0.4 * s_bits(0.4), 0.529) and close(H([0.6, 0.4, 0]), 0.971), 'review: 0.6 x 0.737 + 0.4 x 1.322 = 0.442 + 0.529 = 0.971', covers=[0.737, 1.322, 0.442, 0.529, 0.971])
+
+# homework-1
+lv.claim(close(s_bits(0.5) + s_bits(0.2) + s_bits(0.8), 3.644) and close(s_bits(0.5 * 0.2 * 0.8), 3.644), 'homework: 1 + 2.322 + 0.322 = 3.644 bits', covers=[0.322, 2.322, 3.644])
+HW = [0.35, 0.25, 0.2, 0.15, 0.05]
+lv.claim(close(sum(HW), 1, 1e-12) and close(huff_avg(HW)[0], huff_avg_b(HW), 1e-12), 'homework Huffman on 0.35, 0.25, 0.2, 0.15, 0.05', covers=HW)
+lv.claim(close(kraft([1, 2, 4, 4, 4]), 15 / 16, 1e-12) and close(1 - 15 / 16, 1 / 16, 1e-12) and close(3 / 16, 3 * 2 ** -4, 1e-12), 'homework Kraft: 1/2 + 1/4 + 3/16 = 15/16; one 1/16 word left', covers=[15 / 16, 1 / 2, 1 / 4, 3 / 16, 1 / 16])
+
+# problems-1
+P0 = [0.5, 0.2, 0.15, 0.1, 0.05]
+t0 = [round(p * s_bits(p), 3) for p in P0]
+av0, ls0 = huff_avg(P0)
+lv.claim(t0 == [0.5, 0.464, 0.411, 0.332, 0.216] and close(H(P0), 1.923), 'problems order states: terms 0.5, 0.464, 0.411, 0.332, 0.216 = 1.923', covers=P0 + t0 + [1.923])
+lv.claim(ls0 == [1, 2, 3, 4, 4] and close(av0, 1.95, 1e-12) and [round(p * l, 2) for p, l in zip(P0, ls0)] == [0.5, 0.4, 0.45, 0.4, 0.2], 'problems: Huffman 0.5 + 0.4 + 0.45 + 0.4 + 0.2 = 1.95', covers=[0.45, 0.4, 1.95])
+lv.claim(close(0.5 / 0.05, 10, 1e-12) and close(0.5 * 1, 0.5, 1e-12), 'problems: filled is ten times as common as timed out; weight one half', covers=[10, 0.5])
+lv.claim(1000 * math.ceil(math.log2(5)) == 3000 and close(1000 * av0, 1950, 1e-9), 'problems: fixed 3-bit code 3,000 bits on 1,000 orders; Huffman 1,950', covers=[3000, 1950, 1000])
+P1 = [0.45, 0.15, 0.4]
+lv.claim(close(-math.log(0.15), 1.8971, 5e-5) and close(s_bits(0.15), 2.737) and close(s_bits(0.45), 1.152) and close(s_bits(0.15) + s_bits(0.45), 3.889), 'problems: -ln 0.15 = 1.8971, 2.737 + 1.152 = 3.889', covers=P1 + [1.8971, 2.737, 1.152, 3.889])
+lv.claim([round(p * s_bits(p), 3) for p in P1] == [0.518, 0.411, 0.529] and close(H(P1), 1.4577, 5e-5) and close(H(P1) * LN2, 1.010), 'problems: 0.518 + 0.411 + 0.529 = 1.458 bits; 1.4577 x 0.6931 = 1.010 nats', covers=[0.518, 0.411, 0.529, 1.458, 1.4577, 1.010])
+P2, L2s = [0.3, 0.25, 0.2, 0.1, 0.1, 0.05], [2, 2, 2, 3, 4, 4]
+lv.claim(close(kraft(L2s), 1, 1e-12) and close(0.3 / 0.05, 6, 1e-12), 'problems feed code: 3/4 + 1/8 + 2/16 = 1; 0.3 is six times 0.05', covers=P2 + [3 / 4, 1 / 8, 2 / 16, 6])
+lv.claim([round(p * s_bits(p), 3) for p in P2] == [0.521, 0.5, 0.464, 0.332, 0.332, 0.216] and close(H(P2), 2.366), 'problems feed: six terms add to 2.366', covers=[0.521, 0.216, 2.366])
+q, mg = sorted(P2), []
+while len(q) > 1:
+    mg.append(round(q[0] + q[1], 10))
+    q = sorted(q[2:] + [q[0] + q[1]])
+lv.claim(mg == [0.15, 0.25, 0.45, 0.55, 1.0] and close(sum(mg), 2.4, 1e-9) and close(sum(p * l for p, l in zip(P2, L2s)), 2.4, 1e-9), 'problems: merges 0.15 + 0.25 + 0.45 + 0.55 + 1 = 2.4, the feed code\'s own average', covers=mg + [2.4])
+lv.claim(400_000 * 3.1 == 1_240_000 and 1_240_000 / 8 == 155_000 and 160_000 * 8 == 1_280_000 and 1_280_000 / 400_000 == 3.2 and 160_000 / 400_000 == 0.4 and 160 - 155 == 5, 'problems log: 1,240,000 bits = 155,000 bytes; zlib 160,000 bytes = 1,280,000 bits = 3.2 a character; 0.4 byte each; 5 thousand bytes', covers=[400_000, 3.1, 1_240_000, 155_000, 160_000, 1_280_000, 3.2, 0.4, 160, 155, 8])
+
 
 lv.check_wrongs()
 lv.report()

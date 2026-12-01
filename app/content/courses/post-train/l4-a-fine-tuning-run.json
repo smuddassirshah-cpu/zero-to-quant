@@ -1163,7 +1163,7 @@
       }
      }
     ],
-    "how": "Submit runs 4 hidden tests. Test 1 compares the first 3 losses of seed 2 within $10^{-6}$ (relative). Tests 2 and 3 run 60 steps for seeds 0 and 1 and need a held-out assistant loss below 2.1 nats (the script measures 1.78 for both), a few seconds each. Test 4 checks the length. Test 5 runs 3 steps for seed 2 and compares the held-out loss of the final weights within $10^{-6}$ (relative).",
+    "how": "Submit runs 5 hidden tests. Test 1 compares the first 3 losses of seed 2 within $10^{-6}$ (relative). Tests 2 and 3 run 60 steps for seeds 0 and 1 and need a held-out assistant loss below 2.1 nats (the script measures 1.78 for both), a few seconds each. Test 4 checks the length. Test 5 runs 3 steps for seed 2 and compares the held-out loss of the final weights within $10^{-6}$ (relative).",
     "mutants": [
      {
       "source": "import numpy as np\nfrom gpt_ops_l3 import adam_init\nfrom post_ops_l1 import pad_batch, sft_step, assistant_loss\n\n\ndef sft_run(steps, lr, seed):\n    rng = np.random.default_rng(seed)\n    w = W0\n    state = adam_init(w)\n    losses = []\n    for _ in range(steps):\n        ix = rng.integers(0, len(TRAIN), 8)\n        X, Y, M = pad_batch([TRAIN[i] for i in ix])\n        loss, w = sft_step(w, adam_init(w), X, Y, M, lr)\n        losses.append(loss)\n    return assistant_loss(w, HELD), losses\n",
