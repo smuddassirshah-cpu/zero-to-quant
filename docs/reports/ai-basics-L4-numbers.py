@@ -335,7 +335,7 @@ lv.claim(ch([row(dd, 'down')['up'], row(dd, 'down')['down']])[1] == F(1, 3) and 
 
 # ---------------- homework-4 ----------------
 lv.expect('homework', item('homework', 'h-temp-row') + '.widget.answer', 0.6667)
-lv.claim(tp(ch([2, 1, 1]), 2)[0] == F(2, 3) and sum(x ** 2 for x in ch([2, 1, 1])) == F(3, 8), 'counts 2,1,1 at T 1/2: 2/3, squares 3/8', covers=[float(sum(x ** 2 for x in ch([2, 1, 1]))), 0.25])
+lv.claim(tp(ch([2, 1, 1]), 2)[0] == F(2, 3) and sum(x ** 2 for x in ch([2, 1, 1])) == F(3, 8), 'counts 2,1,1 at T 1/2: 2/3, squares 3/8', covers=[float(sum(x ** 2 for x in ch([2, 1, 1]))), float(ch([2, 1, 1])[1])])
 lv.expect('homework', item('homework', 'h-emma') + '.widget.answer', len('.emma.') - 1)
 lv.claim(sample(CT, 0.5) == 1, 'h-at-or-above: 0.5 gives mat')
 FRESH = "buy low . sell high . buy the dip . sell the news . buy the rumour .".split()

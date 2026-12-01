@@ -139,7 +139,7 @@ lv.expect('problems', 'items[0].parts[2].widget.wrong[1].value', round(1 / 3, 4)
 lv.expect('problems', 'items[0].parts[2].explain.text', 0.1667)
 
 # small sums in example chats
-lv.claim(F(15, 100) * 200 == 30, '15% of 200 = 30 (l2 example C)')
+lv.claim(F(15, 100) * 200 == 30, '15% of 200 = 30 (l2 example C)', covers=[200, 0.15])
 lv.expect('l2', 'screens[4].canvas.params.rows[2][2]', 30)
 lv.claim(F(10, 100) * 90 == 9, '10% of 90 = 9 (review r5 example B)')
 lv.expect('review', 'items[4].canvas.params.rows[1][2]', 9)
@@ -179,7 +179,6 @@ lv.claim(f4 == [F(1, 3), 1, F(1, 2), 1] and h4 == F(1, 6), 'homework-1 h4 workin
 # figures no computation states
 lv.literal('A third', why='l1 option "A third exam question" is an ordinal, not the fraction 1/3')
 lv.literal('ten times', why='l1 q-more-text: a scenario multiple of training text, not a computed ratio')
-lv.literal(200, why='l4 quiz option "15% of £200": a scenario amount')
 lv.literal(500, why='review-1 r-fine-tune: the number of chats in a scenario')
 lv.literal(150, why='homework-1 longform: the lower end of the length guide in words')
 lv.literal(250, why='homework-1 longform: the upper end of the length guide in words')

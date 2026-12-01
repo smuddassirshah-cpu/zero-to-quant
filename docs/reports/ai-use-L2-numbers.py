@@ -132,7 +132,7 @@ lv.expect('l8', 'screens[2].widget.answer', m); lv.expect('l8', 'screens[2].widg
 lv.expect('l8', 'screens[2].widget.wrong[1].value', round(1 + m, 4))
 lv.expect('l8', 'screens[6].prose', '12.68')
 f5 = two('l8 0.5% a month for 12 months', comp_a(1, 0.005, 12) - 1, comp_b(1, '0.005', 12) - 1, 4)
-lv.claim(f5 == 0.0617, '1.005^12 - 1 = 0.0617 (6.17%)')
+lv.claim(f5 == 0.0617, '1.005^12 - 1 = 0.0617 (6.17%)', covers=[1.005])
 lv.expect('l8', 'screens[7].widget.answer', f5); lv.expect('l8', 'screens[7].widget.wrong[0].value', 0.06)
 lv.expect('l8', 'screens[7].widget.wrong[1].value', round(1 + f5, 4))
 lv.claim(200 * F(110, 100) * F(90, 100) == 198, 'quiz: 200 up 10% then down 10% = 198')
@@ -148,7 +148,7 @@ r6 = two('r6 £5,000 at 4% for 3 years', comp_a(5000, 0.04, 3), comp_b(5000, '0.
 lv.expect('review', 'items[5].widget.answer', r6); lv.expect('review', 'items[5].widget.wrong[0].value', 5600)
 lv.expect('review', 'items[5].widget.wrong[1].value', two('r6 two years', comp_a(5000, 0.04, 2), comp_b(5000, '0.04', 2)))
 sal = 1200 * F(105, 100) ** 2
-lv.claim(sal == 1323 and F(5, 100) * 1260 == 63, 'r9: 1200 to 1260 to 1323 (5% of 1260 is 63)')
+lv.claim(sal == 1323 and F(5, 100) * 1260 == 63, 'r9: 1200 to 1260 to 1323 (5% of 1260 is 63)', covers=[63, 1323])
 lv.expect('review', 'items[8].feedback.correct', 1323)
 
 # ---------------- homework-2 ----------------
@@ -169,7 +169,7 @@ lv.expect('homework', 'items[3].explain.text', 1530)
 lv.claim(F(16, 64) == F(1, 4) and F(16, 80) == F(1, 5), 'h6: 64 to 80 is 25%; wrong base 20%')
 lv.expect('homework', 'items[5].widget.answer', 0.25); lv.expect('homework', 'items[5].widget.wrong[0].value', 0.2)
 h7 = two('h7 2% a month for 12 months', comp_a(1, 0.02, 12) - 1, comp_b(1, '0.02', 12) - 1, 4)
-lv.claim(h7 == 0.2682, '1.02^12 - 1 = 0.2682')
+lv.claim(h7 == 0.2682, '1.02^12 - 1 = 0.2682', covers=[1.02])
 lv.expect('homework', 'items[6].widget.answer', h7); lv.expect('homework', 'items[6].widget.wrong[1].value', round(1 + h7, 4))
 
 # ---------------- problems-2 ----------------
@@ -186,7 +186,7 @@ lv.expect('problems', 'items[1].parts[1].widget.wrong[1].value', 640 + float(F(3
 lv.expect('problems', 'items[1].parts[2].widget.answer', 1152 - 832)
 lv.expect('problems', 'items[1].parts[3].widget.answer', 0.18); lv.expect('problems', 'items[1].parts[3].widget.wrong[0].value', float(F(320, 6400)))
 p3 = two('p3 1.5% a month for 12 months', comp_a(1, 0.015, 12) - 1, comp_b(1, '0.015', 12) - 1, 4)
-lv.claim(p3 == 0.1956, '1.015^12 - 1 = 0.1956')
+lv.claim(p3 == 0.1956, '1.015^12 - 1 = 0.1956', covers=[1.015])
 lv.expect('problems', 'items[2].parts[1].widget.answer', p3)
 cost = two('p3 cost on £2,000', 2000 * (comp_a(1, 0.015, 12) - 1), 2000 * (comp_b(1, '0.015', 12) - 1))
 lv.claim(cost == 391.24 and round(2000 * 0.1956, 2) == 391.2, 'p3 cost 391.24 (391.20 from the rounded rate)')
@@ -271,14 +271,14 @@ qq = comp_b(1000, '0.1', 2)
 lv.claim(qq == 1210 and F(1, 10) * 1000 == 100 and F(1, 10) * 1100 == 110, 'l6 quiz 1,000 at 10%: +100 to 1,100, +110 to 1,210', covers=[100, 1100, 110, float(qq), 1.1])
 # l8 coat, monthly rates and the round trip
 lv.claim(coat == 75 and F(25, 100) * 80 == 20 and 80 * F(75, 100) == 60 and F(25, 100) * 60 == 15 and 60 + F(25, 100) * 80 == 80, 'l8 coat: 25% of 80 is 20, sale 60, rise 15, final 75; the wrong step gives 80', covers=[80, 20, 60, 15, 75])
-lv.claim(12 * F(1, 100) == F(12, 100) and m > 0.12, 'l8 monthly 1%: 12 x 1% = 12% falls short of 12.68%', covers=[12, 0.12, 1.01, 1.005, 1.02, 1.015])
+lv.claim(12 * F(1, 100) == F(12, 100) and m > 0.12, 'l8 monthly 1%: 12 x 1% = 12% falls short of 12.68%', covers=[12, 0.12, 1.01])
 lv.claim(200 * F(110, 100) == 220 and F(10, 100) * 220 == 22 and 220 - 22 == 198, 'l8 quiz: 200 to 220, 10% of 220 is 22, 198', covers=[220, 22])
 # review-2
 pr4, Ar4 = share_of('review', 'items[3].question', r'(\d+)% of £([\d,]+) is', 210)
 lv.claim(grab('review', 'items[3].question', r'is £([\d,]+)\.')[0] == 10 * F(pr4, 100) * Ar4, 'review-2 r4: 2,100 is ten times 210', covers=[10, 2])
 share_of('review', 'items[4].question', r'(\d+)% of £([\d,]+) is', 282)
 compound('review', 'items[5].widget.answer', 'items[5].question', r'£([\d,]+) at (\d+)% a year, compounded, for (\d+) years', 'items[5].widget.answer')
-lv.claim(1200 * F(105, 100) == 1260 and F(5, 100) * 1200 == 60, 'review-2 r9: 1,200 rises 60 to 1,260, then 63 to 1,323', covers=[1260, 60, 63, 1323])
+lv.claim(1200 * F(105, 100) == 1260 and F(5, 100) * 1200 == 60, 'review-2 r9: 1,200 rises 60 to 1,260, then 63 to 1,323', covers=[1260, 60])
 # homework-2
 compound('homework', 'items[0].parts[1].widget.answer', 'items[0].parts[1].question', r'£([\d,]+) at (\d+)% a year, compounded, for (\d+) years', 'items[0].parts[1].widget.answer')
 share_of('homework', 'items[0].parts[2].question', r'(\d+)% of £([\d,]+),', 450)

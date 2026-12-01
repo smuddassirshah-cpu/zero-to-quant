@@ -42,3 +42,13 @@ A `pairs_once` that tries the paired move before `nudge_once` passes all five hi
 - docs/reports/ai-use-L2-numbers.py | l.274 and l.281 | note | Two claims list covers they do not compute: 1.005, 1.02, 1.015 on "12 x 1% = 12%", and 63, 1323 on "1,200 rises 60 to 1,260". Each figure is checked elsewhere (l.135, 172, 189, 151), so nothing is unchecked; the covers are misplaced, and `12 * F(1, 100) == F(12, 100)` is true by construction. | Move each cover to the claim that computes it.
 - docs/reports/ai-use-L1-numbers.py | l.182 `literal(200, ...)` | note | 200 is the input of the checked claim at l.142 (15% of 200 = 30, l2 example C), so it can be covered there instead of declared a literal. The reason names only l4. | `covers=[200, 0.15]` on l.142 and drop the literal. ai-basics-L4 l.338 covers 0.25 the same loose way (a chance from `ch`, not from the claim): same fix.
 - All other literals checked in context and real: scenario sizes and amounts (£84,000 and £12,000, £2.40 tariff, 300 days, 500 invoices), ordinals ("A third", "a fifth"), page numbers, length guides, quoted example figures (£3.1m, £12m, £410m, £4.12), the illustrative "weights of 100".
+
+## Fix pass
+
+- homework-2 h-pairs test-1 wording | fixed: "keep the single nudges in each round, then try the pair"; no hidden test added.
+- l16 screens[7] mutant branching on `power == 2` | deferred: reviewer asked for nothing.
+- homework-1 h-fit-score `dict(zip(xs, ys))` mutant | deferred: it makes exactly the mistake the test-3 line names, and the reviewer asked for no change.
+- homework-4 h-bigram-writer test-3 | fixed: "use `u < running total`".
+- ai-use l6 screens[8] test-1 | fixed: "about £2,782.26" (2400 x 1.03^5 = 2782.2578 recomputed).
+- ai-use-L2-numbers.py | fixed: 1.005, 1.02, 1.015 moved to the claims at their own powers; 63 and 1323 moved to the r9 claim; strict passes.
+- ai-use-L1-numbers.py | fixed: 200 and 0.15 covered by the 15% of 200 claim, literal removed; ai-basics-L4-numbers.py: 0.25 now `ch([2, 1, 1])[1]`; both strict pass.
