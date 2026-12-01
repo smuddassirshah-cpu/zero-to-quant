@@ -11,7 +11,8 @@
       ],
       "tags": [
         "bias-variance",
-        "mi-theory"
+        "mi-theory",
+        "ml-quick"
       ],
       "role": [
         "research"
@@ -36,12 +37,12 @@
           },
           {
             "id": "b",
-            "text": "Use a bigger model: the training error rose, so the model is too small.",
+            "text": "Use a bigger model: the training error rose as rows were added, so the model is too small to fit them.",
             "why": "You read the small rise in training error as bias. It rises because more rows are harder to memorise."
           },
           {
             "id": "c",
-            "text": "Stop: the validation error is now close to the noise floor.",
+            "text": "Stop: the validation error of 0.22 is now close to the noise floor, so more data cannot help much.",
             "why": "You assumed a floor of 0.22. Nothing here measures the noise, and the curve is still falling."
           },
           {
@@ -67,7 +68,8 @@
       ],
       "tags": [
         "optimisers",
-        "mi-theory"
+        "mi-theory",
+        "ml-quick"
       ],
       "role": [
         "research"
@@ -125,21 +127,22 @@
       "tags": [
         "sqn-attend",
         "attention-arithmetic",
-        "mi-theory"
+        "mi-theory",
+        "ml-quick"
       ],
       "role": [
         "research"
       ],
       "style": "statistics",
       "source": "Original",
-      "pace": 180,
+      "pace": 160,
       "requires": [
         "gpt/l14-counting-compute"
       ],
       "question": "At a context of 2,048 tokens, the attention scores and their weighted sums take 20% of a forward pass on one sequence; everything else costs the same per token. You double the context to 4,096 tokens. By what factor does the compute per sequence grow?",
       "widget": {
         "kind": "numeric",
-        "answer": 2.4000000000000004,
+        "answer": 2.4,
         "tol": {
           "abs": 0.05
         },
@@ -183,7 +186,8 @@
       "tags": [
         "gpt-hardware",
         "flop-memory",
-        "mi-theory"
+        "mi-theory",
+        "quick-v1"
       ],
       "role": [
         "research"
@@ -240,7 +244,8 @@
       ],
       "tags": [
         "scaling-law",
-        "mi-theory"
+        "mi-theory",
+        "quick-v2"
       ],
       "role": [
         "research"
@@ -297,7 +302,8 @@
       ],
       "tags": [
         "ip-stream",
-        "mi-theory"
+        "mi-theory",
+        "quick-v1"
       ],
       "role": [
         "research"
@@ -355,14 +361,15 @@
       "tags": [
         "post-eval",
         "standard-error",
-        "mi-theory"
+        "mi-theory",
+        "ml-quick"
       ],
       "role": [
         "research"
       ],
       "style": "statistics",
       "source": "Original",
-      "pace": 240,
+      "pace": 200,
       "requires": [
         "post-train/l13-error-bars"
       ],
@@ -462,7 +469,7 @@
       }
     },
     {
-      "id": "ml4-returns-to-go",
+      "id": "ml4-gae",
       "difficulty": 3,
       "skills": [
         "mi-code"
@@ -476,101 +483,107 @@
       ],
       "style": "coding",
       "source": "Original",
-      "pace": 300,
+      "pace": 360,
       "requires": [
-        "rl/l14-reinforce"
+        "rl/l15-baselines"
       ],
-      "prose": "Policy-gradient methods weight each step by its return to go, $G_t = r_t + \\gamma r_{t+1} + \\gamma^2 r_{t+2} + \\dots$ to the end of the episode. `returns_to_go(rewards, gamma)` returns the list of $G_t$ for every step, first step first, as floats. `returns_to_go([1, 1, 1], 0.5)` is `[1.75, 1.5, 1.0]`.",
-      "question": "Complete `returns_to_go`.",
+      "prose": "An advantage says how much better an action did than the value estimate expected. The generalised advantage estimate blends one-step errors, $\\delta_t = r_t + \\gamma V(s_{t+1}) - V(s_t)$, by $A_t = \\delta_t + \\gamma\\lambda A_{t+1}$. `gae(rewards, values, dones, last_value, gamma, lam)` returns $A_t$ for every step of a rollout that may hold several episodes, as floats. `values[t]` is $V(s_t)$, and `last_value` is $V$ of the state after the final step. `dones[t]` is 1 when an episode ended at step `t`: nothing follows it, so $V(s_{t+1})$ counts as 0 and no advantage is carried back across it. `gae([1.0], [0.5], [0], 2.0, 0.9, 0.95)` is `[2.3]`.",
+      "question": "Complete `gae`.",
       "widget": {
         "kind": "code",
         "language": "python",
-        "starter": "def returns_to_go(rewards, gamma):\n    ...\n",
+        "starter": "def gae(rewards, values, dones, last_value, gamma, lam):\n    ...\n",
         "examples": [
           {
-            "call": "returns_to_go([1, 1, 1], 0.5)",
-            "expect": "[1.75, 1.5, 1.0]",
+            "call": "gae([1.0], [0.5], [0], 2.0, 0.9, 0.95)",
+            "expect": "[2.3]",
             "compare": "isclose"
           },
           {
-            "call": "returns_to_go([0, 0, 10], 0.9)",
-            "expect": "[8.1, 9.0, 10.0]",
+            "call": "gae([1, 1, 1, 1], [0.5, 0.5, 0.5, 0.5], [0, 1, 0, 0], 3.0, 0.9, 0.8)",
+            "expect": "[1.31, 0.5, 3.2540000000000004, 3.2]",
             "compare": "isclose"
           }
         ],
         "tests": [
           {
-            "call": "returns_to_go([2.0], 0.3)",
-            "expect": "[2.0]",
+            "call": "gae([1.0], [0.5], [0], 2.0, 0.9, 0.95)",
+            "expect": "[2.3]",
             "compare": "isclose"
           },
           {
-            "call": "returns_to_go([1, 2, 3], 1.0)",
+            "call": "gae([1, 2, 3], [0.0, 0.0, 0.0], [0, 0, 0], 0.0, 1.0, 1.0)",
             "expect": "[6.0, 5.0, 3.0]",
             "compare": "isclose"
           },
           {
-            "call": "returns_to_go([0, 0, 10], 0.9)",
-            "expect": "[8.1, 9.0, 10.0]",
+            "call": "gae([1, 2, 3], [0.5, 1.0, 1.5], [0, 0, 0], 2.0, 0.9, 0.5)",
+            "expect": "[3.12575, 3.835, 3.3]",
             "compare": "isclose"
           },
           {
-            "call": "returns_to_go([], 0.9)",
+            "call": "gae([1, 1, 1, 1], [0.5, 0.5, 0.5, 0.5], [0, 1, 0, 0], 3.0, 0.9, 0.8)",
+            "expect": "[1.31, 0.5, 3.2540000000000004, 3.2]",
+            "compare": "isclose"
+          },
+          {
+            "call": "gae([1, 2, 3], [0.5, 1.0, 1.5], [0, 0, 0], 2.0, 0.9, 0.0)",
+            "expect": "[1.4, 2.35, 3.3]",
+            "compare": "isclose"
+          },
+          {
+            "call": "gae([], [], [], 1.0, 0.9, 0.9)",
             "expect": "[]",
             "compare": "isclose"
           },
           {
-            "call": "returns_to_go([1, 1, 1], 0.5)",
-            "expect": "[1.75, 1.5, 1.0]",
+            "call": "gae([2.0, -1.0, 0.5, 1.0, 3.0], [1.0, 0.0, 0.5, 2.0, 1.5], [0, 1, 0, 0, 1], 5.0, 0.95, 0.9)",
+            "expect": "[0.14500000000000002, -1.0, 3.3599124999999996, 1.7074999999999998, 1.5]",
             "compare": "isclose"
           },
           {
-            "call": "returns_to_go([1, -1, 1, -1], 1.0)",
-            "expect": "[0.0, -1.0, 0.0, -1.0]",
-            "compare": "isclose"
-          },
-          {
-            "call": "returns_to_go([0.5, 2, -1], 0.8)",
-            "expect": "[1.46, 1.2, -1.0]",
-            "compare": "isclose"
-          },
-          {
-            "call": "returns_to_go([1.0] * 200, 0.99)[0]",
-            "expect": "86.60203251420373",
+            "call": "gae([1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0], [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 0.0, 0.99, 1.0)",
+            "expect": "[86.60203251420373, 86.4666995092967, 86.32999950434011, 86.19191869125264, 86.05244312247741, 85.91155870957314, 85.76925122179105, 85.62550628463742, 85.48030937842164, 85.33364583678953, 85.18550084524195, 85.03585943963833, 84.88470650468518, 84.73202677240928, 84.57780482061544, 84.42202507132873, 84.26467178922094, 84.10572908002115, 83.94518088891026, 83.78301099889926, 83.61920302919117, 83.45374043352643, 83.28660649851155, 83.11778434193086, 82.94725691104126, 82.77500698084977, 82.6010171523735, 82.42526985088233, 82.24774732412357, 82.06843164052886, 81.88730468740289, 81.70434816909383, 81.51954360514529, 81.33287232842959, 81.1443154832622, 80.95385402349717, 80.76146871060321, 80.56714011172042, 80.37084859769739, 80.17257434110847, 79.97229731425098, 79.76999728712221, 79.56565382537597, 79.35924628825856, 79.1507538265238, 78.94015538032707, 78.72742967709804, 78.51255522939196, 78.29551033271916, 78.07627306335269, 77.85482127611382, 77.63113260213518, 77.4051844466012, 77.17695398646586, 76.94641816814733, 76.71355370519933, 76.47833707595892, 76.24074452117063, 76.0007520415865, 75.75833539554192, 75.51347009650699, 75.26613141061313, 75.01629435415468, 74.76393369106533, 74.50902393036903, 74.25153932360507, 73.99145386222735, 73.72874127497711, 73.46337502522941, 73.19532830831254, 72.92457404880055, 72.65108489777833, 72.37483323007912, 72.09579114149406, 71.8139304459536, 71.5292226726804, 71.24163906331354, 70.95115056900357, 70.65772784747836, 70.36134126007914, 70.06196086876682, 69.7595564330978, 69.4540974071695, 69.14555293653484, 68.8338918550857, 68.51908268190475, 68.20109361808561, 67.87989254352081, 67.55544701365739, 67.22772425621959, 66.89669116789858, 66.56231431100866, 66.22455991010976, 65.88339384859572, 65.5387816652482, 65.19068855075575, 64.83907934419773, 64.48391852949266, 64.12517023181076, 63.762798213950255, 63.39676587267702, 63.027036235027296, 62.653571954573025, 62.27633530764952, 61.89528818954497, 61.51039211065149, 61.12160819257726, 60.72889716421946, 60.332219357797435, 59.931534704845895, 59.52680273216757, 59.117982557745016, 58.70503288661113, 58.28791200667791, 57.86657778452314, 57.440987661134486, 57.011098647610595, 56.576867320818785, 56.13824981900888, 55.695201837382704, 55.247678623618896, 54.79563497335242, 54.33902522560851, 53.87780325819041, 53.41192248302062, 52.94133584143497, 52.465995799429265, 51.98585434285784, 51.500862972583676, 51.01097269957947, 50.51613403997926, 50.016297010080066, 49.511411121292994, 49.00142537504343, 48.48628825761963, 47.96594773496932, 47.44035124744376, 46.90944570448865, 46.37317747928146, 45.831492403314606, 45.284335760923845, 44.73165228376146, 44.1733861452136, 43.60948095476121, 43.03987975228405, 42.46452500230712, 41.88335858818901, 41.29632180625153, 40.70335535985003, 40.10439935338387, 39.49939328624633, 38.888276046713464, 38.27098590577118, 37.647460510879974, 37.01763687967674, 36.38145139361287, 35.73883979152815, 35.08973716315975, 34.4340779425856, 33.77179590160162, 33.10282414303194, 32.42709509397166, 31.744540498961268, 31.05509141309219, 30.358678195042614, 29.655230500043047, 28.944677272770754, 28.22694674017248, 27.501966404214627, 26.76966303456023, 26.02996266117195, 25.282790566840355, 24.528071279636723, 23.76572856528962, 22.995685419484467, 22.21786406008532, 21.4321859192781, 20.638571635634445, 19.8369410460954, 19.027213177874142, 18.209306240276913, 17.383137616441328, 16.54862385499124, 15.705680661607312, 14.854222890512437, 13.994164535871148, 13.12541872310217, 12.247897700103202, 11.361512828387072, 10.466174574128356, 9.561792499119552, 8.64827525163591, 7.72553055720799, 6.793465209301, 5.8519850599, 4.90099501, 3.9403989999999998, 2.9701, 1.99, 1.0]",
             "compare": "isclose"
           }
         ],
         "how": "Submit runs 8 hidden tests. Each result must equal the expected value, to a relative 1e-9.",
-        "solution": "def returns_to_go(rewards, gamma):\n    out = []\n    g = 0.0\n    for r in reversed(rewards):\n        g = r + gamma * g\n        out.append(g)\n    return out[::-1]\n",
+        "solution": "def gae(rewards, values, dones, last_value, gamma, lam):\n    adv = [0.0] * len(rewards)\n    running = 0.0\n    next_value = last_value\n    for t in reversed(range(len(rewards))):\n        live = 1.0 - dones[t]\n        delta = rewards[t] + gamma * next_value * live - values[t]\n        running = delta + gamma * lam * live * running\n        adv[t] = running\n        next_value = values[t]\n    return adv\n",
         "mutants": [
           {
-            "source": "def returns_to_go(rewards, gamma):\n    out = []\n    g = 0.0\n    for r in reversed(rewards):\n        g = gamma * (r + g)\n        out.append(g)\n    return out[::-1]\n",
+            "source": "def gae(rewards, values, dones, last_value, gamma, lam):\n    adv = [0.0] * len(rewards)\n    running = 0.0\n    next_value = 0.0\n    for t in reversed(range(len(rewards))):\n        live = 1.0 - dones[t]\n        delta = rewards[t] + gamma * next_value * live - values[t]\n        running = delta + gamma * lam * live * running\n        adv[t] = running\n        next_value = values[t]\n    return adv\n",
             "test": 1,
-            "symptom": "Discounts the reward of the step itself as well as the future."
+            "symptom": "Starts the lookahead at 0 instead of last_value."
           },
           {
-            "source": "def returns_to_go(rewards, gamma):\n    out = []\n    g = 0.0\n    for r in reversed(rewards):\n        g = r + gamma * g\n        out.append(g)\n    return out\n",
+            "source": "def gae(rewards, values, dones, last_value, gamma, lam):\n    adv = [0.0] * len(rewards)\n    running = 0.0\n    next_value = last_value\n    for t in reversed(range(len(rewards))):\n        live = 1.0 - dones[t]\n        delta = rewards[t] + gamma * next_value * live - values[t]\n        running = delta\n        adv[t] = running\n        next_value = values[t]\n    return adv\n",
             "test": 2,
-            "symptom": "Returns the list in reverse time order."
+            "symptom": "Returns the one-step error with no advantage carried back."
           },
           {
-            "source": "def returns_to_go(rewards, gamma):\n    out = []\n    for t in range(len(rewards)):\n        out.append(sum(gamma ** k * rewards[k] for k in range(t, len(rewards))))\n    return out\n",
+            "source": "def gae(rewards, values, dones, last_value, gamma, lam):\n    adv = [0.0] * len(rewards)\n    running = 0.0\n    next_value = last_value\n    for t in reversed(range(len(rewards))):\n        live = 1.0 - dones[t]\n        delta = rewards[t] + gamma * next_value * live - values[t]\n        running = delta + lam * live * running\n        adv[t] = running\n        next_value = values[t]\n    return adv\n",
             "test": 3,
-            "symptom": "Discounts from time 0 instead of from each step."
+            "symptom": "Carries the advantage back with lam alone, leaving gamma out."
+          },
+          {
+            "source": "def gae(rewards, values, dones, last_value, gamma, lam):\n    adv = [0.0] * len(rewards)\n    running = 0.0\n    next_value = last_value\n    for t in reversed(range(len(rewards))):\n        live = 1.0\n        delta = rewards[t] + gamma * next_value * live - values[t]\n        running = delta + gamma * lam * live * running\n        adv[t] = running\n        next_value = values[t]\n    return adv\n",
+            "test": 4,
+            "symptom": "Ignores episode ends, so value and advantage leak across them."
           }
         ]
       },
       "feedback": {
         "correct": "Every hidden test passed.",
-        "generic": "Not all tests pass yet. Try one reward, then three rewards with gamma 1.",
+        "generic": "Not all tests pass yet. Try one step with a non-zero last_value, then a rollout with an episode end in the middle.",
         "byKey": {
-          "test-1": "The reward at step t is not discounted: G_t = r_t + gamma * G_{t+1}.",
-          "test-2": "Return the returns in time order, the first step first.",
-          "test-3": "Discount from each step, not from time 0: the next reward gets one factor of gamma."
+          "test-1": "The final step looks ahead to the value of the state after it: start from last_value.",
+          "test-2": "Carry the advantage back with a factor of gamma times lam, so that with both at 1 every later error is summed.",
+          "test-3": "The carried factor is gamma times lam: leaving gamma out makes later errors count for too much.",
+          "test-4": "At an episode end nothing follows: use 0 for the next value and carry no advantage back across it."
         }
       },
       "explain": {
-        "text": "Walk the rewards backwards, keeping $G \\leftarrow r + \\gamma G$, and reverse at the end. Each step then costs one multiply and one add. A forward sum per step would be quadratic."
+        "text": "Walk the steps backwards, carrying $A \\leftarrow \\delta + \\gamma\\lambda(1 - d)A$ and counting the next value only when the episode goes on. Each step costs a few operations, so the rollout is linear. At $\\lambda = 0$ the result is the one-step error, and at $\\lambda = 1$ it is the discounted return minus the baseline."
       }
     }
   ]

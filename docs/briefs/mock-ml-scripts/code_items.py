@@ -67,103 +67,115 @@ call = lambda a: f'smoothed_ce({a[0]!r}, {a[1]!r}, {a[2]!r})'  # noqa: E731
 sm_tests = [(call(a), repr(smoothed_ce(*a)), 'isclose') for a in SM_TESTS]
 
 
-CP_SOL = '''def count_params(layers):
-    total = 0
-    for layer in layers:
-        kind = layer[0]
-        if kind == 'dense':
-            _, n_in, n_out = layer
-            total += n_in * n_out + n_out
-        elif kind == 'conv':
-            _, c_in, c_out, k = layer
-            total += c_in * c_out * k * k + c_out
-        elif kind == 'norm':
-            total += 2 * layer[1]
-        elif kind == 'embed':
-            total += layer[1] * layer[2]
+# ---- ml-2: parameters of a grouped-query decoder with a gated MLP (no lesson counts either)
+LP_SOL = '''def llama_params(vocab, d, n_layers, n_heads, n_kv_heads, d_ff, tied):
+    kv = n_kv_heads * (d // n_heads)
+    attn = d * d + 2 * d * kv + d * d
+    mlp = 3 * d * d_ff
+    layer = attn + mlp + 2 * d
+    total = vocab * d + n_layers * layer + d
+    if not tied:
+        total += vocab * d
     return total
 '''
-CP_NOBIAS = CP_SOL.replace('total += n_in * n_out + n_out', 'total += n_in * n_out')
-CP_NORM = CP_SOL.replace('total += 2 * layer[1]', 'total += layer[1]')
-CP_CONV = CP_SOL.replace('total += c_in * c_out * k * k + c_out', 'total += c_out * k * k + c_out')
-CP_EMB = CP_SOL.replace('total += layer[1] * layer[2]', 'total += layer[1] * layer[2] + layer[2]')
-assert len({CP_SOL, CP_NOBIAS, CP_NORM, CP_CONV, CP_EMB}) == 5
+LP_MHA = LP_SOL.replace('kv = n_kv_heads * (d // n_heads)', 'kv = d')
+LP_PLAIN = LP_SOL.replace('mlp = 3 * d * d_ff', 'mlp = 2 * d * d_ff')
+LP_TIED = LP_SOL.replace('    if not tied:\n        total += vocab * d\n', '')
+LP_FINAL = LP_SOL.replace('total = vocab * d + n_layers * layer + d', 'total = vocab * d + n_layers * layer')
+LP_NORM = LP_SOL.replace('layer = attn + mlp + 2 * d', 'layer = attn + mlp + d')
+assert len({LP_SOL, LP_MHA, LP_PLAIN, LP_TIED, LP_FINAL, LP_NORM}) == 6
 
 
-def count_params(layers):
+def llama_params(*a):
     ns = {}
-    exec(CP_SOL, ns)
-    return ns['count_params'](layers)
+    exec(LP_SOL, ns)
+    return ns['llama_params'](*a)
 
 
-CP_TESTS = [[('dense', 4, 3)], [('conv', 3, 8, 3)], [('norm', 16)], [('embed', 100, 8)], [],
-            [('embed', 50, 16), ('norm', 16), ('dense', 16, 64), ('dense', 64, 16), ('norm', 16), ('dense', 16, 50)],
-            [('conv', 1, 4, 5), ('conv', 4, 4, 3), ('dense', 64, 10)]]
-cp_tests = [(f'count_params({a!r})', repr(count_params(a)), 'equal') for a in CP_TESTS]
-cp_tests.append(("count_params([('dense', 1, 1)] * 1000)", repr(count_params([('dense', 1, 1)] * 1000)), 'equal'))
+LP_TESTS = [(100, 8, 0, 2, 2, 16, True), (100, 8, 0, 2, 2, 16, False), (100, 8, 1, 2, 2, 0, True), (100, 8, 1, 2, 1, 0, True),
+            (100, 8, 1, 2, 2, 16, True), (50, 16, 2, 4, 2, 32, False), (64, 12, 3, 6, 3, 24, True),
+            (32000, 64, 2, 8, 2, 176, False)]
+lp_tests = [(f'llama_params{a!r}', repr(llama_params(*a)), 'equal') for a in LP_TESTS]
 
 
-ECE_SOL = '''def ece(conf, correct, n_bins):
-    bins = [[] for _ in range(n_bins)]
-    for c, y in zip(conf, correct):
-        b = min(int(c * n_bins), n_bins - 1)
-        bins[b].append((c, y))
-    total = len(conf)
-    out = 0.0
-    for b in bins:
-        if b:
-            acc = sum(y for _, y in b) / len(b)
-            avg = sum(c for c, _ in b) / len(b)
-            out += len(b) / total * abs(acc - avg)
-    return out
+# ---- ml-3: calibration error with equal-count bins (the lesson's bins are equal-width)
+AE_SOL = '''def adaptive_ece(conf, correct, n_bins):
+    n = len(conf)
+    order = sorted(range(n), key=lambda i: conf[i])
+    total = 0.0
+    for j in range(n_bins):
+        run = order[j * n // n_bins:(j + 1) * n // n_bins]
+        if run:
+            acc = sum(correct[i] for i in run) / len(run)
+            avg = sum(conf[i] for i in run) / len(run)
+            total += len(run) / n * abs(acc - avg)
+    return total
 '''
-ECE_EDGE = ECE_SOL.replace('b = min(int(c * n_bins), n_bins - 1)', 'b = int(c * n_bins)')
-ECE_UNW = ECE_SOL.replace('            out += len(b) / total * abs(acc - avg)\n    return out',
-                          '            out += abs(acc - avg)\n            used += 1\n    return out / used').replace('    out = 0.0\n', '    out = 0.0\n    used = 0\n')
-ECE_SIGN = ECE_SOL.replace('abs(acc - avg)', '(avg - acc)')
-ECE_MAX = ECE_SOL.replace('out += len(b) / total * abs(acc - avg)', 'out = max(out, abs(acc - avg))')
-assert len({ECE_SOL, ECE_EDGE, ECE_UNW, ECE_SIGN, ECE_MAX}) == 5
+AE_SIGN = AE_SOL.replace('abs(acc - avg)', '(avg - acc)')
+AE_MAX = AE_SOL.replace('total += len(run) / n * abs(acc - avg)', 'total = max(total, abs(acc - avg))')
+AE_WIDTH = '''def adaptive_ece(conf, correct, n_bins):
+    n = len(conf)
+    total = 0.0
+    for j in range(n_bins):
+        run = [i for i in range(n) if min(int(conf[i] * n_bins), n_bins - 1) == j]
+        if run:
+            acc = sum(correct[i] for i in run) / len(run)
+            avg = sum(conf[i] for i in run) / len(run)
+            total += len(run) / n * abs(acc - avg)
+    return total
+'''
+AE_INPUT = AE_SOL.replace('order = sorted(range(n), key=lambda i: conf[i])', 'order = list(range(n))')
+AE_UNW = AE_SOL.replace('total += len(run) / n * abs(acc - avg)', 'total += abs(acc - avg) / n_bins')
+AE_FLOOR = AE_SOL.replace('run = order[j * n // n_bins:(j + 1) * n // n_bins]',
+                          'run = order[j * (n // n_bins):(j + 1) * (n // n_bins) if j < n_bins - 1 else n]')
+assert len({AE_SOL, AE_SIGN, AE_MAX, AE_WIDTH, AE_INPUT, AE_UNW, AE_FLOOR}) == 7
 
 
-def ece(conf, correct, n_bins):
+def adaptive_ece(conf, correct, n_bins):
     ns = {}
-    exec(ECE_SOL, ns)
-    return ns['ece'](conf, correct, n_bins)
+    exec(AE_SOL, ns)
+    return ns['adaptive_ece'](conf, correct, n_bins)
 
 
-ECE_TESTS = [([0.9, 0.9, 0.9, 0.9], [1, 1, 1, 0], 10), ([0.2, 0.8], [0, 1], 2), ([1.0, 1.0], [1, 1], 5),
-             ([0.55, 0.65, 0.95, 0.15], [1, 0, 1, 0], 4), ([0.3] * 10, [1, 1, 1, 0, 0, 0, 0, 0, 0, 0], 10),
-             ([0.6, 0.6, 0.7, 0.9, 0.95], [1, 0, 1, 1, 0], 5), ([0.45, 0.85], [1, 1], 1), ([0.05, 0.5, 0.99], [0, 1, 1], 3)]
-ece_tests = [(f'ece({a[0]!r}, {a[1]!r}, {a[2]!r})', repr(ece(*a)), 'isclose') for a in ECE_TESTS]
+AE_TESTS = [([0.6, 0.6, 0.6, 0.6], [1, 1, 1, 1], 2), ([0.1, 0.1, 0.9, 0.9], [1, 0, 1, 1], 2), ([0.1, 0.2, 0.3, 0.9], [0, 0, 1, 1], 2),
+            ([0.9, 0.1, 0.8, 0.2], [1, 0, 0, 1], 2), ([0.5, 0.5, 0.5, 0.5, 0.5], [1, 1, 1, 0, 0], 3),
+            ([0.7, 0.7, 0.7, 0.9, 0.95, 0.5, 0.4], [1, 0, 1, 1, 0, 0, 1], 3), ([0.3, 0.45], [1, 0], 1),
+            ([0.12, 0.93, 0.55, 0.61, 0.38, 0.97, 0.74, 0.28, 0.83, 0.5], [0, 1, 1, 0, 0, 1, 1, 1, 0, 1], 4)]
+ae_tests = [(f'adaptive_ece({a[0]!r}, {a[1]!r}, {a[2]!r})', repr(adaptive_ece(*a)), 'isclose') for a in AE_TESTS]
 
 
-RT_SOL = '''def returns_to_go(rewards, gamma):
-    out = []
-    g = 0.0
-    for r in reversed(rewards):
-        g = r + gamma * g
-        out.append(g)
-    return out[::-1]
+# ---- ml-4: generalised advantage estimate over a rollout of several episodes (no lesson codes lambda)
+GA_SOL = '''def gae(rewards, values, dones, last_value, gamma, lam):
+    adv = [0.0] * len(rewards)
+    running = 0.0
+    next_value = last_value
+    for t in reversed(range(len(rewards))):
+        live = 1.0 - dones[t]
+        delta = rewards[t] + gamma * next_value * live - values[t]
+        running = delta + gamma * lam * live * running
+        adv[t] = running
+        next_value = values[t]
+    return adv
 '''
-RT_AFTER = RT_SOL.replace('g = r + gamma * g', 'g = gamma * (r + g)')
-RT_REV = RT_SOL.replace('return out[::-1]', 'return out')
-RT_ABS = '''def returns_to_go(rewards, gamma):
-    out = []
-    for t in range(len(rewards)):
-        out.append(sum(gamma ** k * rewards[k] for k in range(t, len(rewards))))
-    return out
-'''
+GA_NODONE = GA_SOL.replace('live = 1.0 - dones[t]', 'live = 1.0')
+GA_NOLAM = GA_SOL.replace('running = delta + gamma * lam * live * running', 'running = delta')
+GA_NOBOOT = GA_SOL.replace('next_value = last_value', 'next_value = 0.0')
+GA_NOGAMMA = GA_SOL.replace('running = delta + gamma * lam * live * running', 'running = delta + lam * live * running')
+assert len({GA_SOL, GA_NODONE, GA_NOLAM, GA_NOBOOT, GA_NOGAMMA}) == 5
 
 
-def returns_to_go(rewards, gamma):
+def gae(*a):
     ns = {}
-    exec(RT_SOL, ns)
-    return ns['returns_to_go'](rewards, gamma)
+    exec(GA_SOL, ns)
+    return ns['gae'](*a)
 
 
-RT_TESTS = [([2.0], 0.3), ([1, 2, 3], 1.0), ([0, 0, 10], 0.9), ([], 0.9), ([1, 1, 1], 0.5), ([1, -1, 1, -1], 1.0), ([0.5, 2, -1], 0.8)]
-rt_tests = [(f'returns_to_go({a[0]!r}, {a[1]!r})', repr([float(x) for x in returns_to_go(*a)]), 'isclose') for a in RT_TESTS]
-rt_tests.append(('returns_to_go([1.0] * 200, 0.99)[0]', repr(returns_to_go([1.0] * 200, 0.99)[0]), 'isclose'))
+GA_TESTS = [([1.0], [0.5], [0], 2.0, 0.9, 0.95), ([1, 2, 3], [0.0, 0.0, 0.0], [0, 0, 0], 0.0, 1.0, 1.0),
+            ([1, 2, 3], [0.5, 1.0, 1.5], [0, 0, 0], 2.0, 0.9, 0.5), ([1, 1, 1, 1], [0.5, 0.5, 0.5, 0.5], [0, 1, 0, 0], 3.0, 0.9, 0.8),
+            ([1, 2, 3], [0.5, 1.0, 1.5], [0, 0, 0], 2.0, 0.9, 0.0), ([], [], [], 1.0, 0.9, 0.9),
+            ([2.0, -1.0, 0.5, 1.0, 3.0], [1.0, 0.0, 0.5, 2.0, 1.5], [0, 1, 0, 0, 1], 5.0, 0.95, 0.9),
+            ([1.0] * 200, [0.0] * 200, [0] * 200, 0.0, 0.99, 1.0)]
+ga_tests = [(f'gae({", ".join(repr(x) for x in a)})', repr([float(x) for x in gae(*a)]), 'isclose') for a in GA_TESTS]
 
 
 # ---- mock-ml-research: nucleus (top-p) filtering
@@ -189,6 +201,17 @@ TP_SHORT = """def top_p_keep(probs, p):
     return sorted(kept)
 """
 TP_ORDER = TP_SOL.replace('return sorted(kept)', 'return kept')
+TP_EMPTY = """def top_p_keep(probs, p):
+    order = sorted(range(len(probs)), key=lambda i: (-probs[i], i))
+    kept, total = [], 0.0
+    for i in order:
+        if total >= p:
+            break
+        kept.append(i)
+        total += probs[i]
+    return sorted(kept)
+"""
+assert len({TP_SOL, TP_STRICT, TP_SHORT, TP_ORDER, TP_EMPTY}) == 5
 
 
 def top_p_keep(probs, p):
@@ -198,35 +221,32 @@ def top_p_keep(probs, p):
 
 
 TP_TESTS = [([0.5, 0.3, 0.2], 0.6), ([0.1, 0.6, 0.3], 0.6), ([0.25, 0.25, 0.25, 0.25], 0.5), ([0.2, 0.7, 0.1], 1.0),
-            ([0.05, 0.05, 0.9], 0.9), ([0.4, 0.35, 0.25], 0.1), ([0.3, 0.1, 0.4, 0.2], 0.75), ([0.1] * 10, 0.95)]
+            ([0.05, 0.05, 0.9], 0.9), ([0.4, 0.35, 0.25], 0.1), ([0.3, 0.1, 0.4, 0.2], 0.75), ([0.1] * 10, 0.95),
+            ([0.2, 0.5, 0.3], 0.0)]
 tp_tests = [(f'top_p_keep({a[0]!r}, {a[1]!r})', repr(top_p_keep(*a)), 'equal') for a in TP_TESTS]
 
-# ---- mock-ml-research-2: AUC by ranking pairs
-AUC_SOL = """def rank_auc(scores, labels):
-    pos = [s for s, y in zip(scores, labels) if y == 1]
-    neg = [s for s, y in zip(scores, labels) if y == 0]
-    wins = 0.0
-    for a in pos:
-        for b in neg:
-            if a > b:
-                wins += 1
-            elif a == b:
-                wins += 0.5
-    return wins / (len(pos) * len(neg))
+# ---- mock-ml-research-2: average precision of a ranking (no lesson ranks and averages precision)
+AP_SOL = """def average_precision(scores, labels):
+    order = sorted(range(len(scores)), key=lambda i: -scores[i])
+    hits, total = 0, 0.0
+    for rank, i in enumerate(order, start=1):
+        if labels[i] == 1:
+            hits += 1
+            total += hits / rank
+    return total / hits
 """
-AUC_TIES0 = AUC_SOL.replace("            elif a == b:\n                wins += 0.5\n", "")
-AUC_DEN = AUC_SOL.replace('return wins / (len(pos) * len(neg))', 'return wins / (len(pos) * len(pos))')
-AUC_SWAP = AUC_SOL.replace('if y == 1]', 'if y == 0]', 1).replace("neg = [s for s, y in zip(scores, labels) if y == 0]", "neg = [s for s, y in zip(scores, labels) if y == 1]")
+AP_ALL = AP_SOL.replace('return total / hits', 'return total / len(scores)')
+AP_ASC = AP_SOL.replace('key=lambda i: -scores[i]', 'key=lambda i: scores[i]')
+AP_LATE = AP_SOL.replace('            hits += 1\n            total += hits / rank', '            total += hits / rank\n            hits += 1').replace('return total / hits', 'return total / sum(labels)')
+assert len({AP_SOL, AP_ALL, AP_ASC, AP_LATE}) == 4
 
 
-def rank_auc(scores, labels):
+def average_precision(scores, labels):
     ns = {}
-    exec(AUC_SOL, ns)
-    return ns['rank_auc'](scores, labels)
+    exec(AP_SOL, ns)
+    return ns['average_precision'](scores, labels)
 
 
-AUC_TESTS = [([0.9, 0.8, 0.3, 0.1], [1, 1, 0, 0]), ([0.1, 0.4, 0.35, 0.8], [0, 0, 1, 1]), ([0.5, 0.5], [1, 0]),
-             ([0.2, 0.6, 0.6, 0.9], [0, 1, 0, 1]), ([3, 1, 2], [0, 1, 0]), ([0.7, 0.2, 0.9, 0.4, 0.6], [1, 0, 0, 1, 1]),
-             ([0.1, 0.2, 0.3, 0.4, 0.5, 0.6], [0, 1, 0, 1, 0, 1]), ([1, 1, 1, 0], [1, 0, 0, 1])]
-auc_tests = [(f'rank_auc({a[0]!r}, {a[1]!r})', repr(rank_auc(*a)), 'isclose') for a in AUC_TESTS]
-assert len({AUC_SOL, AUC_TIES0, AUC_DEN, AUC_SWAP}) == 4 and len({TP_SOL, TP_STRICT, TP_SHORT, TP_ORDER}) == 4
+AP_TESTS = [([0.5], [1]), ([0.9, 0.8, 0.7], [1, 0, 1]), ([0.9, 0.8, 0.3, 0.1], [1, 1, 0, 0]), ([0.1, 0.2, 0.3, 0.4], [1, 1, 0, 0]),
+            ([0.9, 0.5, 0.3], [0, 0, 1]), ([0.2, 0.9, 0.4, 0.7, 0.1], [1, 0, 1, 1, 0]), ([0.3, 0.1, 0.2], [1, 1, 1]), ([0.31, 0.62, 0.55, 0.18, 0.99, 0.07, 0.44, 0.83], [0, 1, 0, 0, 1, 0, 1, 1])]
+ap_tests = [(f'average_precision({a[0]!r}, {a[1]!r})', repr(average_precision(*a)), 'isclose') for a in AP_TESTS]

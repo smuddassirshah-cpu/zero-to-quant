@@ -103,7 +103,7 @@ ml1.append(num_item(
 
 bub = 3 / 15
 ml1.append(num_item(
-    'ml1-pipeline-bubble', 4, 'gpt-hardware', ['gpt-hardware', 'flop-memory', 'mi-theory'], 180, 'gpt/l17-waiting-for-memory',
+    'ml1-pipeline-bubble', 4, 'gpt-hardware', ['gpt-hardware', 'flop-memory', 'mi-theory'], 160, 'gpt/l17-waiting-for-memory',
     'A model is split across 4 devices as pipeline stages, and each batch is cut into 12 microbatches. In the simple fill-and-drain schedule, a step lasts $m + p - 1$ microbatch slots, of which each device is busy for $m$. What share of each device\'s time is idle?',
     bub, 2,
     [('over-m', 0.25, 'You divided the idle slots by $m = 12$. Divide by the whole step, $m + p - 1 = 15$ slots.'),
@@ -137,19 +137,19 @@ write('bank/ml-1.json', {'id': 'ml-1', 'name': 'Machine learning interviews, set
 ml2 = []
 
 ml2.append(num_item(
-    'ml2-head-index', 4, 'sqn-self', ['bp-arrays', 'array-shapes', 'mi-theory'], 180, 'sequence/l11-many-heads',
-    'An activation `x` of shape (2, 10, 48) is split into 4 heads: `h = x.reshape(2, 10, 4, 12).transpose(0, 2, 1, 3)`, of shape (2, 4, 10, 12). The entry `h[1, 3, 7, 5]` equals `x[1, 7, c]`. What is `c`?',
-    3 * 12 + 5, None,
-    [('swapped', 5 * 4 + 3, 'You put the head index inside: $5 \\times 4 + 3$. A reshape keeps the last axis fastest, so the column is $3 \\times 12 + 5$.'),
-     ('tokens', 3 * 10 + 5, 'You used the 10 tokens as the head size. Each head holds 12 columns.')],
-    'Head 3 owns columns 36 to 47, and the fifth of those is 41.',
-    'The reshape cuts the 48 columns into 4 blocks of 12; the transpose only moves the token axis.',
-    'Head $h$ holds columns $12h$ to $12h + 11$ of the last axis. So head 3, position 5 is column $3 \\times 12 + 5 = 41$. The transpose swaps the head and token axes but leaves the columns alone.',
+    'ml2-head-index', 4, 'sqn-self', ['bp-arrays', 'array-shapes', 'mi-theory'], 160, 'sequence/l11-many-heads',
+    'A fused projection returns `x` of shape (2, 10, 144), with queries, keys and values side by side. Code splits it with `out = x.reshape(2, 10, 3, 4, 12).transpose(2, 0, 3, 1, 4)`, of shape (3, 2, 4, 10, 12): query, key or value first, then batch, head, token and head dimension. The entry `out[1, 0, 3, 7, 5]` equals `x[0, 7, c]`. What is `c`?',
+    1 * 48 + 3 * 12 + 5, None,
+    [('no-which', 3 * 12 + 5, 'You left out which of query, key or value. Each owns a block of 48 columns, and the key is the second block.'),
+     ('head-first', 3 * 36 + 1 * 12 + 5, 'You put the head before the query-key-value index. The last axis reads as (3, 4, 12), so the three-way index comes first.')],
+    'The key block starts at column 48, head 3 adds 36, and the fifth entry adds 5.',
+    'The reshape reads the 144 columns as 3 blocks of 4 heads of 12; the transpose only moves the other axes.',
+    'The last axis of 144 is read as (3, 4, 12), with the 12 changing fastest. So the column is $48 \\times 1 + 12 \\times 3 + 5 = 89$. The transpose moves the token and query-key-value axes but leaves every column where it was.',
     label='Column', placeholder='a whole number'))
 
 std, sep = 64 * 128 * 9, 64 * 9 + 64 * 128
 ml2.append(num_item(
-    'ml2-separable-saving', 4, 'cnn-layers', ['network-params', 'parameter-counts', 'mi-theory'], 180, 'cnn/l7-counting-parameters',
+    'ml2-separable-saving', 4, 'cnn-layers', ['network-params', 'parameter-counts', 'mi-theory'], 160, 'cnn/l7-counting-parameters',
     'A 3 by 3 convolution maps 64 channels to 128, with no biases. A depthwise separable version uses one 3 by 3 filter per input channel, then a 1 by 1 convolution from 64 to 128. How many times more weights does the standard layer have? Give two decimals.',
     round(std / sep, 2), 2,
     [('no-depthwise', round(std / (64 * 128), 2), 'You left out the depthwise filters, $64 \\times 9 = 576$ weights.'),
@@ -161,7 +161,7 @@ ml2.append(num_item(
 
 jm = (math.log2(5) + math.log2(1.25)) / 2
 ml2.append(num_item(
-    'ml2-mixed-confidence', 4, 'if-cross', ['cross-entropy', 'softmax-cross-entropy', 'mi-theory'], 180, 'info/l5-paying-for-the-wrong-model',
+    'ml2-mixed-confidence', 4, 'if-cross', ['cross-entropy', 'softmax-cross-entropy', 'mi-theory'], 160, 'info/l5-paying-for-the-wrong-model',
     'On half the tokens of a test text a model gives the true token probability 0.2, and on the other half 0.8. What is its mean loss in bits per token? Give four decimals.',
     round(jm, 4), 4,
     [('mean-prob', 1, 'You averaged the probabilities to 0.5 first. The loss averages the logs, and $-\\log_2$ is convex, so it is higher.'),
@@ -173,22 +173,22 @@ ml2.append(num_item(
 
 ml2.append(num_item(
     'ml2-sum-not-mean', 2, 'bp-backward', ['backprop-by-hand', 'mi-theory'], 90, 'backprop/l11-the-training-loop',
-    'A training loop was tuned with the loss averaged over a batch of 64. A refactor sums the per-example losses instead and keeps the same learning rate. By what factor does each step\'s size change?',
+    'A training loop uses plain SGD and was tuned with the loss averaged over a batch of 64. A refactor sums the per-example losses instead and keeps the same learning rate. By what factor does each step\'s size change?',
     64, None,
     [('root', 8, 'You took the square root of 64. Summing 64 losses multiplies every gradient by 64 exactly.'),
      ('inverted', 1 / 64, 'You divided. A sum is 64 times the mean, so the steps grow.')],
     'The sum is 64 times the mean, and so is its gradient.',
     'Compare the sum of 64 terms with their mean.',
-    'The gradient of a sum is the sum of the gradients, which is 64 times their mean. So every step is 64 times larger at the same rate. Divide the rate by 64, or average again.',
+    'The gradient of a sum is the sum of the gradients, which is 64 times their mean. So every plain SGD step is 64 times larger at the same rate: divide the rate by 64, or average again. Adam would barely notice, since it divides the gradient by its own scale.',
     label='Factor', placeholder='a number', wtol={'abs': 0.0005}))
 
 ml2.append(ch_item(
     'ml2-window-overlap', 4, 'mk-eval', ['vl-leakage', 'mi-theory'], 150, 'makemore/l10-train-dev-test',
     'You cut 2,000 documents into overlapping 512-token windows, shuffle all the windows, and put 10% aside as a test set. Test loss is far below the loss on a fresh batch of documents. Why?',
     [('a', 'Overlapping windows of one document land in both sets, so the test text was trained on.', None),
-     ('b', 'Ten per cent is too small a test set to measure loss well.', 'You blamed the test size. A small set is noisy, not biased low.'),
+     ('b', 'Ten per cent is too small a test set to measure loss well, so the figure is noisy and could land either way.', 'You blamed the test size. A small set is noisy, not biased low.'),
      ('c', 'Shuffling changes the order of tokens inside each window.', 'You thought the shuffle reorders tokens. It moves whole windows only.'),
-     ('d', 'The model underfits, so its test loss is optimistic.', 'You blamed underfitting. That raises loss on both sets.')],
+     ('d', 'The model underfits, so its loss on the test windows is lower than its loss on any fresh text.', 'You blamed underfitting. That raises loss on both sets.')],
     'The split must be made by document, before the windows are cut.',
     'Ask whether any test token also appeared in training.',
     'Windows overlap, so most of each test window also sits inside a training window. Split by document first, then cut windows. The fresh documents give the honest figure.'))
@@ -218,31 +218,33 @@ ml2.append(num_item(
 
 ml2.append(ch_item(
     'ml2-probe-control', 4, 'ip-features', ['ip-features', 'mi-theory'], 150, 'interp/l9-more-features-than-dimensions',
-    'A linear probe on layer 6 predicts each word\'s part of speech with accuracy 0.91. The same probe trained on a control task, where every word type gets a fixed random label, reaches 0.86. What is the fair reading?',
+    'A linear probe is a small classifier fitted to one layer\'s activations, so that a property can be read off them. One on layer 6 predicts each word\'s part of speech with accuracy 0.91. The same probe trained on a control task, where every word type gets a fixed random label, reaches 0.86. What is the fair reading?',
     [('a', 'Most of the 0.91 is the probe memorising word types, not the layer.', None),
-     ('b', 'Layer 6 clearly encodes part of speech, since 0.91 is high.', 'You read the accuracy alone. The control shows the probe gets 0.86 with no linguistic signal.'),
-     ('c', 'The control task proves the layer holds random noise.', 'You read the control as a test of the layer. It measures what the probe can learn by itself.'),
+     ('b', 'Layer 6 clearly encodes part of speech, since 0.91 is far above chance for a tagging task.', 'You read the accuracy alone. The control shows the probe gets 0.86 with no linguistic signal.'),
+     ('c', 'The control task proves the layer holds random noise, so the probe result should be thrown out.', 'You read the control as a test of the layer. It measures what the probe can learn by itself.'),
      ('d', 'A larger probe would settle it by raising both scores.', 'You reached for capacity. A bigger probe memorises more and narrows the gap.')],
     'The gap of 0.05 over the control is the evidence, and it is small.',
     'Ask what the probe can reach on labels that mean nothing.',
     'A control task keeps the probe and the inputs but makes the labels meaningless. Selectivity is the gap, $0.91 - 0.86 = 0.05$. A small gap says the probe, not the layer, does most of the work.'))
 
 ml2.append(bank_item(
-    'ml2-count-params', 3, 'mi-code', ['mi-code', 'parameter-counts'], 300, 'cnn/l7-counting-parameters',
-    'Complete `count_params`.',
-    code_widget('def count_params(layers):\n    ...\n',
-                [C.cp_tests[0], C.cp_tests[5]], C.cp_tests, C.CP_SOL,
-                [(C.CP_NOBIAS, 1, 'Leaves out the dense biases.'),
-                 (C.CP_CONV, 2, 'Gives each filter one input channel.'),
-                 (C.CP_NORM, 3, 'Counts a layer norm as d parameters instead of 2d.'),
-                 (C.CP_EMB, 4, 'Gives the embedding a bias.')], HOW_INT),
-    dict(CODE_FB, generic='Not all tests pass yet. Check one layer of each kind on its own.',
-         byKey={'test-1': 'A dense layer has a bias for each output unit as well as its weights.',
-                'test-2': 'Each filter spans every input channel, so its weights are c_in times k times k.',
-                'test-3': 'A layer norm has a gain and a shift for each of its d features.',
-                'test-4': 'An embedding is a lookup table of vocab rows: it has no bias.'}),
-    'Add, layer by layer: a dense layer has $n_{in} n_{out} + n_{out}$, a convolution $c_{in} c_{out} k^2 + c_{out}$, a layer norm $2d$ and an embedding $V d$. The input size never enters a convolution\'s count. One loop with a branch per kind does it.',
-    prose="`count_params(layers)` returns the number of parameters in a list of layers. Each layer is a tuple. `('dense', n_in, n_out)` has a bias per output. `('conv', c_in, c_out, k)` has square $k$ by $k$ filters and a bias per filter. `('norm', d)` is a layer norm with a gain and a shift per feature. `('embed', vocab, d)` has no bias. `count_params([('dense', 4, 3)])` is 15.",
+    'ml2-llama-params', 3, 'mi-code', ['mi-code', 'parameter-counts'], 300, 'gpt/l13-counting-parameters',
+    'Complete `llama_params`.',
+    code_widget('def llama_params(vocab, d, n_layers, n_heads, n_kv_heads, d_ff, tied):\n    ...\n',
+                [C.lp_tests[4], C.lp_tests[5]], C.lp_tests, C.LP_SOL,
+                [(C.LP_FINAL, 1, 'Leaves out the final norm.'),
+                 (C.LP_TIED, 2, 'Never adds an output head of its own, even when the head is not tied.'),
+                 (C.LP_NORM, 3, 'Counts one norm per layer instead of two.'),
+                 (C.LP_MHA, 4, 'Gives keys and values a full set of heads instead of n_kv_heads.'),
+                 (C.LP_PLAIN, 5, 'Counts two matrices in the MLP instead of three.')], HOW_INT),
+    dict(CODE_FB, generic='Not all tests pass yet. Try zero layers first, then one layer with no MLP.',
+         byKey={'test-1': 'One more norm follows the last layer, with a gain for each of the d features.',
+                'test-2': 'When tied is false the output head is a further vocab by d matrix.',
+                'test-3': 'Each layer has two norms, one before attention and one before the MLP, with d gains each.',
+                'test-4': 'Keys and values have n_kv_heads heads of size d // n_heads, not a full d.',
+                'test-5': 'The gated MLP has three matrices of d by d_ff: gate, up and down.'}),
+    'Per layer add attention, the MLP and two norms. Queries and the output projection are $d \\times d$ each, keys and values are $d \\times n_{kv}(d/n_h)$ each, the gated MLP is $3 d\\, d_{ff}$, and the norms are $2d$. Then add the token table, a final norm of $d$, and a $V \\times d$ head when it is not tied.',
+    prose="`llama_params(vocab, d, n_layers, n_heads, n_kv_heads, d_ff, tied)` counts the parameters of a decoder with no biases anywhere. The token table is `vocab` by `d`. Each layer holds a query and an output matrix, both `d` by `d`, and a key and a value matrix, each `d` by `n_kv_heads * (d // n_heads)`, because several query heads can share one key-value head. It also holds a gated MLP of three `d` by `d_ff` matrices, and two RMS norms with `d` gains each. One more RMS norm follows the last layer. With `tied` true the output head reuses the token table; otherwise it is another `vocab` by `d` matrix. `llama_params(100, 8, 1, 2, 2, 16, True)` is 1464.",
     style='coding'))
 
 write('bank/ml-2.json', {'id': 'ml-2', 'name': 'Machine learning interviews, set 2',
@@ -265,7 +267,7 @@ ml3.append(num_item(
 
 ppl_b = 2 ** 1.75
 ml3.append(num_item(
-    'ml3-batch-perplexity', 4, 'if-cross', ['cross-entropy', 'softmax-cross-entropy', 'mi-theory'], 180, 'info/l7-perplexity',
+    'ml3-batch-perplexity', 4, 'if-cross', ['cross-entropy', 'softmax-cross-entropy', 'mi-theory'], 160, 'info/l7-perplexity',
     'A model gives four test tokens true-token probabilities 0.5, 0.25, 0.125 and 0.5. What is its perplexity on those four tokens? Give four decimals.',
     round(ppl_b, 4), 4,
     [('arith', round(1 / 0.34375, 4), 'You inverted the plain mean of the probabilities. Perplexity uses their geometric mean.'),
@@ -302,8 +304,8 @@ ml3.append(num_item(
 
 up = 1 - 0.2 ** 4
 ml3.append(num_item(
-    'ml3-upsample-leak', 4, 'llm-lookahead', ['vl-leakage', 'mi-theory'], 180, 'validation/l9-knows-the-answer',
-    'To balance classes you copy every rare-class row 5 times, then split all rows at random, 80% to training and 20% to test. A rare-class row lands in test. What is the chance that at least one of its 4 copies is in training? Give four decimals.',
+    'ml3-upsample-leak', 4, 'llm-lookahead', ['vl-leakage', 'mi-theory'], 160, 'validation/l9-knows-the-answer',
+    'To balance classes you copy rare-class rows until each appears 5 times in all, then split all rows at random, 80% to training and 20% to test. One copy of a rare-class row lands in test. What is the chance that at least one of its other 4 copies is in training? Give four decimals.',
     round(up, 4), 4,
     [('one-copy', 0.8, 'You checked one copy only. Any of the 4 copies in training leaks the row.'),
      ('all-copies', round(0.8 ** 4, 4), 'You asked for all 4 copies in training. One is enough.')],
@@ -313,7 +315,7 @@ ml3.append(num_item(
     placeholder='four decimals'))
 
 ml3.append(num_item(
-    'ml3-loss-floor', 4, 'gpt-scale', ['scaling-law', 'mi-theory'], 180, 'gpt/l15-power-laws',
+    'ml3-loss-floor', 4, 'gpt-scale', ['scaling-law', 'mi-theory'], 160, 'gpt/l15-power-laws',
     'Three models, each ten times larger than the last, reach losses 3.0, 2.5 and 2.25. Assume $L = E + A N^{-\\alpha}$, so the reducible part shrinks by the same factor each tenfold. What is the floor $E$?',
     2.0, 2,
     [('last', 2.25, 'You took the largest model\'s loss as the floor. The loss is still falling there.'),
@@ -328,8 +330,8 @@ ml3.append(ch_item(
     'A maze agent gets reward 0 each step and 10 at the exit, and episodes end at the exit. A colleague adds 1 to every step\'s reward, and another multiplies every reward by 3. Which change can alter the best policy?',
     [('a', 'Adding 1: a bonus for each step can make long wandering pay more than reaching the exit.', None),
      ('b', 'Multiplying by 3: larger rewards change which path is best.', 'You thought scale changes the ranking. Every return triples, so the order of policies stays.'),
-     ('c', 'Neither: shifting and scaling rewards never change the policy.', 'You treated a shift like a scale. A shift changes returns by the episode length, which differs by policy.'),
-     ('d', 'Both, because any change to rewards changes the values.', 'You confused values with the policy. Values change under both, but scaling keeps their order.')],
+     ('c', 'Neither: shifting and scaling rewards never change the policy, since the best path stays the best path.', 'You treated a shift like a scale. A shift changes returns by the episode length, which differs by policy.'),
+     ('d', 'Both, because any change to rewards changes the values, and the policy follows the values.', 'You confused values with the policy. Values change under both, but scaling keeps their order.')],
     'A per-step shift pays by episode length, so policies with different lengths move by different amounts.',
     'Write each policy\'s return as a sum over its steps.',
     'Scaling by 3 multiplies every return by 3 and keeps their order. Adding 1 per step adds the episode length, which favours long episodes. So the shift can change the best policy and the scale cannot.'))
@@ -346,21 +348,25 @@ ml3.append(num_item(
     placeholder='a decimal', wtol={'abs': 0.005}))
 
 ml3.append(bank_item(
-    'ml3-calibration-error', 4, 'mi-code', ['mi-code', 'standard-error'], 420, 'post-train/l13-error-bars',
-    'Complete `ece`.',
-    code_widget('def ece(conf, correct, n_bins):\n    ...\n',
-                [C.ece_tests[0], C.ece_tests[1]], C.ece_tests, C.ECE_SOL,
-                [(C.ECE_SIGN, 2, 'Drops the absolute value, so over- and underconfident bins cancel.'),
-                 (C.ECE_EDGE, 3, 'Puts a confidence of exactly 1.0 in a bin past the last one.'),
-                 (C.ECE_MAX, 4, 'Returns the largest bin gap instead of the weighted average.'),
-                 (C.ECE_UNW, 6, 'Averages the bin gaps without weighting by bin size.')], HOW_CLOSE),
-    dict(CODE_FB, generic='Not all tests pass yet. Try a confidence of exactly 1.0, and bins of unequal size.',
-         byKey={'test-2': 'Take the absolute gap in each bin: an overconfident bin must not cancel an underconfident one.',
-                'test-3': 'A confidence of 1.0 belongs in the last bin. Clamp the bin index to n_bins - 1.',
-                'test-4': 'Calibration error averages the gaps over all bins; it is not the largest gap.',
-                'test-6': 'Weight each bin\'s gap by its share of the predictions.'}),
-    'Put each prediction in bin $\\min(\\lfloor c \\cdot n \\rfloor, n - 1)$. In each non-empty bin take the absolute gap between accuracy and mean confidence. Weight each gap by the bin\'s share of predictions and add.',
-    prose='Expected calibration error measures how far a model\'s confidence sits from its accuracy. Split $[0, 1]$ into `n_bins` equal bins and put each prediction in the bin of its confidence; a confidence of 1.0 goes in the last bin. Then add each non-empty bin\'s $|\\text{accuracy} - \\text{mean confidence}|$, weighted by its share of the predictions. `ece(conf, correct, n_bins)` takes confidences, 0 or 1 outcomes and the bin count. `ece([0.9, 0.9, 0.9, 0.9], [1, 1, 1, 0], 10)` is about 0.15.',
+    'ml3-adaptive-ece', 4, 'mi-code', ['mi-code', 'calibration'], 420, 'stat-learning/l13-calibration',
+    'Complete `adaptive_ece`.',
+    code_widget('def adaptive_ece(conf, correct, n_bins):\n    ...\n',
+                [C.ae_tests[0], C.ae_tests[1]], C.ae_tests, C.AE_SOL,
+                [(C.AE_SIGN, 1, 'Drops the absolute value, so over- and underconfident runs cancel.'),
+                 (C.AE_MAX, 2, 'Returns the largest run gap instead of the weighted sum.'),
+                 (C.AE_WIDTH, 3, 'Cuts equal-width confidence bins instead of equal-count runs.'),
+                 (C.AE_INPUT, 4, 'Cuts the runs in input order instead of sorting by confidence first.'),
+                 (C.AE_FLOOR, 5, 'Gives every run n // n_bins predictions and the remainder to the last run.'),
+                 (C.AE_UNW, 6, 'Averages the run gaps without weighting by run size.')], HOW_CLOSE),
+    dict(CODE_FB, generic='Not all tests pass yet. Try confidences that are not in order, and a count that does not divide evenly.',
+         byKey={'test-1': 'Take the absolute gap in each run: an overconfident run must not cancel an underconfident one.',
+                'test-2': 'Calibration error adds the weighted gaps; it is not the largest gap.',
+                'test-3': 'Cut the sorted list into runs of nearly equal count, not into equal-width confidence bins.',
+                'test-4': 'Sort the indices by confidence first, then cut the sorted list into runs.',
+                'test-5': 'Run j runs from position j * n // n_bins to (j + 1) * n // n_bins, so the sizes differ by at most one.',
+                'test-6': 'Weight each run\'s gap by its share of the predictions.'}),
+    'Sort the indices by confidence, then cut run $j$ from position $\\lfloor jn/k \\rfloor$ to $\\lfloor (j+1)n/k \\rfloor$ with whole-number division. In each run take the absolute gap between the share correct and the mean confidence. Weight each gap by the run\'s share of the predictions and add.',
+    prose='Equal-count calibration error sorts the predictions by confidence and cuts the sorted list into runs of nearly equal size, so no bin is crowded or empty. `adaptive_ece(conf, correct, n_bins)` takes confidences, 0 or 1 outcomes and the number of runs, which never exceeds the number of predictions. Sort by confidence, keeping ties in input order. With `n` predictions, run `j` holds the sorted positions from `j * n // n_bins` up to but not including `(j + 1) * n // n_bins`, using whole-number division, so no rounding of floats decides who goes where. In each run take the absolute gap between the share correct and the mean confidence, weight it by the run\'s share of the predictions, and add. `adaptive_ece([0.9, 0.9, 0.9, 0.9], [1, 1, 1, 0], 2)` is 0.25.',
     style='coding'))
 
 write('bank/ml-3.json', {'id': 'ml-3', 'name': 'Machine learning interviews, set 3',
@@ -374,8 +380,8 @@ ml4.append(ch_item(
     'ml4-learning-curve', 3, 'nt-general', ['bias-variance', 'mi-theory'], 120, 'stat-learning/l3-bias-variance',
     'With 1,000 training rows a model has training error 0.10 and validation error 0.30. With 4,000 rows the validation error is 0.22 and the training error 0.13. What is the best next step?',
     [('a', 'Collect more data or regularise: the gap is closing as rows are added, a sign of variance.', None),
-     ('b', 'Use a bigger model: the training error rose, so the model is too small.', 'You read the small rise in training error as bias. It rises because more rows are harder to memorise.'),
-     ('c', 'Stop: the validation error is now close to the noise floor.', 'You assumed a floor of 0.22. Nothing here measures the noise, and the curve is still falling.'),
+     ('b', 'Use a bigger model: the training error rose as rows were added, so the model is too small to fit them.', 'You read the small rise in training error as bias. It rises because more rows are harder to memorise.'),
+     ('c', 'Stop: the validation error of 0.22 is now close to the noise floor, so more data cannot help much.', 'You assumed a floor of 0.22. Nothing here measures the noise, and the curve is still falling.'),
      ('d', 'Train longer on the 1,000 rows to lower the training error.', 'You chased training error. The gap to validation is the problem, and longer training widens it.')],
     'A wide gap that narrows with more data marks variance.',
     'Compare the gap between training and validation error at both sizes.',
@@ -395,9 +401,9 @@ ml4.append(num_item(
 
 ctx = 0.2 * 4 + 0.8 * 2
 ml4.append(num_item(
-    'ml4-longer-context', 4, 'gpt-scale', ['sqn-attend', 'attention-arithmetic', 'mi-theory'], 180, 'gpt/l14-counting-compute',
+    'ml4-longer-context', 4, 'gpt-scale', ['sqn-attend', 'attention-arithmetic', 'mi-theory'], 160, 'gpt/l14-counting-compute',
     'At a context of 2,048 tokens, the attention scores and their weighted sums take 20% of a forward pass on one sequence; everything else costs the same per token. You double the context to 4,096 tokens. By what factor does the compute per sequence grow?',
-    ctx, 1,
+    round(ctx, 6), 1,
     [('all-linear', 2, 'You scaled everything with the length. The attention part grows with its square.'),
      ('all-quadratic', 4, 'You scaled everything with the square. Only the 20% of attention does.')],
     'The 20% grows fourfold and the 80% twofold.',
@@ -442,7 +448,7 @@ ml4.append(num_item(
 
 se_s = math.sqrt(100 * 0.09 + 100 * 0.25) / 200
 ml4.append(num_item(
-    'ml4-sampling-noise', 4, 'post-eval', ['post-eval', 'standard-error', 'mi-theory'], 240, 'post-train/l13-error-bars',
+    'ml4-sampling-noise', 4, 'post-eval', ['post-eval', 'standard-error', 'mi-theory'], 200, 'post-train/l13-error-bars',
     'A fixed set of 200 questions is answered once each at a nonzero temperature. On 100 questions the model is right with chance 0.9 per answer, on the other 100 with chance 0.5. What is the standard error of one run\'s accuracy from the sampling alone? Give four decimals.',
     round(se_s, 4), 4,
     [('pooled', round(math.sqrt(0.7 * 0.3 / 200), 4), 'You treated every answer as a coin with chance 0.7. Per-question chances differ, and their variances $p(1 - p)$ add.'),
@@ -464,19 +470,21 @@ ml4.append(num_item(
     label='Units of $10^{-3}$', placeholder='one decimal', wtol={'abs': 0.005}))
 
 ml4.append(bank_item(
-    'ml4-returns-to-go', 3, 'mi-code', ['mi-code', 'bellman-backups'], 300, 'rl/l14-reinforce',
-    'Complete `returns_to_go`.',
-    code_widget('def returns_to_go(rewards, gamma):\n    ...\n',
-                [C.rt_tests[4], C.rt_tests[2]], C.rt_tests, C.RT_SOL,
-                [(C.RT_AFTER, 1, 'Discounts the reward of the step itself as well as the future.'),
-                 (C.RT_REV, 2, 'Returns the list in reverse time order.'),
-                 (C.RT_ABS, 3, 'Discounts from time 0 instead of from each step.')], HOW_CLOSE),
-    dict(CODE_FB, generic='Not all tests pass yet. Try one reward, then three rewards with gamma 1.',
-         byKey={'test-1': 'The reward at step t is not discounted: G_t = r_t + gamma * G_{t+1}.',
-                'test-2': 'Return the returns in time order, the first step first.',
-                'test-3': 'Discount from each step, not from time 0: the next reward gets one factor of gamma.'}),
-    'Walk the rewards backwards, keeping $G \\leftarrow r + \\gamma G$, and reverse at the end. Each step then costs one multiply and one add. A forward sum per step would be quadratic.',
-    prose='Policy-gradient methods weight each step by its return to go, $G_t = r_t + \\gamma r_{t+1} + \\gamma^2 r_{t+2} + \\dots$ to the end of the episode. `returns_to_go(rewards, gamma)` returns the list of $G_t$ for every step, first step first, as floats. `returns_to_go([1, 1, 1], 0.5)` is `[1.75, 1.5, 1.0]`.',
+    'ml4-gae', 3, 'mi-code', ['mi-code', 'bellman-backups'], 360, 'rl/l15-baselines',
+    'Complete `gae`.',
+    code_widget('def gae(rewards, values, dones, last_value, gamma, lam):\n    ...\n',
+                [C.ga_tests[0], C.ga_tests[3]], C.ga_tests, C.GA_SOL,
+                [(C.GA_NOBOOT, 1, 'Starts the lookahead at 0 instead of last_value.'),
+                 (C.GA_NOLAM, 2, 'Returns the one-step error with no advantage carried back.'),
+                 (C.GA_NOGAMMA, 3, 'Carries the advantage back with lam alone, leaving gamma out.'),
+                 (C.GA_NODONE, 4, 'Ignores episode ends, so value and advantage leak across them.')], HOW_CLOSE),
+    dict(CODE_FB, generic='Not all tests pass yet. Try one step with a non-zero last_value, then a rollout with an episode end in the middle.',
+         byKey={'test-1': 'The final step looks ahead to the value of the state after it: start from last_value.',
+                'test-2': 'Carry the advantage back with a factor of gamma times lam, so that with both at 1 every later error is summed.',
+                'test-3': 'The carried factor is gamma times lam: leaving gamma out makes later errors count for too much.',
+                'test-4': 'At an episode end nothing follows: use 0 for the next value and carry no advantage back across it.'}),
+    'Walk the steps backwards, carrying $A \\leftarrow \\delta + \\gamma\\lambda(1 - d)A$ and counting the next value only when the episode goes on. Each step costs a few operations, so the rollout is linear. At $\\lambda = 0$ the result is the one-step error, and at $\\lambda = 1$ it is the discounted return minus the baseline.',
+    prose='An advantage says how much better an action did than the value estimate expected. The generalised advantage estimate blends one-step errors, $\\delta_t = r_t + \\gamma V(s_{t+1}) - V(s_t)$, by $A_t = \\delta_t + \\gamma\\lambda A_{t+1}$. `gae(rewards, values, dones, last_value, gamma, lam)` returns $A_t$ for every step of a rollout that may hold several episodes, as floats. `values[t]` is $V(s_t)$, and `last_value` is $V$ of the state after the final step. `dones[t]` is 1 when an episode ended at step `t`: nothing follows it, so $V(s_{t+1})$ counts as 0 and no advantage is carried back across it. `gae([1.0], [0.5], [0], 2.0, 0.9, 0.95)` is `[2.3]`.',
     style='coding'))
 
 write('bank/ml-4.json', {'id': 'ml-4', 'name': 'Machine learning interviews, set 4',

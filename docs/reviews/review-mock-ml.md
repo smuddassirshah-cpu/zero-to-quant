@@ -69,3 +69,55 @@ No template is shared between the two versions. Against the lessons, three of th
 ## Not done
 
 Playthrough (desktop and `--mobile`) of the six files: the brief forbids a browser, and the author reports both green. Nothing was edited and no `build.py` was run.
+
+## Fix pass
+
+I recomputed every new or changed number before writing it: exact fractions and an independent route for each (a Beta(2, 2) simulation for the prompts-by-samples standard errors, NumPy index arithmetic for the fused layout, scikit-learn for average precision, a forward-sum implementation for the advantage estimate, shape products for the parameter count). The generators `gen_items.py`, `gen_mocks.py`, `gen_lib.py` and `code_items.py` were edited and rerun, and `check_numbers.py` extended; the JSON diff touches only the items named below, the six paces, and the draw markers. No `build.py` ran. The six JSON files are reproduced byte for byte by the generators.
+
+Status: fixed 22, fixed in part 3 (the rest declined, with the reason on each line: 12 teaching probes, 13 the extra bank file, 19 the chapter citation), disputed 0, deferred 0. Findings 1 to 25 below follow the order of the review. Graded keys changed are listed at the end.
+
+### Errors (5 fixed)
+
+1. ml4-returns-to-go: fixed. Replaced by `ml4-gae`, `gae(rewards, values, dones, last_value, gamma, lam)`: the generalised advantage estimate over a rollout with episode ends and a bootstrap value. No lesson codes lambda or episode flags (searched `rl`, `post-train`, every course for "gae", "advantage" code). Four mutants, each failing a distinct test, with a `byKey` line each. Requires `rl/l15-baselines`.
+2. v2-rank-auc: fixed. Replaced by `v2-average-precision`, the average of the precision at each positive of a ranking (scores distinct, so no tie rule). Same size as `top_p_keep` (a sort and a running total), difficulty 4, pace 900 s. No lesson has it (`average precision` appears nowhere). Three mutants.
+3. ml3-calibration-error: fixed. Replaced by `ml3-adaptive-ece`: equal-count runs of the sorted confidences, run `j` from position `j * n // n_bins` to `(j + 1) * n // n_bins`. Six mutants. The lesson's bins are equal-width, and one mutant is exactly that.
+4. v2-clustered-benchmark: fixed. Replaced by `v2-prompts-samples`: 40 prompts with 25 samples each, a between-prompt variance of 0.05 and a within-prompt variance of 0.20. Parts: the share of variance from the prompt (0.20), the standard error of the pass rate (0.0381, checked by simulation), and which spend of 4,000 answers halves it (four times the prompts: 160 by 25 gives 0.0190; four times the samples gives 0.0361). Not the passages-and-design-effect setup of `post-train` l13, and not the paired comparison of l14.
+5. ml2-count-params: fixed. Replaced by `ml2-llama-params(vocab, d, n_layers, n_heads, n_kv_heads, d_ff, tied)`: grouped-query attention, a gated three-matrix MLP, RMS norms, no biases, an optional tied head. `conv` and `dense` tuples are gone. Five mutants, each first failing its own test (zero layers isolates the final norm and the head; no MLP isolates the norms and the key-value heads).
+
+### Warnings (13: 11 fixed, 2 fixed in part)
+
+6. ml3-calibration-error test 6: fixed by the replacement. The new task states the binning rule as whole-number positions, so no float division decides a bin, and no test puts a float on an edge. A correct `int(c / (1.0 / n_bins))` style solution cannot fail.
+7. v1-top-p `p = 0`: fixed. Test 9 `top_p_keep([0.2, 0.5, 0.3], 0.0)` expects `[1]`; mutant `TP_EMPTY` (checks the total before adding) fails it first; `byKey` line `test-9`; the how line says 9 hidden tests. The other 8 tests are unchanged.
+8. Choice items (11): fixed. The key is no longer the longest in any of them (it was in all 11). Distractors now carry reasons of their own, and one distractor per item stays shorter than the key. Keys unchanged. Lengths (key against others): ml2-window-overlap 87/108/57/94, ml2-probe-control 67/90/95/54, ml3-shifted-rewards 88/59/103/90, ml4-learning-curve 90/102/98/59, v1 moe 68/82/41/80, v1 noise 82/77/88/80, v1 off-policy 68/82/76/54, v2 speculative 74/79/66/74, v2 weight-average 71/76/70/61, v2 prompts-samples 90/108/87/68, v2 lambda 55/77/78/28.
+9. ml3-upsample-leak: fixed. "...copy rare-class rows until each appears 5 times in all... One copy of a rare-class row lands in test. What is the chance that at least one of its other 4 copies is in training?" The key 0.9984 is unchanged.
+10. No calculator against four decimals: fixed by the second option. Both mocks now say a calculator is allowed (description and the check box and its detail). The bank keeps its four-decimal tolerances.
+11. v2-direct-indirect: fixed. New setup: total 2.0, direct 3.0, the rest through two later heads, head P adds -2.5, what does Q add (1.5). The stem no longer says "removing", so the effect-of-removal sign reading is gone. Slips: -1.0 (the whole indirect effect) and -3.5 (P's share taken the wrong way round).
+12. ml2-probe-control: fixed in part. The question now defines a linear probe in one sentence, and the item is in neither mock's draw (the markers leave `ip-features` out), so a learner who has not met level 3 of `interp` is never dealt it. Declined: teaching probes in a lesson, because that is a course file; recorded as a need for the `interp` owner. `requires` stays on `interp/l9-more-features-than-dimensions`, the nearest lesson. `v1-probe-base-rate` has the same one-sentence definition.
+13. Draw of `bank/ml`: fixed in part. (a) Marker tags keep each version's fixed Quickfire families out of its pool. (b) `difficulty: [3, 4]`. (d) Drawn paces cut to 160 s (200 s for `ml4-sampling-noise`), so the worst Quickfire is 1,330 s of 1,500. (c) Declined: one more bank file of eight theory items is new content outside the named files, with its own number script, fresh check and review; two or three fresh sittings per version remain, and the drill and bank decks still serve repeats. Recorded for the next wave.
+14. v2-loss-down-score-flat: fixed. "your old training mix" in the prompt; the model answer says memorised items would explain the gap but the overlapping questions may be easier or more common; a rubric line (1 point) asks for the confound. The rubric still sums to 10 (the detection line went from 2 to 1).
+15. ml2-sum-not-mean: fixed. "A training loop uses plain SGD..."; the explanation adds that Adam would barely notice. Key 64 unchanged.
+16. Version comparability: fixed. Both coding papers are new, difficulty 4, pace 900 s; the fixed Quickfire items are 4 and 4 in both (`v1-exact-match` 3 to 4); the Research discussion pace is 900 s of 1,200 in both.
+17. ml2-head-index: fixed. The item now asks for a column of a fused query-key-value output, `x.reshape(2, 10, 3, 4, 12).transpose(2, 0, 3, 1, 4)`, `out[1, 0, 3, 7, 5]`, key 89. It is a different direction from the lesson's "which head holds feature 37".
+18. interview-ml prep path: fixed. Steps added before `ml-int`: `research-int/level-2` (must), `stat-learning/level-3`, `stat-learning/l16-groups-nobody-labelled` (the lesson the second level of `ml-int` names, which is in level 4), `validation/level-2`, `research-int/level-3` and `ensembles/level-3` (should). The review named three; the other three are the remaining requires of `ml-int` levels 2 and 3 (`coding-int/L4` is `gate: false`, so no step). Seven readiness reasons (`ai-basics`, `ai-use`, `ai-safety`, `ai-papers`, `llm-apps`, `representations`, `makemore`, six tables each) now say "not a step of the `interview-ml` prep path". `readiness-sums.mjs` OK.
+
+### Notes (7: 6 fixed, 1 fixed in part)
+
+19. Models and description: fixed in part. The description says the guide is written for machine learning engineering and data science roles and that the research slant is the app's own. Declined: citing a chapter, because the book cannot be opened here and a guessed chapter would be a false citation; the report says so.
+20. ml4-longer-context: fixed. `widget.answer` is 2.4.
+21. v1-one-seed-claim: noted in the report as a taught method (spread across seeds, paired seeds) with new numbers and a new question.
+22. v2-clustered-benchmark part 3, option b: superseded. The item is replaced and the option is gone.
+23. v2-loss-down-score-flat method share: noted in the report (clean and flagged scores, `post-train` l15).
+24. v1-probe-base-rate: fixed. The key is 4.53 (was 4.525). The tolerance is 0.02 (was 0.01), because a learner who rounds the standard error to 0.0177 as the page shows gets 4.52, which the old band missed by 0.0002 on the rounded route; the wrong values 5.22 and 256 stay outside.
+25. docs/readiness.md: no change to a quant figure, as the review found; only the seven reasons in 18.
+
+### Graded keys, tolerances and slips changed (old to new)
+
+- ml2-head-index: key 41 to 89; slips 23 and 35 (`5 * 4 + 3`, `3 * 10 + 5`) to 41 (left out which of q, k, v) and 125 (head before q-k-v).
+- v2-direct-indirect: key -1.0 to 1.5; slips 5.0 and 1.0 to -1.0 and -3.5.
+- v1-probe-base-rate: key 4.525 to 4.53; tolerance 0.01 to 0.02; second slip unchanged.
+- ml4-longer-context: key 2.4000000000000004 to 2.4.
+- v2-clustered-benchmark (design effect 2.2, standard error 0.0215, choice 455 independent questions) replaced by v2-prompts-samples: keys 0.20 (tolerance 0.005), 0.0381 (tolerance 0.0005), choice "four times the prompts"; slips 0.25, 0.8, 0.0158, 0.0354.
+- Code items replaced (hidden tests, not numeric keys): ml4-returns-to-go to ml4-gae (8 tests), ml3-calibration-error to ml3-adaptive-ece (8 tests), ml2-count-params to ml2-llama-params (8 tests), v2-rank-auc to v2-average-precision (8 tests). v1-top-p gains a ninth test, expected `[1]`.
+- Choice keys: no key changed; ml3-upsample-leak, ml2-sum-not-mean and the draw filters change no expected value.
+
+Checks (from `app/`): validator 0 errors; voice scan 0 and 0 at 35 words; `run-number-scripts.mjs --only mock-ml` exit 0 and the script ALL AGREE under `ZQ_NUMBERS_STRICT=1`; fresh-check `--bank ml-1` to `ml-4` and `--exam` on both mocks 0 hits; same-course-reuse nothing; grade-all `--code --strict-feedback --timing` and the four playthroughs as recorded in the hand-back.

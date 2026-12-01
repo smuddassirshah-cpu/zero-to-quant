@@ -12,21 +12,22 @@
       "tags": [
         "bp-arrays",
         "array-shapes",
-        "mi-theory"
+        "mi-theory",
+        "ml-quick"
       ],
       "role": [
         "research"
       ],
       "style": "statistics",
       "source": "Original",
-      "pace": 180,
+      "pace": 160,
       "requires": [
         "sequence/l11-many-heads"
       ],
-      "question": "An activation `x` of shape (2, 10, 48) is split into 4 heads: `h = x.reshape(2, 10, 4, 12).transpose(0, 2, 1, 3)`, of shape (2, 4, 10, 12). The entry `h[1, 3, 7, 5]` equals `x[1, 7, c]`. What is `c`?",
+      "question": "A fused projection returns `x` of shape (2, 10, 144), with queries, keys and values side by side. Code splits it with `out = x.reshape(2, 10, 3, 4, 12).transpose(2, 0, 3, 1, 4)`, of shape (3, 2, 4, 10, 12): query, key or value first, then batch, head, token and head dimension. The entry `out[1, 0, 3, 7, 5]` equals `x[0, 7, c]`. What is `c`?",
       "widget": {
         "kind": "numeric",
-        "answer": 41,
+        "answer": 89,
         "tol": {
           "abs": 0
         },
@@ -34,15 +35,15 @@
         "label": "Column",
         "wrong": [
           {
-            "id": "swapped",
-            "value": 23,
+            "id": "no-which",
+            "value": 41,
             "tol": {
               "abs": 0
             }
           },
           {
-            "id": "tokens",
-            "value": 35,
+            "id": "head-first",
+            "value": 125,
             "tol": {
               "abs": 0
             }
@@ -50,15 +51,15 @@
         ]
       },
       "feedback": {
-        "correct": "Head 3 owns columns 36 to 47, and the fifth of those is 41.",
-        "generic": "The reshape cuts the 48 columns into 4 blocks of 12; the transpose only moves the token axis.",
+        "correct": "The key block starts at column 48, head 3 adds 36, and the fifth entry adds 5.",
+        "generic": "The reshape reads the 144 columns as 3 blocks of 4 heads of 12; the transpose only moves the other axes.",
         "byKey": {
-          "swapped": "You put the head index inside: $5 \\times 4 + 3$. A reshape keeps the last axis fastest, so the column is $3 \\times 12 + 5$.",
-          "tokens": "You used the 10 tokens as the head size. Each head holds 12 columns."
+          "no-which": "You left out which of query, key or value. Each owns a block of 48 columns, and the key is the second block.",
+          "head-first": "You put the head before the query-key-value index. The last axis reads as (3, 4, 12), so the three-way index comes first."
         }
       },
       "explain": {
-        "text": "Head $h$ holds columns $12h$ to $12h + 11$ of the last axis. So head 3, position 5 is column $3 \\times 12 + 5 = 41$. The transpose swaps the head and token axes but leaves the columns alone."
+        "text": "The last axis of 144 is read as (3, 4, 12), with the 12 changing fastest. So the column is $48 \\times 1 + 12 \\times 3 + 5 = 89$. The transpose moves the token and query-key-value axes but leaves every column where it was."
       }
     },
     {
@@ -70,14 +71,15 @@
       "tags": [
         "network-params",
         "parameter-counts",
-        "mi-theory"
+        "mi-theory",
+        "ml-quick"
       ],
       "role": [
         "research"
       ],
       "style": "statistics",
       "source": "Original",
-      "pace": 180,
+      "pace": 160,
       "requires": [
         "cnn/l7-counting-parameters"
       ],
@@ -128,14 +130,15 @@
       "tags": [
         "cross-entropy",
         "softmax-cross-entropy",
-        "mi-theory"
+        "mi-theory",
+        "ml-quick"
       ],
       "role": [
         "research"
       ],
       "style": "statistics",
       "source": "Original",
-      "pace": 180,
+      "pace": 160,
       "requires": [
         "info/l5-paying-for-the-wrong-model"
       ],
@@ -196,7 +199,7 @@
       "requires": [
         "backprop/l11-the-training-loop"
       ],
-      "question": "A training loop was tuned with the loss averaged over a batch of 64. A refactor sums the per-example losses instead and keeps the same learning rate. By what factor does each step's size change?",
+      "question": "A training loop uses plain SGD and was tuned with the loss averaged over a batch of 64. A refactor sums the per-example losses instead and keeps the same learning rate. By what factor does each step's size change?",
       "widget": {
         "kind": "numeric",
         "answer": 64,
@@ -231,7 +234,7 @@
         }
       },
       "explain": {
-        "text": "The gradient of a sum is the sum of the gradients, which is 64 times their mean. So every step is 64 times larger at the same rate. Divide the rate by 64, or average again."
+        "text": "The gradient of a sum is the sum of the gradients, which is 64 times their mean. So every plain SGD step is 64 times larger at the same rate: divide the rate by 64, or average again. Adam would barely notice, since it divides the gradient by its own scale."
       }
     },
     {
@@ -242,7 +245,8 @@
       ],
       "tags": [
         "vl-leakage",
-        "mi-theory"
+        "mi-theory",
+        "ml-quick"
       ],
       "role": [
         "research"
@@ -267,7 +271,7 @@
           },
           {
             "id": "b",
-            "text": "Ten per cent is too small a test set to measure loss well.",
+            "text": "Ten per cent is too small a test set to measure loss well, so the figure is noisy and could land either way.",
             "why": "You blamed the test size. A small set is noisy, not biased low."
           },
           {
@@ -277,7 +281,7 @@
           },
           {
             "id": "d",
-            "text": "The model underfits, so its test loss is optimistic.",
+            "text": "The model underfits, so its loss on the test windows is lower than its loss on any fresh text.",
             "why": "You blamed underfitting. That raises loss on both sets."
           }
         ]
@@ -299,7 +303,8 @@
       "tags": [
         "gpt-hardware",
         "flop-memory",
-        "mi-theory"
+        "mi-theory",
+        "quick-v1"
       ],
       "role": [
         "research"
@@ -357,7 +362,8 @@
       "tags": [
         "rl-td",
         "bellman-backups",
-        "mi-theory"
+        "mi-theory",
+        "ml-quick"
       ],
       "role": [
         "research"
@@ -425,7 +431,7 @@
       "requires": [
         "interp/l9-more-features-than-dimensions"
       ],
-      "question": "A linear probe on layer 6 predicts each word's part of speech with accuracy 0.91. The same probe trained on a control task, where every word type gets a fixed random label, reaches 0.86. What is the fair reading?",
+      "question": "A linear probe is a small classifier fitted to one layer's activations, so that a property can be read off them. One on layer 6 predicts each word's part of speech with accuracy 0.91. The same probe trained on a control task, where every word type gets a fixed random label, reaches 0.86. What is the fair reading?",
       "widget": {
         "kind": "choice",
         "layout": "stack",
@@ -439,12 +445,12 @@
           },
           {
             "id": "b",
-            "text": "Layer 6 clearly encodes part of speech, since 0.91 is high.",
+            "text": "Layer 6 clearly encodes part of speech, since 0.91 is far above chance for a tagging task.",
             "why": "You read the accuracy alone. The control shows the probe gets 0.86 with no linguistic signal."
           },
           {
             "id": "c",
-            "text": "The control task proves the layer holds random noise.",
+            "text": "The control task proves the layer holds random noise, so the probe result should be thrown out.",
             "why": "You read the control as a test of the layer. It measures what the probe can learn by itself."
           },
           {
@@ -463,7 +469,7 @@
       }
     },
     {
-      "id": "ml2-count-params",
+      "id": "ml2-llama-params",
       "difficulty": 3,
       "skills": [
         "mi-code"
@@ -479,105 +485,111 @@
       "source": "Original",
       "pace": 300,
       "requires": [
-        "cnn/l7-counting-parameters"
+        "gpt/l13-counting-parameters"
       ],
-      "prose": "`count_params(layers)` returns the number of parameters in a list of layers. Each layer is a tuple. `('dense', n_in, n_out)` has a bias per output. `('conv', c_in, c_out, k)` has square $k$ by $k$ filters and a bias per filter. `('norm', d)` is a layer norm with a gain and a shift per feature. `('embed', vocab, d)` has no bias. `count_params([('dense', 4, 3)])` is 15.",
-      "question": "Complete `count_params`.",
+      "prose": "`llama_params(vocab, d, n_layers, n_heads, n_kv_heads, d_ff, tied)` counts the parameters of a decoder with no biases anywhere. The token table is `vocab` by `d`. Each layer holds a query and an output matrix, both `d` by `d`, and a key and a value matrix, each `d` by `n_kv_heads * (d // n_heads)`, because several query heads can share one key-value head. It also holds a gated MLP of three `d` by `d_ff` matrices, and two RMS norms with `d` gains each. One more RMS norm follows the last layer. With `tied` true the output head reuses the token table; otherwise it is another `vocab` by `d` matrix. `llama_params(100, 8, 1, 2, 2, 16, True)` is 1464.",
+      "question": "Complete `llama_params`.",
       "widget": {
         "kind": "code",
         "language": "python",
-        "starter": "def count_params(layers):\n    ...\n",
+        "starter": "def llama_params(vocab, d, n_layers, n_heads, n_kv_heads, d_ff, tied):\n    ...\n",
         "examples": [
           {
-            "call": "count_params([('dense', 4, 3)])",
-            "expect": "15",
+            "call": "llama_params(100, 8, 1, 2, 2, 16, True)",
+            "expect": "1464",
             "compare": "equal"
           },
           {
-            "call": "count_params([('embed', 50, 16), ('norm', 16), ('dense', 16, 64), ('dense', 64, 16), ('norm', 16), ('dense', 16, 50)])",
-            "expect": "3842",
+            "call": "llama_params(50, 16, 2, 4, 2, 32, False)",
+            "expect": "6288",
             "compare": "equal"
           }
         ],
         "tests": [
           {
-            "call": "count_params([('dense', 4, 3)])",
-            "expect": "15",
+            "call": "llama_params(100, 8, 0, 2, 2, 16, True)",
+            "expect": "808",
             "compare": "equal"
           },
           {
-            "call": "count_params([('conv', 3, 8, 3)])",
-            "expect": "224",
+            "call": "llama_params(100, 8, 0, 2, 2, 16, False)",
+            "expect": "1608",
             "compare": "equal"
           },
           {
-            "call": "count_params([('norm', 16)])",
-            "expect": "32",
+            "call": "llama_params(100, 8, 1, 2, 2, 0, True)",
+            "expect": "1080",
             "compare": "equal"
           },
           {
-            "call": "count_params([('embed', 100, 8)])",
-            "expect": "800",
+            "call": "llama_params(100, 8, 1, 2, 1, 0, True)",
+            "expect": "1016",
             "compare": "equal"
           },
           {
-            "call": "count_params([])",
-            "expect": "0",
+            "call": "llama_params(100, 8, 1, 2, 2, 16, True)",
+            "expect": "1464",
             "compare": "equal"
           },
           {
-            "call": "count_params([('embed', 50, 16), ('norm', 16), ('dense', 16, 64), ('dense', 64, 16), ('norm', 16), ('dense', 16, 50)])",
-            "expect": "3842",
+            "call": "llama_params(50, 16, 2, 4, 2, 32, False)",
+            "expect": "6288",
             "compare": "equal"
           },
           {
-            "call": "count_params([('conv', 1, 4, 5), ('conv', 4, 4, 3), ('dense', 64, 10)])",
-            "expect": "902",
+            "call": "llama_params(64, 12, 3, 6, 3, 24, True)",
+            "expect": "4740",
             "compare": "equal"
           },
           {
-            "call": "count_params([('dense', 1, 1)] * 1000)",
-            "expect": "2000",
+            "call": "llama_params(32000, 64, 2, 8, 2, 176, False)",
+            "expect": "4184384",
             "compare": "equal"
           }
         ],
         "how": "Submit runs 8 hidden tests. Each result must equal the expected whole number.",
-        "solution": "def count_params(layers):\n    total = 0\n    for layer in layers:\n        kind = layer[0]\n        if kind == 'dense':\n            _, n_in, n_out = layer\n            total += n_in * n_out + n_out\n        elif kind == 'conv':\n            _, c_in, c_out, k = layer\n            total += c_in * c_out * k * k + c_out\n        elif kind == 'norm':\n            total += 2 * layer[1]\n        elif kind == 'embed':\n            total += layer[1] * layer[2]\n    return total\n",
+        "solution": "def llama_params(vocab, d, n_layers, n_heads, n_kv_heads, d_ff, tied):\n    kv = n_kv_heads * (d // n_heads)\n    attn = d * d + 2 * d * kv + d * d\n    mlp = 3 * d * d_ff\n    layer = attn + mlp + 2 * d\n    total = vocab * d + n_layers * layer + d\n    if not tied:\n        total += vocab * d\n    return total\n",
         "mutants": [
           {
-            "source": "def count_params(layers):\n    total = 0\n    for layer in layers:\n        kind = layer[0]\n        if kind == 'dense':\n            _, n_in, n_out = layer\n            total += n_in * n_out\n        elif kind == 'conv':\n            _, c_in, c_out, k = layer\n            total += c_in * c_out * k * k + c_out\n        elif kind == 'norm':\n            total += 2 * layer[1]\n        elif kind == 'embed':\n            total += layer[1] * layer[2]\n    return total\n",
+            "source": "def llama_params(vocab, d, n_layers, n_heads, n_kv_heads, d_ff, tied):\n    kv = n_kv_heads * (d // n_heads)\n    attn = d * d + 2 * d * kv + d * d\n    mlp = 3 * d * d_ff\n    layer = attn + mlp + 2 * d\n    total = vocab * d + n_layers * layer\n    if not tied:\n        total += vocab * d\n    return total\n",
             "test": 1,
-            "symptom": "Leaves out the dense biases."
+            "symptom": "Leaves out the final norm."
           },
           {
-            "source": "def count_params(layers):\n    total = 0\n    for layer in layers:\n        kind = layer[0]\n        if kind == 'dense':\n            _, n_in, n_out = layer\n            total += n_in * n_out + n_out\n        elif kind == 'conv':\n            _, c_in, c_out, k = layer\n            total += c_out * k * k + c_out\n        elif kind == 'norm':\n            total += 2 * layer[1]\n        elif kind == 'embed':\n            total += layer[1] * layer[2]\n    return total\n",
+            "source": "def llama_params(vocab, d, n_layers, n_heads, n_kv_heads, d_ff, tied):\n    kv = n_kv_heads * (d // n_heads)\n    attn = d * d + 2 * d * kv + d * d\n    mlp = 3 * d * d_ff\n    layer = attn + mlp + 2 * d\n    total = vocab * d + n_layers * layer + d\n    return total\n",
             "test": 2,
-            "symptom": "Gives each filter one input channel."
+            "symptom": "Never adds an output head of its own, even when the head is not tied."
           },
           {
-            "source": "def count_params(layers):\n    total = 0\n    for layer in layers:\n        kind = layer[0]\n        if kind == 'dense':\n            _, n_in, n_out = layer\n            total += n_in * n_out + n_out\n        elif kind == 'conv':\n            _, c_in, c_out, k = layer\n            total += c_in * c_out * k * k + c_out\n        elif kind == 'norm':\n            total += layer[1]\n        elif kind == 'embed':\n            total += layer[1] * layer[2]\n    return total\n",
+            "source": "def llama_params(vocab, d, n_layers, n_heads, n_kv_heads, d_ff, tied):\n    kv = n_kv_heads * (d // n_heads)\n    attn = d * d + 2 * d * kv + d * d\n    mlp = 3 * d * d_ff\n    layer = attn + mlp + d\n    total = vocab * d + n_layers * layer + d\n    if not tied:\n        total += vocab * d\n    return total\n",
             "test": 3,
-            "symptom": "Counts a layer norm as d parameters instead of 2d."
+            "symptom": "Counts one norm per layer instead of two."
           },
           {
-            "source": "def count_params(layers):\n    total = 0\n    for layer in layers:\n        kind = layer[0]\n        if kind == 'dense':\n            _, n_in, n_out = layer\n            total += n_in * n_out + n_out\n        elif kind == 'conv':\n            _, c_in, c_out, k = layer\n            total += c_in * c_out * k * k + c_out\n        elif kind == 'norm':\n            total += 2 * layer[1]\n        elif kind == 'embed':\n            total += layer[1] * layer[2] + layer[2]\n    return total\n",
+            "source": "def llama_params(vocab, d, n_layers, n_heads, n_kv_heads, d_ff, tied):\n    kv = d\n    attn = d * d + 2 * d * kv + d * d\n    mlp = 3 * d * d_ff\n    layer = attn + mlp + 2 * d\n    total = vocab * d + n_layers * layer + d\n    if not tied:\n        total += vocab * d\n    return total\n",
             "test": 4,
-            "symptom": "Gives the embedding a bias."
+            "symptom": "Gives keys and values a full set of heads instead of n_kv_heads."
+          },
+          {
+            "source": "def llama_params(vocab, d, n_layers, n_heads, n_kv_heads, d_ff, tied):\n    kv = n_kv_heads * (d // n_heads)\n    attn = d * d + 2 * d * kv + d * d\n    mlp = 2 * d * d_ff\n    layer = attn + mlp + 2 * d\n    total = vocab * d + n_layers * layer + d\n    if not tied:\n        total += vocab * d\n    return total\n",
+            "test": 5,
+            "symptom": "Counts two matrices in the MLP instead of three."
           }
         ]
       },
       "feedback": {
         "correct": "Every hidden test passed.",
-        "generic": "Not all tests pass yet. Check one layer of each kind on its own.",
+        "generic": "Not all tests pass yet. Try zero layers first, then one layer with no MLP.",
         "byKey": {
-          "test-1": "A dense layer has a bias for each output unit as well as its weights.",
-          "test-2": "Each filter spans every input channel, so its weights are c_in times k times k.",
-          "test-3": "A layer norm has a gain and a shift for each of its d features.",
-          "test-4": "An embedding is a lookup table of vocab rows: it has no bias."
+          "test-1": "One more norm follows the last layer, with a gain for each of the d features.",
+          "test-2": "When tied is false the output head is a further vocab by d matrix.",
+          "test-3": "Each layer has two norms, one before attention and one before the MLP, with d gains each.",
+          "test-4": "Keys and values have n_kv_heads heads of size d // n_heads, not a full d.",
+          "test-5": "The gated MLP has three matrices of d by d_ff: gate, up and down."
         }
       },
       "explain": {
-        "text": "Add, layer by layer: a dense layer has $n_{in} n_{out} + n_{out}$, a convolution $c_{in} c_{out} k^2 + c_{out}$, a layer norm $2d$ and an embedding $V d$. The input size never enters a convolution's count. One loop with a branch per kind does it."
+        "text": "Per layer add attention, the MLP and two norms. Queries and the output projection are $d \\times d$ each, keys and values are $d \\times n_{kv}(d/n_h)$ each, the gated MLP is $3 d\\, d_{ff}$, and the norms are $2d$. Then add the token table, a final norm of $d$, and a $V \\times d$ head when it is not tied."
       }
     }
   ]
