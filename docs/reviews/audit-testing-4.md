@@ -1,0 +1,64 @@
+# Concept audit: testing L4 (session 15, round 1, blind)
+
+Blind commit: 1fe0d93 (branch `audit-s15-testing-4`). Auditor: Fable, with no sight of any earlier review, audit, ledger or author report of this course until the ledger and findings below were committed.
+
+## Files read
+
+All of level 4, every line: `l13-matching-moments.json`, `l14-what-data-can-forget.json`, `l15-sharpness-of-the-peak.json`, `l16-best-possible-precision.json`, `l17-ratio-of-likelihoods.json`, `l18-counts-against-expectations.json`, `review-4.json`, `homework-4.json`, `problems-4.json`, and the four fluency files of the level (`fluency-l13`, `fluency-l15`, `fluency-l17`, `fluency-l18`). Stage 1 (curriculum 1.6, Statistics), so the full ledger applies.
+
+## Sources
+
+- Casella and Berger, *Statistical Inference*, 2nd edition: 6.2 (sufficiency: Def. 6.2.1, Thm 6.2.2, Factorisation Thm 6.2.6, Ex. 6.2.3, 6.2.8, 6.2.9, minimal sufficiency Def. 6.2.11 and Thm 6.2.13); 7.2.1 (method of moments, Ex. 7.2.2); 7.2.2 (maximum likelihood); 7.3.2 (Cramér-Rao: Thm 7.3.9, Cor. 7.3.10, Lemma 7.3.11, Ex. 7.3.13 the uniform, Cor. 7.3.15 attainment); 7.3.3 (Rao-Blackwell, Thm 7.3.17); 8.2.1 (likelihood-ratio tests, Def. 8.2.1, Ex. 8.2.2); 8.3.2 (Neyman-Pearson, Thm 8.3.12); 10.1.2 (asymptotic normality and efficiency of the MLE, Thm 10.1.12, conditions in 10.6.2); 10.2.1 (median, Ex. 10.2.3 and 10.2.4); 10.3.1 (Wilks, Thm 10.3.1 and 10.3.3, Ex. 10.3.4 multinomial); 10.3.2 (Wald and score tests).
+- Lehmann and Casella, *Theory of Point Estimation*, 2.5 (information under reparametrisation).
+- Agresti, *Categorical Data Analysis*, 1.5 and 3.2 (Pearson and likelihood-ratio statistics, independence, degrees of freedom).
+- Chernoff and Lehmann (1954), degrees of freedom when parameters are fitted to the raw data; Chernoff (1954) and Self and Liang (1987), likelihood-ratio tests on a boundary.
+- `docs/AUTHORING.md`, engine pass 7 package 1 item (2), for which key a code widget returns; DECISIONS, audit session 14 rulings.
+
+## Ledger and script
+
+- Ledger `docs/reports/audit-testing-4-ledger.md`: 1,974 rows. Verdicts: correct 1,960, wrong 1, imprecise 6, misleading 7.
+- Script `docs/reports/testing-L4-concepts.py`: 452 checks, each reading the JSON at its path; fixed seed 20261201. It exits 1 with 11 failing checks, all of them the findings below (findings 1 to 6 and 8; finding 7 is wording with no script check). Run time about 20 seconds.
+- Monte Carlo and exact results that support passes (ZQ_VERBOSE=1 prints them): size of the 5-cell Pearson test at n = 250, 0.0497; Poisson goodness of fit with the mean fitted to the raw counts, 0.0489 on 3 degrees of freedom and 0.0223 on 4; homework `gof_poisson` as taught, 0.046; the model answer's 10-cell normality test on 7 degrees of freedom, 0.055 (on 9 it is 0.020); two-variance likelihood-ratio test, 0.0505 under independent normal days and 0.40 under GARCH(1,1) clustering; two-rate exponential test with 40 and 60 fills, 0.0504; exact size of the Poisson test of l17 at n = 50, between 0.04 and 0.06; boundary null, 51% of statistics exactly 0 and a rejection rate of 0.024 at 3.841; normal against Student t, 59% of statistics under 0.01; overlapping 20-day windows, rejection rate 0.60; exact coverage of the review's 95% interval at n = 400, 0.95; Neyman-Pearson checked exhaustively over rejection regions of the binomial count.
+- Code widgets: every solution passes, every starter fails, and seven mutants were run through the page's compare rules to see which hidden test each named mistake first fails.
+
+## Verdict
+
+| severity | serious | minor |
+|---|---|---|
+| wrong | 0 | 1 |
+| imprecise | 0 | 3 |
+| misleading | 0 | 4 |
+
+Eight findings, none serious. The level states its hypotheses with care: the Cramér-Rao bound carries unbiasedness, regularity and the moving-support counterexample; Wilks' theorem carries the regular model, the interior null and nesting, with quiz items on each; the chi-squared lessons state the expected-count rule, raw counts, independence, and the degree of freedom lost per fitted parameter, including the Chernoff-Lehmann caveat. Every size and coverage claim held under simulation. One sentence is false as stated (finding 1). No graded key, slip value or hidden test is wrong.
+
+## What was checked
+
+- Hypotheses a learner drops. Cramér-Rao (l16 screens 2, 6, 7, quiz 0 and 3; C&B Thm 7.3.9): unbiasedness, support free of the parameter, differentiation under the integral, finite positive information, all stated; the biased n + 1 estimator and the uniform are both used as tests of the hypotheses. Asymptotic normality of the MLE (l15 screen 4; C&B Thm 10.1.12): independence, smoothness, fixed support, interior parameter stated. Wilks (l17 screen 4, quiz 1 and 2; C&B Thm 10.3.3): regular model, interior null, nested models stated; "when the null is true" is not (finding 5). Pearson (l18 screens 2, 6, 7, quiz 2 and 3): null true, expected counts not small, independent counts, raw counts, one degree of freedom per fitted parameter, all stated.
+- Conventions. Divisor n for moment estimates, said at l13 screen 2 and repeated wherever a variance is given; upper-tail rejection for chi-squared, said at l18 screen 2; the likelihood ratio written both ways, with the change of orientation announced at l17 screen 4; information per parameterisation (l15 screen 7).
+- Every graded key and slip was recomputed from the mistake its line names. Every printed p-value, cut-off and table entry was recomputed.
+- Finite-sample against asymptotic statements: l16 screen 3 (median, "for large n"), l16 screen 5 (bound attained only in the limit), l17 screen 5 (three tests agree only in large samples), l18 screen 6 (rule exact when fitted to the cell counts).
+- Course pointers: the quoted estimation sentence is in `estimation/l8-volatility-mle.json`; the correlation bound is in `random-vars/l11-moving-together.json`; the homework does contain the second information identity (`h-two-forms`).
+
+## Fix-pass read (round N-1 fix)
+
+Round 1: there is no previous fix. Skipped as the task directs.
+
+## Findings
+
+1. `l18-counts-against-expectations.json` | `screens[2].widget.options[1].why` | wrong, minor | "One of five days will look this extreme by chance" states a certainty. It is false: the most extreme of five weekdays reaches Monday's z only in a minority of years. | Monte Carlo, 200,000 multinomial years of 250 up days over 5 cells: some day has z of at least 1.897 in 0.182 of years, and |z| of at least 1.897 in 0.277. The direction of the point (choosing after looking inflates the evidence) is right; the stated frequency is not. | Replace the why with: "You picked the most unusual day after seeing the data. With five days to choose from, some day looks at least this extreme about one year in four; the overall test answers the question asked." Basis: 0.277 two-sided, script check `l18 s2 Monday why`.
+
+2. `l17-ratio-of-likelihoods.json` | `screens[9].feedback.byKey.error` | misleading, minor | The line names a run-time mistake ("A log of 0 is the usual cause"). A log of 0 raises inside hidden test 8, which gives key `test-8`, and there is no `test-8` line. The learner who makes the named mistake never sees this advice. | AUTHORING engine pass 7 (2): `error` fires only when the code fails to load. Script: the solution with the zero guard removed first fails test 8. Session 14 ruling: such a line is `misleading`. | Set `feedback.byKey.error` to "Your code did not load, so no test ran. Look for a syntax error, such as a missing colon or bracket." Add `feedback.byKey["test-8"]`: "With every count 0 the answer is $2n\lambda_0 = 8$. A log of 0 stops the code: treat $0 \ln 0$ as 0." Add the mutant (the solution with `if total > 0 else 0.0` removed, `"test": 8`) so the validator holds the line to its test.
+
+3. `homework-4.json` | `items[4].feedback.byKey.error` | misleading, minor | "Check that `...` is replaced and that merging never empties the list" names two things that do not give key `error`. An unreplaced `...` returns None and fails test 1. An emptied list would raise inside a test and give `test-N`; in fact the solution with the tail-merge guard `len(obs) > 2` removed passes all four tests. | Same rule and ruling as finding 2; script check `hw h-gof-code byKey.error`. | Replace with: "Your code did not load, so no test ran. Look for a syntax error, such as a missing colon or bracket."
+
+4. `l13-matching-moments.json` `screens[8].feedback.byKey.error`, `l15-sharpness-of-the-peak.json` `screens[9].feedback.byKey.error`, `l18-counts-against-expectations.json` `screens[9].feedback.byKey.error` | misleading, minor | "Your code stopped with an error. Check that every `...` is replaced." An unreplaced `...` is valid Python and raises nothing: the function returns None and the first test fails, key `test-1`. So the line is shown only for a load failure, where its advice points at the wrong cause. | Script: each starter, with every `...` in place, loads and first fails test 1. The same line was already replaced in two L1 to L3 lessons of this course by the wording below. | Replace all three with: "Your code did not load, so no test ran. Look for a syntax error, such as a missing colon or bracket."
+
+5. `l17-ratio-of-likelihoods.json` | `screens[4].prose` and `summary.ideas[1]` | imprecise, minor | Wilks' theorem is stated with its regularity and interior conditions but without "when the null is true". The chi-squared limit is the null distribution only. | C&B Thm 10.3.1 and 10.3.3 both say "under H0". Script: with the true mean 2.4 against the null 2, the same statistic has mean 4.7 and passes 3.841 in 0.48 of samples. Pearson's statistic in l18 screen 2 does say "When the null is true". | Prose, replace the Wilks sentence with two: "**Wilks' theorem**: take independent observations from a regular model, with the null value inside the parameter range. When the null is true, $-2\ln\Lambda$ is approximately $\chi^2$ for large $n$, with as many degrees of freedom as the null fixes parameters." Summary idea: "Wilks: take independent data from a regular model, with the null inside the range. When the null is true, $-2\ln\Lambda$ is approximately $\chi^2$ for large $n$, with degrees of freedom equal to the parameters the null fixes."
+
+6. `l13-matching-moments.json` | `screens[9].prose` (and `screens[9].explain.text`, "as the cross-section says") | imprecise, minor | A Beta prior for a strategy's true hit rate is matched to the mean and variance of "the hit rates" of 200 strategies. That is right only if those are long-run hit rates. Observed hit rates carry sampling noise on top, so their variance overstates the prior's. | Law of total variance: Var(observed rate) = Var(p) + E[p(1 - p)]/n. Script: true rates drawn from Beta(80.6, 74.4), 250 trades each, give an observed variance of 0.0026 against 0.0016. Matching to observed rates would give a prior that is too wide. | Replace the first sentence of the prose with: "Across 200 long-running strategies on a desk, the long-run hit rates have mean 0.52 and variance 0.0016." The explain then holds as written.
+
+7. `l15-sharpness-of-the-peak.json` `screens[5].explain.text` and `l16-best-possible-precision.json` `screens[9].explain.text` | imprecise, minor | "a year pins volatility to within 4.45% of itself" and "Volatility was known to 5% after 200 days" read a standard error as a bound. The estimate is within one standard error about 68% of the time. | Normal limit of the MLE (C&B Thm 10.1.12); l15 screen 10 words the same quantity correctly as a ratio of standard error to sigma. | l15: replace the last sentence with "That is the debt paid: after a year the standard error of volatility is 4.45% of its size." l16: replace the second sentence with "Volatility had a relative standard error of 5% after 200 days, and no unbiased estimator improves much on either figure."
+
+8. `fluency-l13-matching-moments.json` | `families[1].where` and `families[2].where` | misleading, minor | When the mean cubed equals the variance squared, two different named slips have the same value, and the first line is shown for both. In `gamma-shape` the rate slip and the inverted slip coincide; in `gamma-rate` the inverted slip and the shape slip coincide. A learner who gave the shape is told "You divided the variance by the mean". | Script: the collision occurs at (mean, variance) = (4, 8), (9, 27) and (16, 64), all inside both families' ranges and `where` clauses. Three of about 2,300 draws. | Add `"m^3 != v^2"` to the `where` list of both families.
+
+Engine limits raised: none.
