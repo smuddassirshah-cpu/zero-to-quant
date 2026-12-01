@@ -296,7 +296,7 @@ fresh_te = [te[s] for s in FRESH_EXIT]
 EXIT_FRESH_OK = all(v >= 0.98 for v in fresh_te)
 print('     fresh-seed exit held-out accuracy:', [round(v, 4) for v in fresh_te])
 check(min(fresh_te) >= 0.97 and np.mean(fresh_te) >= 0.98, 'l10 fresh seeds: the exit recipe averages 0.98 or more held out and never falls below 0.97', f'mean {np.mean(fresh_te):.4f}, sd {np.std(fresh_te):.4f}, min {min(fresh_te):.4f}')
-if not EXIT_FRESH_OK:
+if not EXIT_FRESH_OK and content_has('l10-training-the-cnn.json', 'clears 0.98 held out on three seeds'):
     note('l10 s9 and summary say the exit recipe clears 0.98 on three seeds (finding 3: true of seeds 0, 1, 2, not of the recipe)', f'{sum(v >= 0.98 for v in fresh_te)} of {len(fresh_te)} fresh seeds reach 0.98; range {min(fresh_te):.4f} to {max(fresh_te):.4f}; one digit of 540 is 0.0019')
 vlr = {lr: acc(o.cnn_logits, o.fit(o.cnn_logits, o.init_cnn(16, 0), Xt, yt, 30, lr, 0, cosine=True)[0], Xv, yv_) for lr in (0.005, 0.01)}
 vlr[0.02] = acc(o.cnn_logits, EX[0], Xv, yv_)
@@ -356,7 +356,7 @@ check(rel_gap < rel_cnn, 'l12 quiz: a global average pool before the dense layer
 g0, g1 = h0.mean(axis=(2, 3)), h1.mean(axis=(2, 3))
 relch = lambda a, b: float(np.mean(np.linalg.norm((a - b).reshape(len(a), -1), axis=1) / np.linalg.norm(a.reshape(len(a), -1), axis=1)))
 check(relch(g0, g1) < 0.1 < relch(p0, p1), 'l12 quiz: a one-pixel shift barely changes the 16 global averages and changes the 256 pooled values a lot', f'relative change {relch(g0, g1):.3f} against {relch(p0, p1):.3f}')
-if np.mean([b for _, b in gd]) < np.mean([shm(o.cnn_logits, EX[s], Xh, yh) for s in SEEDS]):
+if np.mean([b for _, b in gd]) < np.mean([shm(o.cnn_logits, EX[s], Xh, yh) for s in SEEDS]) and content_has('l12-shifted-digits.json', 'A global pool or augmentation would add more'):
     note('l12 quiz 3 and s6: a global pool adds tolerance (finding 6: on this one-layer net it costs more than it buys)', f'global-pool net held out {np.mean([a for a, _ in gd]):.3f}, shifted {np.mean([b for _, b in gd]):.3f}; the digits CNN shifted {np.mean([shm(o.cnn_logits, EX[s], Xh, yh) for s in SEEDS]):.3f}')
 
 # l11: plain against residual, small start, plain gradient descent
