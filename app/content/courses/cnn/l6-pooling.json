@@ -1592,6 +1592,11 @@
       "source": "import numpy as np\n\n\ndef pool_shift_change(x, size):\n    x = np.asarray(x, dtype=float)\n    moved = np.zeros_like(x)\n    moved[:, 1:] = x[:, :-1]\n    return int((x != moved).sum())\n",
       "test": 1,
       "symptom": "It counts changed pixels, not changed pooled values."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef pool_shift_change(x, size):\n    x = np.asarray(x, dtype=float)\n    moved = np.zeros((x.shape[0], x.shape[0]))\n    moved[:, 1:] = x[:, :-1]\n    return int((maxpool2d(x, size) != maxpool2d(moved, size)).sum())\n",
+      "test": 3,
+      "symptom": "The moved map is built square from the height, so a wide map does not fit it."
      }
     ]
    },
@@ -1613,8 +1618,8 @@
     "correct": "Build the moved map with a slice, pool both, count the differences.",
     "generic": "Not quite. Check the first failing test.",
     "byKey": {
-     "test-3": "A shift drops the last column; it does not wrap round. Use a slice, not `np.roll`.",
-     "test-1": "The lesson’s map should give 2. Move it by slicing, so the last column drops off rather than wrapping round."
+     "test-1": "The lesson’s map should give 2. Move it by slicing, so the last column drops off rather than wrapping round.",
+     "test-3": "The map need not be square: build the moved map with the input’s own shape, as `np.zeros_like(x)` does."
     }
    },
    "explain": {
