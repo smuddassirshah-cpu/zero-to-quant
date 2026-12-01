@@ -77,3 +77,37 @@ No `wrong` in the fix-pass text.
 4. `l9-several-predictors.json` | `screens[3].explain.text` | imprecise, minor | "The off-diagonal 34 measures how the two predictors move together. When it is large against the diagonal, the next lesson's trouble starts." The raw sum of products is not a measure of co-movement unless the means are 0. | Here $\sum x_1x_2 = 34$ is positive, yet trades and volatility move oppositely: centred, the cross term is $34 - 6 \times 3.5 \times 2 = -8$ and $r = -8/\sqrt{17.5 \times 4} = -0.956$. Lesson 2 of this course teaches the same point (its quiz slip `raw` is $\sum xy/\sum x^2$ "without centring"), and collinearity is defined through centred $R_j^2$ (Wooldridge 3.4). | "You found $\sum x_1 = 21$, $\sum x_2 = 12$, $\sum x_1^2 = 91$, $\sum x_1x_2 = 34$ and $\sum x_2^2 = 28$. Measured from the means, the cross term is $34 - 6 \times 3.5 \times 2 = -8$: busy days were calm days. When that centred term is large against the centred squares, the next lesson's trouble starts." Basis: $n\bar x_1\bar x_2 = 42$; centred squares 17.5 and 4.
 
 5. `review-1.json` | `items[6].widget.options[0].text` | imprecise, minor | The keyed option says "costs rise faster than a straight line allows at both ends". | The residuals are $+1.23$ at the smallest size and $+1.07$ at the largest, so costs sit above the line at both ends. A curve that leaves this U is convex: it rises more slowly than the line at the small end and faster only at the large end. The explain line ("Both ends are above 0 and the middle below: a U") is right. | "The model is missing a curve: costs sit above the straight line at both ends and below it in the middle". Basis: signs of the nine plotted residuals.
+
+## Overlap with earlier reads
+
+Read after the blind commit 696ef82: `audit-regression-1-3.md` (round 1, 16 findings), `audit-regression-1-3-r2.md` (13), `audit-regression-1-3-r3.md` (6), and the reviews that touch this course (`review-1.6.md`, `review-problems-1.6-a.md`, `review-problems-1.6-b.md`, `review-holes-1.6-2.1.md`; 13 conceptual findings by the audit log's count).
+
+| found by | count | which |
+|---|---|---|
+| this round only | 4 | findings 2, 3, 4, 5 |
+| both | 1 | finding 1 |
+| earlier reads only | 48 | 16 + 13 + 6 from the three audits and 13 from the reviews; all recorded as fixed, and none resurfaced in this read |
+
+- Finding 1 is the one string an earlier read had seen. Round 2 lists it under "What was checked": the l8 s6 line "works out to $-1.4552$ and 1.9552 as printed, and $-1.4544$, 1.9544 from the data: on the rounding edge, not raised". Round 3's finding 3 was the option text of the same screen ("about $-1.4$ to $1.9$"), and its fix moved the option to the explanation's $-1.45$ and $1.95$ without touching the explanation's arithmetic. Under the session 14 rulings a figure false at its printed precision by its own printed inputs is `wrong`, and a `wrong` an earlier round passed under a different reading counts as new.
+- Findings 2 and 3 (l12 screens 3 and 6) and findings 4 and 5 are named by no earlier read at these sites.
+- New `wrong` this round, strict count: 3 (findings 1, 2, 3), all minor, all printed precision. The fix-pass read adds none. By the convergence rule (at most one new `wrong` per three levels) the course does not close on this round.
+
+## Inbox
+
+One bullet appended blind to `docs/BACKLOG-INBOX.md` under "Raised later (audit regression r4)": the three printed forms the validator's `[shown-arithmetic]` rule misses, which carried all three `wrong` findings.
+
+## Gates
+
+At 9e29f82 plus this audit's three files; no content edited.
+
+| gate | result |
+|---|---|
+| `node tools/validate.mjs` | 0 errors, 6,491 warnings |
+| `run-number-scripts.mjs --only regression` | 4 of 514 scripts, 4 passed, 0 new failures |
+| `regression-L1-3-concepts-r4.py` | exit 1: 807 checks, 6 failing (findings 1 twice, 2, 3, 4, 5) |
+| `regression-L1-3-concepts.py` (round 1) | exit 0: 943 checks |
+| `regression-L1-3-concepts-r2.py` | exit 0: 499 checks |
+| `regression-L1-3-concepts-r3.py` | exit 0: 789 checks |
+| `grade-all.mjs --code --file` on l4, l6, l7, l8, l9, l10, l11, l12, homework-1, homework-2, homework-3 | exit 0 and 0 failures for each of the 11 files |
+
+Playthrough not run: no content file changed. Commit attribution uses the session's own lines (Claude Fable 5.2), as CLAUDE.md asks.
