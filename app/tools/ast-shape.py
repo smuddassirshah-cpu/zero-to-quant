@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Syntax-tree shape of Python sources, for fresh-check.mjs (ENGINE-BACKLOG 1315).
+"""Syntax-tree shape of Python sources, for fresh-check.mjs (ENGINE-BACKLOG 1401).
 Reads a JSON list of source strings on stdin; writes a JSON list, one entry per source: the pre-order list of node type names
 (a docstring dropped, load/store contexts dropped), or null when the source does not parse. Identifiers, attribute names,
 argument names and constants carry no text, so only the shape and the statement order remain."""

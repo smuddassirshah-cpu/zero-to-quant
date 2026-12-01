@@ -28,11 +28,11 @@ Binding with `docs/briefs/ai-wave-rules.md`, which this file overrides on setup,
 
 Each set: 3 to 6 families drawn from what the host lesson and earlier lessons of its course teach, in that lesson's notation and numbers style; read the host lesson first. Slips are the mistakes the lesson names, each guarded with `where` or `when` so it never equals the key. Checks per set: validator 0 errors; voice scan 0 and 0; `node tools/test-fluency.mjs` and `node tools/grade-all.mjs --file <set> --fluency-seeds 60 --local-cdn <pkgs>` clean; a number script `docs/reports/fluency-ai-<course>-<lesson>-numbers.py` (pattern `docs/reports/fluency-conditional-numbers.py`) that recomputes every family's key and slips independently of the template over 60 seeds and runs strict; `node tools/same-course-reuse.mjs --all` lists nothing for your files; playthrough `--fluency <course>/<lesson>` green with and without `--mobile`. Report to `docs/reports/fluency-ai-<course>.md`. Commit per set: "fluency <course> <lesson>".
 
-## Engine (numbered from 1315; see `docs/ENGINE-BACKLOG.md` status-block pattern)
+## Engine (numbered from 1401; see `docs/ENGINE-BACKLOG.md` status-block pattern)
 
-- 1315 AST code similarity: `fresh-check.mjs` advisory beside 1314, comparing reference solutions by Python syntax tree shape (identifiers, constants and argument names normalised; statement order inside a block kept), so renamed functions and variables are caught. Keep 1314's lexical check.
-- 1316 Stage-exam `draw` sources: validator error when a stage exam (or any non-AI exam) draws from a bank file, problem set or drill whose course or bank family is strand `ai`; fixture case in `tools/fixtures/mini-app` and a test in CI's static job.
-- 1317 Learn and Review: AI-strand topics shown under their own "AI strand" heading within each stage, hidden with the strand's switch, instead of as ordinary rows (session AK A1 note).
+- 1401 AST code similarity: `fresh-check.mjs` advisory beside 1314, comparing reference solutions by Python syntax tree shape (identifiers, constants and argument names normalised; statement order inside a block kept), so renamed functions and variables are caught. Keep 1314's lexical check.
+- 1402 Stage-exam `draw` sources: validator error when a stage exam (or any non-AI exam) draws from a bank file, problem set or drill whose course or bank family is strand `ai`; fixture case in `tools/fixtures/mini-app` and a test in CI's static job.
+- 1403 Learn and Review: AI-strand topics shown under their own "AI strand" heading within each stage, hidden with the strand's switch, instead of as ordinary rows (session AK A1 note).
 - Check that the strand exam kind (1305 to 1307) needs nothing more; PLAN A9 still lists it as unbuilt. Say so in the report.
 
 ## Warn-only backlogs on merged AI levels

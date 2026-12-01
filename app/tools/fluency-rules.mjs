@@ -32,7 +32,7 @@ export const numericGrade = (w, text) => {
   const pct = w.unit === '%', t = String(text).trim();
   const v0 = grade().parseNum(t), v = pct && !t.includes('%') ? v0 / 100 : v0;
   if (!Number.isFinite(v)) return { ok: false, key: null };
-  const sc = +w.scale, vs = Number.isFinite(sc) && sc > 0 && sc !== 1 ? [v, v / sc] : [v];   // scale: the full value is accepted too (ENGINE-BACKLOG 1319)
+  const sc = +w.scale, vs = Number.isFinite(sc) && sc > 0 && sc !== 1 ? [v, v / sc] : [v];   // scale: the full value is accepted too (ENGINE-BACKLOG 1405)
   const ok = vs.some((x) => grade().within(x, +w.answer, w.tol));
   let hit = null;
   if (!ok) for (const x of vs) { hit = grade().matchWrong(x, w.wrong, { abs: 1e-9 }); if (hit) break; }

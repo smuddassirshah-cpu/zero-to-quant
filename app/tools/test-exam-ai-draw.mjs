@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* ENGINE-BACKLOG 1316: a non-AI exam never draws from an AI-strand source (docs/AUTHORING.md section 5, "draw").
+/* ENGINE-BACKLOG 1402: a non-AI exam never draws from an AI-strand source (docs/AUTHORING.md section 5, "draw").
    Scratch cases on tools/fixtures/mini-app: an ai-sample drill and a bank file with an ai skill. A stage exam and a mock with no strand drawing either
    are errors; a mock with strand "ai" is clean; a quant drill is clean for a stage exam and a quant mock.
    Run: node tools/test-exam-ai-draw.mjs. One FAIL line per failure, exit 1. */

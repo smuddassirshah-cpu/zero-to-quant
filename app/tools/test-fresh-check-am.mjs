@@ -70,7 +70,7 @@ put('exams/h.json', { id: 'h', items: [{ id: 'h1', prose: 'Another story.', widg
 check('a different algorithm is not listed', !/reference solution/.test(run(['--exam', 'h']).stdout));
 check('--no-code-sim switches it off', !/reference solution/.test(run(['--exam', 'g', '--no-code-sim']).stdout));
 
-// 1315: the syntax-tree check. A pair that differs in method and module names at every call (which the lexical check keeps) has the same tree; an unrelated algorithm does not.
+// 1401: the syntax-tree check. A pair that differs in method and module names at every call (which the lexical check keeps) has the same tree; an unrelated algorithm does not.
 const solA = (m) => `def tidy(rows):\n    out = []\n    for r in rows:\n        a = r.${m[0]}().${m[1]}().${m[2]}()\n        b = a.${m[3]}(",").${m[4]}()\n        if b.${m[5]}() > 2:\n            out.${m[6]}(b.${m[7]}().${m[8]}())\n        else:\n            out.${m[6]}(a.${m[9]}().${m[10]}())\n    for k in range(len(out)):\n        out[k] = out[k].${m[11]}().${m[12]}().${m[13]}()\n    return out\n`;
 const codeAst = (s) => ({ kind: 'code', language: 'python', starter: 'def tidy(rows):\n    pass\n', solution: s, tests: [{ call: 'tidy([" A"])', expect: '[]' }] });
 put('courses/c1/l4.json', { id: 'l4', screens: [{ type: 'code', title: 'Tidy', prose: 'Write it.', widget: codeAst(solA(['strip', 'lower', 'title', 'split', 'copy', 'count', 'append', 'pop', 'strip', 'casefold', 'rstrip', 'swapcase', 'isdigit', 'index'])) }] });

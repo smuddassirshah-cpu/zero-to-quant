@@ -58,7 +58,7 @@ screenshots at 440 px read, no layout fault.
 `train-compute` asks for the mantissa in a stated unit of $10^k$ FLOPs with $k$ drawn. A fixed `scale` cannot follow
 $k$ and a template `scale` (`"1e{ce}"`) makes the family undrawable, so a learner who types the full value, such as
 `3.15e23`, is marked wrong; the placeholder says "a number such as 3.15". Raised in the inbox. Resolved in session AO:
-engine 1319 allows a template `scale` on a Fluency numeric widget, the family now takes `"scale": "{10^ce}"` and the full
+engine 1405 allows a template `scale` on a Fluency numeric widget, the family now takes `"scale": "{10^ce}"` and the full
 value is accepted (see the AO status line in `docs/reviews/review-fluency-ai-b.md`, Fix pass).
 
 ## Set 3: `rl/fluency-l7-value-iteration`

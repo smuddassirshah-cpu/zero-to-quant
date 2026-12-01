@@ -3211,8 +3211,8 @@ const verifyDraws = () => {
     const keep = (tags, diff) => (!want.length || (Array.isArray(tags) && tags.some(t => want.includes(t)))) && (!band || (diff >= band[0] && diff <= band[1]));
     let files = 0, items = 0, aiHit = null;
     const uids = [];
-    /* a non-AI exam (a stage exam, or any mock without strand "ai") never draws from the AI strand (ENGINE-BACKLOG 1261, 1316): an ai course's drills, or bank items tagged with an ai skill */
-    const nonAiExam = !(examStrandManifest[path.basename(file).replace(/\.json$/, '')] === 'ai');   // 1316: any exam but an AI-strand mock (strand "ai") is non-AI
+    /* a non-AI exam (a stage exam, or any mock without strand "ai") never draws from the AI strand (ENGINE-BACKLOG 1261, 1402): an ai course's drills, or bank items tagged with an ai skill */
+    const nonAiExam = !(examStrandManifest[path.basename(file).replace(/\.json$/, '')] === 'ai');   // 1402: any exam but an AI-strand mock (strand "ai") is non-AI
     const aiSkill = (sk) => Object.keys(cur.courseDocs).some(cid => aiCourse(cid) && sk in ((cur.courseDocs[cid] || {}).skills || {}));
     if (kind === 'bank') {
       bankData.forEach((doc, id) => {

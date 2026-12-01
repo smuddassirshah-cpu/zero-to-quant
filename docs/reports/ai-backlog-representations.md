@@ -1,6 +1,6 @@
 # AI backlog: representations feedback lines, and gpt l14 full value (session AO)
 
-Worktree `ao-fb-repr`. Two jobs: stage B (feedback lines, ENGINE-BACKLOG 1269) on every representations file with code, and the `scale` route on `gpt/fluency-l14-counting-compute` now that engine 1319 has landed.
+Worktree `ao-fb-repr`. Two jobs: stage B (feedback lines, ENGINE-BACKLOG 1269) on every representations file with code, and the `scale` route on `gpt/fluency-l14-counting-compute` now that engine 1405 has landed.
 
 ## Job 1: representations, `grade-all --code --strict-feedback --jobs 1`
 
@@ -30,8 +30,8 @@ Commits: "representations L1: feedback lines" to "L4", and "representations L3 a
 
 ## Job 2: `fluency-l14-counting-compute`, family `train-compute`
 
-- `"scale": "{10^ce}"` added, and `accept` now ends ", or that full value typed out". No `full-value` slip, as the review's fix pass intended once 1319 landed.
-- Prompt reworded. `same-course-reuse --file` (1321) listed 7 retold errors against l14 quiz[0]. The new prompt reads "Training runs $D$ tokens through a model with $N$ parameters. Find the compute it takes in units of $10^{ce}$ FLOPs, to 2 decimal places." It now gives 0 errors. Keys and slips are unchanged.
+- `"scale": "{10^ce}"` added, and `accept` now ends ", or that full value typed out". No `full-value` slip, as the review's fix pass intended once 1405 landed.
+- Prompt reworded. `same-course-reuse --file` (1407) listed 7 retold errors against l14 quiz[0]. The new prompt reads "Training runs $D$ tokens through a model with $N$ parameters. Find the compute it takes in units of $10^{ce}$ FLOPs, to 2 decimal places." It now gives 0 errors. Keys and slips are unchanged.
 - Number script `docs/reports/fluency-ai-gpt-l14-counting-compute-numbers.py`: new `full_value_check()` over 60 draws.
   - It rebuilds $10^{ce}$ from $6ND$ alone, asserts it equals the drawn scale, and asserts the full value divided by the scale is inside the 0.005 band, both exactly and at 2 places.
   - It grades seven typed texts per draw on the widget `gen.playerItem` builds: the key, `m.mme21`, `m.mme+21`, `m.mmE21` and every digit, all right. Ten times the full count is wrong, and is routed to `power-of-ten` exactly when that slip is one place out. $2ND$ in full is routed to `forward-only`.

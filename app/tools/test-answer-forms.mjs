@@ -124,10 +124,10 @@ check('902 simplified: the old comparison with simplify() still decides what the
 
 /* 907: the numeric field reads a trailing unit or degree sign and a letter and = before the value; a scale for "units of 10^-k" */
 const nv = (spec, t) => G.numGrade({ kind: 'numeric', ...spec }, t);
-/* 1318: an exponent may carry a plus sign or a capital E: 1.56e+21 and 1.56E21 read as 1.56e21 */
+/* 1404: an exponent may carry a plus sign or a capital E: 1.56e+21 and 1.56E21 read as 1.56e21 */
 const big = { answer: 1.56e21, tol: { rel: 1e-9 } };
-check('1318 parseNum: e+N, E+N, EN, e-N and a negative mantissa', ['1.56e21', '1.56e+21', '1.56E21', '1.56E+21', '156e+19'].every((t) => nv(big, t).ok) && G.parseNum('1.5e-3') === 0.0015 && G.parseNum('-2E+3') === -2000 && Number.isNaN(G.parseNum('1e+')) && Number.isNaN(G.parseNum('1e++2')) && Number.isNaN(G.parseNum('e+5')));
-check('1318 parseNum: a leading plus and the scale still work with e+N', nv({ answer: 3.15, tol: { abs: 0.005 }, scale: 1e23 }, '3.15e+23').ok && nv({ answer: 3.15, tol: { abs: 0.005 }, scale: 1e23 }, '3.15').ok);
+check('1404 parseNum: e+N, E+N, EN, e-N and a negative mantissa', ['1.56e21', '1.56e+21', '1.56E21', '1.56E+21', '156e+19'].every((t) => nv(big, t).ok) && G.parseNum('1.5e-3') === 0.0015 && G.parseNum('-2E+3') === -2000 && Number.isNaN(G.parseNum('1e+')) && Number.isNaN(G.parseNum('1e++2')) && Number.isNaN(G.parseNum('e+5')));
+check('1404 parseNum: a leading plus and the scale still work with e+N', nv({ answer: 3.15, tol: { abs: 0.005 }, scale: 1e23 }, '3.15e+23').ok && nv({ answer: 3.15, tol: { abs: 0.005 }, scale: 1e23 }, '3.15').ok);
 const cm = { answer: 22, tol: { abs: 0 }, unit: 'cm' };
 ['22', '22 cm', '22cm', '22 CM', '22 cm.', 'x = 22', 'x=22 cm', 'b = 22', 'L_1 = 22', '22.0 cm'].forEach((t) => check(`907 numeric: ${t}`, nv(cm, t).ok === true, JSON.stringify(nv(cm, t))));
 check('907 numeric: degrees, a one-letter unit only when it is the field\'s own', nv({ answer: 115, tol: { abs: 0 }, unit: '°' }, '115°').ok && nv({ answer: 115, tol: { abs: 0 } }, '115°').ok && nv({ answer: 115, tol: { abs: 0 } }, '115^\\circ').ok && nv({ answer: 600, tol: { abs: 0 }, unit: 'g' }, '600 g').ok && !nv({ answer: 3, tol: { abs: 0 } }, '3x').ok && nv({ answer: 3, tol: { abs: 0 }, unit: 'x' }, '3x').ok && nv({ answer: 3500, tol: { abs: 0 } }, '3500 m').ok === false && nv({ answer: 3500, tol: { abs: 0 }, unit: 'm' }, '3500 m').ok);

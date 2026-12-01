@@ -344,7 +344,7 @@
           <a class="btn secondary block" href="#exam/${esc(doc.id)}">${at.length ? 'Sit again' : 'Sit the exit test'}</a>
         </div>`;
       };
-      /* ENGINE-BACKLOG 1317: the AI strand's topic exams sit under their own heading after the others; C().stages() has dropped them when the strand switch is off */
+      /* ENGINE-BACKLOG 1403: the AI strand's topic exams sit under their own heading after the others; C().stages() has dropped them when the strand switch is off */
       const aiTops = tops.filter(x => C().topicStrand(x.t) === 'ai'), mainTops = tops.filter(x => C().topicStrand(x.t) !== 'ai');
       const topList = (mainTops.length ? `<ul class="rv-exs">${mainTops.map(topicRow).join('')}</ul>` : '') + (aiTops.length ? `<h3 class="rv-strand-h t-overline" data-strand-h="ai">AI strand</h3><ul class="rv-exs">${aiTops.map(topicRow).join('')}</ul>` : '');
       examsEl.innerHTML = (tops.length ? topList : '<p class="t-body secondary rv-empty">No topic exams are written yet.</p>') + stages.map(stageBlock).join('');

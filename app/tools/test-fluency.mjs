@@ -168,7 +168,7 @@ const unit = () => {
   badT('a name used twice', { a: { int: [1, 2] }, rs: { pick: [[1, 6]], as: ['r', 'a'] } }, /already a var/);
   badT('not with tuples', { rs: { pick: [[1, 6], [2, 3]], as: ['r', 's'], not: [1] } }, /not cannot be used/);
   badT('a pick of tuples without as is not numbers', { rs: { pick: [[1, 6]] } }, /list of numbers or text/);
-  /* scale on a numeric widget (ENGINE-BACKLOG 1319): a template that gives a number, drawn per item */
+  /* scale on a numeric widget (ENGINE-BACKLOG 1405): a template that gives a number, drawn per item */
   const sc = (over = {}) => fam({ vars: { k: { int: [3, 9] }, c: { int: [2, 9] } }, let: { full: 'c * 10^k' }, prompt: 'Give ${c}\\times 10^{{{k}}}$ in units of $10^{{{k}}}$.', widget: { kind: 'numeric', answer: '{c}', scale: '{10^k}', tol: { abs: 0 }, ...over }, solution: ['${c}$.'], wrong: [{ id: 'full-value', value: '{full}' }] });
   check('scale: a numeric widget takes a scale template', gen.checkFamily(sc()).length === 0, gen.checkFamily(sc()).join('; '));
   const sr = gen.sample(sc(), { seeds: 40, set: 's' });

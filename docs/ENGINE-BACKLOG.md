@@ -3103,26 +3103,26 @@ Status block (engine pass AN; numbers taken after the highest seen, 1304, so pas
 - 1305: done. `tools/validate.mjs` (`EXAM_STRANDS`, `examStrand` in the manifest), `js/engine/mock.js` (style `ai`), AUTHORING section 5, `tools/test-exam-strand.mjs` (CI static job).
 - 1306: done. `js/content.js` (`examStrand`, `examHidden`, `mocks()`), `js/screens/you.js`, `js/screens/prepare.js` (Review reads `mocks()`).
 - 1307: done. `tools/census.mjs`, same test.
-1315. [Should] `fresh-check.mjs` advisory: a code item's reference solution against lesson and drill solutions by Python syntax-tree shape (identifiers, attributes, arguments and constants dropped, order kept), beside 1314's lexical check; skipped with one note where Python is absent. [session AO]
-1316. [Must] Validator error when an exam that is not a mock with `strand: "ai"` (a stage exam or a quant mock) draws from an AI-strand drill or bank item; fixture case and test in CI's static job. [session AO]
-1317. [Should] Learn and Review list AI-strand topics under their own "AI strand" heading within each stage, hidden with the strand switch. [session AO]
-1318. [Should] `parseNum` accepts an exponent with a plus sign or a capital E (`1.56e+21`, `1.56E21`), as `1.56e21` and `String(1.56e21)` already do for a minus; a grader regression shows no authored outcome changes. [session AO]
-1319. [Should] `scale` on a Fluency numeric widget, a template that gives a number (`"scale": "{10^ce}"`), so a part asked "in units of 10^k" with k drawn accepts the full value (`3.15e23`) as the numeric widget does for a lesson; validator and `tools/test-fluency.mjs` cover it. [session AO]
-1320. [Should] Fluency templates: a thousands-comma format, `{x:,}`, `{x:+,}`, `{x:,dpN}`, `{x:,sfN}`, `{x:,frac}`, writing `10{,}816` between dollars (or in an expression key) and `10,816` in text; same item as 941. [session AO]
-1321. [Should] `same-course-reuse.mjs --file` reads a generated `fluency-*` set as its drawn prompts (`--fluency-seeds n` per family), so a Fluency set can be checked against its course's lessons; `--all` still leaves fluency files out. [session AO]
-1322. [Should] Fluency `expression` widget takes `placeholder` (a family whose key is a shape typed as a vector cannot show "a shape, such as (2, 7)" in the empty field; lessons and Fluency alike). [session AO]
-1323. [Could] `docs/reports/fluency_check.py`: an expression path (a vector key such as a shape needs a subclass in each course script) and a `shown_route(terms, dp, tol)` helper that checks a learner who adds a solution's printed rounded terms lands inside the band. [session AO]
-1324. [Could] A Fluency format writing a decimal to N places with brackets round a negative value (`{x:(dp4)}`), so `rl/fluency-l7` `slippery-backup` can list its weighted terms as a sum such as $0.4992 + (-0.0048) + 0.0632$. [session AO]
+1401. [Should] `fresh-check.mjs` advisory: a code item's reference solution against lesson and drill solutions by Python syntax-tree shape (identifiers, attributes, arguments and constants dropped, order kept), beside 1314's lexical check; skipped with one note where Python is absent. [session AO]
+1402. [Must] Validator error when an exam that is not a mock with `strand: "ai"` (a stage exam or a quant mock) draws from an AI-strand drill or bank item; fixture case and test in CI's static job. [session AO]
+1403. [Should] Learn and Review list AI-strand topics under their own "AI strand" heading within each stage, hidden with the strand switch. [session AO]
+1404. [Should] `parseNum` accepts an exponent with a plus sign or a capital E (`1.56e+21`, `1.56E21`), as `1.56e21` and `String(1.56e21)` already do for a minus; a grader regression shows no authored outcome changes. [session AO]
+1405. [Should] `scale` on a Fluency numeric widget, a template that gives a number (`"scale": "{10^ce}"`), so a part asked "in units of 10^k" with k drawn accepts the full value (`3.15e23`) as the numeric widget does for a lesson; validator and `tools/test-fluency.mjs` cover it. [session AO]
+1406. [Should] Fluency templates: a thousands-comma format, `{x:,}`, `{x:+,}`, `{x:,dpN}`, `{x:,sfN}`, `{x:,frac}`, writing `10{,}816` between dollars (or in an expression key) and `10,816` in text; same item as 941. [session AO]
+1407. [Should] `same-course-reuse.mjs --file` reads a generated `fluency-*` set as its drawn prompts (`--fluency-seeds n` per family), so a Fluency set can be checked against its course's lessons; `--all` still leaves fluency files out. [session AO]
+1408. [Should] Fluency `expression` widget takes `placeholder` (a family whose key is a shape typed as a vector cannot show "a shape, such as (2, 7)" in the empty field; lessons and Fluency alike). [session AO]
+1409. [Could] `docs/reports/fluency_check.py`: an expression path (a vector key such as a shape needs a subclass in each course script) and a `shown_route(terms, dp, tol)` helper that checks a learner who adds a solution's printed rounded terms lands inside the band. [session AO]
+1410. [Could] A Fluency format writing a decimal to N places with brackets round a negative value (`{x:(dp4)}`), so `rl/fluency-l7` `slippery-backup` can list its weighted terms as a sum such as $0.4992 + (-0.0048) + 0.0632$. [session AO]
 
 Status block (engine pass AO):
-- 1315: done (advisory). `tools/fresh-check.mjs` (`scanCodeAst`), `tools/ast-shape.py`, `tools/test-fresh-check-am.mjs`, AUTHORING "Exam freshness".
-- 1316: done. `tools/validate.mjs` (`verifyDraws`, replaces the stage-only rule of 1261), `tools/test-exam-ai-draw.mjs` (CI static job), `tools/test-strand-ai.mjs` updated, AUTHORING AI strand.
-- 1317: done. `js/screens/learn.js` (`renderTopics`), `js/screens/review.js`, `css/screens/learn.css`, `css/screens/review.css`, `tools/playthrough.mjs` (routes, step 7g), AUTHORING AI strand.
+- 1401: done (advisory). `tools/fresh-check.mjs` (`scanCodeAst`), `tools/ast-shape.py`, `tools/test-fresh-check-am.mjs`, AUTHORING "Exam freshness".
+- 1402: done. `tools/validate.mjs` (`verifyDraws`, replaces the stage-only rule of 1261), `tools/test-exam-ai-draw.mjs` (CI static job), `tools/test-strand-ai.mjs` updated, AUTHORING AI strand.
+- 1403: done. `js/screens/learn.js` (`renderTopics`), `js/screens/review.js`, `css/screens/learn.css`, `css/screens/review.css`, `tools/playthrough.mjs` (routes, step 7g), AUTHORING AI strand.
 - Strand exam kind (1305 to 1307): complete in the engine, no gap found; PLAN A9 can drop it. Not an engine item: the three AI mocks already carry `strand: "ai"`.
 
 Status block (engine pass AO part 2):
-- 1318: done. `js/engine/grade.js` (`parseNum`), `tools/test-answer-forms.mjs`; `tools/grade-regression.mjs` before and after: 53,134 authored texts, 0 outcomes changed. AUTHORING section 3.
-- 1319: done. `js/engine/gen.js` (`WIDGET_FIELDS.numeric`, `NUMERIC_KEYS`), `tools/fluency-rules.mjs` (`numericGrade` mirror reads `scale`), `tools/test-fluency.mjs`. AUTHORING section 16.
-- 1320: done (also closes 941 for Fluency). `js/engine/gen.js` (`SPEC`, `groupDigits`, `render` modes 'tex' and 'math'), `tools/test-fluency.mjs`. AUTHORING section 16.
-- 1321: done. `tools/same-course-reuse.mjs` (`fluencyDoc`). AUTHORING section 16. `fresh-check.mjs` has no fluency mode: it compares against exams, the bank and drills, which a templated set does not draw from.
-- 1322 to 1324: open.
+- 1404: done. `js/engine/grade.js` (`parseNum`), `tools/test-answer-forms.mjs`; `tools/grade-regression.mjs` before and after: 53,134 authored texts, 0 outcomes changed. AUTHORING section 3.
+- 1405: done. `js/engine/gen.js` (`WIDGET_FIELDS.numeric`, `NUMERIC_KEYS`), `tools/fluency-rules.mjs` (`numericGrade` mirror reads `scale`), `tools/test-fluency.mjs`. AUTHORING section 16.
+- 1406: done (also closes 941 for Fluency). `js/engine/gen.js` (`SPEC`, `groupDigits`, `render` modes 'tex' and 'math'), `tools/test-fluency.mjs`. AUTHORING section 16.
+- 1407: done. `tools/same-course-reuse.mjs` (`fluencyDoc`). AUTHORING section 16. `fresh-check.mjs` has no fluency mode: it compares against exams, the bank and drills, which a templated set does not draw from.
+- 1408 to 1410: open.

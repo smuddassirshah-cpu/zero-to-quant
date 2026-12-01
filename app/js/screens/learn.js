@@ -357,7 +357,7 @@
         const anim = reduced ? '' : mode;
         topicsEl.classList.toggle('zl-xfade', anim === 'tab');
         if (anim === 'tab') { topicsEl.style.animation = 'none'; void topicsEl.offsetWidth; topicsEl.style.animation = ''; }
-        /* ENGINE-BACKLOG 1317: the AI strand's topics come after the stage's others, under their own heading; C.stages() has dropped them when the strand switch is off */
+        /* ENGINE-BACKLOG 1403: the AI strand's topics come after the stage's others, under their own heading; C.stages() has dropped them when the strand switch is off */
         const sec = (t, i) => `
           <section class="zl-topic${anim === 'stage' ? ' enter' : ''}" data-track="${t.track}" aria-labelledby="zl-t-${t.id.replace('.', '-')}" ${anim === 'stage' ? `style="animation-delay:${Math.min(i, 5) * 80}ms"` : ''}>
             ${topicHead(t)}

@@ -2660,7 +2660,7 @@ const main = async () => {
         await evalOnly(() => { ZQ.content.exam = window.__realExam; delete window.__realExam; });
         if (!ex.card || !/is locked/.test(ex.title)) fails.push(`#exam/topic-gating-probe: an exam file with requires should show the locked card (card ${ex.card}, title "${ex.title}")`);
         await importDoc();
-        /* 7g. ENGINE-BACKLOG 1317: Learn and Review list the AI strand's topics under an "AI strand" heading after the stage's others, and the strand switch removes heading and topics */
+        /* 7g. ENGINE-BACKLOG 1403: Learn and Review list the AI strand's topics under an "AI strand" heading after the stage's others, and the strand switch removes heading and topics */
         {
           const aiSt = await evalOnly(() => { const st = ZQ.content.allStages().find(x => x.topics.some(t => ZQ.content.topicStrand(t) === 'ai')); return st ? st.id : null; });
           if (aiSt != null) {

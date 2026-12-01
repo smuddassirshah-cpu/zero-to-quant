@@ -15,7 +15,7 @@
 //   item states (its prose, question, options, explanation and right-answer line) and its numeric keys and slip values; standard constants (0.05, 1.96, ...) and any number that more than 1000 items hold are left out; a pair needs n shared numbers of which at least two are held by 300 items or fewer (--cross-df, --cross-weak). A lesson screen or quiz item against another lesson's is not listed; --cross-numbers-all lists the pairs, most shared numbers first.
 // Engine pass AM (1308, 1309, 1314): every target but a lesson is also held by option set (hard: a choice or multi with the same 3+ non-trivial options, order ignored; --option-df, --no-option-set) and by stem (advisory, hard
 //   with --strict-stem: a question of --stem-words (7) or more words, or prose + question, equal after normalisation); --exam and --bank run --cross-numbers by default (--no-cross-numbers off); a code item's solution is
-//   compared with lesson and drill solutions after renaming identifiers (advisory, --code-sim 0.4, --no-code-sim); pass AO 1315 adds the same by Python syntax-tree shape (tools/ast-shape.py; --ast-sim 0.6, --no-ast-sim, --python; skipped with one note where Python is absent).
+//   compared with lesson and drill solutions after renaming identifiers (advisory, --code-sim 0.4, --no-code-sim); pass AO 1401 adds the same by Python syntax-tree shape (tools/ast-shape.py; --ast-sim 0.6, --no-ast-sim, --python; skipped with one note where Python is absent).
 // Exit 1 on any hit. A hit is a shared word n-gram (default 8 tokens, numbers normalised to "#")
 // or a 5-word shingle Jaccard at or above the threshold (default 0.5).
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
@@ -440,7 +440,7 @@ function scanCodeSimilar(rel, abs = join(C, rel)) {
   return hits;
 }
 
-// 1315: the same comparison on the Python syntax tree (tools/ast-shape.py): node types in pre-order, every identifier, attribute, argument name and constant dropped, statement order kept,
+// 1401: the same comparison on the Python syntax tree (tools/ast-shape.py): node types in pre-order, every identifier, attribute, argument name and constant dropped, statement order kept,
 // 5-shingle Jaccard. Advisory; --ast-sim sets the threshold (default 0.6), --no-ast-sim switches it off, --python names the interpreter (also ZQ_PYTHON). Without Python it prints one note and skips.
 const AST_SIM = Number(opt('--ast-sim', 0.6));
 const astSolutions = (node, path, out) => {
