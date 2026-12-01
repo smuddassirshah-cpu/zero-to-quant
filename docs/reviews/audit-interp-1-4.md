@@ -84,3 +84,67 @@ Opus fixer, worktree `ao-audit-interp`. Each basis below is the fixer's own: a v
 9. fixed. Basis: the counts are first agreeing readings, so (60 + 240) / 500 = 0.6 is the share that first agreed by reading 1. A position can agree after the embedding and disagree after block 0, so the share agreeing at reading 1 can be smaller. Question reworded; key 0.6 unchanged.
 
 Checks after the edits: `interp-concepts.py` 46 checks, 0 failing, exit 0. `run-number-scripts --only interp-L1` to `interp-L4`: 4 of 4 pass (strict). Validator 0 errors, with no interp warnings beyond the earlier ones (warnings diffed before and after). Voice scan at 35: 0 over 35 words, 0 lesson ids in code spans, 0 explanations over three sentences. `same-course-reuse --all`: nothing for interp. `grade-all --code --strict-feedback --jobs 1` on the ten changed files: 0 failures (11 code widgets). Playthrough, desktop and `--mobile`, local CDN: l3, l4, l7, l9, l13, l16, homework-2, review-3, problems-2, problems-4: 20 runs, all passed. Hidden tests unchanged.
+
+## Fix-pass read
+
+Fresh Fable reader, blind to the audit above `## Fix pass`. Read: `git show ba45161 -- app/content/courses/interp` (ten files). Basis runs: scratchpad `ao-audit-interp-read/courses/interp/pos8.py` and `pos8b.py` (venv, shipped `interp-induction-2l.json`, `interp_ops_l2`, `induction_seqs` seeds 1, 5 and 77, 200 sequences each). 41 rows: 36 correct, 4 imprecise, 1 unverified, 0 wrong, 0 misleading.
+
+Measured (seed 1; seeds 5 and 77 agree): the token at 9 equals the token at 1 in all 200 sequences; the token at 8 never occurs in positions 0 to 7. Row 8 mean attention: L0H0 0.997 on position 7; L0H1 uniform, 0.111 each; L1H0 0.968 on BOS (minimum 0.928), 0.005 on position 1; L1H1 0.505 on itself. Loss at 8: 2.4155 as built; 2.3453 with L1H0 zeroed; 4.7079 with L1H0's row-8 output scaled by 5; 0.0039 with the token at 1 written into the output slot at row 8 (positions 9 to 15 stay 0.0104). Loss at 8 with L0H0 zeroed: 2.3916.
+
+### Ledger
+
+| # | file | JSON path | claim (short) | verdict | basis |
+|---|---|---|---|---|---|
+| 1 | l7 | screens[0].feedback.byKey.eight | position 8 predicts the repeat's first token; its own token has no earlier copy | correct | run: token at 8 absent from 0 to 7 in 600 sequences |
+| 2 | l7 | screens[5].prose | weights built by hand, saw no sequence; a trained model would need the test | correct | `interp-L2-numbers.py` `build(seed=0, noise=0.02)` |
+| 3 | l7 | screens[6].title | "Why position 8 stays high" | correct | loss at 8 is 2.4155 |
+| 4 | l7 | screens[6].question | asks why the induction circuit does not lower the loss at 8 | correct | scoped to the circuit, so the position-1 route is not denied |
+| 5 | l7 | screens[6].widget.options[0] (key) | token at 8 has no earlier copy, nothing to look up | correct | run: no earlier copy; L1H0 row 8 finds no match and rests on BOS (0.968) |
+| 6 | l7 | screens[6].widget.options[1] `weak` and why | too weak: false; strength is not the issue | correct | run: output scaled by 5 at row 8 raises the loss to 4.7079 |
+| 7 | l7 | screens[6].widget.options[2] `mask` why | row 8 sees all earlier positions | correct | causal mask in `run_model`; L0H0 row 8 reads position 7 |
+| 8 | l7 | screens[6].widget.options[3] `bos` text and why | "attends only to BOS, which carries nothing" marked wrong; why: BOS is the effect | imprecise | finding 1 |
+| 9 | l7 | screens[6].hints[0..2] | the head needs an earlier copy of the token at 8; the 8 tokens differ | correct | run, row 1 |
+| 10 | l7 | screens[6].feedback.correct, generic | no earlier copy, nothing to look up | correct | row 5 |
+| 11 | l7 | screens[6].explain s1 | no earlier copy, loss near ln 10, a little above | correct | 2.4155 against 2.3026; mean top probability at 8 is 0.212 |
+| 12 | l7 | screens[6].explain s2 | repeat always starts at 9, a head from 8 to 1 could predict it; this model has none | correct | run: 9 equals 1 always; no head's row 8 favours position 1; added copy gives 0.0039 |
+| 13 | l7 | screens[6].explain s3 | where a repeat can start anywhere, position alone does not give it away | correct | derivation: the start is then not a function of position |
+| 14 | l7 | screens[7].widget.mutants[1].symptom | starts one row early, at a row whose token has no earlier copy | correct | mutant uses `range(half, n)`; row 8; score 0.7655 against 0.8605 |
+| 15 | l7 | summary.ideas[2] | position 8 has no earlier copy to use, loss stays high | correct | rows 1 and 11 |
+| 16 | l7 | quiz[2].widget.options[2].why | fresh random sequences in no training set; weights hand-built | correct | row 2 |
+| 17 | homework-2 | items[1].widget.mutants[1].symptom | counts position 8 in the second half | correct | `l[8:]`; score −2.1337 against −2.4343 |
+| 18 | homework-2 | items[1].explain | loss at 8 left out: no earlier copy | correct | row 5; solution uses `l[9:]` |
+| 19 | problems-2 | items[1].parts[0].feedback.byKey.five | position 5's token has no earlier copy | correct | BOS, 5 distinct, repeat: position 5 holds the fifth token |
+| 20 | problems-2 | items[1].parts[0].feedback.byKey.all | positions 0 to 5: no earlier copy | correct | same layout |
+| 21 | problems-2 | items[1].parts[0].explain | 0 to 5 no copy, 10 no prediction, 6 to 9 copy: 4 | correct | count: 10 predictions, 4 with an earlier copy and a token after it |
+| 22 | problems-2 | items[1].parts[0].feedback.correct (unchanged echo) | "6 to 9 predict tokens the first half has already shown" | imprecise | finding 2 |
+| 23 | l13 | screens[4].widget.options[3].why | circuit cannot help at 8, with or without L0H0 | correct | run: 2.4155 to 2.3916 with L0H0 zeroed, not raised |
+| 24 | l13 | screens[4].feedback.byKey.first (unchanged echo) | "the first half is unpredictable for both" | imprecise | finding 3 |
+| 25 | l16 | screens[9].hints[0..2] | in the replacement model the non-linear parts between two features are the attention softmax and the norm's divisor; MLPs replaced by features | correct | derivation: decoder write, frozen-pattern OV and frozen norm scale are matrix products up to the target's pre-activation; agrees with l16 screens[1] |
+| 26 | l16 | screens[10].explain s1 | a graph needs transcoders trained on the model's MLPs; the course trains none | correct | l16 screens[1]; no transcoder trained in any interp file (grep) |
+| 27 | l16 | screens[10].explain s2 | circuit-tracer builds graphs for larger models in PyTorch on a GPU | unverified | paper and repository not reachable; carried from the earlier text, add to the networked list |
+| 28 | l3 | screens[7].explain | L1H0 direct −0.82; zeroing raises M minus S by 0.06 (a fall of −0.06) | correct | table row "−0.82, −0.06"; fall = clean minus zeroed; `interp-L1` number script passes strict |
+| 29 | l4 | quiz[1].question | share that first agreed by reading 1 | correct | (60 + 240) / 500 = 0.6; slips 240 / 500 = 0.48 and 200 / 500 = 0.4 |
+| 30 | l9 | screens[1].prose, question, three captions | largest interference in size, here the most negative dot product | correct | cos 72° = 0.309, cos 144° = −0.809, cos 120° = −0.5 |
+| 31 | l9 | screens[1].explain s3 | size is what a linear reading pays; a ReLU zeroes negative leaks for free | correct | ReLU(z) = 0 for z < 0 with zero bias; l10 says the bias is needed only for positive leaks |
+| 32 | l9 | screens[7].widget.options[1].why | dot product −1; both on, each cancels the other | correct | (1, 0) + (−1, 0) = (0, 0) |
+| 33 | l9 | quiz[0].question | most negative dot product of four arrows 90° apart | correct | cos 180° = −1 |
+| 34 | review-3 | items[0].question | most negative dot product at 0, 90, 180 degrees | correct | cos 180° = −1; slips 0, −0.5, 1 are other values |
+| 35 | problems-4 | items `p-card-heads` parts[3].explain s3 | read 0.599 only as a ranking; "as the negative entry shows" | imprecise | finding 4 |
+| 36 | problems-4 | `p-card-heads` parts[4].question, answer | share of the gap recovered, key 0.77 | correct | (2.05 + 1.8) / (3.2 + 1.8) = 3.85 / 5 = 0.77 exactly; band 0.005 |
+| 37 | problems-4 | parts[4].wrong `noc` 0.64 and feedback | corrupted baseline ignored | correct | 2.05 / 3.2 = 0.640625; one mistake (baseline dropped), once |
+| 38 | problems-4 | parts[4].wrong `left` 0.23 and feedback | share still missing | correct | (3.2 − 2.05) / 5 = 0.23 = 1 − 0.77; one mistake, once |
+| 39 | problems-4 | parts[4].wrong `sign` 0.18 and feedback | −1.8 taken as 1.8 | correct | (2.05 − 1.8) / (3.2 − 1.8) = 0.25 / 1.4 = 0.1786; one mistake, once; no slip band meets the key or another slip |
+| 40 | problems-4 | parts[4].feedback.correct, generic; explain s1, s2 | formula; part 4's share has a different denominator | correct | l14 share-recovered formula; nats of loss against a logit gap |
+| 41 | problems-4 | parts[4].explain s3 | "both tests still put H1 well ahead" | imprecise | finding 5 |
+
+### Findings
+
+No `wrong`. Five `imprecise`: 1 serious, 4 minor.
+
+1. l7-induction-heads.json | screens[6].widget.options[3] (`bos`) | imprecise, serious | The option is true of the head the question is about, and its own `why` concedes it. A learner who traces the mechanism one step (the head rests on BOS, BOS writes nothing) is marked wrong. | Run: L1H0 row 8 puts 0.968 on BOS (minimum 0.928 over 200 sequences); `V2[BOS]` is zero in `build`, so BOS carries nothing. Only the wider reading "every head at position 8" is false (L0H0 0.997 on position 7), and the `why` does not use it. | Text: "BOS at position 0 draws the head away from the earlier copy." Why: "There is no earlier copy to be drawn from: L1H0 rests on BOS there because it finds none."
+2. problems-2.json | items[1].parts[0].feedback.correct | imprecise, minor | Unchanged line gives the reason the fix removed. Position 5 also predicts a token the first half has shown (the token at 6 is the token at 1). | Layout in the prose: BOS, 5 distinct tokens, the same 5. | "At positions 6, 7, 8 and 9 the current token has an earlier copy with a token after it: 4 predictions."
+3. l13-knocking-out-a-head.json | screens[4].feedback.byKey.first | imprecise, minor | "The first half is unpredictable for both" covers option "Positions 1 to 8". Position 8's target is fixed by position, as l7 screens[6] now says. | Run: the token at 9 equals the token at 1 in all 600 sequences. | "Neither line can copy in the first half."
+4. problems-4.json | items `p-card-heads` parts[3].explain | imprecise, minor | The claim is right but the evidence is not: a negative part does not show that parts fail to add. A learner may conclude all-positive ablations would be parts of a whole. | l15: single patches sum to 0.8421 against 0.9982 jointly, all positive. | Last sentence: "Read that only as a ranking: single ablations need not add up to the joint effect, as l15 showed."
+5. problems-4.json | items `p-card-heads` parts[4].explain | imprecise, minor | "Both tests still put H1 well ahead": the patch is run on H1 alone, so it ranks nothing. Patch shares need not sum to 1, so another head could recover as much. | Part 5 gives no figure for H2 or H3; l15 non-additivity. | "Both tests still point at H1: it is needed (ablation) and restores most of the difference on this pair (patching)."
+
+Checks run: `run-number-scripts --only interp-L1`, `-L2`, `-L3`, `-L4` strict, 4 of 4 pass. `interp-concepts.py` 46 checks, 0 failing, exit 0. Validator 0 errors. No content edited.
