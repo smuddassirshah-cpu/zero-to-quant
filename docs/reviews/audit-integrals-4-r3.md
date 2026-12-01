@@ -84,3 +84,32 @@ Opus fixer, branch `fix14-integrals-4-r3` from `642e7bc`. No key, slip value, to
 
 Gates: validator 0 errors (6441 warnings); concepts script 1,510 checks, 0 failed, exit 0 (unchanged); `run-number-scripts --only integrals` 5 of 5 passed; voice scan 35 on the five files: 0 over 35 words, 0 explanations over three sentences.
 Playthrough desktop and `--mobile` (`--local-cdn`): `l14`, `l15`, `l16`, `l17` lessons and `homework-4` set, all passed. `grade-all --file l16-infinite-height.json`: 14 widgets, 0 failures.
+
+## Fix-pass read
+
+Reader: Fable, blind to the findings and fix pass above. Range `642e7bc..4b4d74e`, course folder only: five files, eight changed strings, no key, slip, tolerance, hidden test or mutant changed. Stewart sections are from Calculus: Early Transcendentals, 8th edition. Computations: SymPy in the venv, script `integrals-4-fpread/num.py` in the scratchpad.
+
+| # | File and path | Claim | Verdict | Basis |
+|---|---|---|---|---|
+| 1 | `homework-4.json` `/items/8/rubric/3/text` | With no expected value, the law of large numbers gives the sample mean nothing to converge to. | correct | The law needs a finite $E[X]$; the model shows both halves of the mean integral diverge as $\frac{\ln(1 + b^2)}{2\pi}$. The dropped clause (Cauchy averages stay Cauchy) is still in model (c) as an aside, so rubric and model agree. |
+| 2 | `l14-splitting-fractions.json` `/screens/10/feedback/byKey/ratio` | Under logistic growth the log-odds $\ln\frac{s}{1 - s}$, not the log of the share, rise at the steady rate $k$. | correct | Stewart 9.4. SymPy: $\frac{d}{ds}\ln\frac{s}{1 - s}\cdot k s(1 - s) = k$. Slip value $\frac{\ln 5}{0.5} = 3.219$ matches the key 3.22; answer $\frac{\ln 9}{0.5} = 4.394$. |
+| 3 | `l15-circles-and-powers.json` `/screens/5/prose` | $\sec\theta$, the secant, is $\frac{1}{\cos\theta}$. | correct | Stewart Appendix D, definition of the trigonometric functions. |
+| 4 | same | The quotient rule on $\frac{\sin\theta}{\cos\theta}$ gives $\frac{\cos^2\theta + \sin^2\theta}{\cos^2\theta} = \sec^2\theta$, so $dx = \sec^2\theta\,d\theta$. | correct | Stewart 3.3, derivative of $\tan$ (same lines). SymPy difference 0. Agrees with limits `homework-3.json`. |
+| 5 | same | Dividing $\sin^2\theta + \cos^2\theta = 1$ by $\cos^2\theta$ gives $1 + \tan^2\theta = \sec^2\theta$. | correct | Stewart Appendix D, identity 8. SymPy difference 0. Same wording as screen 9, line `ident`. |
+| 6 | `l15-circles-and-powers.json` `/screens/5/explain/text` | $\theta = \arctan x$ is the inverse tangent $\tan^{-1}x$ in radians; $\frac{\pi}{3}$ at $\sqrt3$, $\frac{\pi}{4}$ at 1. | correct | Stewart 1.5 (inverse trigonometric functions). SymPy: $\arctan\sqrt3 = \frac{\pi}{3}$, $\arctan 1 = \frac{\pi}{4}$. Radians are needed for $\frac{d}{d\theta}\tan\theta = \sec^2\theta$ (Stewart 3.3). |
+| 7 | `l15-circles-and-powers.json` `/screens/9/explain/text` | Implicit differentiation is taught in limits l12; the check gives $\frac{1}{1 + x^2}$ and $\frac{1}{\sqrt{1 - x^2}}$. | correct | `limits/l12-implicit.json` is "Differentiating without solving for y" and teaches the $y'$ factor. Stewart 3.5. SymPy derivatives agree. Note: the old pointer (limits l19) was also true, since l19 does this exact arctan calculation. |
+| 8 | `l16-infinite-height.json` `/screens/2/prose` | $a\ln a = \frac{\ln a}{1/a}$, top and bottom both blow up. | correct | As $a \to 0^+$, $\ln a \to -\infty$ and $\frac1a \to \infty$. limits l16 states the rule for "both tend to $\pm\infty$". |
+| 9 | same | L'Hôpital's rule (limits l16) gives the ratio of slopes $\frac{1/a}{-1/a^2} = -a \to 0$. | correct | Stewart 4.4, Example 6 ($\lim_{x \to 0^+} x\ln x = 0$, same rewrite). SymPy: ratio $-a$, limit 0. `limits/l16-both-to-zero.json` covers $\frac{\infty}{\infty}$ and uses "ratio of slopes". Also $\int_a^1 \ln x\,dx = -1 - a\ln a + a$ checked. |
+| 10 | `l17-solids-of-revolution.json` `/screens/8/canvas/state/caption` | Discs for a turn about the $x$-axis, shells for the $y$-axis, chords for a curve's length. | correct | Stewart 6.2, 6.3, 8.1. Matches the table rows; the prose above it carries the condition "with strips taken at each $x$". |
+| 11 | `l17-solids-of-revolution.json` `/screens/9/explain/text` | For one solid the two methods agree. | correct | Stewart 6.3 (both methods give the same volume). |
+| 12 | same | The first screen's cone in shells about the $x$-axis, radius $y$, length $3 - 3y$: $\int_0^1 2\pi y(3 - 3y)\,dy = \pi$. | correct | Cone edge is $y = \frac{x}{3}$ on $[0, 3]$ (screen 0 canvas), so at height $y$ the shell runs from $x = 3y$ to 3. SymPy: shells $\pi$, discs $\pi$. |
+
+Verdict: 0 `wrong`, 0 `imprecise`, 0 `misleading` in 12 rows. No fixes required.
+
+Optional, not a defect:
+- Row 7: to keep the exact worked case in view, the pointer could read `(limits l12, and for $\arctan$ limits l19)`.
+- Row 9: limits writes `L’Hôpital` with a typographic apostrophe and this string uses a straight one.
+
+Outside the diff: nothing found next to the changed strings. `sec` is first used in integrals at l15 screen 5, where it is now defined.
+
+Gates on `4b4d74e`: validator 0 errors; voice scan (35) 0 over, 0 explanations over three sentences; `grade-all.mjs --file` on l15 0 failures; playthrough green for l14, l15, l16 and l17 with `--local-cdn`.
