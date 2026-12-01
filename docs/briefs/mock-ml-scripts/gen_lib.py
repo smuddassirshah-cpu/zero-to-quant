@@ -101,8 +101,28 @@ def ch_part(question, options, correct, generic, explain):
             'explain': {'text': explain}}
 
 
+# Quickfire draw pools (fix pass, review warning on `draw`): a theory item of difficulty 3 or 4 carries one marker tag, so each mock's
+# draw names at most two tags. Families of a version's fixed Quickfire items are kept out of its pool, so a sitting never deals a
+# drawn question beside a fixed one of the same family. Linear probes are in no pool: no lesson teaches them.
+AVOID_V1 = ('scaling-law', 'ip-features')                          # v1-exact-match, v1-probe-base-rate
+AVOID_V2 = ('ip-stream', 'gpt-hardware', 'flop-memory', 'ip-features')   # v2-direct-indirect, v2-all-reduce
+
+
+def quick_marker(it):
+    if it['skills'] == ['mi-code'] or not 3 <= it['difficulty'] <= 4:
+        return None
+    ok1, ok2 = not set(it['tags']) & set(AVOID_V1), not set(it['tags']) & set(AVOID_V2)
+    return 'ml-quick' if ok1 and ok2 else 'quick-v1' if ok1 else 'quick-v2' if ok2 else None
+
+
 def write(rel, doc):
     p = os.path.join(CONTENT, rel)
+    if rel.startswith('bank/ml-'):
+        for it in doc['items']:
+            m = quick_marker(it)
+            if m:
+                it['tags'] = it['tags'] + [m]
+                assert len(it['tags']) <= 4, it['id']
     with open(p, 'w', encoding='utf8') as f:
         json.dump(doc, f, indent=2, ensure_ascii=False)
         f.write('\n')

@@ -70,14 +70,15 @@
       "tags": [
         "cross-entropy",
         "softmax-cross-entropy",
-        "mi-theory"
+        "mi-theory",
+        "ml-quick"
       ],
       "role": [
         "research"
       ],
       "style": "statistics",
       "source": "Original",
-      "pace": 180,
+      "pace": 160,
       "requires": [
         "info/l7-perplexity"
       ],
@@ -127,7 +128,8 @@
       ],
       "tags": [
         "backprop-by-hand",
-        "mi-theory"
+        "mi-theory",
+        "ml-quick"
       ],
       "role": [
         "research"
@@ -184,7 +186,8 @@
       ],
       "tags": [
         "sl-regularise",
-        "mi-theory"
+        "mi-theory",
+        "ml-quick"
       ],
       "role": [
         "research"
@@ -241,18 +244,19 @@
       ],
       "tags": [
         "vl-leakage",
-        "mi-theory"
+        "mi-theory",
+        "ml-quick"
       ],
       "role": [
         "research"
       ],
       "style": "statistics",
       "source": "Original",
-      "pace": 180,
+      "pace": 160,
       "requires": [
         "validation/l9-knows-the-answer"
       ],
-      "question": "To balance classes you copy every rare-class row 5 times, then split all rows at random, 80% to training and 20% to test. A rare-class row lands in test. What is the chance that at least one of its 4 copies is in training? Give four decimals.",
+      "question": "To balance classes you copy rare-class rows until each appears 5 times in all, then split all rows at random, 80% to training and 20% to test. One copy of a rare-class row lands in test. What is the chance that at least one of its other 4 copies is in training? Give four decimals.",
       "widget": {
         "kind": "numeric",
         "answer": 0.9984,
@@ -298,14 +302,15 @@
       ],
       "tags": [
         "scaling-law",
-        "mi-theory"
+        "mi-theory",
+        "quick-v2"
       ],
       "role": [
         "research"
       ],
       "style": "statistics",
       "source": "Original",
-      "pace": 180,
+      "pace": 160,
       "requires": [
         "gpt/l15-power-laws"
       ],
@@ -355,7 +360,8 @@
       ],
       "tags": [
         "rl-mdp",
-        "mi-theory"
+        "mi-theory",
+        "ml-quick"
       ],
       "role": [
         "research"
@@ -385,12 +391,12 @@
           },
           {
             "id": "c",
-            "text": "Neither: shifting and scaling rewards never change the policy.",
+            "text": "Neither: shifting and scaling rewards never change the policy, since the best path stays the best path.",
             "why": "You treated a shift like a scale. A shift changes returns by the episode length, which differs by policy."
           },
           {
             "id": "d",
-            "text": "Both, because any change to rewards changes the values.",
+            "text": "Both, because any change to rewards changes the values, and the policy follows the values.",
             "why": "You confused values with the policy. Values change under both, but scaling keeps their order."
           }
         ]
@@ -462,14 +468,14 @@
       }
     },
     {
-      "id": "ml3-calibration-error",
+      "id": "ml3-adaptive-ece",
       "difficulty": 4,
       "skills": [
         "mi-code"
       ],
       "tags": [
         "mi-code",
-        "standard-error"
+        "calibration"
       ],
       "role": [
         "research"
@@ -478,105 +484,117 @@
       "source": "Original",
       "pace": 420,
       "requires": [
-        "post-train/l13-error-bars"
+        "stat-learning/l13-calibration"
       ],
-      "prose": "Expected calibration error measures how far a model's confidence sits from its accuracy. Split $[0, 1]$ into `n_bins` equal bins and put each prediction in the bin of its confidence; a confidence of 1.0 goes in the last bin. Then add each non-empty bin's $|\\text{accuracy} - \\text{mean confidence}|$, weighted by its share of the predictions. `ece(conf, correct, n_bins)` takes confidences, 0 or 1 outcomes and the bin count. `ece([0.9, 0.9, 0.9, 0.9], [1, 1, 1, 0], 10)` is about 0.15.",
-      "question": "Complete `ece`.",
+      "prose": "Equal-count calibration error sorts the predictions by confidence and cuts the sorted list into runs of nearly equal size, so no bin is crowded or empty. `adaptive_ece(conf, correct, n_bins)` takes confidences, 0 or 1 outcomes and the number of runs, which never exceeds the number of predictions. Sort by confidence, keeping ties in input order. With `n` predictions, run `j` holds the sorted positions from `j * n // n_bins` up to but not including `(j + 1) * n // n_bins`, using whole-number division, so no rounding of floats decides who goes where. In each run take the absolute gap between the share correct and the mean confidence, weight it by the run's share of the predictions, and add. `adaptive_ece([0.9, 0.9, 0.9, 0.9], [1, 1, 1, 0], 2)` is 0.25.",
+      "question": "Complete `adaptive_ece`.",
       "widget": {
         "kind": "code",
         "language": "python",
-        "starter": "def ece(conf, correct, n_bins):\n    ...\n",
+        "starter": "def adaptive_ece(conf, correct, n_bins):\n    ...\n",
         "examples": [
           {
-            "call": "ece([0.9, 0.9, 0.9, 0.9], [1, 1, 1, 0], 10)",
-            "expect": "0.15000000000000002",
+            "call": "adaptive_ece([0.6, 0.6, 0.6, 0.6], [1, 1, 1, 1], 2)",
+            "expect": "0.4",
             "compare": "isclose"
           },
           {
-            "call": "ece([0.2, 0.8], [0, 1], 2)",
-            "expect": "0.19999999999999998",
+            "call": "adaptive_ece([0.1, 0.1, 0.9, 0.9], [1, 0, 1, 1], 2)",
+            "expect": "0.25",
             "compare": "isclose"
           }
         ],
         "tests": [
           {
-            "call": "ece([0.9, 0.9, 0.9, 0.9], [1, 1, 1, 0], 10)",
-            "expect": "0.15000000000000002",
+            "call": "adaptive_ece([0.6, 0.6, 0.6, 0.6], [1, 1, 1, 1], 2)",
+            "expect": "0.4",
             "compare": "isclose"
           },
           {
-            "call": "ece([0.2, 0.8], [0, 1], 2)",
-            "expect": "0.19999999999999998",
+            "call": "adaptive_ece([0.1, 0.1, 0.9, 0.9], [1, 0, 1, 1], 2)",
+            "expect": "0.25",
             "compare": "isclose"
           },
           {
-            "call": "ece([1.0, 1.0], [1, 1], 5)",
-            "expect": "0.0",
+            "call": "adaptive_ece([0.1, 0.2, 0.3, 0.9], [0, 0, 1, 1], 2)",
+            "expect": "0.275",
             "compare": "isclose"
           },
           {
-            "call": "ece([0.55, 0.65, 0.95, 0.15], [1, 0, 1, 0], 4)",
-            "expect": "0.10000000000000006",
+            "call": "adaptive_ece([0.9, 0.1, 0.8, 0.2], [1, 0, 0, 1], 2)",
+            "expect": "0.35000000000000003",
             "compare": "isclose"
           },
           {
-            "call": "ece([0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3], [1, 1, 1, 0, 0, 0, 0, 0, 0, 0], 10)",
-            "expect": "0.0",
+            "call": "adaptive_ece([0.5, 0.5, 0.5, 0.5, 0.5], [1, 1, 1, 0, 0], 3)",
+            "expect": "0.5",
             "compare": "isclose"
           },
           {
-            "call": "ece([0.6, 0.6, 0.7, 0.9, 0.95], [1, 0, 1, 1, 0], 5)",
-            "expect": "0.19000000000000003",
+            "call": "adaptive_ece([0.7, 0.7, 0.7, 0.9, 0.95, 0.5, 0.4], [1, 0, 1, 1, 0, 0, 1], 3)",
+            "expect": "0.14999999999999997",
             "compare": "isclose"
           },
           {
-            "call": "ece([0.45, 0.85], [1, 1], 1)",
-            "expect": "0.35",
+            "call": "adaptive_ece([0.3, 0.45], [1, 0], 1)",
+            "expect": "0.125",
             "compare": "isclose"
           },
           {
-            "call": "ece([0.05, 0.5, 0.99], [0, 1, 1], 3)",
-            "expect": "0.18666666666666665",
+            "call": "adaptive_ece([0.12, 0.93, 0.55, 0.61, 0.38, 0.97, 0.74, 0.28, 0.83, 0.5], [0, 1, 1, 0, 0, 1, 1, 1, 0, 1], 4)",
+            "expect": "0.22499999999999998",
             "compare": "isclose"
           }
         ],
         "how": "Submit runs 8 hidden tests. Each result must equal the expected value, to a relative 1e-9.",
-        "solution": "def ece(conf, correct, n_bins):\n    bins = [[] for _ in range(n_bins)]\n    for c, y in zip(conf, correct):\n        b = min(int(c * n_bins), n_bins - 1)\n        bins[b].append((c, y))\n    total = len(conf)\n    out = 0.0\n    for b in bins:\n        if b:\n            acc = sum(y for _, y in b) / len(b)\n            avg = sum(c for c, _ in b) / len(b)\n            out += len(b) / total * abs(acc - avg)\n    return out\n",
+        "solution": "def adaptive_ece(conf, correct, n_bins):\n    n = len(conf)\n    order = sorted(range(n), key=lambda i: conf[i])\n    total = 0.0\n    for j in range(n_bins):\n        run = order[j * n // n_bins:(j + 1) * n // n_bins]\n        if run:\n            acc = sum(correct[i] for i in run) / len(run)\n            avg = sum(conf[i] for i in run) / len(run)\n            total += len(run) / n * abs(acc - avg)\n    return total\n",
         "mutants": [
           {
-            "source": "def ece(conf, correct, n_bins):\n    bins = [[] for _ in range(n_bins)]\n    for c, y in zip(conf, correct):\n        b = min(int(c * n_bins), n_bins - 1)\n        bins[b].append((c, y))\n    total = len(conf)\n    out = 0.0\n    for b in bins:\n        if b:\n            acc = sum(y for _, y in b) / len(b)\n            avg = sum(c for c, _ in b) / len(b)\n            out += len(b) / total * (avg - acc)\n    return out\n",
+            "source": "def adaptive_ece(conf, correct, n_bins):\n    n = len(conf)\n    order = sorted(range(n), key=lambda i: conf[i])\n    total = 0.0\n    for j in range(n_bins):\n        run = order[j * n // n_bins:(j + 1) * n // n_bins]\n        if run:\n            acc = sum(correct[i] for i in run) / len(run)\n            avg = sum(conf[i] for i in run) / len(run)\n            total += len(run) / n * (avg - acc)\n    return total\n",
+            "test": 1,
+            "symptom": "Drops the absolute value, so over- and underconfident runs cancel."
+          },
+          {
+            "source": "def adaptive_ece(conf, correct, n_bins):\n    n = len(conf)\n    order = sorted(range(n), key=lambda i: conf[i])\n    total = 0.0\n    for j in range(n_bins):\n        run = order[j * n // n_bins:(j + 1) * n // n_bins]\n        if run:\n            acc = sum(correct[i] for i in run) / len(run)\n            avg = sum(conf[i] for i in run) / len(run)\n            total = max(total, abs(acc - avg))\n    return total\n",
             "test": 2,
-            "symptom": "Drops the absolute value, so over- and underconfident bins cancel."
+            "symptom": "Returns the largest run gap instead of the weighted sum."
           },
           {
-            "source": "def ece(conf, correct, n_bins):\n    bins = [[] for _ in range(n_bins)]\n    for c, y in zip(conf, correct):\n        b = int(c * n_bins)\n        bins[b].append((c, y))\n    total = len(conf)\n    out = 0.0\n    for b in bins:\n        if b:\n            acc = sum(y for _, y in b) / len(b)\n            avg = sum(c for c, _ in b) / len(b)\n            out += len(b) / total * abs(acc - avg)\n    return out\n",
+            "source": "def adaptive_ece(conf, correct, n_bins):\n    n = len(conf)\n    total = 0.0\n    for j in range(n_bins):\n        run = [i for i in range(n) if min(int(conf[i] * n_bins), n_bins - 1) == j]\n        if run:\n            acc = sum(correct[i] for i in run) / len(run)\n            avg = sum(conf[i] for i in run) / len(run)\n            total += len(run) / n * abs(acc - avg)\n    return total\n",
             "test": 3,
-            "symptom": "Puts a confidence of exactly 1.0 in a bin past the last one."
+            "symptom": "Cuts equal-width confidence bins instead of equal-count runs."
           },
           {
-            "source": "def ece(conf, correct, n_bins):\n    bins = [[] for _ in range(n_bins)]\n    for c, y in zip(conf, correct):\n        b = min(int(c * n_bins), n_bins - 1)\n        bins[b].append((c, y))\n    total = len(conf)\n    out = 0.0\n    for b in bins:\n        if b:\n            acc = sum(y for _, y in b) / len(b)\n            avg = sum(c for c, _ in b) / len(b)\n            out = max(out, abs(acc - avg))\n    return out\n",
+            "source": "def adaptive_ece(conf, correct, n_bins):\n    n = len(conf)\n    order = list(range(n))\n    total = 0.0\n    for j in range(n_bins):\n        run = order[j * n // n_bins:(j + 1) * n // n_bins]\n        if run:\n            acc = sum(correct[i] for i in run) / len(run)\n            avg = sum(conf[i] for i in run) / len(run)\n            total += len(run) / n * abs(acc - avg)\n    return total\n",
             "test": 4,
-            "symptom": "Returns the largest bin gap instead of the weighted average."
+            "symptom": "Cuts the runs in input order instead of sorting by confidence first."
           },
           {
-            "source": "def ece(conf, correct, n_bins):\n    bins = [[] for _ in range(n_bins)]\n    for c, y in zip(conf, correct):\n        b = min(int(c * n_bins), n_bins - 1)\n        bins[b].append((c, y))\n    total = len(conf)\n    out = 0.0\n    used = 0\n    for b in bins:\n        if b:\n            acc = sum(y for _, y in b) / len(b)\n            avg = sum(c for c, _ in b) / len(b)\n            out += abs(acc - avg)\n            used += 1\n    return out / used\n",
+            "source": "def adaptive_ece(conf, correct, n_bins):\n    n = len(conf)\n    order = sorted(range(n), key=lambda i: conf[i])\n    total = 0.0\n    for j in range(n_bins):\n        run = order[j * (n // n_bins):(j + 1) * (n // n_bins) if j < n_bins - 1 else n]\n        if run:\n            acc = sum(correct[i] for i in run) / len(run)\n            avg = sum(conf[i] for i in run) / len(run)\n            total += len(run) / n * abs(acc - avg)\n    return total\n",
+            "test": 5,
+            "symptom": "Gives every run n // n_bins predictions and the remainder to the last run."
+          },
+          {
+            "source": "def adaptive_ece(conf, correct, n_bins):\n    n = len(conf)\n    order = sorted(range(n), key=lambda i: conf[i])\n    total = 0.0\n    for j in range(n_bins):\n        run = order[j * n // n_bins:(j + 1) * n // n_bins]\n        if run:\n            acc = sum(correct[i] for i in run) / len(run)\n            avg = sum(conf[i] for i in run) / len(run)\n            total += abs(acc - avg) / n_bins\n    return total\n",
             "test": 6,
-            "symptom": "Averages the bin gaps without weighting by bin size."
+            "symptom": "Averages the run gaps without weighting by run size."
           }
         ]
       },
       "feedback": {
         "correct": "Every hidden test passed.",
-        "generic": "Not all tests pass yet. Try a confidence of exactly 1.0, and bins of unequal size.",
+        "generic": "Not all tests pass yet. Try confidences that are not in order, and a count that does not divide evenly.",
         "byKey": {
-          "test-2": "Take the absolute gap in each bin: an overconfident bin must not cancel an underconfident one.",
-          "test-3": "A confidence of 1.0 belongs in the last bin. Clamp the bin index to n_bins - 1.",
-          "test-4": "Calibration error averages the gaps over all bins; it is not the largest gap.",
-          "test-6": "Weight each bin's gap by its share of the predictions."
+          "test-1": "Take the absolute gap in each run: an overconfident run must not cancel an underconfident one.",
+          "test-2": "Calibration error adds the weighted gaps; it is not the largest gap.",
+          "test-3": "Cut the sorted list into runs of nearly equal count, not into equal-width confidence bins.",
+          "test-4": "Sort the indices by confidence first, then cut the sorted list into runs.",
+          "test-5": "Run j runs from position j * n // n_bins to (j + 1) * n // n_bins, so the sizes differ by at most one.",
+          "test-6": "Weight each run's gap by its share of the predictions."
         }
       },
       "explain": {
-        "text": "Put each prediction in bin $\\min(\\lfloor c \\cdot n \\rfloor, n - 1)$. In each non-empty bin take the absolute gap between accuracy and mean confidence. Weight each gap by the bin's share of predictions and add."
+        "text": "Sort the indices by confidence, then cut run $j$ from position $\\lfloor jn/k \\rfloor$ to $\\lfloor (j+1)n/k \\rfloor$ with whole-number division. In each run take the absolute gap between the share correct and the mean confidence. Weight each gap by the run's share of the predictions and add."
       }
     }
   ]
