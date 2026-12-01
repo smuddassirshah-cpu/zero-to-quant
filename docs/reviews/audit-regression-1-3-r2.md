@@ -134,3 +134,25 @@ Appended to `docs/BACKLOG-INBOX.md`, tagged `(audit regression-1-3 r2)`: the thr
 | `docs/reports/regression-L1-3-concepts-r2.py` | 499 checks, 0 unexpected failures, 11 content findings, exit 1 (a few minutes; `--fast` for a quicker pass) |
 
 No playthrough: content is unchanged.
+
+## Fix pass
+
+Opus fixer, branch `fix14-regression-1-3-r2` from `35305c0`. No key, slip value, tolerance or hidden test changed; no code widget touched, so no `mutants` entry added.
+
+1. fixed | SciPy: $P(T_{34} \ge 0.30) = 0.383$, $2P(T_{34} \ge 0.30) = 0.766$; three in four is the two-sided tail, now worded "this far from zero, above or below" as in `l6` s9.
+2. fixed differently | `bins.width` is 0.05, so "width of one bar" gives 0.05; 0.011 is the key 0.11 over ten, so the `why` now names a slipped decimal place; $0.5 \pm 3 \times 0.011$ = 0.467 to 0.533 keeps the second sentence.
+3. fixed differently | The table and the hints print coef 3.8492 and `std err` 1.301: $3.8492/1.301 = 2.9586$ gives 2.959, so $t$ keeps 1.301 (matching the accept line); the interval needs the unrounded 1.3007 (screen 8) and $t_{0.975,58} = 2.0017$: $3.8492 \pm 2.6036$ = 1.2456 to 6.4528, now said to use the unrounded error.
+4. fixed | $0.9314/3 = 0.310467$, $0.0686/56 = 0.001225$, $0.31047/0.001225 = 253.44$.
+5. fixed | $0.25/3 = 0.083333$; $0.08333/0.01875 = 4.4443$, printed 4.444.
+6. fixed | `elimination/l11-squashed` ("Zero determinant, squashed space", course name "Elimination and Rank") says "The condition number measures closeness to singular"; no `eigen` file names the condition number.
+7. fixed | The split needs only $\sum(\hat y_i - \bar y)e_i = 0$; the flat line at $\bar y$ has $\hat y_i - \bar y = 0$ for every $i$, so SSR = 0 and SSE = SST exactly; "for most other lines" is true.
+8. fixed | Slope variance factor $1 + 2\sum_j \rho_x(j)\rho_e(j)$ with $\rho_e(j) = 1 - j/21$: 21-day signal 14.02 (3.74 on $t$), $\rho_x = 1$ gives 21 (4.58), 252-day signal $\rho_x = 1 - j/252$ gives 20.42 (4.52); $41/3.7^2 = 2.99$, $41/21 = 1.95$; script MC9 simulates 4.22. Rubric now "3 to 5 times".
+9. fixed | `course.json`: level 1 ends at `l4-reading-residuals`, `l5-how-sure` (standard error) opens level 2.
+10. fixed differently | Defines $\hat\rho$ as the correlation of each residual with the one before; the closing caveat reads "correlation at longer lags alone can leave $d$ near 2" rather than "says nothing about longer lags", since $d = 2(1 - \hat\rho_1) - (e_1^2 + e_n^2)/\sum e_t^2$ uses lag 1 only, yet persistent series show at lag 1 too (Wooldridge 12.2).
+11. fixed | White (1980): the HC0 estimator and $s^2(\mathbf{X}^T\mathbf{X})^{-1}$ are different functions of the data that both estimate $\sigma^2(\mathbf{X}^T\mathbf{X})^{-1}$ under constant variance; only the population sandwich reduces.
+12. fixed | `l4` s0 key "Negative at both ends, positive in the middle" is the arch and its `why` calls plus, minus, plus the arch upside down; `review-1` item 7 calls it a U. All four strings now say U.
+13. fixed | `np.linalg.inv(X.T @ X)` in the solutions of `l12` s9, homework 2 item 5 and homework 3 item 4, for the standard-error diagonal; the narrower rule (do not invert to solve a system) is what `l9` s4 teaches.
+
+Validator `[shown-arithmetic]` on regression files after the fix: none (whole content 6,439 warnings, 3 fewer than the audit's 6,442).
+
+Gates: validator 0 errors; voice scan 35 on the 11 changed files 0 over, 0 over three sentences; concepts script 499 checks, 0 unexpected failures, 0 content findings, exit 0; mutants script 83 programs, 0 differ; `run-number-scripts --only regression` 4 of 4 passed; playthrough desktop and `--mobile` green for the 11 changed files (`problems-1` via `--problems`); `grade-all --file` and `--code` 0 failures on all 11.
