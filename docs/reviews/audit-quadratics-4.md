@@ -1,0 +1,57 @@
+# Concept audit: quadratics level 4 (round 1)
+
+- Commit read: `704bd68` (branch `audit14-quadratics-4`).
+- Scope: `l14-roots-that-stay`, `l15-fractions-with-letters`, `l16-adding-and-solving`, `l17-dividing-polynomials`, `l18-circles-on-a-grid`, `l19-line-meets-curve`, `review-4`, `homework-4`, `problems-4`, and the fluency sets on l14, l15, l16 and l17 (l18 and l19 have none). Stage 0 depth (topic 0.2).
+- Read blind: no `review-*quadratics*`, earlier quadratics audit, ledger, concepts script or author report was opened before the first commit of this file.
+- Sources: Bostock and Chandler, *Core Maths for Advanced Level* (ch. 1 surds, ch. 2 algebraic fractions and the remainder theorem, ch. 5 coordinate geometry of the circle); Hull, *Options, Futures and Other Derivatives* (ch. 15, 252 trading days and the square-root-of-time rule); Tsay, *Analysis of Financial Time Series* (s. 1.1, simple return); derivations and simulations in `docs/reports/quadratics-L4-concepts.py`.
+- Ledger: `docs/reports/audit-quadratics-4-ledger.md`, 612 rows (correct 603, imprecise 8, wrong 1).
+
+## Verdict
+
+The level is sound. Every graded key, every `wrong[]` value and every fluency family recomputes; no key depends on an unstated convention and no wrong option is right under another valid method. One sentence is false as stated (a lesson pointer). One feedback line teaches a rule that contradicts the keyed answer of its own item. The rest are hypotheses said too late or not at all.
+
+| Severity | serious | minor | total |
+|---|---|---|---|
+| wrong | 0 | 1 | 1 |
+| imprecise | 1 | 6 | 7 |
+| misleading | 0 | 0 | 0 |
+| total | 1 | 7 | 8 |
+
+## Findings
+
+1. `l15-fractions-with-letters.json` | `screens[5].prose` | **wrong, minor** | The prose says dividing by a fraction was taught "in number-sense level 2". It was taught in level 1. | Number-sense level 1 (Fractions as amounts) holds `l5-how-many-halves`, the only number-sense lesson with "turned upside down". Level 2 is Decimals and negatives. The concepts script check `l15 s5 pointer` fails on this sentence. | Replace `as in number-sense level 2` with `as in number-sense l5`, so the sentence reads: `Dividing by a fraction is multiplying by it upside down, as in number-sense l5.` Basis: number-sense `course.json` level map.
+
+2. `l15-fractions-with-letters.json` | `quiz[q15-not-allowed].widget.options[top].why` | **imprecise, serious** | The why for "$x = 0$ and $x = 1$" reads "Those make the top zero. A zero top gives the value 0, which is allowed." At $x = 1$ the bottom is 0 as well, so the value is undefined and $x = 1$ is one of the two keyed answers. A learner who picks this option is told that $x = 1$ is allowed. | Top $x^2 - x$ is 0 at 0 and 1; bottom $x^2 - 1$ is 0 at 1 and $-1$. So $x = 1$ gives $\tfrac{0}{0}$. "A zero top gives 0" needs a non-zero bottom, which is the point of screen 8 of the same lesson. | Paste: `Only $x = 0$ gives the value 0, which is allowed: its bottom is $-1$. At $x = 1$ the bottom is 0 too, and $x = -1$ is missing.` Basis: substitution, script check `l15 quiz 1`.
+
+3. `l14-roots-that-stay.json` | `screens[9].prose` | **imprecise, minor** | "Risk grows with the square root of time" is stated with no condition. It holds when the days are independent with the same volatility. The condition appears only in `byKey.linear`, which most learners never see. Level 4 itself states the matching condition in the prose of l18 screen 10. | Variances of independent moves add, so the standard deviation over $t$ days is $\sqrt{t}$ times the daily one (Hull, ch. 15). Simulation in the script: independent 1% days give 15.87% a year; fully dependent days give 252%. | Replace the first two sentences with: `When each day's move is independent of the others, risk grows with the square root of time. A share with a daily volatility of 1% then has volatility $\sqrt{t}\%$ over $t$ trading days.`
+
+4. `l15-fractions-with-letters.json` | `screens[5].explain.text` | **imprecise, minor** | "The original needs $x \ne 2$, $x \ne -2$ and $x \ne -1$, because each of those makes a bottom zero." The three values are right, but $x = -1$ makes no bottom of the original zero. It makes the fraction being divided by equal 0. | The bottoms are $x - 2$ and $x^2 - 4$, zero at 2 and $\pm 2$. At $x = -1$ the divisor $\tfrac{x + 1}{x^2 - 4}$ is 0, and dividing by 0 is what fails. | Replace the last sentence with: `The original needs $x \ne 2$ and $x \ne -2$, which make a bottom zero, and $x \ne -1$, which makes the fraction you divide by zero.`
+
+5. `l15-fractions-with-letters.json` | `screens[8].prose` | **imprecise, minor** | "At $x = -2$ the bottom is $4 - 6 + 2 = 0$, so there is a hole." A zero bottom alone does not make a hole: at $x = -1$ the bottom is also 0 and the curve has an asymptote, drawn on the same canvas. The hole comes from top and bottom both being 0. | At $x = -2$ the top is $4 - 10 + 6 = 0$; at $x = -1$ the top is 2. Script check `l15 s8 top is also zero at -2`. | Replace the second sentence with: `At $x = -2$ the bottom is $4 - 6 + 2 = 0$ and the top is $4 - 10 + 6 = 0$ too, so there is a hole, while $\dfrac{x + 3}{x + 1}$ gives $-1$ there.`
+
+6. `l19-line-meets-curve.json` | `screens[2].prose`, `screens[7].prose`, `summary.ideas[0]` | **imprecise, minor** | "Substituting a line into a parabola or a circle gives a quadratic, and its discriminant counts the meeting points ... one, and the line is a tangent." This needs a line of the form $y = mx + c$. A vertical line meets a parabola exactly once, crosses it and gives no quadratic. Screen 7 covers vertical lines for the circle only, and the summary tells the learner to "take each $y$ from the line" straight after naming the vertical line, where $y$ must come from the curve. | $x = 3$ meets $y = x^2$ at $(3, 9)$ only, where the curve has gradient 6: a crossing (script check). Homework item `hw4-tangency-proof` does state the form $y = mx + c$. | (a) `screens[2].prose`: change `Substituting a line into a parabola or a circle` to `Substituting a line $y = mx + c$ into a parabola or a circle`. (b) `screens[7].prose`: `A vertical line such as $x = 3$ has no gradient form $y = mx + c$, so the discriminant count does not cover it. Substitute the $x$ instead: put $x = 3$ into $x^2 + y^2 = 25$. On a parabola such as $y = x^2$ a vertical line crosses once, and that one point is not a tangent.` (c) `summary.ideas[0]`: `Substitute the line $y = mx + c$ into the parabola or circle, solve the quadratic, then take each $y$ from the line. For a vertical line, put its $x$ into the curve.`
+
+7. `l17-dividing-polynomials.json` | `screens[0].feedback.byKey.sign-2` | **imprecise, minor** | The slip value is 4. The line says "the $-5x$ term gives $-10$", which points at taking that term as $+10$. That mistake gives $8 - 8 + 10 + 6 = 16$, not 4. The value 4 is the right size with the sign lost. | Recomputed in the script (`l17 s0 sign-2`). | Paste: `The size is right but the sign is not: $f(2) = 8 - 8 - 10 + 6 = -4$, below zero.`
+
+8. `l18-circles-on-a-grid.json` | `quiz[q18-two-graphs].prose` | **imprecise, minor** | "Most vertical lines meet it twice." Most vertical lines miss the circle; only those with $-5 < x < 5$ meet it twice. | $y^2 = 25 - x^2$ has two solutions exactly when $x^2 < 25$. | Paste: `The circle $x^2 + y^2 = 25$ fails the vertical line test (functions l4): every vertical line with $-5 < x < 5$ meets it twice.`
+
+## Watch list
+
+- **Numeric slips recomputed from the mistake named.** All 120 numeric and set-valued `wrong[]` entries and all 40 expression entries in lessons, sets and problems were recomputed in the script from the mistake their `byKey` line names. One line names a mistake that gives another value (finding 7). No slip lies inside its key's band. In the fluency families each slip formula was rederived and checked against the key over the whole variable space or 300 to 400 draws; none equals the key on a draw where it is offered.
+- **Keys, accept lines and printed figures.** Every key recomputes. Accept lines sit inside their bands: `2.33` against $\tfrac{7}{3}$ with tolerance 0.005, `15.87` against $\sqrt{252}$ with 0.006, `5.66` against $\sqrt{32}$ with 0.005, `19.14` against $5 + 10\sqrt{2}$ with 0.005, `1.14` against $\tfrac{8}{7}$ with 0.005. Printed canvas figures (0.1716, 5.8284, 15.8745, 2.3333, 0.6667) are right.
+- **Canvas hints that quote a position.** l16 screen 1: the slider stops include $-0.6$, and the caption prints 5.00 there. l18 screen 1: `snap: 1` on a $[-6, 6]$ grid reaches all 12 lattice points. l18 screen 4: the target $(3, -2)$ and both slip regions are whole-number points inside the canvas. l19 screens 0, 2, 3, 5 and 10: the values quoted (7, 7.5, 8, $-1$, 4000) are slider steps. l17 screen 6: $k = -1$ is a step.
+- **Code widgets.** None in this level.
+- **Lesson pointers.** Every pointer (about 20) was checked against the level maps of quadratics, number-sense, equations and functions. One is wrong (finding 1). "The ladder" in l19 screen 8 is screen 3, a ladder.
+- **Hypotheses and conventions.** Dropped or late hypotheses: findings 2, 3, 5 and 6. Stated where needed: $a, b \ge 0$ for the root product rule, $B, C \ne 0$ for cancelling, excluded values on every simplification, $r > 0$ for the circle, independence and equal volatility in l18 screen 10, equal sums of money for the harmonic-mean price. Conventions: 252 trading days and simple return, both standard and both stated.
+
+## Overlap with earlier reads
+
+Filled after the first commit of this file; see the end of the document.
+
+## Gates
+
+- `node tools/validate.mjs`: 0 errors (6441 warnings, none new; content unchanged).
+- `node tools/run-number-scripts.mjs --only quadratics`: 7 of 507 scripts, 7 passed, 0 new failures.
+- `docs/reports/quadratics-L4-concepts.py` (venv Python): 950 checks passed, 1 failed, 7 notes; exit 1. The failing check is finding 1 and passes once the pointer is corrected. The notes are findings 2 to 8 and vanish when their sentences change.
+- `grade-all.mjs --file`: not run; no file in scope has a code widget.
+- No playthrough (content unchanged).
