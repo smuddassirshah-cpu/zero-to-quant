@@ -171,7 +171,8 @@ E('l11', 'screens[0].explain.text', round(0.05 * 252 * 0.0005 * 100, 2))
 E('l11', 'screens[0].feedback.correct', round(1 - 0.05 * 252 * 0.0005 / 0.15, 2))
 E('l11', 'screens[0].feedback.correct', round(1 - 1 * 252 * 0.0005 / 0.15, 2))
 within('l11-turnover', 'screens[1].widget', 0.5658 / 0.16438)
-E('l11', 'screens[1].explain.text', round(3.335 / 0.9698, 2))
+E('l11', 'screens[1].explain.text', round(3.33 / 0.97, 1))   # audit r3 fix: the shown quotient of the printed inputs (3.433), to the 1 dp the question asks
+assert round(3.335 / 0.9698, 1) == round(3.33 / 0.97, 1) == 3.4   # the unrounded inputs give the same 3.4
 pos = [0, 1, 1, -1, -1, 0]
 tv = sum(abs(b - a) for a, b in zip([0] + pos[:-1], pos)) / 6
 within('l11-turnover', 'screens[2].widget', tv)
