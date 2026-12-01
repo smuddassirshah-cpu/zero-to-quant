@@ -4,7 +4,7 @@ Commit read: `392f059`. One row per claim-bearing string of the 19 files (13 les
 
 Rows: 3313. Verdicts: correct 3236, imprecise 11, misleading 63, wrong 3. No row is left `unverified`.
 
-Basis column: "concepts Part A / B / C" is `docs/reports/numpy-pandas-L1-3-concepts.py` (881 checks: keys, slips, printed output, the auditor's programs, Monte Carlo). "Pyodide" is the same programs run through `tools/code-runner.mjs` under Pyodide 0.27.7 (pandas 2.2.3, NumPy 2.0.2); the two graders agreed on all 189 programs. Rows that are not `correct` carry their finding number from `docs/reviews/audit-numpy-pandas-1-3.md`.
+Basis column: "concepts Part A / B / C" is `docs/reports/numpy-pandas-L1-3-concepts.py` (891 checks: keys, slips, printed output, the auditor's programs, Monte Carlo). "Pyodide" is the same programs run through `tools/code-runner.mjs` under Pyodide 0.27.7 (pandas 2.2.3, NumPy 2.0.2); the two graders agreed on all 189 programs. Rows that are not `correct` carry their finding number from `docs/reviews/audit-numpy-pandas-1-3.md`.
 
 | file | JSON path | claim | verdict | basis |
 |---|---|---|---|---|

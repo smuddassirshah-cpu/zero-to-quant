@@ -4,7 +4,7 @@ Scope: `app/content/courses/numpy-pandas/` l1 to l13, review-1 to review-3, home
 
 Ledger: `docs/reports/audit-numpy-pandas-1-3-ledger.md` (3,313 rows: 3,236 correct, 3 wrong, 11 imprecise, 63 misleading, 0 unverified; 45 of the misleading rows are the one class of finding 21).
 
-Scripts: `docs/reports/numpy-pandas-L1-3-concepts.py` (881 checks; exits 1, with 27 checks failing because the content is as the 21 findings describe; each failing check carries its finding number). Part A recomputes every key, slip, quoted print-out, table and chart figure under pandas 2.2.3 and NumPy 2.0.2. Part B grades 142 programs of mine (wrong programs for each `test-N` line, the methods the lessons warn against, correct alternatives) and all 47 solutions through a copy of the page's judge. The same 189 programs were then run through the page's own grader (`tools/code-runner.mjs`) under Pyodide 0.27.7: the two agreed on every first failing key. Part C is the Monte Carlo for the square-root-of-time rule.
+Scripts: `docs/reports/numpy-pandas-L1-3-concepts.py` (891 checks; exits 1, with 27 checks failing because the content is as the 21 findings describe; each failing check carries its finding number). Part A recomputes every key, slip, quoted print-out, table and chart figure under pandas 2.2.3 and NumPy 2.0.2. Part B grades 142 programs of mine (wrong programs for each `test-N` line, the methods the lessons warn against, correct alternatives) and all 47 solutions through a copy of the page's judge. The same 189 programs were then run through the page's own grader (`tools/code-runner.mjs`) under Pyodide 0.27.7: the two agreed on every first failing key. Part C is the Monte Carlo for the square-root-of-time rule.
 
 Method: every "what does it print" item was run; every error named (`ValueError`, `KeyError`, `TypeError`, `AxisError`, `UFuncTypeError`) was raised; every look-ahead a lesson warns against (`shift(-1)`, a same-day signal, `bfill`, a centred window) was coded against the hidden tests and each is rejected. The one method that slips through is a chained write (finding 9).
 
@@ -87,13 +87,28 @@ Format: `N. file | JSON path | severity, tag | problem | evidence and basis | ex
 
 ## Overlap with earlier reads
 
-To be filled after the blind commit.
+Read after the blind commit `12c288f`: `docs/reviews/review-numpy-pandas-1-3.md` (second reader, with its fix pass), the two performance-task reports `docs/reports/numpy-pandas-2-perf.md` and `-3-perf.md`, and the numpy-pandas rows of `docs/reviews/review-perf-retrofit-11.md`. This is the first concept audit of the course: there is no earlier audit, ledger or concepts script.
+
+The second reader raised 30 findings: 15 conceptual (6 wrong, 9 misleading; its numbers 1 to 15), 1 on key length, and 14 on voice, layout and continuity. All 30 were fixed before the commit read here, so none could be found again; the concepts script confirms the fixed text of every one that carries a number (180, 210, 210; 15%; 7 × 1.05; 0.6886 and 0.6038; 0.0234; 12.135 and 12.285; 12.6667; −0.014469; the l6 `nsmallest` options).
+
+| | count |
+|---|---|
+| Conceptual findings, this audit only | 21 |
+| Conceptual findings, earlier review only | 15 |
+| Found by both | 0 |
+
+Of the 3 `wrong` findings here (3, 5 and 8), all 3 are new to every earlier read. Notes on the gap:
+
+- Finding 14 is in a sentence the earlier fix pass wrote (its finding 4 replaced "a third of it" with "the mean moves only 0.07"). The fix is right to four places and off against the two-place caption.
+- The earlier review's version notes record that `pct_change` pads gaps in pandas 2.2.3 and that `df[mask]["flag"] = -1` warns, and conclude that no graded item depends on either. Findings 19 and 9 are what that left: a sentence that calls a gapped frame ready for `pct_change`, and a chained write the tests accept. The note on homework-2 `h-worst-returns` in the watch list is a graded item that does depend on the padding.
+- The earlier review read each `test-N` line against test N but wrote no wrong programs. All nine routing findings (7, 10 to 12, 15, 17, 18, 20, 21) and finding 5 come from running the named mistake, which is the watch-list method. The perf-task author reports list planted slips that fail, not which test each fails first.
+- The perf-retrofit review's one numpy-pandas item (NP2-1, an unread `ticker` column, fixed) is not conceptual and does not touch findings 11 or 20.
 
 ## Gates
 
 - `node tools/validate.mjs`: 0 errors, 6442 warnings.
 - `node tools/run-number-scripts.mjs --only numpy-pandas`: 5 of 507 scripts, 5 passed.
 - `node tools/grade-all.mjs --file <path> --code --local-cdn <pkgs>` on each of the 19 files: 0 failures on every file (47 Python code widgets run).
-- `docs/reports/numpy-pandas-L1-3-concepts.py`: 854 passed, 27 failed, exit 1 (the 21 findings).
+- `docs/reports/numpy-pandas-L1-3-concepts.py`: 864 passed, 27 failed, exit 1 (the 21 findings).
 - Pyodide harness (scratch, 189 programs): keys equal to the concepts script's on every program.
 - No playthrough: content is unchanged.

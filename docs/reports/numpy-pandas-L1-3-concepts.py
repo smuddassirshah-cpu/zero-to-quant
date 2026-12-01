@@ -521,6 +521,25 @@ chk("homework-3 backtest model figures", f"{(0.01 + 0.02 - 0.01) / 3:.6f}" in mo
 strat = pd.Series([np.nan, 0.01, 0.02, -0.01], index=pd.to_datetime(["2024-01-02", "2024-01-03", "2024-01-04", "2024-01-05"]))
 chk("homework-3 backtest model: prod skips the first NaN", abs(((1 + strat).resample("ME").prod() - 1).iloc[0] - 0.019898) < 5e-7)
 
+# ---------- figures quoted inside test-N feedback lines ----------
+def bk(f, sel, k):
+    return item(f, sel)["feedback"]["byKey"][k]
+
+
+chk("l2 s8 test-1 quotes the axis=0 slip", ", ".join(str(v) for v in np.cumsum(pnl.sum(axis=0))) in bk("l2-shapes-and-axes", 8, "test-1"), str(np.cumsum(pnl.sum(axis=0))))
+chk("l2 s9 test-1 factors", f"{math.sqrt(3 / 4):.2f}" in bk("l2-shapes-and-axes", 9, "test-1") and f"{math.sqrt(252):.1f}" in bk("l2-shapes-and-axes", 9, "test-1"))
+chk("l4 s8 test-1 about 15%", "15%" in bk("l4-broadcasting", 8, "test-1") and round((math.sqrt(4 / 3) - 1) * 100) == 15)
+chk("homework-1 annual-vol test-1 figures", f"{np.std(rv) * math.sqrt(252):.3f}" in bk("homework-1", "h-annual-vol", "test-1") and np.std(rv, ddof=1) * 252 > 4 and f"{np.std(rv, ddof=1) * math.sqrt(252):.4f}" in bk("homework-1", "h-annual-vol", "test-1"))
+chk("l9 s10 test-1 same-day gain 138.10", "138.10" in bk("l9-returns-with-shift", 10, "test-1") and round(10000 * r9.loc["2024-03-06"], 2) == 138.10)
+chk("l10 s8 test-1 figures", round(vol5.dropna().iloc[0], 3) == 0.016 and vol5.dropna().iloc[0] * 252 > 4)
+chk("l11 s7 test-1 figures", all(x in bk("l11-daily-to-monthly", 7, "test-1") for x in (f"{mm.iloc[0]:.3f}", f"{mm.iloc[1]:.3f}", f"{d11['close'].resample('ME').first().iloc[0]:.2f}")))
+barc = np.array([-0.012, 0.015, 0.006])
+chk("l12 s9 test-1 figures", f"{barc.std(ddof=1):.6f}" in bk("l12-split-apply-combine", 9, "test-1") and f"{barc.std():.6f}" in bk("l12-split-apply-combine", 9, "test-1"))
+d3 = pd.bdate_range("2024-05-01", periods=10)
+w3 = pd.DataFrame({"AZN": [118.40, 120.11, 122.00, 121.53, 121.14, 121.45, 121.09, 120.80, 122.90, 122.51], "BARC": [2.15, 2.16, 2.18, 2.17, 2.16, 2.19, 2.22, 2.22, 2.27, 2.23]}, index=d3)
+chk("l13 s10 test-1 figures", f"{w3.corr().iloc[0, 1]:.4f}" in bk("l13-joining-on-dates", 10, "test-1") and f"{w3.pct_change().corr().iloc[0, 1]:.4f}" in bk("l13-joining-on-dates", 10, "test-1"), f"{w3.corr().iloc[0, 1]:.4f} {w3.pct_change().corr().iloc[0, 1]:.4f}")
+chk("homework-3 weekly mean line", "50.70" in bk("homework-3", "h-weekly", "mean") and "51.886" in bk("homework-3", "h-weekly", "mean") and np.allclose(wser.resample("W-FRI").mean(), [50.70, 51.886]))
+
 # ---------- lesson pointers and conventions ----------
 alltext = " ".join(json.dumps(doc(p.stem), ensure_ascii=False) for p in sorted(ROOT.glob("*.json")) if p.stem != "course")
 for phrase in ("last lesson", "previous lesson", "next lesson", "earlier lesson", "lesson 1", "lesson 2", "lesson 3", "lesson 4", "lesson 5", "lesson 6", "lesson 7", "lesson 8", "lesson 9"):
