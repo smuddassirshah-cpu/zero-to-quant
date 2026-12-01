@@ -38,3 +38,15 @@ Each set: 3 to 6 families drawn from what the host lesson and earlier lessons of
 ## Warn-only backlogs on merged AI levels
 
 See the section added below once the main session has measured them.
+
+### Measured (main session, 1 Dec, venv, `ZQ_NUMBERS_STRICT=1`)
+
+Strict already: ai-papers, ai-safety, cnn L3, gpt L2 to L5, interp, llm-apps, ml-int, nn-train, post-train, representations. Warn-only (fail strict): ai-basics L1 to L4, ai-use L1 to L3, info L1 to L3, backprop L1 to L4, makemore L1 to L3, cnn L1 and L2, gpt L1, rl L1 to L4 or L5, sequence (agent measures). Split: group 0.8 (ai-basics, ai-use), group 1.12 (info, backprop, makemore), group stage 2 (cnn, gpt, rl, sequence).
+
+Per level, stage A then stage B, one commit each ("<course> L<n>: strict coverage", "<course> L<n>: feedback lines"):
+
+- A, number coverage: make the level's number script pass with `ZQ_NUMBERS_STRICT=1`, then set `coverage="strict"` in its `Level(...)` so CI enforces it. For each uncovered number, prefer a real check that recomputes it from the model or data (`expect`, `check_wrongs`, `shown_route`); use `literal(value, why=...)` only for a figure no computation states (a year, a quoted paper figure, a chosen hyperparameter), with a real reason. Never `claim(True, ...)`. A number that turns out wrong on screen is fixed in the content file and listed in the report as a finding (file, path, was, now, basis).
+- B, feedback lines (ENGINE-BACKLOG 1269): `node tools/grade-all.mjs --file <path> --code --strict-feedback --local-cdn <pkgs>` passes for every file of the level. A test that a mutant fails first gets a `byKey` line naming that mistake in one sentence; a `byKey` line no mutant reaches gets a mutant that first fails that test (or the line is removed if the mistake cannot happen). Hidden tests are never changed; one may be added only if the solution passes, the starter fails and the named wrong program fails (DECISIONS session AJ).
+- After any content edit: validator 0 errors, voice scan 0 and 0, the level's number script through the runner, `same-course-reuse` clean, playthrough of each changed file with and without `--mobile` in the foreground.
+
+Report `docs/reports/ai-backlog-<group>.md`: per level, uncovered count before, checks added, literals added with reasons, content findings, feedback lines and mutants added.
