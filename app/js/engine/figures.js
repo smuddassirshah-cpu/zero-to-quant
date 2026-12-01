@@ -48,7 +48,7 @@
       case 'scale': return f.s;
       case 'dense': return f.nin * f.nout + (f.bias ? f.nout : 0);
       case 'bytes': return f.n * f.bytes;
-      case 'bellman': return f.r + f.gamma * f.v;
+      case 'bellman': return f.r + hundredths(f.gamma) * f.v / 100; /* exact: 0.7 * 90 is 62.99... in floating point */
       default: return NaN;
     }
   };

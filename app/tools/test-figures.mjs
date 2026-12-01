@@ -120,6 +120,8 @@ ok(F.KINDS.length === 8 && F.KINDS.every((k) => fixture.kinds.some((e) => e.kind
   bad({ ...kind('bytes'), dtype: { fp32: 4, half: 0.5 } }, /dtype.half/, 'a dtype of half a byte');
   bad({ ...kind('bytes'), n: [7, 1.5] }, /n\[1\]/, 'a fractional number of billions');
   bad({ ...kind('bellman'), gamma: [0.9], v: [11, 19] }, /gamma\[0\] = 0.9 gives no whole/, 'a bellman draw that cannot be whole');
+  { const e = { ...kind('bellman'), gamma: [0.7], v: [90, 90], r: [0, 0] }, p = F.draw(e, F.rng(1));
+    ok(p.ans === 63 && F.check(e).length === 0, 'bellman 0.7 times 90 is exactly 63 (floating point gives 62.99...)'); }
   bad({ ...kind('bellman'), gamma: [1.2] }, /gamma\[0\].*between 0 and 1/, 'gamma outside 0 to 1');
   bad({ ...kind('dense'), bias: 'yes' }, /bias must be true or false/, 'bias that is not a boolean');
   bad({ ...kind('pow2'), tex: '' }, /tex must be a template/, 'an empty template');
