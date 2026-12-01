@@ -1,7 +1,7 @@
 /* Mock assessments: marking and trend helpers shared by the exam screen, Review and You (ENGINE-BACKLOG 450 to 453).
    A mock is content/exams/mock-<id>.json; its papers may carry scoring { right, wrong, blank } and passNet.
      ZQ.mock.is(id)                  true for a mock exam id
-     ZQ.mock.style(name)             { label, track } for trader, research, developer or strats
+     ZQ.mock.style(name)             { label, track } for trader, research, developer, strats or ai
      ZQ.mock.scoring(paper)          { right, wrong, blank } with the defaults 1, 0, 0
      ZQ.mock.scored(paper)           true when marking is not plain right-or-nothing
      ZQ.mock.tally(paper, results)   { n, right, wrong, blank, net, max } from per-item { ok, done, credit? }; an item with parts that is
@@ -22,7 +22,7 @@
 (function () {
   'use strict';
   const Z = window.ZQ = window.ZQ || {};
-  const STYLES = { trader: { label: 'Trader', track: 'speed' }, research: { label: 'Research', track: 'ml' }, developer: { label: 'Developer', track: 'code' }, strats: { label: 'Strats', track: 'fin' } };
+  const STYLES = { trader: { label: 'Trader', track: 'speed' }, research: { label: 'Research', track: 'ml' }, developer: { label: 'Developer', track: 'code' }, strats: { label: 'Strats', track: 'fin' }, ai: { label: 'AI strand', track: 'ml' } };
   const num = (v, d) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
   const scoring = (p) => { const s = (p && p.scoring) || {}; return { right: num(s.right, 1), wrong: num(s.wrong, 0), blank: num(s.blank, 0) }; };
   const scored = (p) => { const s = scoring(p); return s.right !== 1 || s.wrong !== 0 || s.blank !== 0; };

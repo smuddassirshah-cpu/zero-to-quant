@@ -3069,6 +3069,10 @@ Source: `docs/BACKLOG-INBOX.md` bullets raised by AI-strand levels and not yet n
 1303. [Could] `grid` `paths`: `loop: true` drawing a closed cycle arrow. [inbox: ai-safety 1]
 1304. [Could] AUTHORING section 9: state fitted constants at a precision that survives the build; accept a same-runtime identity for searches (L-BFGS-B). [inbox: ai-papers 2]
 
+1305. [Should] `strand` on an exam file: validator accepts only a known strand (`ai`), only on a mock, writes `manifest.examStrand`; `style: "ai"` ("AI strand") and `models` optional for a mock with a strand. [review-exam-ai-final]
+1306. [Should] `C.mocks()`, the Review mocks card, the You exam history and the Prepare mock rows go through `aiShown()` (`C.examHidden`): the AI switch and "Quant path only" hide an AI mock, direct links keep working. [review-exam-ai-final]
+1307. [Should] `census.mjs`: a strand exam is left out of "Exams (non-sample)" and named on the AI line. [review-exam-ai-final]
+
 Status block (engine pass AL):
 - 1271: done. `tools/playthrough.mjs` (`runTrainers`), `tools/test-playthrough-trainer.mjs` (CI python leg), AUTHORING "trainer". The 8 trainer lessons pass.
 - 1272: done. `tools/numbers_lib.py` (`_typed_only`, `_typed_call`), `tools/test-numbers-lib.py`.
@@ -3078,3 +3082,8 @@ Status block (engine pass AL):
 - 1276: done. `js/engine/widgets/table.js`, `tools/validate.mjs`, `tools/test-grade-all.mjs`, `tools/test-validate-table-wrong.mjs`, AUTHORING "table".
 - 1277: done for the four listed. `graph.js`, `distribution.js`, `matrix.js`, `number-line.js`, README-B and README, `tools/test-canvas-labels.mjs` (CI ui leg), `tools/test-validate-canvas-ai.mjs`. The `plane` log-axis caption was not reproduced (1278).
 - 1278 to 1304: numbered only, not implemented.
+
+Status block (engine pass AN; numbers taken after the highest seen, 1304, so pass AM may have numbered the same range in its branch and the merge renumbers):
+- 1305: done. `tools/validate.mjs` (`EXAM_STRANDS`, `examStrand` in the manifest), `js/engine/mock.js` (style `ai`), AUTHORING section 5, `tools/test-exam-strand.mjs` (CI static job).
+- 1306: done. `js/content.js` (`examStrand`, `examHidden`, `mocks()`), `js/screens/you.js`, `js/screens/prepare.js` (Review reads `mocks()`).
+- 1307: done. `tools/census.mjs`, same test.

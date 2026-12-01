@@ -129,6 +129,7 @@
       const sat = (m) => (((S.exams || {})[m] || {}).attempts || []);
       const nextVersion = (all) => all.find(m => !sat(m).length) || all.slice().sort((a, b) => (+new Date(sat(a).slice(-1)[0].at) || 0) - (+new Date(sat(b).slice(-1)[0].at) || 0))[0];
       const mockRow = (id) => {
+        if (C.examHidden && C.examHidden(id)) return '';   /* an AI-strand mock while the AI strand is hidden (ENGINE-BACKLOG 1305) */
         const there = C.mocks().includes(id);
         const name = C.deKebab(id.replace(/^mock-/, ''));
         if (!there) return `<li class="pp-mock is-nw" data-mock="${esc(id)}"><span class="pp-mock-ic">${Z.icon('timer', 'sm')}</span><span class="pp-mock-n"><code>${esc(id)}</code></span><span class="pp-mock-tag">Not yet written</span></li>`;
@@ -159,7 +160,7 @@
           ${steps.length ? `<div class="pp-prog"><div class="bar thin track" role="progressbar" aria-label="Steps done" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>
             <span class="t-caption muted tnum">${ds} of ${plural(steps.length, 'step', 'steps')} done</span></div>
           <ol class="pp-steps">${steps.map(stepRow).join('')}</ol>` : '<p class="t-body secondary pp-none">No steps are written for this path yet.</p>'}
-          ${(p.mocks || []).length ? `<div class="pp-mocks"><h3 class="t-overline muted" id="pp-mocks-h">Mocks for this path</h3><ul aria-labelledby="pp-mocks-h">${p.mocks.map(mockRow).join('')}</ul></div>` : ''}
+          ${(p.mocks || []).some(m => !(C.examHidden && C.examHidden(m))) ? `<div class="pp-mocks"><h3 class="t-overline muted" id="pp-mocks-h">Mocks for this path</h3><ul aria-labelledby="pp-mocks-h">${p.mocks.map(mockRow).join('')}</ul></div>` : ''}
         </section>`;
       };
 

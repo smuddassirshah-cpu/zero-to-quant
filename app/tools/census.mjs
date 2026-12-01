@@ -59,7 +59,7 @@ for (const f of jsonFiles(join(C, 'exams'))) {
     if (p.pass != null) passes.push(p.pass);
     else if (p.passNet != null) passes.push(`net ${p.passNet}`);
   }
-  exams.push({ id, kind, sample: !!e.sample, items, pass: passes.join('/') || 'default', minutes: e.minutes ?? (e.parts ?? []).reduce((a, p) => a + (p.minutes ?? 0), 0) });
+  exams.push({ id, kind, strand: e.strand ?? null, sample: !!e.sample, items, pass: passes.join('/') || 'default', minutes: e.minutes ?? (e.parts ?? []).reduce((a, p) => a + (p.minutes ?? 0), 0) });
 }
 
 // Drills and bank.
@@ -124,7 +124,8 @@ for (const s of cur.stages) {
   const summed = s.topics.filter((t) => !skipAi(t)).reduce((a, t) => a + (t.hours ?? 0), 0);
   out.push(`Stage ${s.id}: lessons ${sum(rows, 'authored')}/${sum(rows, 'mapped')} (missing ${sum(rows, 'mapped') - sum(rows, 'authored')}), courses ${rows.length}, hours stored ${HOURS.stageHours(s, skipAi)} summed ${summed}`);
 }
-const real = exams.filter((e) => !e.sample);
+const real = exams.filter((e) => !e.sample && !e.strand);   // an exam with a strand (ENGINE-BACKLOG 1305) is reported on the AI line, not here
+const aiExams = exams.filter((e) => !e.sample && e.strand === 'ai');
 const storedH = HOURS.totalHours(cur, skipAi);   // derived: what the Learn header and stage cards show
 const legacy = cur.stages.filter((s) => s.hours != null);
 const summedH = Object.entries(topicHours).filter(([id]) => !aiTopicIds.has(id)).reduce((a, [, h]) => a + h, 0);
@@ -141,7 +142,7 @@ out.push(`Bank: ${bankReal.length} files, ${bankItems} items; sample files ${ban
 out.push(`Fluency sets ${fluencySets} (families ${fluencyFamilies})${fluencySamples ? `; sample sets ${fluencySamples}` : ''}`);
 out.push(`Problem sets ${problemSets} (items ${problemItems})`);
 out.push(`Prep paths ${prepPaths}; mock ids named in prep.json with no file: ${prepMissing.size} (${[...prepMissing].join(', ')})`);
-if (aiRows.length) out.push(`AI strand (optional, outside every figure above): courses ${aiRows.length}, topics ${aiTopicIds.size}, lessons ${sum(aiRows, 'authored')}/${sum(aiRows, 'mapped')}, levels ${sum(aiRows, 'levelsWritten')}/${sum(aiRows, 'levels')}, hours stored ${[...aiTopicIds].reduce((a, id) => a + topicHours[id], 0)}`);
+if (aiRows.length || aiExams.length) out.push(`AI strand (optional, outside every figure above): courses ${aiRows.length}, topics ${aiTopicIds.size}, lessons ${sum(aiRows, 'authored')}/${sum(aiRows, 'mapped')}, levels ${sum(aiRows, 'levelsWritten')}/${sum(aiRows, 'levels')}, hours stored ${[...aiTopicIds].reduce((a, id) => a + topicHours[id], 0)}${aiExams.length ? `, mock exams ${aiExams.length} (${aiExams.map((e) => e.id).join(', ')})` : ''}`);
 out.push(legacy.length ? `Legacy stage hours field present on ${legacy.length} stage(s), total ${legacy.reduce((a, s) => a + s.hours, 0)}, ignored by the engine (run tools/apply-item11-content.mjs)` : 'Legacy stage hours field: absent (stage hours are derived from topics)');
 out.push(`Hours: stored stage total ${storedH}, summed topic total ${summedH}, gap ${summedH - storedH}`);
 console.log(out.join('\n'));

@@ -252,7 +252,7 @@
       const passText = (id) => { const d = examDocs[id]; if (!d) return null; const p = (d.parts || []).find(x => x.kind === 'paper') || d; return typeof p.passNet === 'number' ? `${ZQ.mock.signed(p.passNet)} net` : null; };
       const examRows = () => {
         const out = [];
-        Object.entries(S.exams || {}).forEach(([id, rec]) => (rec.attempts || []).forEach((a, i) => out.push({ id, i, ...a, ...examName(id) })));
+        Object.entries(S.exams || {}).filter(([id]) => !(C.examHidden && C.examHidden(id))).forEach(([id, rec]) => (rec.attempts || []).forEach((a, i) => out.push({ id, i, ...a, ...examName(id) })));
         return out.sort((a, b) => (b.at || 0) - (a.at || 0));
       };
       const passMark = (id) => { const d = examDocs[id]; if (!d) return null; if (typeof d.pass === 'number') return d.pass; const p = (d.parts || []).find(x => typeof x.pass === 'number'); return p ? p.pass : null; };
