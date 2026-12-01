@@ -4,7 +4,7 @@
 // fresh-check.mjs ran against exams, the bank and drills and against other courses; it did not compare a set with its own course.
 //
 // Usage (from app/): node tools/same-course-reuse.mjs [--all | --file <json>] [--json] [--no-waivers] [--content <dir>]
-//   --all            every problems-<n>.json of every course (the gate: exit 1 on an unwaived error)
+//   --all            every problems-<n>.json of every course and every generated fluency-* set (ENGINE-BACKLOG 1420; --no-fluency leaves them out; --write-baseline rewrites the fluency baseline) (the gate: exit 1 on an unwaived error)
 //   --all-exams      also compare each set with every exam and mock the course's skills do not reach (parts[] items included): warnings tagged [all-exams], never gating    --no-extras   leave out the warning-only kinds ratio, xparam, story, chain-union (engine pass 7 remainder, package 3)
 //   --file <json>    one file of any kind (a review, homework or lesson too; a generated fluency-* set is read as its drawn prompts, --fluency-seeds n per family, default 8); fresh-check.mjs --file runs this by default for problems-<n>.json (--no-same-course to skip)
 //   --numbers n      shared distinctive numbers needed for a numbers hit (default 3)       --df n   a number or matrix held by more than n units of the app is not distinctive (default 40)
@@ -420,13 +420,18 @@ export const fmtHit = (h, doc) => `[same-course-reuse]${h.allExams ? ' [all-exam
 export const fmtPairs = (h) => (h.pairs ?? (h.texts ? [h.texts] : [])).map((p) => `      pair: "${String(p[0]).replace(/\s+/g, ' ')}"  <-  "${String(p[1]).replace(/\s+/g, ' ')}"`);
 
 /* A generated fluency set (AUTHORING section 16) as a problem-set shaped document: each family drawn at `seeds` seeds, the distinct prompts as items.
-   Only --file reads it (--all and the corpus leave fluency-* out); the drawn numbers are random, so the text and shape kinds are the ones that mean something. */
+   --file reads it, and so does --all (ENGINE-BACKLOG 1420, same --fluency-seeds default of 8); the corpus of sources still leaves fluency-* out. The drawn numbers are random, so the text and shape kinds are the ones that mean something.
+   --all reads tools/same-course-reuse-fluency-baseline.json (--fluency-baseline <path>): an error hit of a fluency set listed there is a warning [fluency-baseline], any other is an error, and a listed entry that no longer occurs is reported [stale-baseline] (a warning).
+   Entries are keyed by set file, family id, kind and source (file and path), never by the drawn text. --write-baseline (with --all) rewrites the file from the current errors; --file shows the raw findings. */
+const FLU_BASE = join(HERE, 'same-course-reuse-fluency-baseline.json');
+const fluKey = (h) => `${h.file}|${h.family}|${h.kind}|${h.source}`;
+const fluFiles = (C) => (existsSync(join(C, 'courses')) ? readdirSync(join(C, 'courses')).sort() : []).flatMap((c) => jsonFiles(join(C, 'courses', c)).filter(isFluency).map((f) => `courses/${c}/${f}`));
 const fluencyDoc = async (doc, seeds) => {
   const { gen } = await import('./fluency-rules.mjs');
   const items = [], seen = new Set();
   for (const f of doc.families ?? []) {
     const r = gen.sample(f, { seeds, set: doc.id || 'set' });
-    for (const it of r.items ?? []) if (!seen.has(it.prompt)) { seen.add(it.prompt); items.push({ id: `${f.id}-${it.seed}`, question: it.prompt }); }
+    for (const it of r.items ?? []) if (!seen.has(it.prompt)) { seen.add(it.prompt); items.push({ id: `${f.id}-${it.seed}`, family: f.id, question: it.prompt }); }
   }
   return { id: doc.id, items };
 };
@@ -440,19 +445,39 @@ const main = async () => {
   if (has('--learn')) { const snap = learn(corpus.units); writeFileSync(join(HERE, 'retold-model.json'), JSON.stringify(snap) + '\n'); console.log(`[same-course-reuse] learned ${Object.keys(snap.wdf).length} words over ${snap.N} files and ${snap.stock.length} stock sentences into tools/retold-model.json`); return; }
   let rels = [];
   if (O(argv, '--file', null)) { const abs = resolve(O(argv, '--file')), r = relative(resolve(C), abs); rels = [r.split(sep).join('/')]; }
-  else if (has('--all')) rels = [...corpus.byFile.keys()].filter((f) => /\/problems-\d+\.json$/.test(f));
+  else if (has('--all')) rels = [...corpus.byFile.keys()].filter((f) => /\/problems-\d+\.json$/.test(f)).concat(has('--no-fluency') ? [] : fluFiles(C));
   else { console.error('usage: same-course-reuse.mjs --all | --file <json> [--json] [--no-waivers] [--numbers n] [--df n] [--warn-run n] [--error-run n] [--content dir]'); process.exit(2); }
   const all = [];
   for (const rel of rels) {
     const doc = isFluency(rel.split('/').pop()) ? await fluencyDoc(rd(join(C, rel)), has('--fluency-seeds') ? Number(O(argv, '--fluency-seeds', 8)) : 8) : rd(join(C, rel)), id = (h) => (doc.items?.[Number(h.item.match(/\d+/)[0])] ?? {}).id;
-    for (const h of scanSet(corpus, rel, doc, opts)) all.push({ ...h, line: fmtHit(h, doc), itemId: id(h) });
+    const fam = (h) => (doc.items?.[Number(h.item.match(/\d+/)[0])] ?? {}).family;
+    for (const h of scanSet(corpus, rel, doc, opts)) all.push({ ...h, family: fam(h), line: fmtHit(h, doc), itemId: id(h) });
     if (has('--all-exams')) for (const h of scanSet(corpus, rel, doc, { ...opts, allExams: true })) all.push({ ...h, line: fmtHit(h, doc), itemId: id(h) });   // every exam and mock, warnings only, never gating
+  }
+  // fluency baseline (ENGINE-BACKLOG 1420): only in --all
+  const basePath = resolve(O(argv, '--fluency-baseline', FLU_BASE));
+  const fluRels = new Set(rels.filter((r) => isFluency(r.split('/').pop())));
+  if (has('--all') && has('--write-baseline')) {
+    const sets = {};
+    for (const h of all) if (fluRels.has(h.file) && h.level === 'error' && !h.waived) (sets[h.file] ??= new Set()).add(`${h.family}|${h.kind}|${h.source}`);
+    const out = Object.fromEntries(Object.keys(sets).sort().map((f) => [f, [...sets[f]].sort().map((k) => { const [family, kind, ...src] = k.split('|'); return { family, kind, source: src.join('|') }; })]));
+    writeFileSync(basePath, JSON.stringify({ _about: 'ENGINE-BACKLOG 1420: error findings of generated fluency sets that existed when same-course-reuse.mjs --all began to read them (shown as warnings). Written by --all --write-baseline, never by hand; keyed by set, family, kind and source, not by drawn text. The audit session fixes a set and rewrites this file; an entry whose finding no longer occurs is reported [stale-baseline].', sets: out }, null, 1) + '\n');
+    console.log(`[same-course-reuse] wrote ${basePath}: ${Object.keys(out).length} set(s), ${Object.values(out).reduce((n, a) => n + a.length, 0)} entr(ies)`);
+    return;
+  }
+  const stale = [];
+  if (has('--all') && fluRels.size) {
+    const base = existsSync(basePath) ? rd(basePath).sets ?? {} : {}, keys = new Set(Object.entries(base).flatMap(([f, a]) => a.map((e) => `${f}|${e.family}|${e.kind}|${e.source}`)));
+    const seen = new Set();
+    for (const h of all) if (fluRels.has(h.file) && h.level === 'error' && !h.waived && keys.has(fluKey(h))) { seen.add(fluKey(h)); h.level = 'warn'; h.baseline = 'fluency-baseline'; h.line = h.line.replace(/ error /, ' warn ').replace('[same-course-reuse]', '[same-course-reuse] [fluency-baseline]'); }
+    for (const k of keys) { const f = k.split('|')[0]; if (!seen.has(k) && fluRels.has(f)) stale.push(k); }
+    for (const k of stale) { const [f, fam, kind, ...src] = k.split('|'); console.log(`[same-course-reuse] [stale-baseline] warn  ${f}  family ${fam}  ${kind}  <-  ${src.join('|')}  no longer occurs: rerun with --all --write-baseline`); }
   }
   if (has('--json')) console.log(JSON.stringify(all.map(({ line, ...h }) => h), null, 1));
   else for (const h of all) { console.log(h.line); if (has('--pairs')) for (const l of fmtPairs(h)) console.log(l); }
   const errs = all.filter((h) => h.level === 'error' && !h.waived), warns = all.filter((h) => h.level === 'warn' && !h.waived && !h.allExams), waived = all.filter((h) => h.waived), wide = all.filter((h) => h.allExams && !h.waived);
   const by = (l) => ['numbers', 'matrix', 'text', 'function', 'pair', 'transform', 'region', 'retold', 'rate', 'ratio', 'xparam', 'story', 'chain-union', 'question'].map((k) => `${k} ${l.filter((h) => h.kind === k).length}`).join(', ');
-  if (!has('--json')) console.log(`[same-course-reuse] ${rels.length} file(s): ${errs.length} error(s) (${by(errs)}), ${warns.length} warning(s) (${by(warns)}), ${waived.length} waived`);
+  if (!has('--json')) console.log(`[same-course-reuse] ${rels.length} file(s): ${errs.length} error(s) (${by(errs)}), ${warns.length} warning(s) (${by(warns)}), ${waived.length} waived${stale.length ? `, ${stale.length} stale baseline entr${stale.length === 1 ? 'y' : 'ies'}` : ''}`);
   if (!has('--json') && has('--all-exams')) console.log(`[same-course-reuse] --all-exams: ${wide.length} warning(s) against exams and mocks the course's skills do not reach (${by(wide)}); not gated`);
   process.exitCode = errs.length ? 1 : 0;
 };

@@ -3182,6 +3182,9 @@ Status block (engine pass AO part 3):
 - 999: done (raised to Should). `js/engine/grade.js` (`parseNum`), `tools/test-answer-forms.mjs`; `tools/grade-regression.mjs` before and after: 53,134 authored texts, 0 outcomes changed. AUTHORING section 3.
 - 1414 to 1436: open.
 
+Status (engine pass AQ, 1420):
+- 1420: done. `tools/same-course-reuse.mjs --all` reads the 107 fluency sets (8 seeds, as `--file`); the 21 sets with errors (78 entries) are in `tools/same-course-reuse-fluency-baseline.json`, written by `--all --write-baseline`, keyed by set, family, kind and source: baselined errors warn `[fluency-baseline]`, new ones fail, entries that no longer occur warn `[stale-baseline]`. `tools/test-same-course-fluency.mjs` (CI `static` job). `--all` about 61 s before, about 75 s after. AUTHORING section 16, LEVEL-BRIEF, CI.md. The audit session fixes the quant sets and rewrites the baseline.
+
 Raised in engine pass AP (AI strand; numbered 1437 because 1414 to 1436 were taken by pass AO part 3):
 
 1437. [Should] An AI capstone record (PLAN 8 A12): role `ml-research` in `content/capstones.json`, project `ai-papers` or `equivalentOf: "ai-papers"`; outside role readiness and `tracks`; shown on the You Capstone card only while the AI strand is.
