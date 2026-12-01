@@ -176,7 +176,7 @@ const main = async () => {
   const routes = [
     ['setup'], ['today'], ['learn'], [`course/${COURSE}`], [`lesson/${COURSE}/${LESSON}`], ['review'], [`review/${COURSE}/review-1`],
     [`homework/${COURSE}/homework-1`], ['exam/topic-0.1'], ['exam/mock-oa-arith'], [`problems/${COURSE}/problems-1`], [`testout/${COURSE}/2`],
-    ['redo'], ['bank'], ['practice'], ['practice/weekly'], ['weekly'], ['warmup'], ['you'], ['system'], ['prepare'], ['fluency-list'], ['drill'],
+    ['redo'], ['bank'], ['practice'], ['practice/weekly'], ['weekly'], ['warmup'], ['warmup-ai'], ['you'], ['system'], ['prepare'], ['fluency-list'], ['drill'],
   ];
   if (lists.fluency) routes.push([`fluency/${lists.fluency.course}/${lists.fluency.id}`]);
   if (lists.drill) routes.push([`drill/${lists.drill}`]);
@@ -256,6 +256,42 @@ const main = async () => {
         }
       } finally { await mini.close(); }
       void lv;
+    } finally { h.close(); }
+  }
+
+  /* ---------- 2b. the AI figures card on Today, on the mini fixture (content/warmup-ai.json, course ai-sample; ENGINE-BACKLOG 1438) ---------- */
+  if (wanted('figures') || !only) {
+    const h = openHarness({ name: 'screen-states-figures' });
+    try {
+      const v = h.validate([]);
+      check('2b. setup: the mini fixture with warmup-ai.json validates with 0 errors', v.code === 0, v.errors.join(' | '));
+      const mini = await serve(h.path('content'));
+      try {
+        for (const [vn, vp] of VIEWPORTS) {
+          const { ctx, page, errors } = await open(mini.base, vp);
+          const card = () => page.evaluate(() => { const c = document.querySelector('[data-part="figs"]'); return c ? { text: c.innerText, button: !!c.querySelector('[data-go="warmup-ai"]'), spark: !!c.querySelector('[data-spark-ai]') } : null; });
+          await setDone(page);
+          let r = await visit(page, 'today');
+          check(`2b. ${vn}: aiToday off, no AI figures card`, (await card()) === null && !errors.length, errors.join(' | '));
+          await page.evaluate(() => ZQ.state.settings.set({ aiToday: true }));
+          r = await visit(page, 'today');
+          let c = await card();
+          check(`2b. ${vn}: aiToday on, nothing finished: a locked line naming the first lesson, no button`, !!c && /Finish .+ to unlock the first figures/.test(c.text) && !c.button, JSON.stringify(c));
+          check(`2b. ${vn}: the locked line names the lesson by its title or id`, !!c && /Step 1|l1 step 1|L1 Step 1/i.test(c.text), c && c.text);
+          r = await visit(page, 'warmup-ai');
+          check(`2b. ${vn}: #warmup-ai with nothing unlocked says what unlocks it, with a way back`, /unlock the first figures/.test(r.text) && /Back to Today/.test(r.text) && !/Start/.test(r.text.replace(/Daily warm-up/g, '')), r.text.slice(0, 160).replace(/\s+/g, ' '));
+          await page.evaluate(() => ZQ.state.lessonFinished({ course: 'ai-sample', lesson: 'l1-step-1' }));
+          r = await visit(page, 'today');
+          c = await card();
+          check(`2b. ${vn}: one kind's lesson finished: the card shows the score line, sparkline slot and a start button`, !!c && c.button && c.spark && /No rounds yet/.test(c.text) && !/unlock/.test(c.text), JSON.stringify(c));
+          r = await visit(page, 'warmup-ai');
+          check(`2b. ${vn}: #warmup-ai shows the figures round with a Start button and no stage line`, /AI figures/.test(r.text) && /Start/.test(r.text) && !/Stage 3|Stage 0/.test(r.text), r.text.slice(0, 160).replace(/\s+/g, ' '));
+          await page.evaluate(() => ZQ.state.settings.set({ aiToday: false }));
+          r = await visit(page, 'today');
+          check(`2b. ${vn}: aiToday off again, the card is gone`, (await card()) === null && !errors.length, errors.join(' | '));
+          await ctx.close();
+        }
+      } finally { await mini.close(); }
     } finally { h.close(); }
   }
 

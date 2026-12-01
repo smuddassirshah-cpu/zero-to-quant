@@ -180,7 +180,15 @@
         });
       };
       build(null);
-      return () => { onState = null; cancelAnimationFrame(raf); if (teardown) teardown(); };
+      /* The AI figures card needs content/warmup-ai.json: if it arrives after the first paint, build once more (1438) */
+      let left = false;
+      if (ZQ.figures && !ZQ.figures.config()) ZQ.figures.ready.then(() => {
+        if (left || !ZQ.figures.config() || !Z.content.aiToday()) return;
+        const restore = { y: window.scrollY, q: '', focus: false };
+        if (teardown) teardown();
+        build(restore);
+      });
+      return () => { left = true; onState = null; cancelAnimationFrame(raf); if (teardown) teardown(); };
     },
   });
 
@@ -339,6 +347,23 @@
         <button class="btn secondary block" type="button" data-go="warmup">${Z.icon('timer', 'sm')}Start ${Math.round((WARM.seconds || 120) / 60)}-minute drill</button>
       </section>`;
 
+    /* AI figures (ENGINE-BACKLOG 1438): the AI strand's warm-up row, only while the AI strand is on Today; never counted */
+    if (C.aiToday() && ZQ.figures && ZQ.figures.config()) {
+      const fcfg = ZQ.figures.config(), open = ZQ.figures.unlocked(fcfg, aiDone).length > 0;
+      const fl = sum.warmupAiLast, firstLesson = ZQ.figures.firstLocked(fcfg);
+      const fsecs = Math.round((fcfg.seconds || 120) / 60);
+      P.figs = `<section class="card zt-warm zt-figs" data-part="figs" data-track="speed" aria-labelledby="zt-figs-h">
+        <div class="zt-warm-head"><span class="t-overline zt-deep">Daily warm-up ${C.strandBadge('ai')}</span><h2 class="t-h2" id="zt-figs-h">AI figures</h2></div>
+        ${open ? `<div class="zt-warm-body">
+          <div class="zt-warm-score"><span class="t-stat">${fl == null ? 0 : fl}</span><span class="t-caption muted">${fl == null ? 'No rounds yet' : 'Last score'}</span></div>
+          <div class="zt-spark" data-spark-ai></div>
+        </div>
+        <p class="t-caption secondary zt-warm-note">Optional. Figures from the AI lessons you have finished.</p>
+        <button class="btn secondary block" type="button" data-go="warmup-ai">${Z.icon('timer', 'sm')}Start ${fsecs}-minute drill</button>`
+        : `<p class="t-body secondary zt-figs-lock">${Z.icon('lock', 'sm')} Finish ${esc(aiLessonName(firstLesson))} to unlock the first figures.</p>`}
+      </section>`;
+    }
+
     if (wantMissing) {
       const wc = C.course(wantId) || {};
       P.lock = `<section class="lk-line" data-part="lock" aria-label="Locked course">${Z.icon('lock')}<span class="t-body">${esc(wc.name || wantId)} is locked until ${plural(wantMissing.count, 'thing', 'things')} before it ${wantMissing.count === 1 ? 'is' : 'are'} met.</span>
@@ -395,9 +420,9 @@
     const MQ_M = matchMedia('(max-width: 767px)'), MQ_LG = matchMedia('(min-width: 1024px)');
     const mode = () => (MQ_M.matches ? 'm' : MQ_LG.matches ? 'lg' : 'md');
     const ORDER = {
-      m: [['top', 'lock', 'hero', 'resume', 'warm', 'due', 'exam', 'search'], []],
-      md: [['hello', 'lock', 'search', 'jump', 'streak', 'due', 'warm', 'exam'], []],
-      lg: [['hello', 'lock', 'search', 'streak', 'due', 'warm'], ['jump', 'exam']],
+      m: [['top', 'lock', 'hero', 'resume', 'warm', 'figs', 'due', 'exam', 'search'], []],
+      md: [['hello', 'lock', 'search', 'jump', 'streak', 'due', 'warm', 'figs', 'exam'], []],
+      lg: [['hello', 'lock', 'search', 'streak', 'due', 'warm', 'figs'], ['jump', 'exam']],
     };
     let laid = '', arrangeRaf = 0;
     const arrange = () => {
@@ -642,6 +667,7 @@
       if (g) Z.go(g.dataset.go);
     });
     sparkline(parts.warm.querySelector('[data-spark]'), trend);
+    if (parts.figs && parts.figs.querySelector('[data-spark-ai]')) sparkline(parts.figs.querySelector('[data-spark-ai]'), sum.warmupAiTrend);
     listen(MQ_M, 'change', arrange); listen(MQ_LG, 'change', arrange);
     arrange();
     setLevel(sel);
@@ -656,6 +682,9 @@
   }
   const numWord = (n) => ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] || String(n);
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  /* AI figures unlock by lesson: a kind's "course/lesson" is open once that lesson is finished (the same test as the prerequisite rules' lessonFinished) */
+  const aiDone = (ref) => { try { const [c, l] = String(ref).split('/'); const r = ZQ.state.lesson(c, l); return !!(r && r.done); } catch { return false; } };
+  const aiLessonName = (ref) => { const [c, l] = String(ref || '').split('/'); const x = (ZQ.content.courseLessons(c) || []).find(y => y.id === l); return x ? x.name : (ref || 'a lesson'); };
 
   /* =====================================================================================
      MENTAL ARITHMETIC WARM-UP
@@ -670,8 +699,8 @@
   /* Column chart: the last 10 rounds in a lighter step, this round in the track colour,
      the Stage 3 mark as a dashed target line (spec 2.6: targets 1.5px dashed ink).
      Both text labels keep clear of the line and of the columns, and carry a surface halo as a last resort. */
-  const columns = (wrap, values, curLabel) => {
-    const n = values.length, TARGET = (WARM.targets && WARM.targets.stage3) || 50;
+  const columns = (wrap, values, curLabel, noTarget = false) => {
+    const n = values.length, TARGET = noTarget ? null : (WARM.targets && WARM.targets.stage3) || 50;   // noTarget: the AI figures chart has no published mark
     const draw = () => {
       const W = Math.max(240, Math.floor(wrap.clientWidth)), H = 200, PL = 30, PR = 4, PT = 22, PB = 26;
       const iw = W - PL - PR, ih = H - PT - PB;
@@ -685,10 +714,10 @@
         if (h <= 0) return `<path class="zw-col ${i === n - 1 ? 'now' : ''}" d="M${x0},${yb - 1}H${x1}V${yb}H${x0}Z"/>`;
         return `<path class="zw-col ${i === n - 1 ? 'now' : ''}" d="M${x0},${yb}V${yt + r}Q${x0},${yt} ${x0 + r},${yt}H${x1 - r}Q${x1},${yt} ${x1},${yt + r}V${yb}Z"/>`;
       };
-      const last = n - 1, cx = bx(last) + bw / 2, tY = y(TARGET), vTop = y(values[last]);
+      const last = n - 1, cx = bx(last) + bw / 2, tY = TARGET == null ? 0 : y(TARGET), vTop = y(values[last]);
       /* This round's value sits 6px above its column. Its digits are about 10px tall, centred 5px above the baseline:
          if that centre comes within 12px of the target line, lift the label clear of both the line and the column. */
-      const vY = Math.abs(vTop - 6 - 5 - tY) < 12 ? Math.min(vTop, tY) - 7 : vTop - 6;
+      const vY = TARGET != null && Math.abs(vTop - 6 - 5 - tY) < 12 ? Math.min(vTop, tY) - 7 : vTop - 6;
       wrap.querySelector('svg')?.remove();
       wrap.insertAdjacentHTML('afterbegin', `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" tabindex="0" role="img"
           aria-label="${n > 1 ? `Scores for your last ${n - 1} rounds, oldest first: ${values.slice(0, -1).join(', ')}. ` : ''}${curLabel}: ${values[last]}. Use the arrow keys to read each one.">
@@ -696,8 +725,8 @@
           ${ticks.filter(t => t !== TARGET).map(t => `<line class="zw-grid" x1="${PL}" x2="${W - PR}" y1="${y(t)}" y2="${y(t)}"/>`).join('')}
           ${ticks.map(t => `<text class="zw-tick" x="${PL - 8}" y="${y(t) + 4}" text-anchor="end">${t}</text>`).join('')}
           ${values.map((_, i) => bar(i)).join('')}
-          <line class="zw-target" x1="${PL}" x2="${W - PR}" y1="${tY}" y2="${tY}"/>
-          <text class="zw-tlabel" x="${PL + 6}" y="${tY - 6}">Stage 3 mark</text>
+          ${TARGET == null ? '' : `<line class="zw-target" x1="${PL}" x2="${W - PR}" y1="${tY}" y2="${tY}"/>
+          <text class="zw-tlabel" x="${PL + 6}" y="${tY - 6}">Stage 3 mark</text>`}
           <text class="zw-vlabel" x="${cx}" y="${vY}" text-anchor="middle">${values[last]}</text>
           ${n > 1 ? `<text class="zw-xlabel" x="${bx(0)}" y="${H - 6}">Oldest</text>` : ''}
           <text class="zw-xlabel strong" x="${Math.min(cx, W - PR - 14)}" y="${H - 6}" text-anchor="middle">${curLabel}</text>
@@ -705,11 +734,13 @@
       const svg = wrap.querySelector('svg'), tip = wrap.querySelector('.zw-tip'), hot = svg.querySelector('.zw-hot');
       /* Place "Stage 3 mark" over the first run of columns that all stay below the line, never over this round */
       const tl = svg.querySelector('.zw-tlabel');
-      let lw = 84; try { lw = tl.getComputedTextLength() || lw; } catch { /* not laid out: keep the estimate */ }
-      const clearAt = (x0) => values.every((v, j) => { const a = bx(j) - 3, b = bx(j) + bw + 3; return b < x0 || a > x0 + lw || (j !== last && v < TARGET); });
-      const starts = [PL + 6, ...values.map((_, j) => bx(j) + bw + 4)].filter(x => x + lw <= cx - 14);
-      const spot = starts.find(clearAt);
-      if (spot !== undefined) tl.setAttribute('x', spot.toFixed(1));
+      if (tl) {
+        let lw = 84; try { lw = tl.getComputedTextLength() || lw; } catch { /* not laid out: keep the estimate */ }
+        const clearAt = (x0) => values.every((v, j) => { const a = bx(j) - 3, b = bx(j) + bw + 3; return b < x0 || a > x0 + lw || (j !== last && v < TARGET); });
+        const starts = [PL + 6, ...values.map((_, j) => bx(j) + bw + 4)].filter(x => x + lw <= cx - 14);
+        const spot = starts.find(clearAt);
+        if (spot !== undefined) tl.setAttribute('x', spot.toFixed(1));
+      }
       hoverable(svg, n, (px, w) => Math.max(0, Math.min(n - 1, Math.floor((px * W / w - PL) / band))), (i) => {
         hot.setAttribute('x', PL + band * i); hot.setAttribute('visibility', 'visible');
         const back = last - i;
@@ -726,21 +757,60 @@
   /* Layout follows the lesson player (spec 2.11): a 64px top bar; from 768px a frame of the viewport minus 32px,
      radius 24, 2px border, with the 366px button group bottom-centre; under 768px no frame and a 286px button
      right-aligned with a 16px margin. The clock is a timer pill, as in the topic exam, not a progress bar. */
-  ZQ.screen({
-    id: 'warmup', title: 'Mental arithmetic warm-up', group: 'Practice', shell: false,
-    render(root, Z) {
+  /* A warm-up set: what differs between the arithmetic round and the AI figures round (ENGINE-BACKLOG 1438). The screen below is shared. */
+  const ARITH_SET = {
+    title: 'Mental arithmetic warm-up', name: 'Mental arithmetic', overline: () => 'Daily warm-up', target: true,
+    ready: () => warmReady,
+    full: () => WARM.seconds || 120, demo: () => WARM.demoSeconds || 10, keep: () => WARM.trendLength || 10,
+    list: (S) => S.warmup.list(),
+    make: (prev) => makeProblem(prev),
+    record: (S, score, secs) => S.warmup.record(score, secs),   // logs the round's minutes to the 'mental' block too
+    blocked: () => '',
+    examples: () => {
+      const ops = WARM.operations, by = (id) => ops.find(o => o.id === id) || {};
+      const add = by('add'), mul = by('mul');
+      return [
+        ['47 + 38', `Addition, ${add.a ? `${add.a[0]} to ${add.a[1]}` : '2 to 100'} each side`],
+        ['85 - 47', 'Subtraction, addition in reverse'],
+        ['7 \\times 64', `Multiplication, ${mul.a ? `${mul.a[0]} to ${mul.a[1]} by ${mul.b[0]} to ${mul.b[1]}` : '2 to 12 by 2 to 100'}`],
+        ['448 \\div 7', 'Division, multiplication in reverse'],
+      ];
+    },
+  };
+  const AI_SET = {
+    title: 'AI figures warm-up', name: 'AI figures', overline: () => `Daily warm-up ${ZQ.content.strandBadge('ai')}`, target: false,
+    ready: () => ZQ.figures.ready,
+    full: () => (ZQ.figures.config() || {}).seconds || 120, demo: () => (ZQ.figures.config() || {}).demoSeconds || 10, keep: () => 10,
+    list: (S) => S.warmupAi.list(),
+    make: (prev) => ZQ.figures.problem(ZQ.figures.config(), Math.random, prev, aiDone),
+    record: (S, score, secs, kinds) => S.warmupAi.record(score, secs, kinds),
+    blocked: () => {
+      const cfg = ZQ.figures.config();
+      if (!ZQ.content.aiToday()) return 'AI figures show while the AI strand is on Today. Switch it on under You, then AI strand in Today.';
+      if (!cfg) return 'No AI figures are set up yet.';
+      if (!ZQ.figures.unlocked(cfg, aiDone).length) return `Finish ${aiLessonName(ZQ.figures.firstLocked(cfg))} to unlock the first figures.`;
+      return '';
+    },
+    examples: () => {
+      const rng = ZQ.figures.rng(7);
+      return ZQ.figures.unlocked(ZQ.figures.config(), aiDone).map(e => { const p = ZQ.figures.draw(e, rng); return [p.tex, p.plain]; });
+    },
+  };
+  const warmRender = (set) => function render(root, Z) {
       const S = Z.state;
+      if (!set.target) root.classList.add('screen-warmup');   // the warm-up styles are scoped to .screen-warmup
       const offs = [];
       const listen = (target, ev, fn, opt) => { target.addEventListener(ev, fn, opt); offs.push(() => target.removeEventListener(ev, fn, opt)); };
-      const FULL = () => WARM.seconds || 120, DEMO = () => WARM.demoSeconds || 10, KEEP = () => WARM.trendLength || 10;
+      const FULL = set.full, DEMO = set.demo, KEEP = set.keep;
       const STAGE3 = () => (WARM.targets && WARM.targets.stage3) || 50, STAGE0 = () => (WARM.targets && WARM.targets.stage0) || 25;
-      const scores = () => S.warmup.list().map(e => e.score);
+      const scores = () => set.list(S).map(e => e.score);
+      const kindsSeen = new Set();
       let state = 'ready', raf = 0, countRaf = 0, endAt = 0, remaining = 0, total = FULL(), demo = false, score = 0, prob = null, lastShown = -1, flashT = 0, gone = false;
 
       root.innerHTML = `<div class="zw" data-track="speed">
           <header class="zw-top">
             <button class="icon-btn zw-x" type="button" aria-label="Quit the warm-up">${Z.icon('close')}</button>
-            <p class="zw-ttl t-label">Mental arithmetic warm-up</p>
+            <p class="zw-ttl t-label">${set.title}</p>
             <span class="zw-timer" role="timer"><span class="sr-only">Time left </span>${Z.icon('timer', 'sm')}<span data-time>${clock(FULL())}</span></span>
           </header>
           <div class="zw-frame">
@@ -776,30 +846,29 @@
       };
 
       /* ---------- Ready ---------- */
-      const ex = () => {
-        const ops = WARM.operations, by = (id) => ops.find(o => o.id === id) || {};
-        const add = by('add'), mul = by('mul');
-        return [
-          ['47 + 38', `Addition, ${add.a ? `${add.a[0]} to ${add.a[1]}` : '2 to 100'} each side`],
-          ['85 - 47', 'Subtraction, addition in reverse'],
-          ['7 \\times 64', `Multiplication, ${mul.a ? `${mul.a[0]} to ${mul.a[1]} by ${mul.b[0]} to ${mul.b[1]}` : '2 to 12 by 2 to 100'}`],
-          ['448 \\div 7', 'Division, multiplication in reverse'],
-        ];
-      };
       const ready = () => {
         state = 'ready'; resetClock(FULL());
+        const why = set.blocked();
+        if (why) {
+          col.innerHTML = `<div class="zw-ready enter"><div class="zw-copy"><span class="t-overline zt-deep">${set.overline()}</span><h1 class="t-lesson-title">${set.name}</h1><p class="t-prose">${Z.esc(why)}</p></div></div>`;
+          setFoot(`<div class="zw-actions"><button class="btn zw-primary" type="button" data-done>Back to Today</button></div>`);
+          foot.querySelector('[data-done]').addEventListener('click', () => Z.go('today'));
+          return;
+        }
         const t = scores().slice(-KEEP());
-        const lastLine = t.length
+        const lastLine = !set.target
+          ? (t.length ? `Last score ${t[t.length - 1]}. Best of your last ${t.length}: ${Math.max(...t)}.` : 'Your first round sets the score to beat.')
+          : t.length
           ? `Last score ${t[t.length - 1]}. Best of your last ${t.length}: ${Math.max(...t)}. Stage 3 asks for ${STAGE3()}.`
           : `Your first round sets the score to beat. Stage 0 asks for ${STAGE0()} and Stage 3 for ${STAGE3()}.`;
         col.innerHTML = `<div class="zw-ready enter">
             <div class="zw-art">${ZQArt('timer', { label: 'A stopwatch' })}</div>
             <div class="zw-copy">
-              <span class="t-overline zt-deep">Daily warm-up</span>
-              <h1 class="t-lesson-title">Mental arithmetic</h1>
+              <span class="t-overline zt-deep">${set.overline()}</span>
+              <h1 class="t-lesson-title">${set.name}</h1>
               <p class="t-prose">You have ${FULL()} seconds. Type each answer. It moves on by itself when it is right, so there is no Enter.</p>
             </div>
-            <ul class="zw-kinds">${ex().map(([tx, line]) => `<li><span class="zw-ex">${Z.tex(tx)}</span><span class="t-body">${Z.esc(line)}</span></li>`).join('')}</ul>
+            <ul class="zw-kinds">${set.examples().map(([tx, line]) => `<li><span class="zw-ex">${Z.tex(tx)}</span><span class="t-body">${Z.esc(line)}</span></li>`).join('')}</ul>
             <p class="t-caption secondary zw-last">${lastLine}</p>
           </div>`;
         setFoot(`<button class="link-btn zw-demo" type="button" data-demo>Quick demo (${DEMO()} s)</button>
@@ -812,7 +881,7 @@
 
       /* ---------- Drill ---------- */
       let input, probEl, scoreEl, field;
-      const next = () => { prob = makeProblem(prob); probEl.innerHTML = Z.tex(prob.tex); input.value = ''; };
+      const next = () => { prob = set.make(prob); kindsSeen.add(prob.id); probEl.innerHTML = Z.tex(prob.tex); input.value = ''; };
       const tick = () => {
         if (state !== 'run') return;
         const left = endAt - Date.now();
@@ -821,7 +890,7 @@
         raf = requestAnimationFrame(tick);
       };
       const start = (secs, isDemo) => {
-        demo = isDemo; score = 0; prob = null; state = 'starting'; resetClock(secs);
+        demo = isDemo; score = 0; prob = null; kindsSeen.clear(); state = 'starting'; resetClock(secs);
         col.innerHTML = `<div class="zw-drill">
             <div class="zw-score"><span class="t-overline muted">Score</span><span class="zw-score-n" data-score>0</span></div>
             <div class="zw-prob" data-prob aria-live="polite"></div>
@@ -886,7 +955,9 @@
           : `${plural(last - score, 'fewer answer', 'fewer answers')} than your last round. Single rounds move around; the trend is what counts.`;
         const label = demo ? 'Demo' : 'Now';
         const head = past.length ? `This round against your last ${past.length === 1 ? 'one' : past.length}` : 'Your first round';
-        const note = past.length
+        const note = !set.target
+          ? (past.length ? `Last ${plural(past.length, 'round', 'rounds')}: average ${avg.toFixed(1)}, best ${best}.` : 'There is no published mark for these figures. The score to beat is your own.')
+          : past.length
           ? `Last ${plural(past.length, 'round', 'rounds')}: average ${avg.toFixed(1)}, best ${best}. The dashed line is the Stage 3 mark of ${STAGE3()}.`
           : `The dashed line is the Stage 3 mark of ${STAGE3()}. Stage 0 asks for ${STAGE0()}.`;
         col.innerHTML = `<div class="zw-end">
@@ -907,21 +978,26 @@
             <button class="btn secondary zw-sec" type="button" data-again>${demo ? 'Full round' : 'Go again'}</button>
             <button class="btn zw-primary" type="button" data-done>Done</button></div>`);
         scroller.scrollTop = 0;
-        stopChart = columns(col.querySelector('[data-chart]'), [...past, score], label);
+        stopChart = columns(col.querySelector('[data-chart]'), [...past, score], label, !set.target);
         foot.querySelector('[data-done]').addEventListener('click', () => Z.go('today'));
         foot.querySelector('[data-again]').addEventListener('click', () => { stopChart && stopChart(); stopChart = null; cancelAnimationFrame(countRaf); start(FULL(), false); });
         foot.querySelector('[data-done]').focus({ preventScroll: true });
         countTo(col.querySelector('[data-big]'), score, 700);
         Z.sound('complete');
-        if (!demo) S.warmup.record(score, total); // logs the round's minutes to the 'mental' block too
+        if (!demo) set.record(S, score, total, [...kindsSeen].sort());
       };
 
-      warmReady.then(() => { if (!gone && state === 'ready') ready(); });
+      /* Test hook for tools/playthrough.mjs (as the exam and review screens): the state, score and the problem's answer */
+      const hook = { current: () => ({ kind: 'warmup', set: set.name, state, score, ans: prob ? prob.ans : null, tex: prob ? prob.tex : '', id: prob ? prob.id : null }) };
+      window.ZQ.test = hook;
+      set.ready().then(() => { if (!gone && state === 'ready') ready(); });
       ready();
       return () => {
+        if (window.ZQ.test === hook) delete window.ZQ.test;
         gone = true; state = 'gone'; cancelAnimationFrame(raf); cancelAnimationFrame(countRaf); clearTimeout(flashT);
         stopChart && stopChart(); offs.forEach(f => f());
       };
-    },
-  });
+  };
+  ZQ.screen({ id: 'warmup', title: ARITH_SET.title, group: 'Practice', shell: false, render: warmRender(ARITH_SET) });
+  ZQ.screen({ id: 'warmup-ai', title: AI_SET.title, group: 'Practice', hidden: true, shell: false, render: warmRender(AI_SET) });
 })();

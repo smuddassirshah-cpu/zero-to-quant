@@ -50,6 +50,7 @@
     fluency: {},   // generated fluency sets (ENGINE-BACKLOG 806): "course/set-id" -> { attempts, best, n, lastScore, lastAt, passedAt, families: { id: { right, wrong, lastAt } } }
     problems: {},   // problem sets (ENGINE-BACKLOG 845 to 851): "course/problems-n" -> { attempts, best, n, lastScore, lastAt, finished, xp }; never a gate
     warmup: { history: [] },
+    warmupAi: { history: [] },   // the AI strand's figures round (ENGINE-BACKLOG 1438): { date, score, seconds, kinds, at }; never mixed with warmup
     hours: [],
     streak: { current: 0, best: 0, lastDay: null, restDays: 0, restEarnedAt: 0, days: {}, count: { day: null, problems: 0 } },
     flags: { setupDone: false, streakGoal: null },
@@ -68,7 +69,7 @@
     const d = fresh();
     if (!isObj(raw)) return d;
     for (const k of Object.keys(raw)) {
-      if (isObj(d[k]) && isObj(raw[k]) && ['profile', 'settings', 'streak', 'flags', 'warmup', 'prereq'].includes(k)) d[k] = { ...d[k], ...raw[k] };
+      if (isObj(d[k]) && isObj(raw[k]) && ['profile', 'settings', 'streak', 'flags', 'warmup', 'warmupAi', 'prereq'].includes(k)) d[k] = { ...d[k], ...raw[k] };
       else if (Array.isArray(d[k])) d[k] = Array.isArray(raw[k]) ? raw[k] : d[k];
       else if (isObj(d[k])) d[k] = isObj(raw[k]) ? raw[k] : d[k];
       else d[k] = raw[k];
@@ -76,6 +77,7 @@
     if (!isObj(d.streak.days)) d.streak.days = {};
     if (!isObj(d.streak.count)) d.streak.count = { day: null, problems: 0 };
     if (!Array.isArray(d.warmup.history)) d.warmup.history = [];
+    if (!Array.isArray(d.warmupAi.history)) d.warmupAi.history = [];
     if (!isObj(d.timing.families)) d.timing.families = {};   // old saves have neither bank nor timing
     d.v = V;
     return d;
@@ -621,6 +623,15 @@
     return e;
   };
 
+  /* The AI figures round (1438): its own history; minutes go to 'mental' with source 'warmup-ai' */
+  const warmupAiRecord = (score, seconds = 120, kinds = []) => {
+    const e = { date: todayKey(), score: Number(score) || 0, seconds: Math.max(0, Math.round(Number(seconds) || 0)), kinds: (Array.isArray(kinds) ? kinds : []).map(String), at: now() };
+    doc.warmupAi.history.push(e);
+    logSeconds('mental', e.seconds, 'warmup-ai');
+    changed('warmupAi');
+    return e;
+  };
+
   const positionSet = (course, lesson, position) => {
     const rec = lessonRec(course, lesson);
     rec.position = position; rec.positionAt = position == null ? null : now();
@@ -714,6 +725,8 @@
       homeworkOpen, resume,
       warmupLast: doc.warmup.history.length ? doc.warmup.history[doc.warmup.history.length - 1].score : null,
       warmupTrend: doc.warmup.history.slice(-10).map(e => e.score),
+      warmupAiLast: doc.warmupAi.history.length ? doc.warmupAi.history[doc.warmupAi.history.length - 1].score : null,
+      warmupAiTrend: doc.warmupAi.history.slice(-10).map(e => e.score),
     };
   };
 
@@ -749,6 +762,7 @@
     fluency: ns('fluency', { result: fluencyResult, get: fluencyGet, list: () => (isObj(doc.fluency) ? { ...doc.fluency } : {}) }),
     drills: ns('drills', { verified: drillVerified, draft: drillDraft, time: drillTime, session: drillSessionRecord, sessions: () => (Array.isArray(doc.drillSessions) ? doc.drillSessions.slice() : []), get: (id) => (id == null ? doc.drills : doc.drills[id] || null) }),
     warmup: ns('warmup', { record: warmupRecord, list: () => doc.warmup.history.slice() }),
+    warmupAi: ns('warmupAi', { record: warmupAiRecord, list: () => doc.warmupAi.history.slice() }),
     hours: ns('hours', { log: logHours, list: () => doc.hours.slice() }),
     lessonPosition: { set: positionSet, get: positionGet, pick: positionPick },
     lesson: (course, lesson) => doc.lessons[lessonId(course, lesson)] || null,
