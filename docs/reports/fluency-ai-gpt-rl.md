@@ -32,3 +32,29 @@ screenshots at 440 px read, no layout fault.
 Numbers of five digits or more are written with `{,}` by printing each digit group (no separator format exists,
 ENGINE-BACKLOG 941), so each family keeps its keys inside one digit-group range, asserted in the script. Four-digit
 widths are written without a separator, as the lesson's hints do.
+
+## Set 2: `gpt/fluency-l14-counting-compute`
+
+Conventions kept from l14: a forward pass costs $2N$ FLOPs per token (a multiply and an add per weight), the backward
+pass $4N$, training $C \approx 6ND$ with $N$ counting every parameter; $C$ in units of a power of ten to 2 decimal
+places (the lesson's $3.15 \times 10^{23}$ style); days are $C$ over the achieved rate (GPUs times peak times
+utilisation) over 86,400; the attention term $2LTd$ per token forward with $T$ once. Memory comes from l6: float32 is
+4 bytes a number (the slip is float64, as l6 names it); the prompt states that a megabyte is $10^6$ bytes, the GB
+convention of l19 scaled down. Nothing from l17 to l19 (bf16, optimiser state) is used.
+
+| Family | Weight | Distinct prompts in 200 | Slips |
+|---|---|---|---|
+| pass-flops | 1 | 200 | one-op (forward draws), forward-only (backward and training draws), backward-only (training draws), training (forward and backward draws) |
+| train-compute | 2 | 74 | forward-only, power-of-ten (when the mantissas' product reaches 10) |
+| days-to-train | 1 | 118 | peak (100% utilisation), hours |
+| attention-term | 1 | 119 | t-squared, no-two, one-block |
+| weight-memory | 1 | 198 | float64, count, bits |
+
+Checks: validator 0 errors, no warning on the file; voice scan (gpt, 35) 0 and 0; `test-fluency.mjs` 312/312;
+`grade-all.mjs --fluency-seeds 60` 0 failures; number script through the runner passes (3,384 checks plus the
+exhaustive pass); `same-course-reuse.mjs --all` 0 errors; playthrough `--fluency` green with and without `--mobile`;
+screenshots at 440 px read, no layout fault.
+
+`train-compute` asks for the mantissa in a stated unit of $10^k$ FLOPs: a fluency widget has no `scale` (its fields
+are templates and `scale` is a number), so a learner who types the full value, such as `3.15e23`, is marked wrong;
+the placeholder says "a number such as 3.15". Raised in the inbox.
