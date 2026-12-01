@@ -43,8 +43,13 @@ chk('l13 s7 key 15', float(sp.integrate(x+y, (x, 0, 2), (y, 0, 3))), 15)
 chk('l13 s7 dropped 10.5', float(sp.integrate(2+y, (y, 0, 3))), 10.5)
 chk('l13 s7 y-limits 27', float(sp.integrate(x+y, (x, 0, 3), (y, 0, 3))), 27)
 # Finding 1: the "mismatch" distractor of s8 has the same value as the key
-mism = float(sp.integrate(x*y, (x, 0, 3), (y, 0, 2)))
-truth(f'[F1] l13 s8 distractor "mismatch" must not equal the key 9 (it is {mism})', abs(mism - 9) > 1e-9)
+# (fix pass: the check hard-coded the old integrand xy, so it could never pass; it now reads the integrand from the question)
+o8 = {o['id']: o for o in s[8]['widget']['options']}
+truth('[F1] l13 s8 question and key use the integrand xy^2', 'xy^2' in s[8]['question'] and 'xy^2\\,dy\\,dx' in o8['right']['text'])
+key8 = float(sp.integrate(x*y**2, (y, 0, 3), (x, 0, 2))); mism = float(sp.integrate(x*y**2, (x, 0, 3), (y, 0, 2)))
+truth(f'[F1] l13 s8 distractor "mismatch" must not equal the key {key8} (it is {mism})', abs(mism - key8) > 1e-9 and 'xy^2\\,dx\\,dy' in o8['mismatch']['text'])
+chk('[F1] l13 s8 key 18 quoted', key8, 18); chk('[F1] l13 s8 mismatch 12 quoted', mism, 12)
+chk('[F1] l13 s8 sum 11 quoted', float(sp.integrate(x, (x, 0, 2)) + sp.integrate(y**2, (y, 0, 3))), 11)
 chk('l13 s10 key', vol/6, s[10]['widget']['answer']); chk('l13 s10 added', 1+1.5, wrongs(s[10]['widget'])['added'])
 q = d['quiz']
 chk('l13 q0', float(sp.integrate(x+y, (x, 0, 2), (y, 0, 1))), q[0]['widget']['answer'])
@@ -60,8 +65,12 @@ chk('l14 s4 key', float(sp.integrate(x, (y, x**2, x), (x, 0, 1))), s[4]['widget'
 chk('l14 s4 mean x', (1/12)/(1/6), 0.5)
 chk('l14 s5 key order', float(sp.integrate(1, (x, y, sp.sqrt(y)), (y, 0, 1))), 1/6)
 # Finding 2: the "square" distractor of s5 has the same value as the key
-sq = float(sp.integrate(1, (x, y**2, y), (y, 0, 1)))
-truth(f'[F2] l14 s5 distractor "square" must not equal the area 1/6 (it is {sq:.4f})', abs(sq - 1/6) > 1e-9)
+# (fix pass: the check hard-coded the old option; it now reads which option the screen carries)
+o5 = {o['id']: o for o in s[5]['widget']['options']}
+truth('[F2] l14 s5 the mirror-image option "square" is gone', 'square' not in o5)
+sq = float(sp.integrate(1, (x, y, 1), (y, 0, 1)))
+truth(f'[F2] l14 s5 distractor "to-edge" must not equal the area 1/6 (it is {sq:.4f})', 'to-edge' in o5 and '{y}^{1}' in o5['to-edge']['text'] and abs(sq - 1/6) > 1e-9)
+chk('[F2] l14 s5 to-edge value 1/2 quoted', sq, .5)
 chk('l14 s6 key 1/24', float(sp.integrate(x*y, (y, x**2, x), (x, 0, 1))), 1/24)
 chk('l14 s6 square 1/4', float(sp.integrate(x*y, (y, 0, 1), (x, 0, 1))), 0.25)
 chk('l14 s9 key', 1 - 0.75**2, s[9]['widget']['answer'])
@@ -271,7 +280,9 @@ chk('r5 jac', abs(1*-1-2*3), it['r-jacobian']['widget']['answer'])
 chk('r5 box', float(sp.integrate(x+y+z, (x, 0, 1), (y, 0, 1), (z, 0, 2))), it['r-box-sum']['widget']['answer'])
 s2 = np.array([.01, .04, .04]); chk('r5 var', 1/(1/s2).sum(), it['r-two-constraints-var']['widget']['answer'], 2e-5)
 # Finding 3: the "equal" slip value
-chk('[F3] r5 r-two-constraints-var wrong "equal": variance of equal weights', float(s2.sum()/9), wrongs(it['r-two-constraints-var']['widget'])['equal'], 2e-4)
+# (fix pass: the "equal" entry is removed, so the check now asserts that equal weights give the "single" value and no separate entry remains)
+w3 = wrongs(it['r-two-constraints-var']['widget'])
+truth('[F3] r5 r-two-constraints-var: no "equal" slip, and equal weights give the "single" value 0.01', 'equal' not in w3 and abs(float(s2.sum()/9) - w3['single']) < 2e-5 and 'equal weights' in it['r-two-constraints-var']['feedback']['byKey']['single'])
 chk('r5 diamond', .5*(2/3)**2, it['r-diamond-product']['widget']['answer'])
 # Finding 4: the "inverse" slip value
 chk('[F4] r5 r-diamond-product wrong "inverse": factor 2 in place of 1/2', 2*(2/3)**2, wrongs(it['r-diamond-product']['widget'])['inverse'])

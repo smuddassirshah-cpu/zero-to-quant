@@ -96,3 +96,34 @@ Read after the first commit of this file (`494a202`): `docs/reviews/review-1.3.m
 - `node tools/grade-all.mjs --file content/courses/multivar/l18-three-inputs.json --code --local-cdn <pkgs>`: 13 widgets checked, 1 Python code widget run, 0 failures.
 - `docs/reports/multivar-L4-5-concepts.py`: 289 checks, 8 failing, exit 1. The failing checks are findings 1, 2, 3, 4, 7, 9, 10 and 11 and stay failing until the content is fixed.
 - No content, engine or state file was edited.
+
+## Fix pass
+
+Fixer: Opus, branch `fix14-multivar-4-5` from `807a809`. Keys unchanged. One slip value changed (finding 4) and one slip entry removed (finding 3); no tolerance or test changed.
+
+1. fixed | Integrand changed to $xy^2$: key $\int_0^2 9x\,dx = 18$, inner-$dx$ mismatch $\tfrac92 \cdot \tfrac83 = 12$, added singles $2 + 9 = 11$; no option now shares the key value, and each why quotes its own value.
+2. fixed | `square` replaced by `to-edge`, $\int_0^1\!\int_y^1 dx\,dy = \int_0^1 (1 - y)\,dy = \tfrac12 \ne \tfrac16$, a real slip (the old outer bound $x = 1$ used as the strip's end); the $x = y^2$ slip stays tested in `quiz[1]`, where its value differs.
+3. fixed | Equal weights give $(0.01 + 0.04 + 0.04)/9 = 0.01$, the `single` value; `equal` entry and line removed, `single` line now names both causes.
+4. fixed | Slip value changed 1.7778 to 0.8889: factor 2 in place of $\tfrac12$ gives $2 \cdot \tfrac23 \cdot \tfrac23 = \tfrac89$.
+5. fixed | A product joint density is the definition of independence (Casella and Berger 4.2); zero correlation gives it only for a jointly normal pair (4.5). "Independent" in s10 and s11.
+6. fixed differently | Objective and title as proposed; prose shortened to stay under 60 words, and says the branch "from" 6.67% upwards is efficient, since the minimum-variance portfolio itself is efficient. Checked: 6% has volatility 16.06% against 15.53% at 7%.
+7. fixed | Edge $w_1 = 0$: $S = w_2 - w_2^2$, peak 0.25 at $w_2 = 0.5$; edge $w_2 = 0$ rises to the corner (0.84), edge $w_2 = 0.6$ has its peak at $w_1 = 0.7$, outside, so it ends at 0.72. Explanation recast in three sentences.
+8. fixed | With a budget and a target, clipping one weight breaks a constraint (`review-5` `r-long-only`: clip and rescale earns 9.6%); the boundary re-solve is what `l20` s10 does.
+9. fixed | $1.7725^2 = 3.14175625 \approx 3.1418$, matching the graded key of s1.
+10. fixed differently | `half`: 0.5 is what two integrals give, $\int_0^1 y\,dy$ ("two integrals, not three" rather than "skipped the middle"); `third`: $\int_0^1 x^2\,dx = \tfrac13$, the $\tfrac12$ dropped, as proposed.
+11. fixed | Sign dropped gives 3 and square dropped gives $-1$; 2 is the $2x$ term at $x = 1$. Line says so; value 2 kept.
+12. fixed | Stewart 15.1 Theorem 10 needs $f$ continuous on $R$; "For a continuous $f$ on" added in s8.
+13. fixed | The volume reading of $P(X + Y + Z \le 1)$ needs the product density; "independent" added.
+14. fixed differently | Kept "square", added that square alone does not promise one solution (screen 3, redundant constraints leave $\lambda + 2\mu = 2$ free), then the linear-equations reason for elimination.
+15. fixed | Stationary points need differentiability inside (Stewart 14.7, $\sqrt{x^2 + y^2}$ on a disc); four steps now listed as four sentences.
+16. fixed | On the open triangle $f > 0$, so 0 is a lower bound that is never attained; "infimum" removed.
+17. fixed | The six sets $x_{\sigma(1)} \le x_{\sigma(2)} \le x_{\sigma(3)}$ tile $[0, 1]^3$, each of volume $\tfrac16$; the corner simplex $x + y + z \le 1$ is a different solid.
+18. fixed differently | Named the integral the "second moment about the centre", with its meaning, rather than "polar moment"; a moment of inertia about an axis would be $\tfrac{8\pi}{15}$, and $\tfrac{4\pi}{5}$ is the point moment.
+19. fixed | $\iiint 1\,dV = \tfrac{4\pi}{3}$, so density 1 is not a probability density; "uniformly" matches the explanation's division by the volume.
+20. fixed | $x = 2y = 3z$ gives $x + 2y + 3z = 3x = 12$; recomputed $V = 4 \cdot 2 \cdot \tfrac43 = \tfrac{32}{3}$.
+21. fixed differently | For one broken cap the convex problem binds it (otherwise the free optimum would be feasible); with several caps that need not hold, so the line is specific to this item ("breaks only the cap on $w_3$") and adds a re-check against every cap. New weights $(\tfrac{7}{60}, \tfrac{13}{30}, 0.45)$ respect all caps.
+22. fixed | Stewart 15.2: both repeated integrals need $R$ to be of both types; "and also" in place of "or".
+
+Concepts script: three checks corrected, because each hard-coded the old content and could never pass once fixed: F1 (read the integrand $xy^2$ from the question; key 18, mismatch 12, sum 11), F2 (read the option ids; `to-edge` value $\tfrac12$), F3 (the `equal` entry is removed, so the check asserts it is absent and that equal weights give the `single` value). 295 checks, 0 failing, exit 0.
+
+Gates: `validate.mjs` 0 errors (6,439 warnings, none new on the changed files); `run-number-scripts.mjs --only multivar` 2 of 2 passed; voice scan 35: 0 over, 0 explanations over three sentences; playthrough desktop and `--mobile` green for `l13`, `l14`, `l16`, `l18`, `l19`, `l20`, `review-5`, `homework-5`; `grade-all.mjs --file l18 --code` 13 widgets, 1 Python code widget, 0 failures; `grade-all` on `l13`, `l14`, `review-5` 0 failures.
