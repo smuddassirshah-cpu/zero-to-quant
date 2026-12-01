@@ -144,3 +144,52 @@ Fixer: Opus, branch `fix14-testing-1-3-r2` from `21b82e1`. Each basis is my own;
 
 Gates: validator 0 errors, 6,433 warnings (unchanged; no `shown-arithmetic` or `float-example` line in `testing/`); concepts script 875 checks, 0 failed, exit 0 (879 before: the four `byKey.error` checks run only while the line names `...`); `run-number-scripts --only testing` 4 of 4 passed; voice scan 35: 0 and 0.
 Playthrough, desktop and `--mobile`, `--local-cdn`: `l2`, `l3`, `l4`, `l6`, `l7`, `l8`, `l9`, `l11`, `homework-1` to `homework-3`, `review-1`, `review-2`, `problems-2` (`--problems`): all passed. `grade-all.mjs --file <path> --code` on `l3`, `l4`, `l6`, `l8`, `l9`, `homework-1` to `homework-3`: 0 failures each.
+
+## Fix-pass read
+
+Blind read of `git diff 21b82e1..e443324 -- app/content/courses/testing/` (14 files) and the one changed number-script line. Numbers recomputed with the venv Python (scipy); orders replayed over every permutation with the grading logic copied from `app/js/engine/widgets/order.js`; tolerances tested with the engine rule `|v - a| <= abs + 1e-9` (`app/js/engine/grade.js` `within`). Both number scripts run green at `e443324` (`problems-testing-numbers.py` 1149 checks, 0 failures; `testing-L1-3-concepts-r2.py` 875 of 875).
+
+| # | Site | Claim (new or changed) | Verdict | Basis |
+|---|---|---|---|---|
+| 1 | review-1 items[2] prose | $\Phi(2.0) = 0.97725$ | correct | `norm.cdf(2.0)` = 0.977250 |
+| 2 | review-1 items[2] key, accept | 0.0455, accept `2(1 - 0.97725)` | correct | `2*norm.sf(2)` = 0.045500; from the printed Φ, 2 × 0.02275 = 0.0455 |
+| 3 | review-1 items[2] tol ± 0.0003 | accepts both roundings, no slip | correct | accepts 0.0452 to 0.0458, so 0.0456 (from a four-place table, 0.9772) passes; 0.0451, 0.0459, 0.05, 0.0228 and 0.02275 are refused; slips `one-tail` 0.0228 ± 0.0003 catches 0.02275, `phi` 0.9772 ± 0.002 catches 0.97725 |
+| 4 | review-1 items[2] feedback, explain | $2 \times 0.02275 = 0.0455$; tail $1 - 0.97725 = 0.02275$; below 0.05; one time in 22 | correct | arithmetic; 1/0.0455 = 21.98 |
+| 5 | problems-2 p-tyre-brands part 3 question | $\Phi(2.52) = 0.99413$ | correct | `norm.cdf(2.52)` = 0.994132 |
+| 6 | same, key | 0.0117 | correct | `2*norm.sf(2.52)` = 0.011735; from the printed Φ, 2 × 0.00587 = 0.01174; both round to 0.0117 |
+| 7 | same, tol ± 0.0001 | accepts both roundings, no slip | correct | accepts 0.0116, 0.0117, 0.01174 and 0.0118 (four-place Φ 0.9941; passes on the 1e-9 slack); 0.0119, 0.012 and 0.0115 refused; no slip value is near |
+| 8 | same, slip `inside` | 0.9883 ± 0.0001 | correct | 1 − 0.011735 = 0.98826; 0.9882 (from 0.0118) still caught |
+| 9 | same, slip `one-sided` (unchanged 0.0059) | still matches the new working | correct | 0.00587 is inside 0.0059 ± 0.0001 |
+| 10 | same, feedback, explain, part 4 question | $2 \times 0.00587 = 0.0117$; tail $1 - 0.99413 = 0.00587$; "Using $p = 0.0117$" | correct | arithmetic; part 4 carries the part 3 key |
+| 11 | `problems-testing-numbers.py` line 369 | asserts Φ(2.52) to 5 places, that the string is printed, and the key from 99413/100000 | correct | script passes; `num(...)` checks key, both slips and agreement with `2*norm.sf(t)` within 0.0001 |
+| 12 | `testing-L1-3-concepts-r2.py` r1.2 | asserts the review-1 key and slips | correct | `key('r1.2', w, 2*sf(2.0))`, both slips, and a 4-place equality check; passes. It does not assert the printed 0.97725 or 0.02275 (gap, see below) |
+| 13 | homework-3 h-markov `after` | each after ind; lin after each; end after lin and markov | correct | replay: 4 of 120 orders accepted, exactly those with ind, each, lin in order, end last and markov anywhere before end. The Markov line needs only $V \ge 0$, defined in the prose, so it is valid in any of those places. Model order satisfies the rules |
+| 14 | h-markov byKey `each` | "Each $E[I_i]$ needs the indicators, so write $V$ as their sum first." | correct | fires on 30 orders, all with `each` above `ind` |
+| 15 | h-markov byKey `end` | "The conclusion needs both $E[V] = \alpha$ and Markov's bound above it." | correct | fires on 46 orders, all with `lin` or `markov` below `end` and no earlier fault |
+| 16 | h-markov byKey `lin` (kept), `markov` (removed) | lin fires only when `each` is below it; markov never keys | correct | replay: keys are only end, lin, each; no unreachable byKey |
+| 17 | h-markov feedback correct, generic | indicators and linearity give $E[V] = \alpha$; Markov turns it into the FWER bound | correct | $P(V \ge 1) \le E[V]/1$ (Markov), $E[V] = N \cdot \alpha/N$ |
+| 18 | l2 screens[6] `same: [[s1, s2]]` | mean and variance lines interchangeable | correct | replay: accepted s1 s2 s3 s4 s5 and s2 s1 s3 s4 s5 only. Neither line uses the other. Keys s4 (40 orders) and s5 (42) have true byKey lines; key s3 (36) falls to the generic |
+| 19 | l6 screens[7] `same: [[s1, s2]]` | definition of power and shifted form of $z$ interchangeable | correct | replay: accepted s1 s2 s3 s4 and s2 s1 s3 s4 only. The prose defines $z$ and $\delta$, so s2 stands alone |
+| 20 | l6 byKey `s3` | "Subtracting the shift needs the definition of power and the shifted form of $z$ above it." | correct | fires on 10 orders, each with s3 in place 1 or 2, so s1 or s2 is below it |
+| 21 | l6 byKey `s1` | "The definition of power comes before the lines that rewrite it." | correct | true statement, but unreachable: with `same`, s1 and s2 are never the first misplaced line (replay: keys are only s3 and s4). Dead text, see below |
+| 22 | l6 generic | "State power and the shifted form of $z$, then rewrite power one step at a time." | correct | matches the accepted orders |
+| 23 | homework-1 item (6 monthly returns) | "Treat them as independent normal draws." | correct | exact $t_5$ needs independent normal data; $t$ = 2.416 < 2.571 unchanged |
+| 24 | homework-1 longform prompt | "Treat the months as independent normal draws." | correct | same condition for $t_{23}$; $t$ = 1.796, $P(T_{23} \ge 1.796)$ = 0.0428 |
+| 25 | review-1 items[4] | "Treat them as independent normal draws." | correct | $t$ = 2.0/(2.5/√6) = 1.960 < 2.571 |
+| 26 | review-2 paired item | "Treat the ten savings as independent normal draws." | correct | paired $t$ needs normal differences; $t$ = 2.530 |
+| 27 | l8 paired ladder | "Treat the 8 savings as independent normal draws." | correct | $t$ = 0.95/(0.707/√8) = 3.801 |
+| 28 | l8 q-pooling | "Both are independent normal samples." | correct | condition for both pooled and Welch $t$; Welch $t$ = 3/√2.525 = 1.888, pooled 3.62 |
+| 29 | l7 ladder | "treat them as independent" (100,000 stock-days) | correct | se = 1/√100000 needs independence; $z$ = 3.162 |
+| 30 | l9 "Only a 2% chance?" | "Treat the 20 tests as independent." | correct | $1 - 0.98^N$ is the independent-tests formula; 0.332 at $N$ = 20 |
+| 31 | l9 "The brochure" | "Each backtest is an independent test at 5%." | correct | $1 - 0.97^{50}$ = 0.782, $1 - 0.95^{50}$ = 0.923 need independence |
+| 32 | l4 "z or t" prose | with σ known, $z$ "is close to $N(0, 1)$, and exactly so for normal data" | correct | CLT (as l2 states it) and exact normality of $\bar X$ for normal data; read under $H_0$, as the screen is |
+| 33 | l11 explain | max of $N$ noise $t$ statistics "seldom goes far past" $\sqrt{2\ln N}$: 3.03 for $N$ = 100 | correct | √(2 ln 100) = 3.035; $P(\max > 3.03) = 1 - \Phi(3.03)^{100}$ = 0.115, so "far past" is the right hedge; 3.03/√5 = 1.355 |
+| 34 | code byKey `error` (homework-1, homework-2, l3, l4) | "Your code did not load, so no test ran. Look for a syntax error, such as a missing colon or bracket." | correct | `code.js` grade(): key `error` only when `r.error` is set, which is a load error, a time-out before any test, or a crash; a failure inside a test keys `test-N`. An untouched starter gets the engine's own line |
+
+Verdict: wrong 0, imprecise 0, misleading 0 (34 rows).
+
+Outside the diff, not counted:
+- l6 screens[7] `byKey.s1` and `byKey.s2` can no longer fire now that `same` joins them. Harmless; delete both keys if tidiness matters.
+- `testing-L1-3-concepts-r2.py` asserts the review-1 key but not the printed `\Phi(2.0) = 0.97725`. Paste-ready, after the r1.2 `ck` line: `ck('r1.2 prints Phi(2.0) to 5 places', '\\Phi(2.0) = 0.97725' in I[2]['prose'] and round(Phi(2.0), 5) == 0.97725, 'the key 0.0455 follows from 0.97725, not 0.9772')`.
+- review-1 items[2] has no slip for the inside area 0.9545; it falls to the generic line, which is still true.
+- l2 screens[6] key `s3` (CLT placed above the mean or variance line, 36 orders) has no byKey line; the generic and the `point` hint cover it.
