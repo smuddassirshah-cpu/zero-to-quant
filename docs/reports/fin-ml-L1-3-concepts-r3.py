@@ -321,8 +321,10 @@ rt = get(L5, 'screens[8].canvas.params'); rv = np.array(rt['series'][0]['values'
 pre = rv[[d < '2022' for d in rd]]; post = rv[[d >= '2022' for d in rd]]
 printed(L5, 'screens[8].prose', r'between ([\d.]+)% and', pre.min(), what='low of the rate'); printed(L5, 'screens[8].prose', r'and ([\d.]+)% for twelve', pre.max(), what='high before 2022'); printed(L5, 'screens[8].prose', r'rose to ([\d.]+)%', post.max(), what='final rate')
 check(L5 + ' | screens[8].widget.options[0].why (mean under 1% for twelve years)', pre.mean() < 1 and len(pre) == 48, 'mean before 2022 %.2f%% over %d quarters' % (pre.mean(), len(pre)))
-printed(L5, 'screens[8].widget.options[0].why', r'and (\d+)% after', post.mean(), what='mean of the rate after the twelve years')
-printed(L5, 'screens[8].explain.text', r'under 1% to (\d+)%', post.mean(), what='mean of the rate after the twelve years')
+printed(L5, 'screens[8].widget.options[0].why', r'and ([\d.]+)% over the two years after', post.mean(), what='mean of the rate after the twelve years')
+check(L5 + ' | screens[8].widget.options[0].why (two years after)', len(post) == 8, '%d quarters after 2021' % len(post))
+printed(L5, 'screens[8].explain.text', r'under 1% to ([\d.]+)% within two years', post.max(), what='level the rate rose to after the twelve years (fix pass r3)')
+check(L5 + ' | screens[8].explain.text (rose from under 1% within two years)', len(post) == 8 and post[0] < 1, 'first quarter of 2022 at %.2f%%, %d quarters' % (post[0], len(post)))
 g5 = env(L5, 'screens[6].widget'); cst, vst = g5['make_stock'](1); F = g5['stationary_features'](cst, vst)
 printed(L5, 'screens[6].explain.text', r'so (\d+) of 300', len(F.dropna()), what='complete rows')
 check(L5 + ' | screens[6].feedback.correct', str(F.dropna().index[0].date()) == '2023-03-10' and '10 March 2023' in get(L5, 'screens[6].feedback.correct'), 'first complete row')
