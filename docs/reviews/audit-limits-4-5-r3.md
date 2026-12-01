@@ -1,0 +1,92 @@
+# Concept audit, round 3: limits levels 4 and 5
+
+Auditor brief: `docs/briefs/concept-audit.md`, "Auditor brief (binding)". Blind: the ledger and the findings below were written and committed before any earlier review, audit, ledger, concepts script or author report on these levels was opened. Content at `704bd68`, unchanged by this audit.
+
+Scope: `l13-peaks-and-troughs` to `l20-which-way-it-bends`, `review-4`, `review-5`, `homework-4`, `homework-5`, `problems-4`, `problems-5`, `fluency-l13-peaks-and-troughs` (the only fluency set on these lessons). The course is Stage 1 (topic 1.3), so the ledger is full.
+
+- Ledger: `docs/reports/audit-limits-4-5-r3-ledger.md`, 2,399 rows: correct 2,386, imprecise 12, misleading 1, wrong 0, unverified 0.
+- Script: `docs/reports/limits-L4-5-concepts-r3.py`, 725 checks, exit 0. The findings are all imprecise or misleading, so none is a failing check; the script prints one `FINDING` line with the measured evidence for each.
+
+Sources: Stewart, *Calculus* (8e) 3.5, 3.9, 3.10, 4.1 to 4.5, 4.7, 6.1; Spivak, *Calculus* ch. 11 and 12; Rudin, *Principles of Mathematical Analysis* 5.8 to 5.13; Hull, *Options, Futures and Other Derivatives* ch. 4 (duration, convexity) and ch. 19 (Greeks); Tuckman and Serrat, *Fixed Income Securities* (DV01, duration, convexity, barbell against bullet); Luenberger, *Investment Science* (mean-variance, utility and optimal growth chapters); Kelly (1956); Ingersoll, Skelton and Weil (1978) on parallel shifts.
+
+## Verdict
+
+No `wrong` in either level. Ten findings, all minor: nine `imprecise`, one `misleading`. Every graded key, every numeric slip, every accept line and every printed figure recomputes. The findings are a dropped hypothesis in three feedback or model lines, two drag bands wider than one snap step, three unstated precisions, and two loose sentences.
+
+| Severity | serious | minor |
+|---|---|---|
+| wrong | 0 | 0 |
+| imprecise | 0 | 9 |
+| misleading | 0 | 1 |
+
+## Method
+
+1. Every string of the 15 files read. Every key, numeric `wrong[]` value, accept line, table cell, canvas point and caption figure recomputed in the script from the mistake or formula the content names (725 checks). Expression keys, accept forms and wrong forms are compared numerically at test points; limits and derivatives are checked by finite differences; inverse-function slopes by a numeric inverse.
+2. Empirical claims by Monte Carlo: the minimum-variance weight 9/13 for two uncorrelated stocks (400,000 draws, and again with correlation 0.5 for finding 3); Kelly growth per bet at f = 0.1, 0.2, 0.3, 0.4, 0.6 for the 0.6 even-money bet (4 million bets); G(0.1) = 0.0050 and G(0.2) = −0.00014 for the 0.55 bet (2 × 10¹⁰ bets by one binomial draw, enough to separate −0.00014 from 0); the spread of the bankroll after 1,000 bets (400,000 runs, finding 2).
+3. The fluency set: all four families enumerated over every draw of their variables (1,064 + 1,064 + 280 + 1,680 instances that pass the `where` rules). In each the key is the true answer, the slips are distinct from the key and from one another, and the solution lines hold.
+4. Canvas quotes: for every hint, feedback or `why` line that quotes a caption, label or position, the snap step and domain were read from the screen and the rendered text from `app/js/engine/canvas/plane.js` (`fmt` trims trailing zeros in tangent labels; caption `fixed()` keeps them) and `app/js/engine/widgets/drag-point.js` (an `{on, x}` target is graded on x alone; an `expr` target on the size of the expression).
+5. Lesson pointers checked against the level maps of `limits`, `integrals` and `random-vars`.
+
+No code widget is in scope, so there is no `test-N` sweep.
+
+## Findings
+
+Pattern: `N. file | JSON path | severity, tag | problem | evidence and basis | exact fix`.
+
+1. `homework-4.json` | `items[8].model`, part (d), last sentence | imprecise, minor | "Over-betting is far more costly than under-betting" follows a sentence that says the growth curve is close to a symmetric cap. For equal errors the two costs are the same; the sentence is true only for equal ratios, or past twice Kelly, and says neither. | For p = 0.55, b = 1: G(0.05) = 0.003752 and G(0.15) = 0.003736, against G(0.1) = 0.005008. Staking nothing and staking twice Kelly both give about no growth. Half Kelly keeps 0.749 of the growth. Basis: second-order expansion of G about f*; Thorp (2006), "The Kelly criterion in blackjack, sports betting and the stock market"; script, "claims behind the findings". | Replace the sentence with: `Over-betting is the costlier mistake: half the Kelly stake keeps about three quarters of the growth, while twice the stake keeps none.`
+
+2. `homework-4.json` | `items[8].model`, part (c), last sentence | imprecise, minor | "over 1,000 bets the bankroll grows by a factor of about $e^{5.0} \approx 150$" is the median run. The expected bankroll and a single run are far from it, and a learner will meet both. | Monte Carlo, 400,000 runs of 1,000 bets at f = 0.1: median factor 150, mean about 17,800 (theory 1.01^1000 = 20,959), middle 68% of runs from 6 to 3,700. Basis: log wealth is a sum with mean 5.008 and standard deviation 3.16, so exp of the mean is the median, not the mean (Luenberger, chapter on optimal portfolio growth; Kelly 1956). | Replace the sentence with: `About 0.5% log growth per bet: over 1,000 bets the typical (median) bankroll grows by a factor of about $e^{5.0} \approx 150$, though single runs vary widely.`
+
+3. `l13-peaks-and-troughs.json` | `screens[9].feedback.byKey.inverse-vol` | imprecise, minor | "Minimum variance weights by inverse variance" is stated as a rule. It holds only for uncorrelated assets; the prose says these two are, but the feedback line drops it. | Minimum-variance weights are proportional to Σ⁻¹1 (Luenberger ch. 6). With the same two volatilities and correlation 0.5 the weight in A is (0.09 − 0.03)/(0.13 − 0.06) = 0.857, not 0.692; the Monte Carlo minimum is at 0.86. | Replace the line with: `You weighted by inverse volatility, 5 to 3.33. For uncorrelated stocks, minimum variance weights by inverse variance, so A gets more: $\tfrac{0.09}{0.13}$.`
+
+4. `problems-4.json` | `items[2].parts[3].explain.text`, last sentence | misleading, minor | "because $V$ bends up the hedged book gains whichever way yields move" presents a zero-cost book that can only gain. That is true only when all three yields move by the same amount, which the sentence leaves out. | V(0) = 0 and V(u) > 0 for every u ≠ 0 (script, 20,000 values of u): an arbitrage inside the parallel-shift model, the textbook reason that model is not used for pricing (Ingersoll, Skelton and Weil 1978; Tuckman and Serrat on barbell against bullet). A twist loses: 2-year yield down 0.01, 8-year up 0.01 gives 51.01 + 46.16 − 100 = −2.83 thousand. | Replace the last sentence with: `The tangent predicts nothing, but $V$ bends up, so the book gains from any equal shift in all three yields; a twist in the curve, which this model leaves out, can still lose.` (33 words; the explanation stays at three sentences.)
+
+5. `problems-4.json` | `items[0].parts[1].explain.text`, last sentence | imprecise, minor | "Wider quotes earn more a trade but scare off more trades than they gain" is true only past 2 pence. Below 2 a wider quote raises revenue, which is what part 4 then uses. | R′(s) = 900(2 − s)/(2 + s)³ > 0 for s < 2; R(1) = 100 < R(1.5) = 110.2. | Replace the sentence with: `Past 2 pence, a wider quote earns more a trade but scares off more trades than it gains.`
+
+6. `problems-4.json` | `items[0].parts[0].feedback.byKey.product-of-derivatives` | imprecise, minor | "You multiplied the two derivatives" does not say which two. With the u and v the item itself names (900s and (2+s)²) that mistake gives 1800(2+s), not the stored form $-\tfrac{1800}{(2+s)^3}$. | The stored form is 900 × d/ds (2+s)⁻²: the slip of a learner who rewrote R as a product (script). A learner who multiplies or divides u′ and v′ gets the generic line. | Replace the line with: `You wrote $R$ as $900s \times (2+s)^{-2}$ and multiplied the two derivatives. A quotient needs $\dfrac{u'v - uv'}{v^2}$.`
+
+7. `l17-somewhere-in-between.json` | `screens[0].widget.points[0].tol` and `screens[0].feedback.generic` | imprecise, minor | (a) The band 0.12 on cos(2πx/3) marks P correct at x = 0.7, 0.8, 2.2 and 2.3, where the tangent label reads 2.18 or 1.82; the correct line then says "The tangent runs parallel to the dashed line: the speed was £2 an hour". (b) The generic line tells the learner to make the label read 2.00; the label trims zeros and reads "slope 2". | cos(2π × 0.7/3) = 0.1045 ≤ 0.12; P snaps to 0.05, so 0.75 and 2.25 are exact positions and one snap step either side is a different slope. `plane.js` `fmt` gives `+(2).toFixed(2)` = 2. | Set `"tol": 0.06` (accepts 0.75 and 2.25 only). Replace the generic line with: `Not quite right. Move P until the tangent's label reads 2.`
+
+8. `l17-somewhere-in-between.json` | `screens[2].widget.points[0].tol` | imprecise, minor | The target is graded on x alone, so the band 0.06 marks P correct at x = 1.1 and 1.2 as well as 1.15. Their labels read 0.63 and 1.32 against a line of slope 1, and the generic line says to get "as close to 1 as it gets". | |1.1 − 1.1547| = 0.0547 and |1.2 − 1.1547| = 0.0453, both inside 0.06; f′(1.1) = 0.63, f′(1.15) = 0.97, f′(1.2) = 1.32. | Set `"tol": 0.03` (accepts 1.15 only; the reveal position 1.1547 is unchanged).
+
+9. Three numeric questions with an irrational or recurring key and no stated precision, where the two-decimal answer falls outside the band | imprecise, minor | A learner who solves correctly and rounds to 2 decimal places is told "Not quite right" with the method hint. The field takes fractions, so an exact form passes. | `l17-somewhere-in-between.json` `screens[3]`: key 1.1547 ± 0.002 rejects 1.15, the value the screen before quotes. `l18-rates-in-step.json` `screens[6]`: key −0.4167 ± 0.003 rejects −0.42. `review-5.json` `items[4]`: key 0.1667 ± 0.002 rejects 0.17. Every other numeric item in scope either states its precision or accepts the two-decimal answer (script). | Questions become: `Solve $3c^2 - 3 = 1$ for $c$ between 0 and 2. Give 3 decimal places.` / `How fast is the top falling? Give $y'$ in metres per second, as a fraction or to 3 decimal places.` / `What is $(f^{-1})'(2)$? Give a fraction or 3 decimal places.`
+
+10. `homework-5.json` | `items[8].explain.text`, last sentence | imprecise, minor | "The left half is the mirror image, rotated: troughs at $(-1, -0.5)$." An odd curve is not a mirror image of itself, and there is one trough. The item's own `even` slip is the mirror image. | h(−x) = −h(x): a half-turn about the origin. h′ = 0 only at ±1. | Replace the sentence with: `The left half is the right half turned half a turn about the origin, with a trough at $(-1, -0.5)$.`
+
+## Watch list
+
+- Numeric `wrong[]` slips: all 278, across 107 numeric widgets, recomputed from the mistake the `byKey` line names (the script fails if one is left out); none gives another value. Bands of slips and keys do not overlap where the script tests it (`distinct`).
+- Keys, accept figures, printed figures: all recompute; every accept line lies inside its own tolerance (for example 0.368 in 0.3679 ± 0.0006, 1.1052 in 1.10517 ± 0.00006, 4.09 and 4.10 in 4.0953 ± 0.006).
+- Canvas quotes: every hint, `why` and feedback line that quotes a caption, label or position was checked against the snap step, the domain and the rendered format. All render at a snapped position except the generic line of finding 7. Two drag bands are wider than a snap step (findings 7 and 8).
+- Code widgets: none in scope.
+- Lesson pointers: "from the last level" (l17), "the rules level" (l19, twice), "the lesson on sensitivity" (l18), "Integrals level 4" (l19; `integrals` l15 integrates to arctan and arcsin), "Random Variables level 5" (l20; `random-vars` l19 is Jensen's inequality), "the explore screen" and "the table" (l16), and every "from part N" in the two problem sets: all point where they say.
+- Hypotheses: L'Hôpital is stated with the form and "provided the right-hand limit exists" each time; Rolle and the mean value theorem with continuity on [a, b] and differentiability inside; the inverse rule with f′ ≠ 0; the second derivative test with its silent case. The dropped hypotheses are findings 3 and 4.
+- Conventions: annual compounding for the coupon bonds and modified duration D = −P′/P = T/(1 + y), said in l15; continuous compounding for the zero-coupon book and the annuity, said in each problem; 1 basis point = 0.0001, said where first used; even-money and b-to-1 odds said in each Kelly item.
+
+## Checked and left alone
+
+- `l14` `screens[9]`, "long-run growth rate per bet": the almost-sure growth rate. Monte Carlo agrees at five stakes, and f = 0.4 does shrink (−0.0025 a bet).
+- `homework-4` `items[8]` (d), G(0.2) ≈ −0.00014: separated from 0 by a 2 × 10¹⁰-bet draw (−0.00016 < estimate < −0.00012).
+- `l15` `screens[4]`, "about 9 times as big": the ratio is 8.6; "grows like the square" is the leading term. Left.
+- `l16` statement of the rule: it omits "g′ ≠ 0 near a", which "provided the limit on the right exists" already forces. Left.
+- `l17` `screens[4]` and summary: Rolle's theorem is stated in one sentence and its hypotheses in the next ("It needs ..."); screen 5 then says "Both hypotheses matter". Left.
+- `l18` `screens[4]`, "would read 21% a day later": the exact value is 20.98%. Left.
+- `l20` `screens[0]` and `quiz[2]`, a curve that bends up "gains against the tangent hedge": a statement about one curve and its tangent at one time, exact as stated. The zero-cost book of finding 4 is the case that needs the caveat.
+- `l20` `screens[5]` and `screens[8]`: no inflection point at an asymptote, and one at a vertical tangent where f″ is undefined. Both follow the definition on screen 2 (a point of the graph where the bend changes; Stewart 4.3).
+- `problems-4` barbell part 3, "any shift, up or down, raises the book's value": true for all u, not only near 0 (script).
+- `l19` `quiz[2]`, "a −1 on a function's name marks its inverse": said only of −1. Left.
+
+## Validator and number scripts
+
+- `node tools/validate.mjs`: 0 errors, 6,441 warnings (repository-wide).
+- `node tools/run-number-scripts.mjs --only limits`: 9 of 507 scripts ran, 9 passed, 0 new failures.
+- `docs/reports/limits-L4-5-concepts-r3.py`: 725 checks, exit 0.
+- `grade-all.mjs --file`: not run, as no file in scope has a code widget. No playthrough (content unchanged).
+
+## Overlap with earlier reads
+
+To be filled after this file and the ledger are committed once.
+
+## Inbox
+
+See the end of `docs/BACKLOG-INBOX.md`, tagged `(audit limits-4-5 r3)`.
