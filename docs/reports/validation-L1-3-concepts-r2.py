@@ -427,7 +427,11 @@ check("l5.s3.16-seeds", has(luck, "16 seeds", "1.2 to 3.4") and near(min(r16), 1
       f"seeds 0-15 ratio range {min(r16):.2f} to {max(r16):.2f}")
 check("l5.s3.fresh-seeds-same-way", min(rf) > 1.0, f"fresh seeds 100-139: min ratio {min(rf):.2f}, max {max(rf):.2f}, {sum(r <= 1 for r in rf)} of 40 at or below 1")
 bl = -cross_val_score(KNeighborsRegressor(n_neighbors=5), Xv, yv, cv=KFold(5), scoring="neg_mean_squared_error").mean()
-check("l5.s7.blocked", near(bl, 7.10, 0.006) and has(s[7]["explain"]["text"], "7.10") and s[7]["widget"]["answer"] == 6, f"{bl:.4f}")
+_tc = sorted(int(c[3:]) for c in s[7]["canvas"]["state"]["shade"]["test"]["ids"])
+_ncol = s[7]["canvas"]["params"]["cols"]
+check("l5.s7.blocked", near(bl, 7.10, 0.006) and has(s[7]["explain"]["text"], "7.10") and s[7]["widget"]["answer"] == _ncol - _tc[-1], f"{bl:.4f}")
+check("l5.s7.later-differs-from-earlier", _ncol - _tc[-1] != _tc[0] - 1 and _tc[0] - 1 in [x["value"] for x in s[7]["widget"]["wrong"]],
+      f"fix r2 (standing observation): later training days {_ncol - _tc[-1]}, earlier {_tc[0] - 1}, so counting the wrong side is a slip, not the key")
 Xp, yp = ns5["make_vol"](7, phi=0.0)
 a0, b0 = ns5["shuffled_vs_ordered"](Xp, yp, 0)
 check("l5.s5.no-memory", near(a0, 2.56, 0.006) and near(b0, 2.62, 0.006) and near(b0 / a0 - 1, 0.02, 0.006) and near(ns5["autocorr"](yp, 1), -0.004, 0.0006))
@@ -868,6 +872,38 @@ cl = p3[3]["parts"]
 check("p3.carry", near(cl[0]["widget"]["answer"], 1 / sqrt(6), 6e-5) and near(emax(4), 1.03, 0.006) and near(emax(24), 1.95, 0.006) and near(cl[1]["widget"]["answer"], 1.03 * 0.4082, 0.0006)
       and near(cl[2]["widget"]["answer"], 0.95 - 0.420, 0.005) and near(cl[3]["widget"]["answer"], 0.95 / 0.4082, 0.005)
       and near(stats.norm.ppf(1 - 0.05 / 4), 2.24, 0.006) and near(stats.norm.ppf(1 - 0.05 / 24), 2.87, 0.006) and near(2.24 * 0.4082, 0.91, 0.006))
+
+# ---------- fix pass (round 2): the replacement lines hold ----------
+fx = J("l7-purging")["screens"][7]["explain"]["text"]
+check("fix.l7.s7.nine-rows", has(fx, "and no embargo, purged and unpurged scores are identical, 4.9685", "59 rows after the block", "ours covered 9 rows")
+      and rows_5day == 4 <= (5 - 1) + 5 == 9 < len([i for i in range(100, 200) if i - 19 <= 99]) == 19, "purge 4 plus embargo 5 rows after each block")
+fx = J("l12-too-many-models")["screens"][7]["prose"]
+check("fix.l12.s7.rule-runs-high", has(fx, "averages less than", "over two fifths for 3 tries", "about a fifth for 40")
+      and under[3] > 0.4 and near(under[40], 0.2, 0.025) and all(u > 0 for u in under.values()), f"3: {under[3]:.3f}, 40: {under[40]:.3f}")
+fx = J("l3-tuning")["screens"][3]["explain"]["text"]
+check("fix.l3.s3.range", has(fx, "about 1.7 to 1.9 times the true noise of the mean") and 1.65 <= ratio <= 1.95, f"{ratio:.3f}")
+fx = J("l11-dead-companies")["quiz"][1]["explain"]["text"]
+check("fix.l11.q-last-day", has(fx, "adding the firm delisted in month 114 to today's 45 lowers the mean by about 0.5 point") and near(lift_46, 0.005, 0.0006))
+w10 = J("l10-scaling-with-future")["screens"][7]
+ok10 = "every test with columns to choose" in w10["feedback"]["correct"]
+for t_ in w10["widget"]["tests"]:
+    n_ = prelude_ns(w10["widget"]); exec(t_["setup"], n_)
+    k_ = int(t_["call"].split(",")[2])
+    lk, hn = eval(t_["expect"])
+    ok10 &= (n_["X"].shape[1] == k_) or (lk > 0 > hn)
+check("fix.l10.s7.choice", ok10, "every test with more columns than k: leaky > 0 > honest")
+w6 = [o for o in J("l6-walking-forward")["screens"][6]["widget"]["options"] if o["id"] == "always"][0]["why"]
+check("fix.l6.s6.fold-7", has(w6, "folds 2 to 7, up to and including the fold that holds the change") and brk_fold == 7
+      and all(e < r for e, r in zip(fold_e[1:7], fold_r[1:7])))
+l5f = J("l5-shuffling-lies")
+check("fix.l5.s10", has(l5f["screens"][10]["explain"]["text"], "let a flexible model copy them, as your volatility model did"))
+check("fix.l5.q-hit.base-rate", has([o for o in l5f["quiz"][1]["widget"]["options"] if o["id"] == "seven"][0]["text"], "7 points better than the base rate")
+      and near(100 * (hs - yc[800:].mean()), 7.1, 0.06), f"{100 * (hs - yc[800:].mean()):.2f} points over the base rate")
+check("fix.l8.s7.parts", has(J("l8-regime-shift")["screens"][7]["explain"]["text"], "the two parts give"))
+w67 = J("l6-walking-forward")["screens"][7]
+check("fix.l6.s7.limit", len(w67["widget"]["tests"]) == 6 and has(w67["widget"]["how"], "Test 6 swaps in a splitter")
+      and has(w67["feedback"]["byKey"]["test-6"], "keep the starter's import"),
+      "test 6 still fails correct code that bypasses the global name; the page now says so (an existing test is never changed)")
 
 # ---------- byKey reachability: every code byKey test-N needs a mutant (in the file or above) ----------
 OWN = {("l1-holding-back", "screens[9]"): {3, 4}, ("l3-tuning", "screens[6]"): {7}, ("l4-nested", "screens[10]"): {1},
