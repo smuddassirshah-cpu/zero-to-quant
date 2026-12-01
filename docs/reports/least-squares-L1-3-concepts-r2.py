@@ -575,8 +575,15 @@ chk("C15.7 correlation", np.corrcoef(c14a, c14b)[0, 1] > 0.9999)
 F6 = np.array([[1, 1, 2], [1, 1, 0], [1, 1, 1], [1, 0, 1], [1, 0, -1], [1, 0, 3]], float)
 P2 = F6[:, :2] @ np.linalg.pinv(F6[:, :2])
 t7 = [list(P2.shape), bool(np.allclose(P2 @ P2, P2)), bool(np.allclose(P2, P2.T))]
-chk("F8 homework-2 items[9] byKey.test-7: a P from the first two columns fails test 7", t7 != [[6, 6], True, True],
-    "(content finding: that P passes test 7, so the line names a cause that cannot fail test 7)")
+# Fix pass (round 2): the original check asserted t7 != [[6, 6], True, True], a fact that is false whatever the
+# content says, so it could never pass. It now reads the content: that P passes test 7 and first fails test 8
+# (P is not I on the square F of test 8), so the two-column cause belongs to the test-8 line, not the test-7 line.
+F3sq = np.array([[1, 1, 2], [1, 1, 0], [1, 0, 1]], float)
+P2sq = F3sq[:, :2] @ np.linalg.pinv(F3sq[:, :2])
+bk8 = I[9]["feedback"]["byKey"]
+chk("F8 homework-2 items[9]: a P from the first two columns passes test 7 and fails test 8; only the test-8 line names it",
+    t7 == [[6, 6], True, True] and not np.allclose(P2sq, np.eye(3))
+    and "first two" not in bk8["test-7"] and "first two" in bk8["test-8"])
 
 # ---------------------------------------------------------------- problems-2
 I = L["problems-2"]["items"]

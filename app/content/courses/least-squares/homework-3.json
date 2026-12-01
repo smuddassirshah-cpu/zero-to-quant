@@ -275,15 +275,22 @@
             "expect": "3"
           }
         ],
-        "how": "Check runs 7 hidden tests. Six return the coefficients rounded to 6 decimal places, compared with math.isclose; one checks the length. The first run loads NumPy, which takes a few seconds."
+        "how": "Check runs 7 hidden tests. Six return the coefficients rounded to 6 decimal places, compared with math.isclose; one checks the length. The first run loads NumPy, which takes a few seconds.",
+        "mutants": [
+          {
+            "source": "import numpy as np\n\ndef ols(factors, y):\n    y = np.array(y, dtype=float)\n    A = np.column_stack([np.ones(len(y)), factors])\n    return np.linalg.solve(A.T @ A, A.T @ y)\n",
+            "test": 1,
+            "symptom": "the list of factors passed to column_stack as one entry"
+          }
+        ]
       },
       "feedback": {
         "correct": "One design matrix, one solve, any number of factors.",
         "generic": "Some tests failed. With the market alone the answer matches `fit`: about `[0.128826, 1.275483]`.",
         "byKey": {
-          "test-1": "With one factor the answer should match the lesson's `fit`. Start $\\mathbf{A}$ with a column of ones.",
+          "test-1": "With one factor the answer should match the lesson's `fit`. Start $\\mathbf{A}$ with a column of ones. Pass `np.column_stack` a list of columns, the ones and then each factor, not `[ones, factors]`.",
           "test-3": "This data is an exact combination: $0.1 + 1.2 f_1 - 0.5 f_2$. Check every factor becomes its own column.",
-          "error": "Your code stopped with an error. Build `A` with `np.column_stack` from a list of columns, then solve."
+          "error": "Your code did not load, so no test ran. Look for a syntax slip, such as an unclosed bracket or a missing colon."
         }
       },
       "explain": {

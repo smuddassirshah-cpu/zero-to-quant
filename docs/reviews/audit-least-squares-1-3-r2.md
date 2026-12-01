@@ -103,3 +103,18 @@ Calibration note, for the convergence count. Round 1 graded this same class, a c
 - `docs/reports/least-squares-L1-3-concepts-r2.py`: 185 checks, 1 failing (`F8`, finding 8), exit 1. It exits 0 once finding 8 is fixed and the `F8` check is retired or inverted.
 - `node docs/reports/least-squares-L1-3-concepts-r2-progs.mjs app <pkgs>`: prints the key each own program receives; results are in the table above.
 - No playthrough: content is unchanged.
+
+## Fix pass
+
+Fixer: Opus, branch `fix14-least-squares-1-3-r2` from `30435f2`. Also covers the one `wrong` row of `## Fix-pass read (round 1 fix)` in `audit-least-squares-1-3.md`, which is finding 8. No key, slip value, tolerance or hidden test changed; mutants added only.
+
+1. fixed | Q orthogonal gives QQ = I exactly when Q = Q^{-1} = Q^T, so `x = Qb` solves the system for a symmetric Q such as a reflection I - 2uu^T; the line now says so and keeps Q^T as the general answer.
+2. fixed | With an intercept the slope is Σ(x - x̄)(y - ȳ)/Σ(x - x̄)^2; without one it is Σxy/Σx^2, and the two agree when x̄ = 0 (Hull 3.4); the summary now carries "ignoring average returns".
+3. fixed | (A^T A)^{-1} exists iff A has independent columns (Strang 4.2; columns (1,1,1), (2,2,2) give a singular A^T A); added to `summary.ideas[1]` and the formula note.
+4. fixed | |b - P|^2 at (0, 0) is 1 + 9 = 10 and at (4, 2) is 9 + 1 = 10, so "alone" was false; |P - p|^2 at (0, 0) is 4 + 1 = 5.
+5. fixed differently | Same correction in my own words: r_ij = q_i . a_j for i < j is 0 when a_j is orthogonal to q_i (orthogonal columns give a diagonal R), so the line says a_j "can have a part along q_i" and nothing forces 0.
+6. fixed differently | `code.js` line 695 gives key `error` only when `r.error` is set, which is a load failure or a whole-run stall; an exception inside test N gives `test-N` (AUTHORING, engine pass 7 package 1). All seven `error` lines are now load-failure lines. Real advice moved: homework-2 "float arrays, a tuple of three" to `test-1` (mutants: `F` left a list so `F.T` fails, and a two-item return, both first fail test 1); homework-3 "a list of columns" to `test-1` (mutant: `np.column_stack([ones, factors])`, ValueError in test 1). The five lesson lines only said to fill in the starter's `...`; the unfilled starter already reaches `test-1`, whose line states the expected answer, so nothing else moved.
+7. fixed | 1.34491 - 1.27548 = 0.0694, about 0.07; the first decimals already differ, so the line now states the gap.
+8. fixed differently | Test 7 checks shape, P^2 = P and P^T = P; a two-column P (fitted and neutral from all columns) passes it and first fails test 8, where P must be I (own run). That cause moved to `test-8`. No transpose mistake reached test 8 in my runs (F^T pinv(F F^T) F first fails test 3), so the transpose clause went; `test-8` now names refusing a square F instead (mutant `n <= k` raises in test 8). `test-7` now names a mistake that does reach it: hand Gram-Schmidt subtracting parts along earlier columns of F, not earlier q vectors (mutant, P^2 != P, first fails test 7). Concepts check `F8` asserted a false fact whatever the content said, so it never could pass; it now checks that this P passes test 7, is not I on test 8's F, and is named only by the `test-8` line.
+
+Gates: validator 0 errors (6442 warnings, 14 on this course, as before); voice scan 35 on the eight files 0 and 0; concepts script 185 checks, 0 failing, exit 0; progs script exit 0; `run-number-scripts --only least-squares` 4 of 4 passed; `grade-all --code` on `l8`, `l12`, `homework-2`, `homework-3` 8 code widgets, 0 failures (mutants included); `grade-all --file` on `l3`, `l5`, `l6`, `l7` 0 failures; playthrough of all eight changed files desktop and `--mobile` green.
