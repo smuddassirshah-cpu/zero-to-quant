@@ -240,6 +240,125 @@
       ]
     },
     {
+      "id": "end-cell-move",
+      "weight": 1,
+      "skill": "score a move into an end cell",
+      "vars": {
+        "bi": {
+          "int": [
+            -40,
+            95
+          ],
+          "not": [
+            0
+          ]
+        },
+        "ci": {
+          "int": [
+            -40,
+            95
+          ],
+          "not": [
+            0
+          ]
+        },
+        "mv": {
+          "pick": [
+            [
+              "R",
+              "up and down"
+            ],
+            [
+              "U",
+              "left and right"
+            ],
+            [
+              "L",
+              "up and down"
+            ],
+            [
+              "D",
+              "left and right"
+            ]
+          ],
+          "as": [
+            "m",
+            "sd"
+          ]
+        },
+        "g": {
+          "pick": [
+            0.8,
+            0.9,
+            0.95
+          ]
+        },
+        "ee": {
+          "pick": [
+            [
+              "the +1 end cell",
+              1
+            ],
+            [
+              "the −1 pit",
+              -1
+            ]
+          ],
+          "as": [
+            "et",
+            "ev"
+          ]
+        }
+      },
+      "let": {
+        "b": "bi/100",
+        "c": "ci/100",
+        "ent": "ev - 0.04",
+        "key": "0.8*(ev - 0.04) + 0.1*(-0.04 + g*bi/100) + 0.1*(-0.04 + g*ci/100)",
+        "disc": "0.8*(-0.04 + g*ev) + 0.1*(-0.04 + g*bi/100) + 0.1*(-0.04 + g*ci/100)",
+        "nosl": "ev - 0.04",
+        "ta": "0.8*(ev - 0.04)",
+        "tb": "0.1*(-0.04 + g*bi/100)",
+        "tc": "0.1*(-0.04 + g*ci/100)"
+      },
+      "where": [
+        "abs(key - nosl) > 0.0005",
+        "abs(disc - nosl) > 0.0005"
+      ],
+      "prompt": "On the slippery grid a move goes ahead with chance 0.8 and slips to each side with 0.1. Moving {m} enters {et}, and the slips {sd} land in cells worth ${b}$ and ${c}$. With $\\gamma = {g}$, what does {m} score? Give a decimal to 4 places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": "{key}",
+        "tol": {
+          "abs": 0.0001
+        },
+        "label": "Score",
+        "accept": "${key:dp4}$, within 0.0001"
+      },
+      "wrong": [
+        {
+          "id": "disc-end",
+          "value": "{disc}",
+          "tol": {
+            "abs": 0.0001
+          },
+          "line": "The end cell pays ${ev} - 0.04$ on entry and then ends: no discount on it."
+        },
+        {
+          "id": "no-slip",
+          "value": "{nosl}",
+          "tol": {
+            "abs": 0.0001
+          },
+          "line": "You took the move as certain. It slips sideways two times in ten."
+        }
+      ],
+      "solution": [
+        "Entering {et} pays ${ev} - 0.04 = {ent:dp2}$ at once, with no discount, and the cell is worth 0 after that.",
+        "Going ahead gives ${ta:dp4}$ and the slips ${tb:dp4}$ and ${tc:dp4}$: about ${key:dp4}$ in all."
+      ]
+    },
+    {
       "id": "policy-backup",
       "weight": 1,
       "skill": "back up a state under a fixed policy",
@@ -482,7 +601,8 @@
         "abs(mean - ex) > 0.03",
         "mean - hold > 0.015",
         "abs(vd - ex) > 0.03",
-        "abs(round(key, 2) - key) < 0.0049"
+        "abs(round(key, 2) - key) < 0.0049",
+        "up <= 2*dvc"
       ],
       "prompt": "An American put with strike £{k} sits at a binomial node where the stock is £{st}. One step on it is worth £{vu:dp2} if the stock rises and £{vd:dp2} if it falls, each with risk-neutral chance 0.5, and one step's discount factor is {df}. What is the put worth here, in pounds to 2 decimal places?",
       "widget": {

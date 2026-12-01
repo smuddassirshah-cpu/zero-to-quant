@@ -61,7 +61,9 @@ def train_compute(V):
     assert abs(round(float(m), 2) - float(m)) < 0.0049
     wr = {'forward-only': FWD_PER_WEIGHT * N * D / sp.Integer(10) ** e}
     if e > int(V['ne']) + int(V['de']):       # the product of the mantissas reached 10 or more
-        wr['power-of-ten'] = m * 10
+        # the product left in units of 10^(ne + de), whatever the number of places it needs moving
+        wr['power-of-ten'] = (FWD_PER_WEIGHT + BWD_PER_WEIGHT) * N * D / sp.Integer(10) ** (int(V['ne']) + int(V['de']))
+        assert wr['power-of-ten'] == m * sp.Integer(10) ** (e - int(V['ne']) - int(V['de']))
     return m, wr
 
 
@@ -87,7 +89,7 @@ def attention_term(V):
 def weight_memory(V):
     n = V['n10'] / 10 * 10 ** 6
     mb = n * 4 / 10 ** 6
-    assert mb < 1000
+    assert mb < 1000 and mb * 10 == int(mb * 10)      # one decimal place exactly, so the set's tol of 0 is exact
     return mb, {'float64': n * 8 / 10 ** 6, 'count': n / 10 ** 6, 'bits': n * 32 / 10 ** 6}
 
 

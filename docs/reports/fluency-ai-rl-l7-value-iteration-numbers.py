@@ -65,6 +65,24 @@ def slippery(V):
     return key, wr
 
 
+def end_parts(a_end, b, c, g):
+    """Moving into an end cell worth a_end (+1 or -1 reward): it pays a_end - 0.04 at once, undiscounted, and the cell is
+    worth 0 afterwards; the two slips land in ordinary cells b and c."""
+    ahead = R(8, 10) * (a_end + STEP)                         # reward now, nothing after: the episode ends
+    slips = score([(R(1, 10), b), (R(1, 10), c)], g)
+    key = ahead + slips
+    disc_end = R(8, 10) * (STEP + g * a_end) + slips         # the end cell's reward wrongly discounted
+    return key, {'disc-end': disc_end, 'no-slip': a_end + STEP}
+
+
+def end_cell(V):
+    g = V['g']
+    b, c = V['bi'] / 100, V['ci'] / 100
+    assert V['et'] == ('the +1 end cell' if V['ev'] == 1 else 'the \u22121 pit')
+    assert V['sd'] == {'R': 'up and down', 'L': 'up and down', 'U': 'left and right', 'D': 'left and right'}[V['m']]
+    return end_parts(V['ev'], b, c, g)
+
+
 def policy(V):
     r, vb, vc, p, g = V['r'], V['vb'], V['vc'], V['p'], V['g']
     key = score([(p, vb), (1 - p, vc)], g, step=r)
@@ -171,6 +189,8 @@ def exhaustive():
                 vu = vd - R(up, 100)
                 if vu < 0:
                     continue
+                if not up <= 2 * dvc:
+                    continue                     # the family's where: a fall no deeper than twice the gap to exercise
                 for df in (R(98, 100), R(99, 100), R(995, 1000)):
                     hold, mean = df * (vu + vd) / 2, (vu + vd) / 2
                     if not (abs(ex - hold) > R(3, 100) and abs(mean - ex) > R(3, 100) and mean - hold > R(15, 1000)
@@ -178,6 +198,17 @@ def exhaustive():
                         continue
                     key, wr = put_parts(ex, vu, vd, df)
                     assert separated(key, wr, R(1, 100)), (ex, dvc, up, df)
+    for g in G3:
+        for ev in (1, -1):
+            for bi in range(-40, 96):
+                for ci in range(-40, 96):
+                    if 0 in (bi, ci):
+                        continue
+                    key, wr = end_parts(R(ev), R(bi, 100), R(ci, 100), g)
+                    if any(abs(x - key) <= R(5, 10000) for x in wr.values()) or abs(wr['disc-end'] - wr['no-slip']) <= R(5, 10000):
+                        continue                 # rejected by the family's where
+                    assert separated(key, wr, R(2, 10000)), (g, ev, bi, ci)
+                    assert abs(wr['disc-end'] - key) == R(8, 10) * (1 - g)       # the discount on a +-1 end reward
     for g in (R(5, 10), R(6, 10), R(8, 10), R(9, 10), R(95, 100)):
         for c in (1, 2, 4, 5, 10):
             for m in (2, 3, 4, 6):
@@ -189,6 +220,7 @@ def exhaustive():
 # The lesson's own anchors, recomputed.
 assert score([(1, R(5914, 10000))], R(9, 10)) == R(49226, 100000)                  # quiz 0: 0.4923
 assert R(8, 10) * (1 + STEP) + score([(R(2, 10), 0)], R(9, 10)) == R(76, 100)              # screen 2: 0.76
+assert end_parts(R(1), R(0), R(0), R(9, 10))[0] == R(76, 100)                    # the +1 entry undiscounted, two zero slips
 assert dice_parts(R(9, 10), R(7, 2))[0] == R(4075, 1000)                         # screen 5: 4.075
 assert put_parts(8, R(41, 10), R(118, 10), R(99, 100))[0] == 8                     # screen 10: £8
 assert sweeps({'g': R(1, 2), 'c': 2, 'eps': R(1, 1000), 'm': 3})[0] == 11          # quiz 1: 11 sweeps
@@ -198,6 +230,7 @@ S = 'fluency-l7-value-iteration'
 ck = Checker('rl')
 ck.add(S, 'deterministic-backup', deterministic)
 ck.add(S, 'slippery-backup', slippery)
+ck.add(S, 'end-cell-move', end_cell)
 ck.add(S, 'policy-backup', policy)
 ck.add(S, 'dice-sweep', dice)
 ck.add(S, 'american-put', put)
