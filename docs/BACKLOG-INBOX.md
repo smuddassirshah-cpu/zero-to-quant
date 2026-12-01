@@ -529,3 +529,6 @@ Raised later (audit validation r3):
 
 Raised later (audit eigen 4-r3):
 - Shown-arithmetic rule of the validator: also report a printed result that is an exact half-unit tie from its printed inputs (eigen l14 screen 4, `(0.3679 + 0.0498)/2 = 0.20885` printed as 0.2088, and `(0.3679 - 0.0498)/2 = 0.15905` printed as 0.1590). Rounds 2 and 3 of the eigen L4 audit both met it by hand; a rule would let the author print one more place at authoring time.
+
+Raised later (audit stat-learning 4 r2):
+- Code widget grader: a program whose output is not repeatable (an estimator fitted with no `random_state`) fails a different band test on each Check and is shown the generic line. Seen at stat-learning l17 `screens[8]`: 30 of 30 simulated runs fail test 2 or 3, never the test whose line names the seed. Wanted: an optional per-widget flag that runs one named case twice and keys `not-repeatable` when the two results differ, so an author can write one line for it.

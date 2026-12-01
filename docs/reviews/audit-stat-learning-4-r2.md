@@ -78,3 +78,30 @@ No `wrong`, `imprecise` or `misleading` row in the fix.
 3. `l19-which-learner.json` | `screens[1].explain.text` (and `quiz[0].prose`) | imprecise, minor | "Two more seed pairs give the flexible learners 0.96 to 0.98" names no seeds, and reads as the range to expect. Wider sampling gives a wider range. | The two pairs are `make_rings(300, 9)` with `(300, 10)` and `(300, 11)` with `(300, 12)`: they reproduce the quiz's eight scores exactly in Pyodide. Over 30 fresh pairs (seeds 500 to 529, tested on 1500 to 1529) the four flexible learners score 0.9433 to 0.9933. Session 14 ruling: a reliability claim names its seeds or states the fresh-seed range. | In `screens[1].explain.text` replace the last sentence with: `Seed pairs 9, 10 and 11, 12 give the flexible learners 0.96 to 0.98; over 30 fresh pairs they run 0.94 to 0.99.` In `quiz[0].prose` replace the first sentence with: `You re-run the rings row on two more pairs of seeds: 9 with 10, then 11 with 12.`
 
 4. `l16-groups-nobody-labelled.json` | `quiz[0].widget.options[0].text` | imprecise, minor | The keyed option says "There is none: inertia falls smoothly, as it does for any data when $k$ grows". Read literally it says inertia falls smoothly for any data, which the lesson's own shares contradict. | The scaled shares fall 120, 62.39, 14.16, 11.24: drops of 57.6, 48.2 and 2.9, an elbow at 3 (l16 s8 and this quiz's own explain). What holds for any data is only that the best inertia falls (ISLP 12.4.1). | Replace the option text with: `There is none: each drop is a little smaller than the last, with no sharp bend`. Basis: the drops 198, 125, 62, 37, 30 and 20 that the explain already lists.
+
+## Overlap with earlier reads
+
+Read after commit `49b06f3`: `docs/reviews/audit-stat-learning-4.md` (round 1: 10 findings, 3 of them `wrong`, with its fix pass), `docs/reviews/review-stat-learning-4.md` (34 findings with its fix pass) and `docs/reviews/review-delta-stat-learning-4.md` (13 findings with its fix pass). The reuse, holes and delta reviews that touch `problems-4` or the fluency files (`review-holes-1.6-2.1.md`, `review-delta-ae-1.md`, `review-delta-af-1.md`, `review-pass8-hits.md`, `review-reuse-af-hits.md`) were searched for the four sites below and name none of them.
+
+| found by | count |
+|---|---:|
+| this audit only | 4 |
+| earlier reads only | 57 |
+| both | 0 |
+
+- All 57 earlier findings were fixed or ruled before the blind commit, and this read found none of them still standing. The ten of round 1 are covered row by row in the fix-pass read above.
+- All four findings here are new: no earlier read named the same defect at the same site. None is a `wrong`, so the new `wrong` count of this round is 0.
+- Finding 4 shares a site with the first review's finding 8 (l16 `quiz[0]` option a), which was a different defect: "always falls" said of one run where only the best inertia must fall. Its fix did not touch the word "smoothly".
+- Finding 3 shares a site with the first review's finding 28 (l19 `screens[1].explain`), again a different defect ("The additive model wins here" by one row).
+- Finding 2 is near, but not the same as, the first review's finding 18 and the delta review's finding 8, which dealt with the hidden tests of l17 `screens[8]` and their missing lines. Neither replayed the program that omits `random_state`, and neither questioned the generic line.
+- Finding 1 (the seed in the "must tune" column) was in the content at all three earlier reads and was passed.
+
+## Gates
+
+- Validator (`node tools/validate.mjs`): 0 errors, 6,501 warnings; exit 0. `content/manifest.json` unchanged.
+- Number scripts (`run-number-scripts.mjs --only stat-learning`): 8 of 514 scripts, 8 passed, 0 new failures; exit 0.
+- This round's concepts script `docs/reports/stat-learning-L4-concepts-r2.py --pyodide <pkgs>`: 918 checks, 4 failed, 7 notes; exit 1. The four failures are findings 1 to 4; every Pyodide check (11 wrong programs, 29 network figures) passes.
+- Round 1 concepts script `docs/reports/stat-learning-L4-concepts.py`, run once and unread: 600 checks, 0 failed, 4 notes; exit 0. The L1 to L3 scripts cover no level 4 file and were not run.
+- `grade-all.mjs --code --file` on l15 to l19, review-4, homework-4, problems-4 and the four fluency files, one run: 254 widgets and 14 Python code widgets, 0 failures; exit 0.
+- No content was edited, so no voice scan or playthrough was due.
+- Inbox: 1 bullet appended blind to `docs/BACKLOG-INBOX.md` under "Raised later (audit stat-learning 4 r2)".
