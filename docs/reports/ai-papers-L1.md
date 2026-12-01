@@ -76,3 +76,7 @@ Branch `ai-ps-ai-papers`. Four chained problems, 18 parts (14 numeric, 4 choice)
 | `p1-gain-shrinks`: size as a second factor (interaction 0.06), base slope, the cut a decade on, the claim with its size | 4 | l3, l4, l1 | 4 |
 
 Checks: validator 0 errors (advisory `O2-long-sentence` only); voice scan 0 and 0; `ai-papers-L1-numbers.py` extended (every key and every `wrong` value from its named slip, Fractions or closed forms against the module or `np.polyfit`, `shown_route` on the three keys worked from printed figures), exit 0 through the CI runner and with `ZQ_NUMBERS_STRICT=1` (343 checks, 0 uncovered); `fresh-check.mjs --file` 0 hits (3 advisories: the shared formulas $\log_{10}(L - E)$ and $I = y_{AB} - y_A - y_B + y_0$, which are the course's definitions); `same-course-reuse.mjs` no error for the course (four retold sentences reworded); `grade-all.mjs --strict-feedback` 0 failures (18 widgets); playthrough green desktop and `--mobile`, screenshots read at 440 px with no overflow.
+
+## Fix pass (second read, ps-papers-safety)
+
+Problem-set findings applied; see docs/reviews/review-ps-papers-safety.md "Fix pass". Number script updated where keys, tolerances or slips changed; it passes strict.
