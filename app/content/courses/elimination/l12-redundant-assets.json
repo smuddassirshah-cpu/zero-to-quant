@@ -286,7 +286,7 @@
         "generic": "Not quite right. Count the columns that are not combinations of the others."
       },
       "explain": {
-        "text": "The bond and the stock are independent, and the fund adds nothing new. So $\\operatorname{rank} \\mathbf{P} = 2$, and the square matrix $\\mathbf{P}$ has $\\det \\mathbf{P} = 0$. Three assets with rank 2 leave one redundant asset.",
+        "text": "The bond and the stock are independent, and the fund adds nothing new. So $\\operatorname{rank} \\mathbf{P} = 2$, and the square matrix $\\mathbf{P}$ has $\\det \\mathbf{P} = 0$. Three assets with rank 2 mean one can be dropped with no payoff lost.",
         "canvas": {
           "highlight": [
             "P-c2"
@@ -726,6 +726,13 @@
             "compare": "equal"
           }
         ],
+        "mutants": [
+          {
+            "source": "import numpy as np\n\ndef count_redundant(P):\n    P = np.array(P, dtype=float)\n    n_assets = P.shape[0]\n    rank = np.linalg.matrix_rank(P)\n    return int(n_assets - rank)\n",
+            "test": 3,
+            "symptom": "counts rows (states) instead of columns (assets)"
+          }
+        ],
         "how": "Check runs 8 hidden tests. Each must return the exact whole number. The first run loads NumPy, which takes a few seconds."
       },
       "hints": [
@@ -746,7 +753,9 @@
         "correct": "Assets minus rank counts the redundant ones.",
         "generic": "Some tests failed. Count columns, not rows, and use `np.linalg.matrix_rank`.",
         "byKey": {
-          "error": "Your code stopped with an error. Check that both `...` lines are replaced."
+          "error": "Your code did not load. Look for a typing slip, such as a missing bracket or an unfinished line.",
+          "test-1": "The first test failed. If a `...` is still in place, replace it. Then check that `rank` uses `np.linalg.matrix_rank(P)`.",
+          "test-3": "You counted rows. `P.shape[0]` is the number of states; the assets are the columns, `P.shape[1]`."
         }
       },
       "explain": {
@@ -756,7 +765,7 @@
     {
       "type": "generalise",
       "difficulty": 2,
-      "prose": "You counted directions, not assets: $$\\text{redundant assets} = \\text{assets} - \\operatorname{rank} \\mathbf{P}$$ Each redundant asset is priced by its copy. With as many assets as states, $\\det \\mathbf{P} \\ne 0$ means none is redundant and every payoff can be built. Such a market is **complete**.",
+      "prose": "You counted directions, not assets: $$\\text{redundant assets} = \\text{assets} - \\operatorname{rank} \\mathbf{P}$$ It counts the assets you can drop together and lose no payoff. In $\\mathbf{P}$ any one can go: the bond is also twice the fund minus the stock. Each dropped asset is priced by its copy. With as many assets as states, $\\det \\mathbf{P} \\ne 0$ means none is redundant and every payoff can be built. Such a market is **complete**.",
       "question": "Four states, five assets, and $\\operatorname{rank} \\mathbf{P} = 4$. How many assets are redundant?",
       "widget": {
         "kind": "choice",
@@ -985,7 +994,7 @@
   "summary": {
     "ideas": [
       "A payoff matrix has one row per state and one column per asset. An asset is redundant when its column is a combination of the others.",
-      "Redundant assets $=$ assets $-$ rank. More assets than states forces at least one redundant asset.",
+      "Assets minus rank counts how many can be dropped with no payoff lost. More assets than states forces at least one redundant asset.",
       "A redundant asset is priced by its copy, by the law of one price. Any other market price is an arbitrage."
     ],
     "formula": {

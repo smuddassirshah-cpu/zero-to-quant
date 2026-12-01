@@ -1471,14 +1471,31 @@
             "call": "bool(can_hedge([[1, 2, 1], [2, 4, 3], [3, 6, 4]], [1, 2, 4]))",
             "expect": "False",
             "compare": "equal"
+          },
+          {
+            "call": "bool(can_hedge([[1, 0], [0, 1]], [3, 4]))",
+            "expect": "True",
+            "compare": "equal"
+          },
+          {
+            "call": "bool(can_hedge([[1], [0], [0]], [0, 1, 0]))",
+            "expect": "False",
+            "compare": "equal"
           }
         ],
-        "how": "Check runs 9 hidden tests, each compared for equality. The first run loads NumPy, which takes a few seconds."
+        "mutants": [
+          {
+            "source": "import numpy as np\n\ndef independent_risks(S):\n    # S: one row per risk factor, one column per instrument\n    S = np.array(S, dtype=float)\n    return int(np.linalg.matrix_rank(S))\n\ndef can_hedge(S, e):\n    # e: the book's exposure to each risk factor\n    S = np.array(S, dtype=float)\n    return bool(np.linalg.matrix_rank(np.column_stack([S, e])) < S.shape[0])\n",
+            "test": 10,
+            "symptom": "compares the rank of [S e] with the number of risk factors, not with the rank of S"
+          }
+        ],
+        "how": "Check runs 11 hidden tests, each compared for equality. The first run loads NumPy, which takes a few seconds."
       },
       "hints": [
         {
           "rung": "nudge",
-          "text": "`np.linalg.matrix_rank(np.array(S))` counts the pivots for you."
+          "text": "`np.linalg.matrix_rank(np.array(S))` returns the rank, so you need no elimination."
         },
         {
           "rung": "point",
@@ -1493,11 +1510,13 @@
         "correct": "Rank counts the independent risks, and an unchanged rank means the exposure is reachable.",
         "generic": "Some tests failed. Return the rank as a whole number, and compare two ranks in `can_hedge`.",
         "byKey": {
-          "error": "Your code stopped with an error. Check that both `...` lines are replaced."
+          "error": "Your code did not load. Look for a typing slip, such as a missing colon or bracket.",
+          "test-1": "The first test failed. If a `...` is still in place, replace it. Then return the rank as a whole number.",
+          "test-10": "Here $\\mathbf{S}$ has full rank, so every exposure is reachable. Compare the rank of $\\mathbf{S}$ with $\\mathbf{e}$ added against the rank of $\\mathbf{S}$, not against the number of risk factors."
         }
       },
       "explain": {
-        "text": "`matrix_rank` counts pivots, so a book with three factors but rank 2 can hedge only two independent risks. If $\\mathbf{e}$ is in $C(\\mathbf{S})$, adding it as a column adds no pivot. If the rank jumps, some risk cannot be hedged exactly."
+        "text": "`matrix_rank` returns the rank, so a book with three factors but rank 2 can hedge only two independent risks. NumPy does not count pivots: it allows for rounding, so columns within rounding error of dependent count as dependent. If $\\mathbf{e}$ is in $C(\\mathbf{S})$, adding it as a column leaves the rank unchanged; if the rank jumps, some risk cannot be hedged exactly."
       }
     }
   ],

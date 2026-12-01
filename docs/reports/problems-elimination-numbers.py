@@ -657,15 +657,17 @@ if I:
     w = P.LUsolve(d)
     obj(I, iid, 3, w, np.linalg.solve(npf(P), npf(d).ravel()), {'sign': -w, 'no-sale': M([1, 1, 1])})
     ok(list(P * M([1, 1, 1])) == [20, 10, 20] and list(P * (-w)) == [0, -10, 0], 'bets: byKey payoffs')
-    prices = M([R(450, 100), R(700, 100), R(580, 100)])
+    prices = M([R(450, 100), R(700, 100), R(550, 100)])
     cp = prices.dot(w)
     # second route: state prices q from the three bets, then the draw bet is 10 q_draw
-    q = np.linalg.solve(npf(P).T, np.array([4.5, 7.0, 5.8]))
+    q = np.linalg.solve(npf(P).T, np.array([4.5, 7.0, 5.5]))
     num(I, iid, 4, cp, 10 * q[1], {'all-plus': sum(prices), 'sign': -cp})
-    ok(np.allclose(q, [0.45, 0.33, 0.25]), 'bets: state prices 0.45, 0.33, 0.25 (sum 1.03, the overround)')
-    profit = 50 * (cp - R(3))
-    num(I, iid, 5, profit, 50 * (10 * q[1] - 3.0), {'per-bet': cp - 3, 'reversed': -profit})
-    vocab(I, iid, [dP, -100, 1000, 100, w, -w, M([20, 10, 20]), prices, cp, sum(prices), profit, cp - 3, 3, 50, 4.5 + 5.8, 7.0, rk, 4 - rk])
+    ok(np.allclose(q, [0.45, 0.30, 0.25]), 'bets: state prices 0.45, 0.30, 0.25')
+    # no arbitrage among H, Y and X: positive state prices summing to 1, so H + X (a sure 10) costs exactly 10
+    ok(all(x > 0 for x in q) and abs(q.sum() - 1) < 1e-12 and list(P * M([1, 0, 1])) == [10, 10, 10] and prices[0] + prices[2] == 10, 'bets: H + X pays 10 for 10, no arbitrage in the given prices')
+    profit = 50 * (cp - R(27, 10))
+    num(I, iid, 5, profit, 50 * (10 * q[1] - 2.7), {'per-bet': cp - R(27, 10), 'reversed': -profit})
+    vocab(I, iid, [dP, -100, 1000, 100, w, -w, M([20, 10, 20]), prices, cp, sum(prices), profit, cp - R(27, 10), R(27, 10), 50, 4.5 + 5.5, 7.0, rk, 4 - rk])
     arith(I, iid)
 
 
