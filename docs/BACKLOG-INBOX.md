@@ -403,3 +403,5 @@ Raised later (AI backlog group 1.12, session AO):
 - (session AO, audit-llm-apps-1-3) An any-order group for `derive` steps that do not depend on each other.
 - (session AO, review-ai-feedback-nn-train-representations) Raise ENGINE-BACKLOG 999 to Should: numeric input `2.25 × 10^21`, `2.25 x 10^21` and `2.25*10^21` are marked wrong with no line, and an AI fluency set now accepts full values (gpt l14 `scale`).
 - (session AO, same review) `grade-all --file` on a file whose path lacks `courses/<course>/` silently skips every feedback check and reports 0 failures. Warn (or fail) when feedback checks are skipped for that reason.
+- (session AO, audit-ml-int-1-3-r3) Number scripts simulate panel-effect claims in the `why` and feedback of wrong options too, not only keyed ones (ml-int l9 "more tuning chases noise" was false on every world A panel).
+- (session AO, audit-ml-int-1-3-r3) A screen that teaches from one seed's model ordering (ridge ahead of boosting on seeds 0 and 1) carries a fresh-seed frequency check and says how often the ordering holds (boosting leads on 38 of 42 redraws).
