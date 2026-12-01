@@ -226,6 +226,14 @@ const strandFor = (f) => {
   if (!(m[1] in strandOf)) { try { strandOf[m[1]] = JSON.parse(fs.readFileSync(path.join(CONTENT, 'courses', m[1], 'course.json'), 'utf8')).strand || null; } catch { strandOf[m[1]] = null; } }
   return strandOf[m[1]];
 };
+/* A named file whose strand cannot be read from its path (no courses/<course>/ with a course.json in this app, not under exams/) has no
+   feedback checks (1269): say why, so a copy in a scratch folder never passes them by skipping them (ENGINE-BACKLOG 1412) */
+const unplaced = (f) => {
+  if (/(?:^|[\\/])exams[\\/][^\\/]+\.json$/.test(f)) return null;
+  const m = /(?:^|[\\/])courses[\\/]([^\\/]+)[\\/]/.exec(f);
+  if (!m) return 'its path has no courses/<course>/';
+  return fs.existsSync(path.join(CONTENT, 'courses', m[1], 'course.json')) ? null : `this app has no courses/${m[1]}/course.json`;
+};
 const byStrand = (files) => {
   const want = arg('--strand'); if (!want) return files;
   return files.filter((f) => strandFor(f) === want);
@@ -270,27 +278,28 @@ const collectCode = (only) => {
   let files = byStrand(only.length ? only.map((f) => path.resolve(f)) : walk(CONTENT).sort());
   const sh = /^(\d+)\/(\d+)$/.exec(arg('--shard', ''));
   if (sh) files = files.filter((_, i) => i % +sh[2] === +sh[1] - 1);
-  const jobs = []; let cpp = 0;
+  const jobs = [], skippedFb = []; let cpp = 0;
   for (const file of files) {
     if (/(^|[\\/])tools[\\/]fixtures[\\/]/.test(path.relative(ROOT, file)) && !only.length) continue;
     let data; try { data = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { if (only.length) die(`${file}: ${e.message}`); continue; }
     const rel0 = path.relative(CONTENT, file), rel = rel0.startsWith('..') ? path.relative(process.cwd(), file) : rel0;
     const ai = strandFor(file) === 'ai', course = (/(?:^|[\\/])courses[\\/]([^\\/]+)[\\/]/.exec(file) || [])[1] || '';
+    const lost = only.length ? unplaced(file) : null;
     const go = (v, p, par) => {
       if (Array.isArray(v)) return v.forEach((x, i) => go(x, `${p}[${i}]`, par));
       if (!v || typeof v !== 'object') return;
       /* feedback reachability (1269): only strand-ai files, only a widget whose parent screen or item holds the `feedback` */
-      if (v.kind === 'code' && Array.isArray(v.tests)) { if (v.language === 'cpp') cpp++; else jobs.push({ file: rel, path: p, spec: v, course, byKey: ai && par && par.widget === v && Array.isArray(v.mutants) && v.mutants.length ? ((par.feedback && par.feedback.byKey) || {}) : null }); }
+      if (v.kind === 'code' && Array.isArray(v.tests)) { if (v.language === 'cpp') cpp++; else jobs.push({ file: rel, path: p, spec: v, course, byKey: ai && par && par.widget === v && Array.isArray(v.mutants) && v.mutants.length ? ((par.feedback && par.feedback.byKey) || {}) : null }); if (lost && v.language !== 'cpp' && Array.isArray(v.mutants) && v.mutants.length) skippedFb.push({ file: rel, path: p, kind: 'feedback-skipped', detail: `feedback checks not run: ${lost}, so the strand is unknown; name the file at its place under content/courses/<course>/`, course: '?' }); }
       Object.entries(v).forEach(([k, x]) => go(x, p ? `${p}.${k}` : k, v));
     };
     go(data, '', null);
   }
-  return { jobs, cpp };
+  return { jobs, cpp, skippedFb };
 };
 const codePhase = async (only, nJobs, ce) => {
   if (!cdnDir) die('--code needs --local-cdn <pkgs> (or ZQ_LOCAL_CDN) holding pyodide-0.27.7 or pyodide/');
   const { makeRunner, checkCodeWidget } = await import('./code-runner.mjs');
-  const { jobs, cpp } = collectCode(only);
+  const { jobs, cpp, skippedFb } = collectCode(only);
   const runner = makeRunner({ pkgs: cdnDir, root: ROOT, jobs: nJobs });
   const out = [], times = [], timing = argv.includes('--timing'); let next = 0;
   const lane = async () => {
@@ -305,7 +314,8 @@ const codePhase = async (only, nJobs, ce) => {
   };
   await Promise.all(Array.from({ length: Math.min(nJobs, Math.max(1, jobs.length)) }, lane));
   await runner.close();
-  return { out, n: jobs.length, cpp, times };
+  out.push(...skippedFb);
+  return { out, n: jobs.length, cpp, times, skippedFb };
 };
 /* ENGINE-BACKLOG 1273: --timing prints the solution's Pyodide time for each hidden case against the case's limit, marking any over a third of it (the budget rule).
    Cases run in parallel jobs share the CPU, so read the figures from a --jobs 1 run. */
@@ -360,6 +370,7 @@ if (process.env.ZQ_GA_WORKER) {
     fails.sort((a, b) => (a.file + a.path).localeCompare(b.file + b.path)); warns.sort((a, b) => (a.file + a.path).localeCompare(b.file + b.path));
     fails.forEach((f) => console.log(`${f.file}#${f.path}: ${f.kind}: ${f.detail}`));
     warns.forEach((f) => console.log(`${f.file}#${f.path}: warning ${f.kind}: ${f.detail}`));
+    if (codeN && codeN.skippedFb.length) { const fs_ = [...new Set(codeN.skippedFb.map((f) => f.file))]; console.log(`grade-all: WARNING: feedback checks (byKey lines against mutants, 1269) were NOT run for ${codeN.skippedFb.length} code widget${codeN.skippedFb.length === 1 ? '' : 's'} with mutants in ${fs_.join(', ')}: the strand comes from the path content/courses/<course>/; ${strict ? 'a failure under --strict-feedback' : '--strict-feedback makes this a failure'}`); }
     if (warns.length) { const pc = {}; warns.forEach((f) => { const k = `${f.course || '?'} ${f.kind.replace('feedback-', '')}`; pc[k] = (pc[k] || 0) + 1; }); console.log(`grade-all: ${warns.length} feedback warning${warns.length === 1 ? '' : 's'} (${Object.entries(pc).map(([k, n]) => `${k} ${n}`).join(', ')}); --strict-feedback makes them fail`); }
     const counts = {}; fails.forEach((f) => { counts[f.kind] = (counts[f.kind] || 0) + 1; });
     if (!quiet || fails.length) console.log(`grade-all: ${widgets} widgets checked (${Object.entries(byKind).map(([k, n]) => `${k} ${n}`).join(', ')}), ${skipped.carry} carried answers and ${skipped.template} Fluency family templates (drawn at ${seeds} seeds instead)${coincide ? `, ${coincide} coinciding Fluency draws noted` : ''}, ${((Date.now() - t0) / 1000).toFixed(1)} s`);

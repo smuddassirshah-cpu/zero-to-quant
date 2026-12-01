@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Test for numbers_lib.py (ENGINE-BACKLOG 573) against the real odes level 3 files. Run: python3 app/tools/test-numbers-lib.py
 Real values must pass; a deliberately wrong value, a missing path and a wrong format must fail. Exit 0 when all behave."""
-import contextlib, io, os, sys
+import ast, contextlib, io, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from numbers_lib import Level, normalise
 
@@ -295,6 +295,58 @@ _c = _nl._numbers(r'$\sqrt[3]{8}$')
 ok_g = 482.0 not in _g and 48.0 in _g and 2.0 in _g and 0.17 not in _f and round(2 / 1200, 6) not in _f and 34.0 in _f and 106.0 in _f and 8.0 in _c
 print(f"{'PASS' if ok_g else 'FAIL'} radicands are closed off, no root/fraction or exponent/fraction misreads (1311 fixes)")
 if not ok_g:
+    sys.exit(1)
+
+# ENGINE-BACKLOG 1411: a check whose compared value is literal-only (a bare constant, typed arithmetic, a walrus self-compare) covers nothing
+# under strict coverage unless its site is in the baseline of a script written before 1411; outside strict it covers and is listed
+import numbers_lib as _nl2
+def _lit(**kw):
+    x = Level('odes', 3, **kw)
+    x.files = {'lx': {'screens': [{'prose': 'It is 0.7 and 0.55, then 0.125 and 3.25.'}]}}
+    return x
+def _calls(x):
+    E = x.expect
+    E('lx', 'screens[0].prose', 0.7)                               # bare constant
+    x.expect('lx', 'screens[0].prose',
+             0.1 + 0.025)                                          # typed arithmetic, multi-line call
+    x.claim(round(y := 0.55, 2) == y, 'walrus self-compare', covers=(0.55,))
+    v = sum([1.5, 1.75])
+    E('lx', 'screens[0].prose', v)                                 # computed: covers
+with contextlib.redirect_stdout(io.StringIO()):
+    w, st = _lit(), _lit(coverage='strict')
+    _calls(w)
+    _calls(st)
+kinds = [(k, r) for k, _, r, *_ in st._lit_checks]
+unc_w = {s_ for _, _, s_ in w.uncovered()}
+unc_s = {s_ for _, _, s_ in st.uncovered()}
+ok_l = kinds == [('bare', True), ('typed', True), ('typed', True)] and [r for _, _, r, *_ in w._lit_checks] == [False] * 3
+ok_l = ok_l and not unc_w and unc_s == {'0.7', '0.125', '0.55'}
+st.literal(0.7, why='a given of the exercise, quoted from the brief')
+ok_l = ok_l and {s_ for _, _, s_ in st.uncovered()} == {'0.125', '0.55'}
+key = next(k for *_, k in st._lit_checks if k)
+rel = st._lit_checks[1][3]
+_nl2._POS_CACHE['_b'] = {rel: {st._lit_checks[1][4]}}           # the typed sum's site is grandfathered
+g = _lit(coverage='strict')
+with contextlib.redirect_stdout(io.StringIO()):
+    _calls(g)
+ok_l = ok_l and [r for _, _, r, *_ in g._lit_checks] == [True, False, True] and {s_ for _, _, s_ in g.uncovered()} == {'0.7', '0.55'}
+del _nl2._POS_CACHE['_b']
+buf = io.StringIO()
+with contextlib.redirect_stdout(buf):
+    try:
+        st.report()
+    except SystemExit:
+        pass
+ok_l = ok_l and 'literal-only: 3 check(s)' in buf.getvalue() and 'test-numbers-lib.py:' in buf.getvalue()
+_v = 0.7
+with contextlib.redirect_stdout(io.StringIO()):
+    _f = _lit(coverage='strict').claim(_v > 1, 'a false computed claim with covers', covers=(0.7,))     # a condition that is not True runs the old typed-claim fallback
+ok_l = ok_l and _f is False
+ok_l = ok_l and _nl2._literal_kind(ast.parse("'4.20'", mode='eval').body) == 'bare' and _nl2._literal_kind(ast.parse("'softmax'", mode='eval').body) is None
+ok_l = ok_l and _nl2._literal_kind(ast.parse('-(x := 2.5)', mode='eval').body) == 'bare' and _nl2._literal_kind(ast.parse('round(0.1 * (-0.04 + 0.9 * 0.8896), 4)', mode='eval').body) == 'typed'
+ok_l = ok_l and _nl2._literal_kind(ast.parse('round(v, 4)', mode='eval').body) is None and _nl2._literal_kind(ast.parse('f"{v:.2f}"', mode='eval').body) is None
+print(f"{'PASS' if ok_l else 'FAIL'} literal-only checks: listed outside strict, cover nothing under strict, literal() or the baseline restores them (1411)")
+if not ok_l:
     sys.exit(1)
 
 sys.exit(0 if ok and ok_f else 1)

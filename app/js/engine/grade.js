@@ -1,7 +1,7 @@
 /* Shared grading and text helpers for the player and the answer widgets (docs/PLAN.md sections 7 and 8).
    Loaded after core.js and before the canvas and widget registries, so it only touches ZQ at call time.
    ZQ.grade exposes:
-     parseNum(text, { percent })   integers, decimals, fractions a/b, mixed numbers, percentages, thousands commas
+     parseNum(text, { percent })   integers, decimals, fractions a/b, mixed numbers, percentages, thousands commas, 1.5e3 and standard form 1.5 × 10^3
      within(v, answer, tol)        tol is { abs } or { rel } or a bare number (absolute)
      matchWrong(v, wrong, tol)     the first wrong[] entry whose value matches, or null
      sameSet(a, b), sameList(a, b)
@@ -44,6 +44,8 @@
     let n = NaN, m;
     if ((m = v.match(/^(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)$/))) n = +m[2] ? +m[1] / +m[2] : NaN;
     else if (/^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(v)) n = parseFloat(v);
+    /* standard form (ENGINE-BACKLOG 999): 2.25 × 10^21, 2.25 x 10^21, 2.25*10^21, 2.25 \times 10^{21}, 2.25·10^(−3), 2.25*10**21 read as 2.25e21 */
+    else if ((m = v.match(/^(-?(?:\d+\.?\d*|\.\d+))(?:[×x*·]|\\times|\\cdot)10(?:\^|\*\*)(?:\{([+-]?\d+)\}|\(([+-]?\d+)\)|([+-]?\d+))$/i))) n = parseFloat(`${m[1]}e${m[2] ?? m[3] ?? m[4]}`);
     if (!Number.isFinite(n)) return NaN;
     if (pct || percent) n /= 100;
     return n;
