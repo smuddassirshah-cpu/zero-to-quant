@@ -481,7 +481,7 @@ valid = linear_extensions(spec["answer"], {"sr": ["pnl"], "sk": ["pnl"], "em": [
 acc = accepted(spec)
 check("hw3.I4.order", acc == valid, f"{len(acc)} orders accepted, {len(valid)} respect every dependency the lines state (for example pnl, nv, em, sr, sk, se, dsr is refused)")
 h2 = L("homework-2"); spec = h2["items"][2]["widget"]
-# fix pass r4: the backward join needs no earlier step (merge_asof sorts by date for itself; the stock-then-date sort
+# fix pass r4: the backward join needs no earlier step (merge_asof needs both tables sorted by date alone, a sort the join step makes for itself; the stock-then-date sort
 # of p1 is not the order it needs, and pandas 2.2.3 raises "left keys must be sorted" on it), so "p3": ["p1"] is dropped
 valid = linear_extensions(spec["answer"], {"p2": ["p1"], "p4": ["p2", "p3"], "p5": ["p2", "p3"], "p6": ["p4", "p5"]})
 acc = accepted(spec)
@@ -582,7 +582,7 @@ check("fix.l12.S3.label", "The label is binary here" in pr12 and g12["tb_label"]
 h3m = h3["items"][7]["widget"]["model"]; h3s = h3["items"][6]["widget"]["solution"]
 check("fix.hw3.I7.positions", "the last 10 AFML sizes" in h3m and "summed and divided by 10" in h3m and "np.convolve(size, np.ones(h) / h)[:len(size)]" in h3s and "h=10" in h3["items"][6]["widget"]["starter"])
 # finding 9: the window conventions the homework prose now states
-check("fix.hw3.I6.window", "the $h$ days after its entry" in h3["items"][6]["prose"] and "i+1 .. i+h" in h3["items"][6]["widget"]["starter"] and "from its entry day to its first-touch day" in l4["screens"][2]["prose"])
+check("fix.hw3.I6.window", "all $h$ days after its entry" in h3["items"][6]["prose"] and "i+1 .. i+h" in h3["items"][6]["widget"]["starter"] and "from its entry day to its first-touch day" in l4["screens"][2]["prose"])
 # finding 7
 check("fix.hw2.I6.rules", "stationarity test" not in h2["items"][6]["explain"]["text"])
 # findings 5 and 6, and the orchestrator's note: every order of both homework items through the widget's logic

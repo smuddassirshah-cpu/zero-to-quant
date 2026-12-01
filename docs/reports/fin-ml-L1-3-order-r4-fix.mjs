@@ -40,7 +40,7 @@ const before = (o, a, b) => o.indexOf(a) < o.indexOf(b);
 // homework-3: the Sharpe and the moments are computed from the net P&L; E[max] from N and V; the standard error
 // from the Sharpe and the moments (and n); the DSR from E[max] and the error. Reading N and V needs no P&L.
 // homework-2: trailing features (rolling, pct_change) read each stock's rows in date order, so they need the sort;
-// the backward join matches on dates (merge_asof sorts by date for itself: the stock-then-date sort is not the order
+// the backward join matches on dates (merge_asof needs both tables sorted by date alone, a sort the join step makes for itself: the stock-then-date sort is not the order
 // it needs), so it needs nothing earlier; ranking and the shift act on every feature, so both need the trailing
 // features and the join, and neither needs the other (each uses only values dated before the label); the split and
 // its fits are made on the finished features, so they need the ranks and the shift.
