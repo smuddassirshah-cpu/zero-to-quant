@@ -48,3 +48,23 @@ The sandbox reaches neither arXiv nor transformer-circuits.pub nor arena.educati
 - `node tools/grade-all.mjs --file <file> --code --strict-feedback --jobs 1 --local-cdn <pkgs>` on all 28 files: 0 failures; 37 Python code widgets run (29 in lessons, 8 in homework).
 - `docs/reports/interp-concepts.py` with the venv, one BLAS thread: 46 checks, 0 failing, 7 notes, exit 0. The one `wrong` finding has a check that passes by refuting the content's claim ("L2:position-8-is-predictable" shows the loss at position 8 can be lowered), so the script needs no change after the fix pass.
 - Playthrough (`--lesson`, `--set`, `--problems`, each with and without `--mobile`, local CDN): 16 lessons, 4 review sets, 4 homework sets and 4 problem sets, 56 runs, all passed.
+
+## Overlap with the earlier reviews
+
+Read after the blind part was committed (fdcdfcd): `docs/reviews/review-interp-1.md`, `review-interp-23.md`, `review-interp-4.md`, the interp items of `review-ps-interp-mlint.md`, and the author reports `docs/reports/interp-L1.md` to `interp-L4.md`. Counted as conceptual: a false or loose claim, a definition, a convention, a reading of a statistic, or a graded key that is wrong as stated. Not counted: test coverage and surviving wrong solutions, missing feedback lines, tolerance bands, number-script hygiene, chain structure of problem sets, naming and style. "Both" needs the same defect, not only the same sentence.
+
+| Level | This audit only | Earlier review only | Both |
+|---|---|---|---|
+| 1 | 2 (findings 6, 9) | 12 | 0 |
+| 2 | 3 (1, 5, 7) | 10 | 0 |
+| 3 | 1 (2) | 11 | 0 |
+| 4 | 3 (3, 4, 8) | 14 | 0 |
+| Total | 9 | 47 | 0 |
+
+The earlier reviews' 47 were all fixed before this audit read the text; none of them was found again as an open defect. Three near misses, counted as audit only because the defect differs:
+
+- Finding 6 sits in the sentence review-interp-1 rewrote (l3 `screens[7].explain`). That review removed an unmeasured mechanism ("as later parts compensate"); the sign of "-0.06" was left as the author wrote it.
+- Finding 2 is the l9 side of a point review-interp-23 made twice for later lessons (l10 `screens[9]`: the ReLU removes negative leaks of any size; l11 `screens[1]`: no bias is needed for an antipodal pair). Those two were fixed; l9's "worst interference" and review-3 `items[0]` kept the opposite ranking.
+- Finding 4 is in text written by a fix pass. review-ps-interp-mlint W2 asked for p-card-heads to become a chain; the fixer's new parts 4 and 5 ("what share of their sum does H1 hold?", key 0.599, then 0.171) introduced the share of a sum of single ablations. This is the case the fix-pass read exists for.
+
+Of the findings here, one is `wrong` (finding 1), and no earlier read found it: one new `wrong` on four levels. That is within the convergence rule's one per three levels, so the course can close on this round once the fix pass is merged and the fix-pass read finds no new `wrong`. Finding 7 and the 24 unverified rows still need a session with network access.
