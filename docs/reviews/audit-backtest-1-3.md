@@ -22,7 +22,7 @@ All content of levels 1 to 3 (topic 2.3, Stage 2, full ledger): `l1-one-bar-at-a
 ## Ledger and script summary
 
 - Ledger `docs/reports/audit-backtest-1-3-ledger.md`: 2,633 rows. Verdicts: correct 2,594, wrong 22, imprecise 16, misleading 1. The 16 imprecise rows are 12 findings (four findings touch two rows each).
-- Script `docs/reports/backtest-L1-3-concepts.py` (with `backtest_L1_3_mutants.py`, `backtest-L1-3-concepts-mutants.mjs`, `backtest_L1_3_pytest_harness.py`): 500 checks, 35 failing, exit 1. Every check reads the JSON. Each failure is a finding below; none is a script fault.
+- Script `docs/reports/backtest-L1-3-concepts.py` (with `backtest_L1_3_mutants.py`, `backtest-L1-3-concepts-mutants.mjs`, `backtest_L1_3_pytest_harness.py`): 502 checks, 35 failing, exit 1. Every check reads the JSON. Each failure is a finding below; none is a script fault.
   - Section A: 76 graded numeric keys and their 150 slips recomputed from the mistake each line names, plus 7 table keys. All hold. Five more keys that are read off a chart are recomputed in section B.
   - Section B: the course's own functions are exec'd from the JSON and run on `make_bars()`. Every printed strategy figure in l5 to l12 is reproduced (20.38, 0.82, 0.57, £495,327, 3.17 bp, both capacity tables, the l8 tables, rule A and B, the tear sheet).
   - Section C: Monte Carlo for Lo's standard error (20,000 paths), √12 scaling under AR(1), maximum drawdown (20,000 five-year paths at three Sharpes), and 40 fresh seeds of `make_bars` for every keyed claim about a strategy.
@@ -134,3 +134,56 @@ For each line the mutant named in the script (section D, `backtest_L1_3_mutants.
 34. `homework-1` | `items[1].prose` | imprecise, minor | The lone-gap rule fills a missing close only when the next close exists, so a repaired value depends on a later row. An engine fed this function inside the loop would fail the course's own cut test at that row. The item does not say where the repair may run. | Script B: the fill at row 4 happens on the full frame and not on its first five rows. | Add after "A run of two or more stays missing.": "Run it once on the stored file, before the event loop: the lone-gap test reads the next close."
 
 35. `homework-2` | `items[7].widget.model` | imprecise, minor | The capped estimate prices each day's £2m slice as a fresh order at 63 bp. That assumes no impact carries over between days. In the metaorder form of the square-root law the total impact of the £50m is close to the 316 bp however it is sliced, since σ and V both scale with the horizon. | Tóth et al. (2011); Almgren et al. (2005) for the participation-rate view, where slower trading does cut the temporary part. | After "so about £316k on the £50m, each way." add: "That prices each day's slice as a fresh order; if impact carries over from day to day, the saving is smaller."
+
+## Overlap with earlier reads
+
+Read after the blind commit 59994b5: `docs/reviews/review-backtest-1-2.md` (levels 1 and 2, with its fix pass) and the level 3 part of `docs/reviews/review-backtest-3-4.md` (l9 to l12, review-3, homework-3, with its fix pass). There is no earlier audit of this course.
+
+| | count | which |
+|---|---|---|
+| Found by this audit only | 34 | findings 1 and 3 to 35 |
+| Found by both | 1 | finding 2: review-backtest-1-2 finding 3 named the 412 at `quiz[3].prose`; its fix changed the prose to 337 and left the same figure in `options[2].why` |
+| Found by earlier reads only (conceptual, in scope) | 36 | review-backtest-1-2 findings 1, 2, 4 to 22 and 27 to 29 (24, all fixed); review-backtest-3-4 findings 2 to 4, 10 to 15, 21, 23 and 28 (12, all fixed) |
+
+Notes on the count.
+
+- Finding 2 is counted as "both" because the defect (412 for 337) and the item are the same. Counted strictly by JSON path it is new, since no read named `options[2].why`. New `wrong` findings: 21, or 22 by path.
+- Finding 3 is new and comes from fix-pass text: the fix of review-backtest-1-2 finding 14 wrote "so a cap would barely bite", which no reader then checked.
+- Finding 33 (0.60 against 0.66) is the same class as review-backtest-1-2 finding 28 (0.57 against 0.60) and review-backtest-3-4 finding 35 (0.27 against 0.26), at a site neither named.
+- Every earlier fix in scope still holds: the script reproduces 337, 1.6 times, 48.5%, 1.79, 0.64 and 1.22, 4.9%, nine bars ahead, the Easter and bank holiday dates, and the linear slip of 100,000.
+- The 20 feedback-line findings are a class no earlier read looked for: neither review ran wrong programs through the grader.
+
+## Gates
+
+At the audit's final commit, content unchanged from base 8585b9b.
+
+- Validator (`node tools/validate.mjs`): 0 errors (6,503 warnings, none new: no content was edited). `content/manifest.json` restored, not committed.
+- Number scripts (`run-number-scripts.mjs --only backtest`): 7 of 7 passed, 0 new failures.
+- Concepts script (`docs/reports/backtest-L1-3-concepts.py`): exit 1, 502 checks, 35 failing. Each failure is one of findings 1 to 35 and should pass once that finding is fixed. There are no earlier concepts scripts for this course.
+- `grade-all --code --file`, one run per file:
+
+| file | code widgets | result |
+|---|---|---|
+| l1-one-bar-at-a-time | 2 | 0 failures |
+| l2-data-layer | 3 | 0 failures |
+| l3-signal-to-position | 3 | 0 failures |
+| l4-accounting | 1 | 0 failures |
+| l5-next-open | 2 | 0 failures |
+| l6-commissions-and-spread | 2 | 0 failures |
+| l7-slippage | 2 | 0 failures |
+| l8-catching-look-ahead | 2 | 2 failures at `screens[7]`: solution-fails, examples-fail (Pyodide `fd` error, then no numpy) |
+| l9-sharpe | 2 | 0 failures |
+| l10-drawdown-calmar | 3 | 0 failures |
+| l11-turnover | 2 | 0 failures |
+| l12-benchmark | 3 | 0 failures |
+| review-1 | 0 | 0 failures |
+| review-2 | 0 | 0 failures |
+| review-3 | 0 | 0 failures |
+| homework-1 | 3 | 0 failures |
+| homework-2 | 3 | 0 failures |
+| homework-3 | 2 | 0 failures |
+
+The l8 failure is the tool, not the content: the pytest widget at `screens[7]` cannot start under node (inbox bullet). Its model solution passes all 7 tests in the native harness, and the starter fails.
+- Voice and playthrough: not run. This audit edits no content.
+
+Inbox: 3 bullets appended blind under "Raised later (audit backtest 1-3 r1)".
