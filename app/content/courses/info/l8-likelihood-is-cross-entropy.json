@@ -864,6 +864,16 @@
       "source": "import math\n\ndef avg_nll(theta, heads, n, unit):\n    \"\"\"Average negative log-likelihood of heads in n tosses, in \"bits\" or \"nats\".\"\"\"\n    nats = -(heads * math.log(theta) + (n - heads) * math.log(1 - theta)) / n\n    return nats / math.log(2) if unit == \"bits\" else nats\n\ndef best_theta(heads, n):\n    \"\"\"The theta in 0.01, 0.02, ..., 0.99 with the least average loss.\"\"\"\n    grid = [k / 100 for k in range(1, 100)]\n    return max(grid, key=lambda th: avg_nll(th, heads, n, \"nats\"))\n",
       "test": 4,
       "symptom": "Picks the theta with the greatest loss."
+     },
+     {
+      "source": "import math\n\ndef avg_nll(theta, heads, n, unit):\n    \"\"\"Average negative log-likelihood of heads in n tosses, in \"bits\" or \"nats\".\"\"\"\n    nats = -(heads * math.log(theta) + (n - heads) * math.log(1 - theta)) / n\n    return nats / math.log(2)\n\ndef best_theta(heads, n):\n    \"\"\"The theta in 0.01, 0.02, ..., 0.99 with the least average loss.\"\"\"\n    grid = [k / 100 for k in range(1, 100)]\n    return min(grid, key=lambda th: avg_nll(th, heads, n, \"nats\"))\n",
+      "test": 3,
+      "symptom": "Always divides by ln 2, so nats come back as bits."
+     },
+     {
+      "source": "import math\n\ndef avg_nll(theta, heads, n, unit):\n    \"\"\"Average negative log-likelihood of heads in n tosses, in \"bits\" or \"nats\".\"\"\"\n    nats = -(heads * math.log(theta) + (n - heads) * math.log(1 - theta)) / n\n    return nats / math.log(2) if unit == \"bits\" else nats\n\ndef best_theta(heads, n):\n    \"\"\"The theta in 0.01, 0.02, ..., 0.99 with the least average loss.\"\"\"\n    return round(heads / n, 2)\n",
+      "test": 6,
+      "symptom": "Returns the share of heads instead of searching the grid, so no heads gives 0, off the grid."
      }
     ]
    },
@@ -887,7 +897,10 @@
     "byKey": {
      "error": "Your code stopped with an error. Check that `theta` never reaches 0 or 1 inside a log.",
      "test-3": "Test 3 asks for nats: leave out the division by $\\ln 2$.",
-     "test-6": "Test 6 has no heads. The best grid value is the smallest, 0.01."
+     "test-6": "Test 6 has no heads. The best grid value is the smallest, 0.01.",
+     "test-1": "Test 1 came out wrong: average over the `n` tosses, and divide nats by $\\ln 2$ to get bits.",
+     "test-2": "Test 2 came out wrong: a head costs $-\\ln\\theta$ and a tail $-\\ln(1 - \\theta)$.",
+     "test-4": "Test 4 picked the wrong $\\theta$: return the grid value with the least loss, not the greatest."
     }
    },
    "explain": {

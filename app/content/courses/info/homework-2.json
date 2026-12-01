@@ -116,9 +116,9 @@
     "generic": "Some tests failed. Read the first failing row.",
     "byKey": {
      "error": "Your code stopped with an error. Return a dict, and return infinity rather than divide by zero.",
-     "test-3": "Test 3 swaps $p$ and $q$. The weights come from the first argument.",
      "test-7": "Test 7 wants infinity in nats as well as in bits when $q_i = 0 < p_i$.",
-     "test-8": "Test 8 has $p_3 = q_3 = 0$. Skip a term with $p_i = 0$ before you test $q_i$."
+     "test-8": "Test 8 has $p_3 = q_3 = 0$. Skip a term with $p_i = 0$ before you test $q_i$.",
+     "test-1": "Test 1 came out wrong: weigh by `p`, take the log of $p_i / q_i$, and divide nats by $\\ln 2$ for bits."
     }
    },
    "explain": {
@@ -193,6 +193,11 @@
       "source": "import math\n\ndef held_out_loss(train_counts, test_counts, alpha):\n    n, k, m = sum(train_counts), len(train_counts), sum(test_counts)\n    loss = 0.0\n    for tr, te in zip(train_counts, test_counts):\n        q = (tr + alpha) / (n + k * alpha)\n        if q == 0:\n            return math.inf\n        loss -= te / m * math.log(q)\n    return loss\n\ndef best_smoothing(train_counts, test_counts, alphas):\n    \"\"\"The alpha whose add-alpha model of train_counts has the least\n    cross-entropy on test_counts; the smallest such alpha on a tie.\"\"\"\n    return min(alphas, key=lambda a: (held_out_loss(train_counts, test_counts, a), a))\n",
       "test": 2,
       "symptom": "A test bucket with no count still sinks alpha = 0 when its chance is 0."
+     },
+     {
+      "source": "import math\n\ndef held_out_loss(train_counts, test_counts, alpha):\n    n, k, m = sum(train_counts), len(train_counts), sum(test_counts)\n    loss = 0.0\n    for tr, te in zip(train_counts, test_counts):\n        if te == 0:\n            continue\n        q = (tr + alpha) / (n + k * alpha)\n        if q == 0:\n            continue\n        loss -= te / m * math.log(q)\n    return loss\n\ndef best_smoothing(train_counts, test_counts, alphas):\n    \"\"\"The alpha whose add-alpha model of train_counts has the least\n    cross-entropy on test_counts; the smallest such alpha on a tie.\"\"\"\n    return min(alphas, key=lambda a: (held_out_loss(train_counts, test_counts, a), a))\n",
+      "test": 1,
+      "symptom": "Skips a test bucket whose chance is 0, so alpha = 0 looks cheap."
      }
     ]
    },
@@ -202,8 +207,8 @@
     "byKey": {
      "error": "Your code stopped with an error. A chance of 0 inside a log must give an infinite loss, not a crash.",
      "test-2": "Test 2 has no unseen bucket, and no smoothing wins there. Make sure $\\alpha = 0$ is not ruled out when its loss is finite.",
-     "test-6": "Test 6 offers 0 and 0.1. With an unseen bucket, 0 gives an infinite loss, so 0.1 wins.",
-     "test-7": "Test 7 is a tie: every $\\alpha$ gives $q = 0.5$ and the same loss. Return the smallest, 0.5, not the first or the largest."
+     "test-7": "Test 7 is a tie: every $\\alpha$ gives $q = 0.5$ and the same loss. Return the smallest, 0.5, not the first or the largest.",
+     "test-1": "Test 1 has a bucket unseen in training: with $\\alpha = 0$ its chance is 0, so the loss is infinite."
     }
    },
    "explain": {
