@@ -594,8 +594,21 @@ check("L6.s6 'Across 12 books the average gain was 0.7 points: modest and steady
       not ("steady" in t) or (gains > 0).mean() >= .9,
       f"the 12 books are not named; on 24 fresh books the mean gain is {100 * gains.mean():.2f} points, m = 2 wins on {(gains > 0).sum()} of 24 and the range is {100 * gains.min():.1f} to {100 * gains.max():.1f} points")
 # fix pass (round 2): the line now names seeds 100 to 123 and states 0.5 points and 17 wins
-check("L6.s6 fix pass: 'seeds 100 to 123 ... 0.5 points, and m = 2 won on 17'", "seeds 100 to 123" in t and "2,000 new loans" in t and has(t, 100 * gains.mean(), 1)
-      and f"won on {int((gains > 0).sum())}" in t and "not on every book" in t and (gains <= 0).any(), f"mean {100 * gains.mean():.2f}, wins {int((gains > 0).sum())}")
+check("L6.s6 fix pass: 'seeds 100 to 123 ... 0.5 points, and m = 2 won on 17'", not ("seeds 100 to 123" in t) or ("2,000 new loans" in t and has(t, 100 * gains.mean(), 1)
+      and f"won on {int((gains > 0).sum())}" in t and "not on every book" in t and (gains <= 0).any()), f"mean {100 * gains.mean():.2f}, wins {int((gains > 0).sum())}")
+# fix pass (fix-pass read follow-ups): 200 fresh books, make_loans seeds 1000 to 1199, each scored on
+# make_loans(seed + 50000, 2000), forests with random_state 0 (the fixer's second set, seeds 3000 to 3199,
+# test seeds + 70000, random_state = seed, gave 0.761 points and 168 wins)
+g200 = []
+for b in range(1000, 1200):
+    Xb, yb = mk8(b, 400); Xt, yt = mk8(b + 50000, 2000)
+    g200.append(RandomForestClassifier(n_estimators=100, max_features=2, random_state=0).fit(Xb, yb).score(Xt, yt)
+                - RandomForestClassifier(n_estimators=100, max_features=None, random_state=0).fit(Xb, yb).score(Xt, yt))
+g200 = 100 * np.array(g200)
+check("L6.s6 fix pass (follow-up): '200 fresh books ... about 0.8 points ... won on about five in six ... not on every book'",
+      "On 200 fresh books, each scored on 2,000 new loans" in t and "about 0.8 points" in t and "about five in six" in t and "not on every book" in t
+      and round(g200.mean(), 1) == .8 and abs((g200 > 0).mean() - 5 / 6) < .05 and (g200 < 0).any(),
+      f"mean {g200.mean():.3f} points, wins {(g200 > 0).sum()}, ties {(g200 == 0).sum()}, losses {(g200 < 0).sum()} of 200")
 # calibration table of the m = 2 forest, bins [lo, hi)
 p2 = f2.predict_proba(Xn2)[:, 1]; edges = [0, .1, .3, .5, .7, .9, 1.0001]
 rows = get(L6, "screens[8].canvas.params.rows")
@@ -843,6 +856,9 @@ check("L10.s6 'Depth 2 lands near the noise floor of 1' (20 fresh seeds)", not (
 # fix pass (round 2): 'Depth 2 scores 1.39 to 2.09' on the screen's three panels, all above the floor of 1 and far below the stumps
 d2 = [eval(c["expect"])[1] for c in get(L10, "screens[6].widget.tests")]; d1 = [eval(c["expect"])[0] for c in get(L10, "screens[6].widget.tests")]
 check("L10.s6 fix pass: 'Depth 2 scores 1.39 to 2.09 ... still above the noise floor of 1'", f"{min(d2):.2f} to {max(d2):.2f}" in t and min(d2) > 1 and max(d2) < .5 * min(d1), f"{d1} {d2}")
+# fix pass (fix-pass read follow-ups): the range is scoped to the screen's three panels (fresh panels run wider)
+check("L10.s6 fix pass (follow-up): 'On these three panels depth 2 scores 1.39 to 2.09'", f"On these three panels depth 2 scores {min(d2):.2f} to {max(d2):.2f}" in t
+      and len(d2) == 3 and rr[:, 1].max() > max(d2), f"panels {d2}; 20 fresh seeds {rr[:, 1].min():.2f} to {rr[:, 1].max():.2f}")
 Xr3, yr3 = mkr(3)
 check("L10.s5 guessing the mean", has(get(L10, "screens[5].explain.text"), mse(yr3[300:], yr3[:300].mean()), 2))
 
@@ -1180,6 +1196,12 @@ t = get("homework-1", "items[4].feedback.byKey.test-7")
 check("homework-1 h-builder byKey test-7 ('a pure node must be a leaf at once') is reached by a program without the pure-node stop",
       7 in (no_pure, no_pure_ge, no_pure_none),
       f"dropping the pure-node stop alone passes all tests ({no_pure}); with >= it first fails test {no_pure_ge}; without the no-gain stop it first fails test {no_pure_none}")
+# fix pass (fix-pass read follow-ups): the test-7 line names the mistakes that first fail test 7, and two recorded mutants show them
+rec7 = [mu for mu in get(*hb).get("mutants", []) if mu["test"] == 7]
+check("homework-1 h-builder fix pass: byKey test-7 names a pure node plus a split that gains nothing, and a one-leaf tree in predict_one",
+      "Stop at a pure node and never take a split that gains nothing" in t and "whole tree is one leaf" in t and no_pure is None
+      and len(rec7) == 2 and all(first_fail(*hb, mu["source"]) == 7 for mu in rec7),
+      f"no pure stop alone: {no_pure}; recorded test-7 mutants: {[first_fail(*hb, mu['source']) for mu in rec7]}")
 ge = first_fail(*hb, mutant(*hb, "if g > best[2]", "if g >= best[2]"))
 check("homework-1 h-builder: 'keep the first best split on a tie' (prose) and 'Check the strict > for ties' (generic feedback) are enforced by a hidden test",
       ge is not None, "a program that replaces on >= (keeps the last best split on a tie, and splits when nothing gains) passes all 7 hidden tests")
