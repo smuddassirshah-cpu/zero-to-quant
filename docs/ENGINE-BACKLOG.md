@@ -3142,6 +3142,8 @@ Status block (engine pass AO part 2):
 - 1407: done. `tools/same-course-reuse.mjs` (`fluencyDoc`). AUTHORING section 16. `fresh-check.mjs` has no fluency mode: it compares against exams, the bank and drills, which a templated set does not draw from.
 - 1408 to 1410: open.
 1324. [Should] `run-number-scripts.mjs --only <course>` matches script paths only, so older scripts that check a course's files under another name (`delta-ae-3-numbers.py`, `delta-ae-4-numbers.py` for `validation/problems-3`) are skipped; a fixer's gate passed while two scripts failed. Wanted: `--only` also selects scripts that name the course token, as `--changed` does. [audit session 14, validation fix pass]
+1325. [Must] Raise 1317 to Must (audit session 15, protocol 6): dead `byKey.error` lines naming a run-time mistake were found again in eigen L4 (11 lines), testing L4 (5) and stat-learning L4 (14), and remain in testing L2 l6 and l8. Fixers make them load-only by hand each round. Make the validator warn on an `error` line whose text names an exception, a stop or a missing return, outside the ai strand too, so authors never ship one.
+1326. [Should] Extend 1431 and 1432 (fresh-seed checks) beyond the ai strand (audit session 15, third sighting in Stage 2 courses: stat-learning l3 variance shown through a picked block of fits, l17 seed-0 width scores stated as a rule, ensembles l6 and l10 figures true only on the screen's panels): a `numbers_lib` helper that reruns a quoted model figure over fresh seeds and fails when the text states it as a rule without naming its seeds or range.
 
 Raised later (session AO inbox bullets, numbered by engine pass AO part 3):
 
