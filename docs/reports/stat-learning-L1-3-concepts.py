@@ -373,7 +373,10 @@ def section_sets1():
     p = np.array([5.2, 4.8, 5.5, 4.5]); b2 = (p.mean() - 5.5) ** 2
     numw('h1.3', Hh[3], b2 + p.var() + 0.3, {'ddof1': b2 + p.var(ddof=1) + 0.3, 'nonoise': b2 + p.var(), 'nobias': p.var() + 0.3})
     numw('h1.4', Hh[4], math.sqrt(0.1 / math.pi), {'noroot': 0.1 / math.pi, 'tenth': 0.1})
-    r10 = (0.1 * math.gamma(6) / math.pi ** 5) ** 0.1; check('h1.4.explain.ten-dimension-radius', abs(r10 - 0.72) < 0.006 and '0.72' in Hh[4]['explain']['text'], r10)
+    # audit round 2, finding 1: the 10% radius is the in-cube quantile (about 0.731), not the ball-volume radius 0.7233
+    r10 = float(np.quantile(np.sqrt(((np.random.default_rng(41).uniform(0, 1, (2000000, 10)) - 0.5) ** 2).sum(1)), 0.10))
+    said10 = [float(v) for v in re.findall(r'radius of about (0\.\d+)', Hh[4]['explain']['text'])]
+    check('h1.4.explain.ten-dimension-radius', len(said10) == 1 and abs(r10 - said10[0]) < 0.006, (r10, said10))
     check('h1.2.order', Hh[2]['widget']['answer'] == ['s1', 's2', 's3', 's4', 's5', 's6']); check('h1.5.key', key_id(Hh[5]) == ['a', 'b']); choice('h1.7', Hh[7], ['bias'])
     # h-pipeline: "training MSE at the chosen degree is always below the test MSE that chose it"
     w = Hh[0]['widget']; ns = {}; exec(w['prelude'], ns)
