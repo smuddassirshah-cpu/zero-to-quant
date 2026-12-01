@@ -99,3 +99,81 @@ Also, so that `grade-all --code --strict-feedback` passes for every changed file
 Concepts script: the four `FINDING` checks are now `FIXED` checks of the corrected sentences, plus one for the 45% of item 8; exit 0, 0 failing.
 
 Gates: concepts script exit 0; `run-number-scripts --only nn-train-L1` to `-L4` with `ZQ_NUMBERS_STRICT=1`, all pass; `grade-all --file <path> --code --strict-feedback` 0 failures on all eight changed files; voice scan at 35: 0 over, 0 explanations over three sentences; validator 0 errors; `same-course-reuse --all` nothing for nn-train; playthrough of the eight changed lessons green with and without `--mobile`.
+
+## Fix-pass read
+
+Reader: Fable, session AO, blind to the audit above `## Fix pass` and to earlier reviews. Read: `git show 9819e57 -- app/content/courses/nn-train` (8 files). Basis runs: venv Python, one BLAS thread, my own scripts (`scratchpad/fpr/sim.py` for the simulations, `scratchpad/fpr/mut.py` for the mutants; seeds and set-ups are mine, not the fixer's).
+
+Result: 46 rows (18 changed content strings, 28 new `byKey["test-N"]` lines): 43 correct, 3 imprecise, 0 wrong, 0 misleading, 0 unverified. Findings: 3, all imprecise and minor. Nothing goes back to the fixer under the convergence rule.
+
+### Ledger: changed content strings
+
+| # | file | JSON path | claim (short) | verdict | basis |
+|---|---|---|---|---|---|
+| 1 | l1 | `screens[4].explain` | a larger step throws further and pulls back faster; band height in proportion to $\eta$ | correct | Derivation: $w' = w - \eta(hw + \xi)$ gives stationary variance $\eta\sigma^2/(hB(2 - \eta h))$, linear in $\eta$ for small $\eta h$. Sim on the lesson's problem (rng 7, batch 8, 55,000 steps): 0.00105, 0.00220, 0.00482, 0.01167 at 0.05 to 0.4; the 0.1 to 0.2 ratio is 2.2 on my seed, 2.0 in the lesson. The last doubling is 2.4, the $2 - \eta h$ term, and the option says "roughly". |
+| 2 | l1 | `screens[6]` option `equal` why | "over twelve times the steps: 50 against 4" | correct | $400/8 = 50$, $\lceil 400/128\rceil = 4$, ratio 12.5; 400 rows is stated on `screens[3]`. |
+| 3 | l1 | `screens[7].prose` | band height goes as $\eta\sigma^2/B$; linear scaling rule keeps $\eta/B$ fixed | correct | Same derivation as row 1 (excess loss $\tfrac12 h\operatorname{Var}(w) \propto \eta\sigma^2/B$); $\sigma$ is defined on `screens[1]`. Sim, same problem: (0.02, 4) 0.00082 and (0.08, 16) 0.00084; (0.05, 32) 0.00026 and (0.4, 256) 0.00032, the 24% excess being the $2 - \eta h$ term that "only up to a limit" and the explain cover. Rule as in Goyal et al. 2017, section 2.1 (paper not reachable here; the rule's statement is standard, and the argument in the prose rests on the derivation, not the paper). |
+| 4 | l1 | `screens[7].feedback.byKey.sqrt` | $\sqrt 8$ holds each step's own noise $\eta\sigma/\sqrt B$ fixed; "another rule some use" | correct | $\sqrt 8\,\eta\,\sigma/\sqrt{8B} = \eta\sigma/\sqrt B$. Under it the band shrinks by $1/\sqrt 8 = 0.354$: sim 0.000097 at (0.1414, 256) against 0.000259 at (0.05, 32), ratio 0.37. Square-root scaling is in use (Krizhevsky 2014; Hoffer et al. 2017), so the slip line is right not to call it an error. |
+| 5 | l10 | `screens[3].feedback.byKey.p3` | 7 is the last evaluation; patience 3 finds 0.18 at 5 and is still waiting | correct | Traced with the model `early_stop`: bests at 0, 1, 4, 5; evaluations 6 and 7 are two without a best, fewer than 3; hidden test 3 expects `(7, 5)`. |
+| 6 | l11 | `quiz[2].feedback.correct` | $p = 1$: no signal, `nan` in code | correct | Venv: `(rng.random(4) >= 1.0) / (1 - 1.0)` is `[nan nan nan nan]`, and so is `x * mask`. |
+| 7 | l11 | `quiz[2].explain` | mask holds $0/0$, NumPy returns `nan` | correct | Same run; the model solution builds the mask as an array over a float, so NumPy divides (no `ZeroDivisionError`). |
+| 8 | l12 | `screens[2].explain` | peak grows with the noise, shrinks with the penalty | correct | Sim with the lesson's own generator, $n = 40$, 200 seeds, median test error at $p = 40$: 4.65, 5.52, 30.5, 109, 470 for noise sd 0, 0.1, 0.5, 1, 2. Ridge at $p = 40$, noise 0.5: 2.42, 0.84, 0.34 for $\lambda$ = 0.01, 0.1, 1. Theory: variance term $\sigma^2\operatorname{tr}((F^\top F)^+)$, Hastie et al. 2022, section 3. |
+| 9 | l12 | `screens[4]` option `peak` | "The peak is real, and noise makes it taller" | correct | Row 8. The peak is there at noise 0 (4.65, from misspecification), so "taller", not "causes", is the right word. |
+| 10 | l12 | `screens[7]` option `mn` why | near $p = n$ it swings wildly; the peak grows with the noise | correct | Row 8; the median curve peaks at $p = 40$ at all five noise levels. |
+| 11 | l12 | `screens[7].explain` | on one data set the worst $p$ can sit a little either side of $n$; ridge kept the error low at every $p$ in our runs | correct | Sim, noise 0.5, 200 seeds, grid 10 to 200: per-seed worst $p$ is 40 in 89, 39 or 41 in 76, 36 to 44 in all. Ridge $\lambda = 0.1$, seeds 0 to 4: worst error over the grid 0.91 to 1.66, against 15.6 to 18,000 for the minimum-norm fit. "Low" is relative to the peak (a zero predictor scores 1.0); it matches the unchanged `feedback.correct`. |
+| 12 | l12 | `summary.trap` | the peak at $p = n$ is real and grows with the noise | correct | Rows 8 and 10. |
+| 13 | l16 | `screens[6].explain` | shared baseline: tests rise and fall together, true chance lower, about 45% when equally noisy | correct | Differences from one baseline correlate at $1/2$. Sim, 40,000 families of 20 paired $t$ tests at 5% two-sided: 0.450 (se 0.002) at ten seeds, the course's count; 0.479 at five, 0.430 at thirty, 0.418 in the normal limit. "About 45%" holds across that range. |
+| 14 | l2 | `screens[8].question` | count at exactly the rate $(\sqrt\kappa - 1)/(\sqrt\kappa + 1)$ | correct | $\rho = 0.62679$, $\ln 1000/\ln(1/\rho) = 14.79$, so 15; $\rho^{14} = 0.00144$. See the judgement below and finding 1. |
+| 15 | l2 | `screens[8].feedback.correct` | "15 steps at that rate, against 66" | correct | Row 14; plain descent at step $2/(\lambda_{\min} + \lambda_{\max})$ shrinks both modes by exactly 0.9, and my iterate run needs 66. |
+| 16 | l2 | `screens[8].explain` | real iterates need about 22, a third of 66; extra factor of the fourth screen | correct | At the optimal pair each mode has a double eigenvalue $\rho$, so the error is $(a + bk)\rho^k$ (Polyak 1964). Sim, 2,000 random starts, distance to the minimum: 20 to 23 steps, median 22. $66/22 = 3$. `screens[3].explain` does name the factor. |
+| 17 | l6 | `screens[3].feedback.correct` | He keeps the second moment steady; output sd of order 1 | correct | $E[\max(0,z)^2] = \tfrac12 E[z^2]$ and $\operatorname{Var}(w) = 2/n$ give $E[h^2]$ constant. Sim, 200 seeds, ten width-100 layers: rms 0.96, output sd 0.80 (theory $\sqrt{1 - 1/\pi} = 0.83$) with spread 0.19 across seeds, so 1.05 on one seed is within range; sd 0.1 gives 0.024 on average. |
+| 18 | l9 | `quiz[1].explain` | variance of the validation targets (0.5183) plus squared gap of the means (0.0519) is 0.5702 | correct | $E[(y - c)^2] = \operatorname{Var}(y) + (\bar y - c)^2$, population variance; `nn-train-L3-numbers.py` line 230 recomputes it from the shipped data and passes. |
+
+### Ledger: the 28 new feedback lines
+
+Each mutant was run against the hidden tests in the venv with the widget's prelude and data. For all 39 mutants the first failing test equals the declared `test`, every new `byKey` key is reached by at least one mutant, and each solution passes and each starter fails at test 1. Verdict is on whether the line names the mistake of every mutant that lands on it.
+
+| # | file, path | key | mutants landing (what they return) | verdict |
+|---|---|---|---|---|
+| 19 | l1 `screens[8]` | test-1 | draws with repeats (`[3, 0, 0, 0]` in a batch) | correct |
+| 20 | l1 `screens[8]` | test-4 | $p + \eta g$ (`[[1.05, 1.9], 3.2]`) | correct |
+| 21 | l1 `screens[8]` | test-5 | in-place update (`[0.5, 0.5]`) | correct |
+| 22 | l1 `screens[8]` | test-7 | `ddof=0` (0.71901 for 0.71973); sum for mean (11.5) | correct, names both |
+| 23 | l10 `screens[6]` | test-1 | waits one too many (`(7, 3)`); returns the stop as best (`(6, 6)`) | correct, names both; evaluations count from 0 as on `screens[3]` |
+| 24 | l10 `screens[6]` | test-5 | tie counted as a best (`(4, 2)`) | correct |
+| 25 | l10 `screens[6]` | test-6 | no $1/n$ (diverges) | correct |
+| 26 | l10 `screens[6]` | test-7 | penalty against the summed loss | correct; formula matches the solution |
+| 27 | l11 `screens[5]` | test-1 | no scale; keeps with chance $p$; divides by $p$ | correct, covers all three; $6/0.75 = 8$ |
+| 28 | l11 `screens[5]` | test-3 | scales in eval (`[0.5, 0.5, 0.5]`) | correct |
+| 29 | l11 `screens[6]` | test-1 | gradient sent to dropped units | correct |
+| 30 | l11 `screens[6]` | test-3 | `=` for `+=` | correct |
+| 31 | l11 `screens[6]` | test-4 | no scale (0.0620 for 0.0917); reseeds each pass (0.0) | correct, names both |
+| 32 | l12 `screens[6]` | test-1 | no $1/\sqrt d$ | correct |
+| 33 | l12 `screens[6]` | test-2 | small-ridge fit | correct |
+| 34 | l12 `screens[6]` | test-5 | new feature seed per $p$ (86.5 at 40); training error (0 past 40) | correct, names both |
+| 35 | l16 `screens[9]` | test-1 | $a - b$; unpaired se ($t = -1.41$); 1.96 for the $t$ quantile | correct, names all three |
+| 36 | l16 `screens[9]` | test-5 | pairs by position | correct |
+| 37 | l16 `screens[10]` | test-1 | one-sided (6); rounds to nearest (6); no square (3) | correct, names all three; $((1.960 + 0.842) \times 0.9)^2 = 6.36$, so 7 |
+| 38 | l2 `screens[7]` | test-1 | old velocity (`x` unmoved); $+ s g$ (`[11, 2]`) | imprecise: finding 2 |
+| 39 | l2 `screens[7]` | test-3 | start left out; velocity reset | correct, names both |
+| 40 | l2 `screens[7]` | test-7 | ratio not squared (0.519); $\kappa$ for $\sqrt\kappa$ (0.669) | correct, names both |
+| 41 | l6 `screens[6]` | test-1 | variance for sd; second generator | correct, names both |
+| 42 | l6 `screens[6]` | test-5 | 2 outside the root (0.283) | correct |
+| 43 | l6 `screens[6]` | test-6 | LeCun sd (0.0499); variance as scale (0.00499) | correct, names both |
+| 44 | l9 `screens[6]` | test-1 | $1 - \lambda$ without $\eta$ (`[1.93, -0.99]`) | correct; $2 \times 0.999 - 0.05 = 1.948$ |
+| 45 | l9 `screens[6]` | test-3 | AdamW as L2 Adam; decay by `lam` (0.89) | imprecise: finding 3 (the method is right: $0.99 - 0.01 \times 0.1 \times 1 = 0.989$, Loshchilov and Hutter 2019, algorithm 2) |
+| 46 | l9 `screens[6]` | test-6 | picks the highest loss | correct |
+
+### Judgement on l2 `screens[8]`
+
+The reworded question is unambiguous: "Suppose the error shrank by exactly the rate each step" fixes the model, and under it 15 is the only answer (14.79 rounded up; 14 leaves 0.00144). It is also the natural hand calculation, the same $\rho^k \le 10^{-3}$ count the prose does for plain descent, and the real count cannot be had by hand. It is not a key kept by concealment: the explain states that the real iterates need about 22 and why, and my run confirms 20 to 23 with median 22. One residue is left, finding 1: the code screen just before hands the learner `run_momentum`, and one who runs it and enters 21 to 23 is told only to "use the heavy-ball rate".
+
+### Findings
+
+1. `l2-momentum.json` | `screens[8].widget.wrong`, `feedback.byKey` | imprecise, minor | A learner who measures the real iterates with `run_momentum` from `screens[7]` enters 20 to 23 and gets the generic line, which reads as if the measurement were wrong. | 2,000 random starts at $\kappa = 19$ with the optimal pair: 20 to 23 steps, median 22; none within 1 of 15, 14 or 66. | Add to `wrong`: `{"id": "real", "value": 22, "tol": {"abs": 1}}`, and to `byKey`: `"real": "That is about what the real iterates need. The question asks for the count at exactly the rate: $\\ln 1000/\\ln(1/\\rho)$, rounded up."` Key and other slips unchanged.
+2. `l2-momentum.json` | `screens[7].feedback.byKey["test-1"]` | imprecise, minor | Two mutants land on test 1. The line names the order mistake but only shows the sign inside the formula, so the learner who added the gradient step (`[[11, 2], [1, 1]]`) is told about ordering. | Mutant run above. | `"Test 1 is one step from rest: set $v \\leftarrow \\beta v - s g$ first, with the minus, then move $x$ by the new $v$."`
+3. `l9-weight-decay.json` | `screens[6].feedback.byKey["test-3"]` | imprecise, minor | "Plain Adam" is used twice in one sentence with two meanings: first Adam with an L2 penalty ("plain Adam adds $\lambda w$ to the gradient"), then Adam with none ("AdamW takes the plain Adam step"). Plain Adam adds nothing to the gradient. | Loshchilov and Hutter 2019, algorithm 2: line 6 is Adam with L2 regularisation, line 12 the decoupled decay on the unpenalised Adam step; the model solution does the same. | `"Test 3 compares the two: Adam with an L2 penalty adds $\\lambda w$ to the gradient, while AdamW takes the plain Adam step and then subtracts `lr * lam * w`."`
+
+### Gates run
+
+Validator 0 errors. `run-number-scripts --only nn-train-L` with `ZQ_NUMBERS_STRICT=1`: 4 of 4 pass. `nn-train-concepts.py`: exit 0, 0 failing. `grade-all --file <path> --code --strict-feedback`: 0 failures on each of the eight changed files. No browser run (unchanged since the fixer's playthrough).
