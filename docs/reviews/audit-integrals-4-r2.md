@@ -1,0 +1,70 @@
+# Concept audit: integrals level 4, round 2 (blind)
+
+- Commit read: `704bd68` (round 1's fix pass merged). Branch `audit14-integrals-4-r2`.
+- Scope: `l14-splitting-fractions`, `l15-circles-and-powers`, `l16-infinite-height`, `l17-solids-of-revolution`, `review-4`, `homework-4`, `problems-4`, `fluency-l14-splitting-fractions` (the only Fluency set on these lessons). Stage 1 (topic 1.3), full ledger.
+- Blind: the round 1 audit, its ledger, its concepts script and sweep, `review-*integrals*` and the author reports were not opened until the ledger, the script and the findings below were committed once.
+- Ledger: `docs/reports/audit-integrals-4-r2-ledger.md`, 1,213 rows. Script: `docs/reports/integrals-L4-concepts-r2.py`, 665 checks.
+- Sources: Stewart, *Calculus* (8th ed.) 6.2, 6.3, 7.1 to 7.4, 7.7, 7.8, 8.1, 8.3, 9.4; Spivak, *Calculus* ch. 3; Casella and Berger, *Statistical Inference*, examples 2.1.9 and 2.2.4; Feller, *An Introduction to Probability Theory and Its Applications* vol. 1, ch. III.4; derivations, quadrature and Monte Carlo in the script.
+
+## Verdict
+
+The level is sound. No definition, theorem, method, convention or graded key is wrong. Every key, every numeric slip and every accept figure recomputes from the mistake its line names. The three `wrong` rows are two last-digit figures. The eight `imprecise` findings are wording, one dropped hypothesis and two pointers.
+
+| severity | serious | minor | total |
+|---|---|---|---|
+| wrong | 0 | 2 | 2 |
+| imprecise | 0 | 8 | 8 |
+| misleading | 0 | 0 | 0 |
+| total | 0 | 10 | 10 |
+
+Ledger verdicts: 1,197 correct, 3 wrong (findings 1 and 2), 13 imprecise (findings 3 to 10), 0 misleading, 0 unverified.
+
+## Findings
+
+1. `l15-circles-and-powers.json` | `screens[7].widget.wrong[0].value` and `screens[7].explain.text` | wrong, minor | The kept-limits value is printed as 0.6797. It is 0.6798. | With $G(\theta) = \frac{\theta}{2} + \frac{\sin 2\theta}{4}$, $G(\frac{\sqrt3}{2}) - G(0) = 0.433013 + 0.246757 = 0.679769$. With the rounded limit 0.866 that the feedback quotes it is 0.679759. Both round to 0.6798. The slip still routes (band 0.0006). Script check `l15 s7 printed "Keeping the old limits gives 0.6797"` fails. | Set `screens[7].widget.wrong[0].value` to `0.6798`. In `explain.text` replace the second sentence with: `Keeping the old limits gives 0.6798, and dropping $dx$'s factor gives 0.8660.`
+
+2. `l16-infinite-height.json` | `screens[5].hints[2].text` | wrong, minor | "Both ratios are 3.16" does not follow from the column the hint tells the learner to divide. | $0.1911 \div 0.0605 = 3.159$ and $0.0605 \div 0.0191 = 3.168$. The unrounded errors do give 3.162 twice, but hints 1 and 2 name the printed figures. Script check `l16 s5 hint "Both ratios are 3.16"` fails. | Replace with: `The ratios are 3.16 and 3.17, and $\sqrt{10} = 3.162$.`
+
+3. `l15-circles-and-powers.json` | `screens[0].widget.options[1].why`, `screens[0].hints[2].text`, `screens[0].feedback.byKey.parts` | imprecise, minor | The lines say parts "loops" into an integral "as hard as the one you began with". The loop closes. A learner is told a working method fails. | $\frac{x^2}{\sqrt{1-x^2}} = \frac{1}{\sqrt{1-x^2}} - \sqrt{1-x^2}$, so parts gives $2I = \big[x\sqrt{1-x^2}\big]_0^1 + \int_0^1 \frac{dx}{\sqrt{1-x^2}} = \frac{\pi}{2}$ and $I = \frac{\pi}{4}$ (the method of Stewart 7.1 example 4 applied here). What is missing at this point is the arcsine integral, which screen 6 supplies. The key "neither" stands, because no earlier lesson of this course integrates $\frac{1}{\sqrt{1-x^2}}$ (checked: `arcsin` first appears in l15). | `options[1].why`: `Parts gives $x\sqrt{1 - x^2} + \int \frac{x^2}{\sqrt{1 - x^2}}\,dx$. Finishing that needs $\int \frac{dx}{\sqrt{1 - x^2}}$, which we cannot integrate yet.` `hints[2].text`: `Parts trades the square root for $\frac{x^2}{\sqrt{1 - x^2}}$. That needs $\int \frac{dx}{\sqrt{1 - x^2}}$, which we cannot integrate yet.` `feedback.byKey.parts`: `Parts hands you $\int \frac{x^2}{\sqrt{1 - x^2}}\,dx$. That needs $\int \frac{dx}{\sqrt{1 - x^2}}$, which we cannot integrate yet.`
+
+4. `l14-splitting-fractions.json` | `screens[2].prose`, `screens[2].canvas.state.caption`, `screens[2].explain.text` | imprecise, minor | "This holds for every $x$" is stated without its reason, and cover-up then uses exactly the two values, $x = \pm 1$, at which the starting fractions are undefined. Screen 8 writes "for every $x \ne \pm 1$" and then matches coefficients "for every $x$". | The cleared equation is derived only for $x \ne \pm 1$. It holds at $\pm 1$ because two polynomials that agree at infinitely many points are the same polynomial (Spivak ch. 3, problem 7; Stewart 7.4 note after example 2). The method is right; the hypothesis a learner would ask about is missing. | Replace `screens[2].explain.text` with: `Setting $x = -1$ removes the $A$ term and leaves $1 = -2B$, so $B = -\tfrac12$. Setting $x = 1$ removed $B$ and gave $A = \tfrac12$. The fractions are undefined at $x = \pm 1$, but the cleared equation is between polynomials, which agree everywhere once they agree at every other $x$.`
+
+5. `l14-splitting-fractions.json` | `summary.ideas[1]` | imprecise, minor | "Cover-up finds each constant by setting $x$ to a root." It does not. | In screen 4 cover-up gave $B$ and $C$ but not $A$, which the lesson found from $x = 1$. Cover-up gives only the constant over the highest power of each linear factor (Stewart 7.4 cases II and III need a further equation). | Replace `summary.ideas[1]` with: `Cover-up finds the constant over the highest power of each linear factor by setting $x$ to its root, and other values of $x$ find any constants left. A repeated factor needs a piece for every power, and a top of equal degree needs division first.`
+
+6. `l15-circles-and-powers.json` | `screens[11].canvas.state.caption`, `screens[11].explain.text` | imprecise, minor | "Each tenfold step in $b$ adds the same amount" and "adds $\frac{\ln 10}{\pi} \approx 0.733$ each time". The printed column adds 0.7314, then 0.7329, then 0.7329. | The step is $\frac{1}{2\pi}\ln\frac{1 + 100b^2}{1 + b^2}$, which tends to $\frac{\ln 10}{\pi}$ and is 0.7314 from $b = 10$. Hint 2 already says "about". Script check `l15 s11 caption` fails. | `caption`: `Each tenfold step in $b$ adds about 0.73`. First sentence of `explain.text`: `The column adds close to $\frac{\ln 10}{\pi} \approx 0.733$ each time $b$ is multiplied by 10, forever.`
+
+7. `l16-infinite-height.json` | `screens[0].widget.options[2].why` | imprecise, minor | "The caption passes 1 by $a = 0.25$." At $a = 0.25$ the caption reads exactly 1.0000, which is the reading that suggests the wrong option. | $2 - 2\sqrt{0.25} = 1$. The next stop, $a = 0.1$, reads 1.3675. The `byKey.one` line already puts it correctly. | Replace the second sentence with: `The curve is above 1 for $x < 1$, and the caption reads 1.0000 at $a = 0.25$ and 1.3675 at $a = 0.1$.`
+
+8. `l17-solids-of-revolution.json` | `screens[8].prose` (and by reference `summary.formula.note`) | imprecise, minor | The shell formula $V = \int_a^b 2\pi x\,f(x)\,dx$ is stated with no condition. | It needs $0 \le a < b$ and $f \ge 0$ (Stewart 6.3 formula 2 states both). On $[-1, 1]$ with $f(x) = 1 - x^2$ it returns 0. The disc formula has no such condition, so the pair reads as equally general. Every example in the level has $a \ge 0$ and $f \ge 0$, so no key is affected. | Replace the last sentence of `screens[8].prose` with: `About the $y$-axis, strips along are shells: $V = \int_a^b 2\pi x\,f(x)\,dx$, for $0 \le a < b$ and $f \ge 0$.`
+
+9. `l16-infinite-height.json` | `screens[2].prose` | imprecise, minor | "And $a\ln a \to 0$ (limits l16)." Limits l16 teaches the rule for $\frac00$ and $\frac{\infty}{\infty}$. The product $a\ln a$ is neither until it is rewritten, and that limit is worked only in limits `homework-4`. | Level map: limits l16 is `l16-both-to-zero`; its text has $\frac{\ln x}{x}$ at infinity but not $x\ln x$ at 0. | Replace the last sentence with: `And $a\ln a = \frac{\ln a}{1/a} \to 0$, by the rule in limits l16.`
+
+10. `l17-solids-of-revolution.json` | `screens[11].feedback.correct` | imprecise, minor | "the same value multivar l16 found" points backwards at a lesson that comes later. | `curriculum.json` orders topic 1.3 as limits, integrals, taylor, multivar. Multivar l16 (`l16-bell-curve-area`) does reach $\pi$ by polar coordinates, so only the tense is off. | Replace with: `$\pi$, the same value multivar l16 finds with polar coordinates.`
+
+## Watch list
+
+- Numeric slips: all 142 numeric `wrong[]` values in the eight files were recomputed from the mistake their `byKey` line names (script `slip(...)` checks). One is off in its last digit (finding 1). None names a mistake that gives another value. The `no-two-pi` slip of l16 screen 11 is 0.3217 against $\arcsin\sqrt{0.1} = 0.32175$; its band catches both roundings and hint 3 prints 0.3218, so no finding.
+- Keys, accept figures, printed figures: every key equals its recomputed value at the printed precision. Every accept line states the value its key holds. The printed tables (trapezium, midpoint, Cauchy partial means) recompute row by row. Two printed figures fail (findings 1 and 2) and one caption overstates (finding 6).
+- Canvas hints and feedback that quote a reading: l14 screen 1 (0.333 at $x = 2$), l14 screen 4 (0.50 at $x = 1$), l15 screen 1 (0.697, 0.717, 0.283 at $\theta = 0.8$; the control runs 0.05 to 1.5 in steps of 0.05, so 0.80 is a stop), l16 screen 0 (stops 0.5, 0.25, 0.1, 0.01, 0.001, 0.0001 give every quoted reading), l16 screen 6 (stop 0.02 gives 49.00). All render. No drag-point widget in scope.
+- Code widget (l16 screen 4, `midpoint`): solution passes the 7 tests, starter fails test 1, the three mutant symptoms (0.21875, 0.46875, 0.34375) recompute. Under the page grader (Pyodide 0.27.7 through `tools/code-runner.mjs`): 7 of 9 codings of a wrong centre fail test 1 first, and the two that do not (`h = b / n`, centre without `a`) are not strip-end mistakes, so the `test-1` line holds. Three programs that return the midpoint sum but also call $f$ at a strip end fail test 6 first with the `ZeroDivisionError`, so the `test-6` line holds. Six correct alternatives pass (generator sum, running `x += h`, edge average, `while x < b`, `math.fsum`, `h` inside the loop). Simpson, two-point Gauss, centres at $(i + 0.4999)h$ and a result rounded to 6 places are all caught. No wrong program passes every test. The console traceback (line 7 of l12's `trapezium`, the message text) is reproduced.
+- Lesson pointers: l9 ($\ln|u|$, $u = x^2 + 1$), l10 (parts), l11 (limit at infinity, perpetuity, $p > 1$, $\int_1^\infty x^{-2} = 1$), l12 (trapezium, no elementary formula), l14 and l15 (from l16, homework and review), limits l19 (inverse derivatives), conditional l10 (log-odds), topic 1.5 (chi-square area in limits-thm l15, law of large numbers), Markov Chains and Random Walks: all match the level maps. Two pointers are loose (findings 9 and 10).
+- Hypotheses and conventions: $\sqrt{1 - \sin^2\theta} = \cos\theta$ is tied to the range of $\theta$ in l15 screen 8 and homework item 2. Comparison is stated for positive integrands. Whole-line integrals are split, with "both must converge". The angle in l15 screen 1 is measured from the vertical and says so. Logarithms are natural throughout. Two hypotheses are dropped (findings 4 and 8).
+
+## Empirical checks (script)
+
+- Mean of 400 standard Cauchy draws, 20,000 replications: quartiles $-1.00$ and $1.00$ within 0.06, $P(|\bar X| \le 1) = 0.5$ within 0.015. A normal mean of 400 has the interquartile range $2 \times 0.6745 / 20$. So "Cauchy averages stay Cauchy" holds and its negation is excluded.
+- $P(Z^2 \le 1) = 0.6827$ from 400,000 draws, within 0.004.
+- Arcsine law: 20,000 fair walks of 2,000 steps. The share of time on the positive side is at most 0.1 on about 20.5% of paths and at least 0.9 on about as many (each within 0.012 of 0.2048), against 10% for a uniform share.
+- Midpoint error: ratio $\sqrt{10}$ per tenfold $n$ for $x^{-1/2}$ and 100 for $\cos x$. The first strip carries 97% of the error.
+- Logistic shares: the differential equations of l14 screen 10 and homework item 8 (`h-logistic`) solved numerically reach 50% at 4.39 months and 95% at 7.36 months.
+
+## Overlap with earlier reads
+
+To be filled after the first commit of this file.
+
+## Gates
+
+- `node tools/validate.mjs`: 0 errors (6,441 warnings, none new: no content was edited).
+- `node tools/run-number-scripts.mjs --only integrals` with the venv Python: 5 of 507 scripts, 5 passed, 0 new failures.
+- `node tools/grade-all.mjs --code --local-cdn <pkgs> --file ...` on all eight files: 128 widgets and 1 Python code widget, 0 failures.
+- `docs/reports/integrals-L4-concepts-r2.py`: 665 checks, 3 failing, exit 1. The three are findings 1, 2 and 6 and will pass once those fixes are applied. With `ZQ_LOCAL_CDN` set the script also runs the page-harness sweep (12 programs, all as expected).
