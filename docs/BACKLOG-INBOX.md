@@ -387,3 +387,5 @@ Raised later (fluency gpt and rl, wave AO agent B):
 - (session AO, audit-ml-int-1-3-r2) A keyed option that claims an effect on a course data panel ("deeper trees with early stopping raises test R²") has no simulated check; ml-int l11 keyed two such options that the panel contradicts. A number-script helper or LEVEL-BRIEF rule: every keyed claim about a fit's effect is simulated over the seeds the lesson uses.
 - (session AO, audit-ml-int-1-3-r2) Strict coverage passes a fraction shown as working when its parts are covered separately (ml-int l7 wrote 20/4 for 16/4). Place-aware coverage of `a/b` working, as for "4 + 4 + 0" (DECISIONS session AK).
 - (session AO, audit-ml-int-1-3-r2) A hint naming a chart series by position or colour ("the lower curve") is not checked against the series values.
+- (session AO, audit-post-train-1-4-r2) Validator rule: a `how` or prose line "Submit runs N hidden tests" must equal the widget's `tests.length` (post-train l4 and l8 said 4 and 6 where 5 and 7 run).
+- (session AO, audit-post-train-1-4-r2) Lint: a stated score as a share of a question count (for example "0.85 on 40 questions") must give a whole number of questions.
