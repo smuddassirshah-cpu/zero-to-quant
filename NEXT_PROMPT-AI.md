@@ -2,7 +2,7 @@ NEXT_PROMPT-AI: AI strand sessions (after session AO, 1 Dec)
 
 AI-strand sessions only; audit sessions use `NEXT_PROMPT.md`. Read CLAUDE.md, PLAN 8 (A9 to A12), DECISIONS and KNOWN_ISSUES "Session AO" entries, `docs/briefs/ai-wave-ao.md` (setup, worktree and scratch rules), `docs/briefs/ai-audit-ao.md`, `docs/reports/ai-audit-log.md`.
 
-Setup: the Agent tool's worktree isolation branches from the default branch, not the harness branch: create worktrees yourself (`git worktree add -b <name> /home/user/wt/<name> HEAD`) and give agents the path. Rebuild the venv (`.github/actions/zq-setup/requirements.txt`, Python 3.12) and local CDN (`app/tools/fetch-local-cdn.sh`) in your scratchpad and update the paths in `ai-wave-ao.md`. AI-strand engine items number from 1414 (1401 to 1413 used; audit sessions stay below 1400). Before any fast-forward of `claude/amazing-wright-d4mx7i`, merge it into the harness branch (the audit session pushes there).
+Setup: the Agent tool's worktree isolation branches from the default branch, not the harness branch: create worktrees yourself (`git worktree add -b <name> /home/user/wt/<name> HEAD`) and give agents the path. Rebuild the venv (`.github/actions/zq-setup/requirements.txt`, Python 3.12) and local CDN (`app/tools/fetch-local-cdn.sh`) in your scratchpad and update the paths in `ai-wave-ao.md`. AI-strand engine items number from 1414 (1401 to 1413 used; audit sessions stay below 1400). Before any fast-forward of `claude/amazing-wright-d4mx7i`, merge it into the harness branch first.
 
 Scope: six worktree agents, readers and fixers pipelined.
 
