@@ -607,6 +607,16 @@
             "source": "import numpy as np\n\ndef risk_from_returns(R, W):\n    \"\"\"Sigma from R (a row per day), the\n    variance of each portfolio (a column\n    of W), and the least variance of a\n    portfolio of length 1.\"\"\"\n    R = np.asarray(R, dtype=float)\n    W = np.asarray(W, dtype=float)\n    D = R - R.mean(axis=0)                       # demean each asset\n    Sigma = D.T @ D / (len(R) - 1)                     # divide by n days\n    variances = np.sum(W * (Sigma @ W), axis=0)  # w^T Sigma w\n    least = float(np.linalg.eigvalsh(Sigma)[0])  # smallest\n    return Sigma, variances, least\n",
             "test": 1,
             "symptom": "divides by n - 1"
+          },
+          {
+            "source": "import numpy as np\n\ndef risk_from_returns(R, W):\n    \"\"\"Sigma from R (a row per day), the\n    variance of each portfolio (a column\n    of W), and the least variance of a\n    portfolio of length 1.\"\"\"\n    R = np.asarray(R, dtype=float)\n    W = np.asarray(W, dtype=float)\n    D = R - R.mean(axis=0)                       # demean each asset\n    Sigma = D.T @ D / len(R)                     # divide by n days\n    variances = (W[0]**2 * Sigma[0, 0] + W[1]**2 * Sigma[1, 1]\n                 + 2 * W[0] * W[1] * Sigma[0, 1])  # two assets only\n    least = float(np.linalg.eigvalsh(Sigma)[0])  # smallest\n    return Sigma, variances, least\n",
+            "test": 5,
+            "symptom": "formula written out for two assets"
+          },
+          {
+            "source": "import numpy as np\n\ndef risk_from_returns(R, W):\n    \"\"\"Sigma from R (a row per day), the\n    variance of each portfolio (a column\n    of W), and the least variance of a\n    portfolio of length 1.\"\"\"\n    R = np.asarray(R, dtype=float)\n    W = np.asarray(W, dtype=float)\n    D = R - R.mean(axis=0)                       # demean each asset\n    Sigma = D.T @ D / len(R)                     # divide by n days\n    variances = (np.sum(W**2 * np.diag(Sigma)[:, None], axis=0)\n                 + 2 * W[0] * W[1] * Sigma[0, 1])  # first pair's cross term only\n    least = float(np.linalg.eigvalsh(Sigma)[0])  # smallest\n    return Sigma, variances, least\n",
+            "test": 7,
+            "symptom": "every variance, but only the cross term of the first two assets"
           }
         ]
       },
@@ -618,9 +628,9 @@
           "test-1": "Test 1 expects $\\boldsymbol{\\Sigma}$ with entries 6.5, 3 and 2, one row and column per asset. Subtract each asset's mean first, and divide by the 4 days, not by 3.",
           "test-2": "Test 2 reads the portfolios down the columns of `W`: $(1, -1)$ and $(0, 1)$. Each variance needs the cross terms $2w_iw_j\\Sigma_{ij}$ as well as the diagonal.",
           "test-3": "Test 3 expects 0.5. Over $|\\mathbf{w}| = 1$, $\\mathbf{w}^T\\boldsymbol{\\Sigma}\\mathbf{w}$ is least along the eigenvector with the smallest eigenvalue, and equals that eigenvalue.",
-          "test-5": "Test 5 expects 5.2, 0.6 and 14. Take each column of `W` as one portfolio, cross terms included.",
+          "test-5": "Test 5 expects 5.2, 0.6 and 14 for three assets. A formula written out for two assets gives 12 for $(1, -1, 1)$, because it leaves the third asset out. Compute $\\mathbf{w}^T\\boldsymbol{\\Sigma}\\mathbf{w}$ with matrix products, which work for any number of assets.",
           "test-6": "Test 6 expects 0.6608, below every single asset's variance and above the 0.6 of $(0.5, 0.5, 0)$, whose length is not 1.",
-          "test-7": "Test 7 expects 0 for $(1, 1, -2)$: the third asset returns half of A plus half of B every day, so that portfolio never moves.",
+          "test-7": "Test 7 expects 0 for $(1, 1, -2)$: the third asset returns half of A plus half of B every day, so that portfolio never moves. If you get 2, the cross terms with the third asset are missing: here they add $2(1)(-2)(0.25) + 2(1)(-2)(0.25) = -2$.",
           "test-8": "Test 8 expects 0. A portfolio that never moves gives $\\boldsymbol{\\Sigma}$ a zero eigenvalue, and no variance can be lower."
         }
       },
