@@ -96,3 +96,28 @@ Fixer: Opus, branch `fix14-integrals-4-r2` from `b989882`. No key, accept line, 
 10. fixed | `curriculum.json` orders 1.3 as limits, integrals, taylor, multivar, and multivar `l16-bell-curve-area` reaches $\pi$ by polar coordinates; "found" changed to "finds".
 
 Concepts script: the three failing checks compared hardcoded copies of the old sentences (0.6797, "same amount", "both 3.16"), so no fix could make them pass; they now read the printed figure, caption and ratios from the content and recompute them. Gates: validator 0 errors (6,441 warnings, none new); concepts script 665 checks, 0 failing, with the Pyodide sweep; number scripts 5 of 5 passed; playthrough of l14, l15, l16, l17 green desktop and `--mobile`; `grade-all --file` on the four files 0 failures (l16 with its Python widget); voice scan 35 clean.
+
+## Fix-pass read (round 2 fix)
+
+Read by the round 3 auditor after its blind commit (`f879f56`), from `git diff b989882..e76e25c -- app/content/courses/integrals/`. The diff changes 17 strings in four lessons. Each is a ledger row below. Result: 17 correct, 0 wrong, 0 imprecise, 0 misleading. Nothing goes back to the fixer, and nothing is added to round 3's count of `wrong`.
+
+| file | JSON path | new text (short) | verdict | basis |
+|---|---|---|---|---|
+| l14-splitting-fractions.json | `screens[2].explain.text` | "The fractions fail at $x = \pm 1$, but polynomials that agree at all other $x$ also agree there." | correct | A non-zero polynomial of degree $n$ has at most $n$ roots, so two that agree at infinitely many points are equal (Spivak, *Calculus* ch. 3 problem 7). |
+| l14-splitting-fractions.json | `summary.ideas[1]` | "Cover-up finds the constant over the highest power of each linear factor ... other values of $x$ find any constants left." | correct | Stewart 7.4 case II: for $\frac{1}{x^2(x+1)}$ cover-up gives $B$ and $C$; $x = 1$ gives $1 = 2A + 3$, so $A = -1$. |
+| l15-circles-and-powers.json | `screens[0].widget.options[1].why` | "Finishing that needs $\int \frac{dx}{\sqrt{1 - x^2}}$, which this course has not integrated yet." | correct | $\frac{x^2}{\sqrt{1-x^2}} = \frac{1}{\sqrt{1-x^2}} - \sqrt{1-x^2}$ (r3 script `l15 s0 parts identity`); no integral of $\frac{1}{\sqrt{1-x^2}}$ in integrals l1 to l14. |
+| l15-circles-and-powers.json | `screens[0].hints[2].text` | "Parts trades the square root for $\frac{x^2}{\sqrt{1 - x^2}}$. Finishing that needs ..." | correct | Same identity; parts with $u = \sqrt{1-x^2}$, $dv = dx$ gives $x\sqrt{1-x^2} + \int \frac{x^2}{\sqrt{1-x^2}}dx$. |
+| l15-circles-and-powers.json | `screens[0].feedback.correct` | "Neither finishes it with the integrals met so far." | correct | Substitution $u = 1 - x^2$ leaves a stray $x$; parts needs the arcsine integral, first met on screen 7 of this lesson. |
+| l15-circles-and-powers.json | `screens[0].feedback.byKey.parts` | "Parts hands you $\int \frac{x^2}{\sqrt{1 - x^2}}\,dx$. Finishing that needs ..." | correct | As the option's `why`. |
+| l15-circles-and-powers.json | `screens[7].widget.wrong[0].value` | 0.6798 | correct | $G(\frac{\sqrt3}{2}) = 0.433013 + 0.246757 = 0.679769$ with $G(\theta) = \frac{\theta}{2} + \frac{\sin 2\theta}{4}$ (r3 script `l15 s7 slip kept-limits`). |
+| l15-circles-and-powers.json | `screens[7].explain.text` | "Keeping the old limits gives 0.6798, and dropping $dx$'s factor gives 0.8660." | correct | Same value; $\sin\frac{\pi}{3} = 0.8660$. |
+| l15-circles-and-powers.json | `screens[11].canvas.state.caption` | "Each tenfold step in $b$ adds about 0.73" | correct | Printed column steps: 0.7314, 0.7329, 0.7329 (r3 script `l15 s11 row`). |
+| l15-circles-and-powers.json | `screens[11].hints[2].text` | "A column that grows by nearly the same step per factor of ten has no limit." | correct | Steps bounded below by 0.73, so partial values exceed any bound; $\frac{\ln(1+b^2)}{2\pi} \to \infty$. |
+| l15-circles-and-powers.json | `screens[11].explain.text` | "The column adds close to $\frac{\ln 10}{\pi} \approx 0.733$ each time $b$ is multiplied by 10, forever." | correct | Step is $\frac{1}{2\pi}\ln\frac{1+100b^2}{1+b^2} \to \frac{\ln 10}{\pi} = 0.7329$. |
+| l16-infinite-height.json | `screens[0].widget.options[2].why` | "the caption reads 1.0000 at $a = 0.25$ and 1.3675 at $a = 0.1$" | correct | $2 - 2\sqrt{0.25} = 1$, $2 - 2\sqrt{0.1} = 1.3675$; both are slider stops (r3 script `l16 s0 hint stops exist`). |
+| l16-infinite-height.json | `screens[2].prose` | "And $a\ln a = \frac{\ln a}{1/a} \to 0$, by the rule in limits l16." | correct | Form $\frac{-\infty}{\infty}$; L'Hôpital gives $\frac{1/a}{-1/a^2} = -a \to 0$ (Stewart 4.4 example 6). Limits l16 screens 6 and 8 state the rule for $\frac{\infty}{\infty}$. Limits L4 is not on a `requires` edge of integrals L4: round 3 finding 2, which concerns `course.json`, not this sentence. |
+| l16-infinite-height.json | `screens[5].hints[2].text` | "The ratios are 3.16 and 3.17, both close to $\sqrt{10} = 3.162$." | correct | $0.1911 \div 0.0605 = 3.159$, $0.0605 \div 0.0191 = 3.168$ (r3 script `l16 s5 ratios near sqrt 10`). |
+| l17-solids-of-revolution.json | `screens[8].prose` | "... shells: $V = \int_a^b 2\pi x\,f(x)\,dx$, for $0 \le a < b$ and $f \ge 0$." | correct | Stewart 6.3 formula 2 carries both conditions. |
+| l17-solids-of-revolution.json | `screens[11].feedback.correct` | "$\pi$, the same value multivar l16 finds with polar coordinates." | correct | multivar `l16-bell-curve-area` is in multivar L4, after integrals in `curriculum.json` topic 1.3; present tense fits. |
+| l17-solids-of-revolution.json | `summary.formula.note` | "... shells about the $y$-axis when $0 \le a < b$ and $f \ge 0$." | correct | As `screens[8].prose`. |
+

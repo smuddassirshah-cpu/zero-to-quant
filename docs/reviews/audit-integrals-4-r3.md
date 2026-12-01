@@ -52,7 +52,17 @@ Ledger verdicts: correct 1,306, imprecise 12 (the rows behind the five findings)
 
 ## Overlap with earlier reads
 
-Filled after the blind commit. See below.
+Read after the blind commit `f879f56`: `audit-integrals-4.md` (round 1, 14 findings: 4 wrong, 9 imprecise, 1 misleading), `audit-integrals-4-r2.md` (round 2, 10 findings: 2 wrong, 8 imprecise) and the one problem-set finding round 1 cites. All 25 were fixed before this base, and none of them shows in the text I read.
+
+| conceptual findings | count |
+|---|---|
+| this audit only | 5 |
+| earlier reads only | 25 (round 1's 14, round 2's 10 and one problem-set finding; all fixed before this read, so none could be found again) |
+| both | 0 |
+
+New `wrong` that no earlier read found: 0. Nearest neighbours, not counted as overlap: round 2 finding 9 reworded the limits l16 pointer that my finding 2 places off the `requires` chain, and round 2's fix note 3 treats limits l19 as already taught, which is the same unstated edge. Round 1 finding 10 tied discs and shells to strips at each $x$; it did not touch the "same solid" caption or the screen 10 explain of my finding 5.
+
+Fix-pass read of round 2's fix (`git diff b989882..e76e25c`): appended to `audit-integrals-4-r2.md` as `## Fix-pass read (round 2 fix)`. 17 changed strings, 17 correct, 0 wrong. Counted with this round: 0 wrong in all.
 
 ## Gates
 
