@@ -145,3 +145,35 @@ All at `9e29f82` content, with `OMP_NUM_THREADS=1`. Content is unchanged, so no 
 - `docs/reports/ensembles-L1-3-concepts.py` (round 1, run, not read): exit 0, 248 checks, 0 failing, 101 s.
 - `node tools/grade-all.mjs --code --local-cdn <pkgs> --file <each of the 21 files>`: exit 0, 0 failures; 221 widgets checked and 44 Python code widgets run under the local Pyodide.
 - Inbox: two bullets appended blind to `docs/BACKLOG-INBOX.md` under "Raised later (audit ensembles r2)": a validator lead for reliability claims without a seed list, and a grade-all warning for a tie rule that no mutant tests.
+
+## Fix pass
+
+Opus fixer, branch `fix-s15-ensembles-r2`, from `738039c`. Own runs in the round folder `ensembles-r2-fix` (fixer's `verify.py`, `OMP_NUM_THREADS=1`), on seeds of its own where the claim allows.
+
+1. fixed differently. Own run: on 300 books of `make_loans` (seeds 3000 to 3299), scikit-learn's Gini and entropy stumps pick different root splits on 18% of books of 150 and 22% of books of 300; over all pairs of candidate splits on 40 books, 97.1% are ranked alike (Raileanu and Stoffel 2004: about 2% disagreement). True as stated. Explain now says "on simulated loan books they rank two candidate splits the same way about 97 times in 100" and "on books of 150 to 300 loans, they pick different root splits about one time in five"; option why and feedback as the auditor's.
+2. fixed. Own run: seeds 100 to 123, each scored on 2,000 new loans: mean gain 0.544 points, 17 wins, range -0.70 to 1.50; my seeds 200 to 223 give 0.60 and 19 wins, so "not on every book" holds on fresh seeds too. True as stated. The line says "each scored on 2,000 new loans" as well.
+3. fixed differently. Own run on book 9, depth 3, $m = 1$, `random_state` 0, 1, 2: 49% to 67% of trees and 29% to 35% of test paths use leverage; theory $(7/8)^3 = 0.67$ of paths miss it. Key text: "with only 3 levels most paths never use leverage: high bias" (65% to 71% never do), not "two in three".
+4. fixed. $(5/6)^6 = 0.3349$, $e^{-1} = 0.3679$. Text: "A book of 6 expects $(5/6)^6$, or 33.5%; large books expect 36.8%."
+5. fixed. Own run on book 9: 36 loans without an OOB tree at 5 trees, none at 20 or 50.
+6. fixed differently. scikit-learn's splitter skips a constant feature, and shuffling a constant column returns it (checked: a forest with an added column of 1s never splits on it; both importances exactly 0). The sentence is scoped to the screen's case: "Here both zeros mean this model never used the column."
+7. fixed. Own run: all rows give 12.747 to 12.768 over seeds 0 to 4 (spread 0.020), half rows 12.115 to 13.272 (1.157). scikit-learn `GradientBoostingRegressor` docs, `random_state`: it permutes the features at each split, so with all rows and all features it only breaks ties.
+8. fixed differently. The screen's own three panels (its hidden tests) give depth 2 at 1.3853, 1.8458 and 2.0899 against stumps at 4.95 to 6.11 and a noise sd of 1 in `make_regime`. Text: "Depth 2 scores 1.39 to 2.09: far below the stumps, though still above the noise floor of 1."
+9. fixed. Own run: `n_iter_` is 100 on all 2,000 firms of `make_credit(1)` and 88 on the first 1,500.
+10. fixed differently. Under `KFold(5, shuffle=True, random_state=0)` the model scoring day 400 trains on 463 of days 401 to 979 (and 321 earlier days), so "trained on days 401 onwards" would be false. Text: "The model scoring day 400 was trained on most of days 401 to 979: no trader ever had that."
+11. fixed. Wrong, true as stated by the auditor: own run, `RandomForestClassifier(n_estimators=100, oob_score=True)` on `make_loans(1, 400)` gives 0.8200, 0.8125, 0.8400, 0.8300, 0.8225 at seeds 0 to 4; 0.7725 is the forest's OOB on book 9. Text: "a full forest of 100 deep trees reaches about 0.82 there."
+12. fixed. Test 8 as the auditor's, under Pyodide (`grade-all --code --file homework-1.json`, 0 failures): the model passes, the starter fails, and a recorded mutant (`>=` for `>`) first fails test 8; a probe copy marking that mutant as test 7 fails with `mutant-wrong-test`, so test 8 is where it fails first. Own run: scikit-learn with `random_state` 0 picks feature 1 at 25.0 (seeds 2 to 4 pick feature 0). Added `byKey.test-8` and `mutants`; `how` as the auditor's, except "a pure node and a tie"; prose now adds "A last test checks the tie rule, where scikit-learn would choose by its random state instead."; feedback correct "Your tree matches scikit-learn's on every book and keeps the first split on a tie."
+13. fixed differently. Own run: from 10 to 100 trees the bagged stump error takes the values 0.2425, 0.2430, 0.2455, 0.2585 and 0.2605, so "flips between two levels" would be false; it is 0.2585 at 2 trees and at 100. Lesson 5: "From 10 to 100 trees the bagged stumps move between about 0.24 and 0.26 and end at 0.2585, the same as at 2 trees: every resample splits on leverage." Homework 2: "Bagged stumps do not improve after about 10 trees; the error only moves up and down a little. More of them change nothing."
+
+Counts: 8 fixed, 5 fixed differently, 0 disputed.
+
+Keys and slips: no graded key, slip value or answer changed. The keyed option text of `l6-random-forest` `quiz[2]` (option 0) was reworded; it stays the key. Tests added: `homework-1` `items[4]` hidden test 8, with `byKey.test-8` and one recorded mutant (test 8). No existing test changed.
+
+Checks: the round 2 script gains 11 checks that read the new sentences and recompute their numbers (one per site group); its earlier checks of the old wording pass because the old phrases are gone. The round 1 script's `l5.stumps_flat` check, which looked for "wobble between 0.24 and 0.26" and "only a wobble", now looks for the new wording.
+
+Gates (`OMP_NUM_THREADS=1`):
+
+- `ensembles-L1-3-concepts-r2.py`: exit 0, 1,106 checks, 0 failing. `ensembles-L1-3-concepts.py`: exit 0, 248 checks, 0 failing.
+- `run-number-scripts --changed 738039c`: 6 of 514 scripts, 6 passed, 0 new failures. `--only ensembles`: 3 passed.
+- Validator: 0 errors, 6,495 warnings. Voice 35: 0 over 35 words, 0 explanations over three sentences.
+- `grade-all --code --file`: 0 failures on all 10 edited files (30 Python code widgets run).
+- Playthrough of the 8 lessons and 2 homework sets edited, desktop and `--mobile`: all 20 passed.
