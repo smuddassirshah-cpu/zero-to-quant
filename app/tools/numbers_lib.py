@@ -116,11 +116,28 @@ def _walk(node, path):
     return nodes
 
 
+
+def _open_sqrt(s):
+    """`\\sqrt{body}` becomes `\\sqrt ( body ) ` (braces matched), so a radicand's numbers are read on their own and never glue to the group after it. `\\sqrt[n]{..}` and `\\sqrt3` are left alone."""
+    out, i = [], 0
+    for m in re.finditer(r'\\sqrt\s*\{', s):
+        if m.start() < i:
+            continue
+        depth, k = 1, m.end()
+        while k < len(s) and depth:
+            depth += (s[k] == '{') - (s[k] == '}')
+            k += 1
+        if depth:
+            continue
+        out.append(s[i:m.start()] + '\\sqrt ( ' + _open_sqrt(s[m.end():k - 1]) + ' ) ')
+        i = k
+    return ''.join(out) + s[i:]
+
 def normalise(s):
     s = s.replace('−', '-').replace('–', '-').replace('£', '').replace('\\pounds', '')
     s = re.sub(r'\\[,;:! ]|\\text\{[^}]*\}|\\mathrm\{[^}]*\}', '', s)
     s = re.sub(r'\{,\}', ',', s)
-    s = re.sub(r'\\sqrt\s*\{', r'\\sqrt ', s)          # ENGINE-BACKLOG 1311: a number straight after \sqrt{ is read like any other (the brace strip left it glued to the command)
+    s = _open_sqrt(s)                              # ENGINE-BACKLOG 1311: a number straight after \sqrt{ is read like any other, and the radicand is closed off from the next group (\sqrt{48}{2} is not 482)
     s = s.replace('{', '').replace('}', '').replace('$', '')
     while True:                                   # thousands separators
         t = re.sub(r'(?<=\d),(?=\d{3}(?!\d))', '', s)
@@ -163,7 +180,7 @@ _IDISH = re.compile(r'\b(?:lessons?|levels?|items?|screens?|parts?|problems?|ste
 _LISTNUM = re.compile(r'(?m)^[ \t]*\(?\d+[.)]\s')
 _SCI = re.compile(r'(\d+(?:\.\d+)?)\s*(?:\\times|\\cdot|×)\s*10\^(-?\d+)')
 _POW10 = re.compile(r'(?<![\w.])10\^(-?\d+)')
-_SLASH = re.compile(r'(?<![\w./])(\d+)\s*/\s*(\d+)(?![\w./])')
+_SLASH = re.compile(r'(?<![\w./^])(\d+)\s*/\s*(\d+)(?![\w./])')
 _EXPSUB = re.compile(r'(?<![\w.])\d+(?:\.\d+)?\^\s*-?[\d.]+|\^\s*-?[\d.]+|_\d+')
 _TEXT_KEYS = {'prose', 'question', 'text', 'hint', 'hints', 'explain', 'how', 'why', 'label', 'caption', 'title', 'generic', 'correct', 'byKey', 'summary',
               'ideas', 'trap', 'note', 'objectives', 'rows', 'prompt', 'model',

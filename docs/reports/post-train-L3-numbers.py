@@ -322,4 +322,6 @@ for fid, doc in lv.files.items():
 print(f'code widgets {nw}, mutants {nm}')
 lv.check_wrongs()
 lv.check_slips()
+# engine pass AM (1311): the radicand 0.09 of the standard error is read now (l12 quiz 2: 0.1 on 100 unsafe prompts)
+lv.claim(abs(0.1 * (1 - 0.1) - 0.09) < 1e-12 and abs(math.sqrt(0.1 * (1 - 0.1) / 100) - 0.03) < 1e-12, 'l12-helpful-and-harmless quiz 2: sqrt(0.09 / 100) = 0.03, with 0.09 = 0.1 x 0.9', covers=[0.09])
 lv.report()

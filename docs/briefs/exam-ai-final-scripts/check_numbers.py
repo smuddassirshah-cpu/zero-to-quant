@@ -1441,4 +1441,6 @@ ex._rec(code_n == 3, 'three code items, none of which trains', '')
 say_doc = lambda v_: ex.expect('exam', 'description', v_)  # noqa: E731
 say_doc('Three')
 ex.check_wrongs()
+# engine pass AM (1311): the radicands 18 and 90 of the cosine 9 / sqrt(90) are read now
+ex.claim(sum(a * b for a, b in zip(qv, tl[1])) == 9 and sum(a * a for a in qv) == 5 and sum(b * b for b in tl[1]) == 18 and abs(9 / math.sqrt(5 * 18) - 0.9487) < 5e-5, 'f-tool-router: q.t = 9, |q|^2 = 5, |t|^2 = 18, cosine 9 / sqrt(5 x 18) = 0.9487', covers=[18, 90])
 ex.report()

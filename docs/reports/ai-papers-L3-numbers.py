@@ -445,4 +445,7 @@ lit(['71.2', '72.0', '16', '25', '86', '120', '20', '1e-4', '0.39', '0.49'], 'an
 lit(['8.7 million'], 'the level 2 runtime estimate of the original runs, recomputed in ai-papers-L2-numbers.py')
 lv.check_wrongs()
 print(f'time {time.time() - T0:.1f} s')
+# engine pass AM (1311): the radicand 106 of the paired standard error is read now (homework-3 item 6: 40 only A, 66 only B, 1,200 questions)
+_z = ((66 - 40) / 1200) / (math.sqrt((40 + 66) - (66 - 40) ** 2 / 1200) / 1200)
+lv.claim(40 + 66 == 106 and abs(_z - lv._file(HW)[1]['items'][5]['widget']['answer']) < 0.005, 'homework-3 item 6: z = (26/1200) / (sqrt(106 - 26^2/1200) / 1200) rounds to the key', covers=[106])
 lv.report()
