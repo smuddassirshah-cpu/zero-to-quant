@@ -563,7 +563,8 @@ key('problems-3 disputes 3', P3, W(0, 2) + '.answer', (20 - 14) / 1.780)
 for sid, v in (('leaky', (20 - dw.mean()) / dw.std()), ('mixed', 6 / dw.std()), ('mean-only', (20 - dw.mean()) / tr12.std())): slp('problems-3 disputes 3', P3, W(0, 2), sid, v)
 key('problems-3 disputes 4', P3, W(0, 3) + '.answer', int(np.sum(np.abs(dw[12:] - 14) / tr12.std() > 3)))
 t = get(P3, 'items.0.parts.3.feedback.byKey.leaky'); printed = [x for x in nums(t) if 2 < x < 3][0]; exact = float(np.max((dw[12:] - dw.mean()) / dw.std()))
-check('problems-3 disputes 4 FINDING 15: "no test week is beyond 2.31 sds" at its printed precision', abs(round(exact, 2) - printed) < 1e-9, f'printed {printed}, exact {exact:.4f}')
+# Session 14 orchestrator correction: the claim is "no week is beyond X sds", a bound, not a rounded value; it is true when the largest z is at most X.
+check('problems-3 disputes 4 (finding 15 corrected): "no test week is beyond X sds" holds as a bound', exact <= printed, f'printed {printed}, exact {exact:.4f}')
 wv = np.r_[2, np.ones(11)]; rho = 2 / sqrt((wv ** 2).sum())
 key('problems-3 encoding 1', P3, W(1, 0) + '.answer', rho); slp('problems-3 encoding 1', P3, W(1, 0), 'unweighted', 1 / sqrt(13)); slp('problems-3 encoding 1', P3, W(1, 0), 'no-square', 2 / sqrt(13))
 yy = rng.normal(0, 1, (300000, 12)); xx = (2 * yy[:, 0] + yy[:, 1:].sum(1)) / 13

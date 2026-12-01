@@ -190,3 +190,7 @@ Also done, as assigned:
 - `l1` S4, sorted lists refused: the lesson asks for "row numbers, each sorted" and never says arrays, so the refusal was not taught. Tests unchanged; the question now asks for "a sorted NumPy array" and the `test-1` line says `.tolist()` needs `np.sort`, backed by a `sorted(...)` mutant that first fails test 1.
 
 Gates (fixer): validator 0 errors, no `shown-arithmetic` or `float-example` line on `validation/`; voice scan 35 on the 17 changed files: 0 over 35 words, 0 explanations over three sentences; concepts script 375 checks, 0 failed, exit 0, unedited; `run-number-scripts --only validation` 4 of 4 passed; `grade-all --code` on all 17 changed files 0 failures (41 new mutants each first fail their named test; a planted wrong test number was caught); playthrough of the 12 lessons, 4 sets and `problems-3`, desktop and `--mobile`, all passed.
+
+## Orchestrator correction (session 14 close)
+
+15. reverted. The finding was wrong: the largest leaky z-score is $(24 - 15.75)/3.5795 = 2.3048$, which is below 2.31 and above 2.30, so "no test week is beyond 2.31 sds" is true and "beyond 2.30 sds" is false. The original line is restored; `delta-ae-3-numbers.py` and `delta-ae-4-numbers.py` assert it and pass again. Round 1's count of new `wrong` drops from 9 to 8 (the course stays open). The fixer's `--only validation` run did not select these two delta scripts, so the fix pass missed them.
