@@ -5,7 +5,7 @@ Files read: `l1` to `l12`, `review-1` to `review-3`, `homework-1` to `homework-3
 Sources: Wooldridge, *Introductory Econometrics* (ch. 2 to 4, 6, 8, 9, 12, app. E); Casella and Berger, *Statistical Inference* (ch. 5, 8, 9); Greene, *Econometric Analysis* (ch. 3, 5); Hayashi, *Econometrics* (ch. 2); White (1980); Newey and West (1987); Hansen and Hodrick (1980); Durbin and Watson (1950); Kutner et al., *Applied Linear Statistical Models* (ch. 10); Hull, *Options, Futures and Other Derivatives* (ch. 3); Bodie, Kane and Marcus, *Investments* (ch. 8); statsmodels 0.15 as the reference for every printed summary.
 
 - Ledger: `docs/reports/audit-regression-1-3-r3-ledger.md`, 3,843 rows: correct 3,825, wrong 13, imprecise 5, misleading 0, unverified 0. The 18 rows that are not `correct` belong to the six findings below.
-- Concepts script: `docs/reports/regression-L1-3-concepts-r3.py`, 778 checks, 4 failing (findings 1, 2 and 3; finding 1 has two checks), exit 1 until those are fixed. Full run about 40 seconds with the venv Python (NumPy 2.0.2, SciPy, statsmodels 0.15).
+- Concepts script: `docs/reports/regression-L1-3-concepts-r3.py`, 789 checks, 4 failing (findings 1, 2 and 3; finding 1 has two checks), exit 1 until those are fixed. 778 checks were in the blind commit `e083980`; 11 were added for the fix-pass read of round 2's fix and all pass. Full run about 40 seconds with the venv Python (NumPy 2.0.2, SciPy, statsmodels 0.15).
 - Findings: 6. wrong 3 (all minor), imprecise 3 (all minor), misleading 0.
 
 ## Verdict
@@ -77,11 +77,24 @@ No definition, theorem, method, convention or graded key in the three levels is 
 
 ## Overlap with earlier reads
 
-Filled after the blind commit; see the section appended below.
+Filled in after the blind commit `e083980` (ledger, script and the six findings above). Opened then: `audit-regression-1-3.md` (round 1: sixteen findings, overlap, fix pass, fix-pass read), `audit-regression-1-3-r2.md` (round 2: thirteen findings, notes, overlap, fix pass), and by search for the six topics and their quoted strings `review-1.6.md`, `review-problems-1.6-a.md`, `review-problems-1.6-b.md` and `review-holes-1.6-2.1.md`. The tail of `docs/BACKLOG-INBOX.md` was not read; the two bullets of this round were appended blind.
+
+| Conceptual findings | Count |
+|---|---|
+| found by this audit only | 5 (findings 1, 2, 4, 5, 6) |
+| found by the earlier reads only | 42 (round 1 audit 16, round 2 audit 13, earlier reviews 13; all fixed before this round) |
+| found by both | 1 (finding 3) |
+
+- Finding 3 is the one string an earlier read had seen. Round 2 lists it under "Notes that are not findings": the option "truncates $-1.45$ and 1.95; 'about' carries it". This round's blind verdict, `wrong, minor`, stands as committed, under the session 14 ruling that a figure false at its printed precision is `wrong`; the disagreement is about whether "about" covers an end that rounds the other way ($-1.454$ to one place is $-1.5$). It is not new to every earlier read, so it does not count as a new `wrong`.
+- Findings 1 and 2 are new. Neither earlier audit names 708.75, the 25 or the 875. Both rounds recomputed the keys and slips of `l8` s1 and s4, which are right; these are figures in the prose, hints and explanation beside them. Round 2's three `[shown-arithmetic]` findings are the same class (a printed figure off in its last digit); these two print no quotient, so the validator rule does not see them.
+- Findings 4, 5 and 6 are new and are wording. Finding 4 is in the class round 1 met twice (a slip line whose named mistake gives another value); here the name is ambiguous, not wrong.
+- The 29 fixes of rounds 1 and 2 hold. Each changed string was read blind here as a ledger row; the round 2 fix was read again from its diff (appended to `audit-regression-1-3-r2.md` as "Fix-pass read (round 2 fix)": 23 rows, all correct).
+
+New `wrong` findings that no earlier read found: 2 (findings 1 and 2), both minor, both printed figures in lesson 8. The fix-pass read of round 2's fix adds none. Under the convergence rule (at most one new `wrong` per three levels) the course does not close on this round. What the two are, so the count can be weighed: a 25 that the screen's own caption shows as 26.0, and an $S_{xx}$ that is the design value of the simulated market, not the value of the 36 months drawn. No definition, method, convention, graded key or slip value is among them.
 
 ## Gates
 
 - `node tools/validate.mjs`: 0 errors, 6,439 warnings (none new; no `[shown-arithmetic]` on regression files).
 - `node tools/run-number-scripts.mjs --only regression` with the venv Python: 4 of 507 scripts, 4 passed, 0 new failures (run before this round's script was committed; this round's script exits 1 by design until findings 1 to 3 are fixed).
 - `node tools/grade-all.mjs --code --local-cdn <pkgs>` on the 11 files with code widgets (l4, l6, l7, l8, l9, l10, l11, l12, homework 1 to 3): 105 widgets and 13 Python code widgets, 0 failures.
-- Concepts script: 778 checks, 4 failing (findings 1 to 3), exit 1.
+- Concepts script: 789 checks, 4 failing (findings 1 to 3), exit 1.

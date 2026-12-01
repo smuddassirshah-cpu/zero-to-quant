@@ -156,3 +156,30 @@ Opus fixer, branch `fix14-regression-1-3-r2` from `35305c0`. No key, slip value,
 Validator `[shown-arithmetic]` on regression files after the fix: none (whole content 6,439 warnings, 3 fewer than the audit's 6,442).
 
 Gates: validator 0 errors; voice scan 35 on the 11 changed files 0 over, 0 over three sentences; concepts script 499 checks, 0 unexpected failures, 0 content findings, exit 0; mutants script 83 programs, 0 differ; `run-number-scripts --only regression` 4 of 4 passed; playthrough desktop and `--mobile` green for the 11 changed files (`problems-1` via `--problems`); `grade-all --file` and `--code` 0 failures on all 11.
+
+## Fix-pass read (round 2 fix)
+
+Reader: the round 3 auditor, after its own blind findings were committed (`e083980`). Read: `git diff 35305c0..e7ebe63 -- app/content/courses/regression/`, 11 files, 17 changed lines, every new or changed content string as a ledger row with the verdicts and basis of the auditor brief. The new text had also been read blind, in place, as part of round 3.
+
+Result: 23 rows, correct 23, wrong 0, imprecise 0, misleading 0, unverified 0. No `wrong` to count with round 3.
+
+| Fix | New or changed strings | Verdict | Basis |
+|---|---|---|---|
+| 1 | `l8` s6 `feedback.byKey.skill`: "would land this far from zero, above or below, three times in four" | correct | $2P(T_{34} \ge 0.30) = 0.766$; the two-sided tail is now read as two-sided |
+| 2 | `l5` s2 option 0.011 `why`: "You slipped a decimal place: 0.011 is ten times too small." | correct | key 0.11 over ten; $0.5 \pm 3 \times 0.011$ is 0.467 to 0.533, the kept second sentence |
+| 3 | `l7` s1 explain: "$t = 3.8492 / 1.301 = 2.959$"; "With the unrounded standard error, the interval is $3.8492 \pm 2.0017 \times 1.3007$, from 1.246 to 6.453" (2 rows) | correct | $3.8492/1.301 = 2.9586$; $2.0017 \times 1.3007 = 2.6036$, ends 1.2456 and 6.4528; statsmodels on the lesson data gives `bse` 1.3007 and $t_{0.975,58} = 2.0017$ |
+| 4 | homework 2 item 4 explain: "$0.31047/0.001225 = 253.4$" | correct | $0.9314/3 = 0.310467$; $0.31047/0.001225 = 253.44$ |
+| 5 | `l12` quiz 2 explain: "$\frac{0.08333}{0.01875} = 4.444$" | correct | $0.08333/0.01875 = 4.4443$ |
+| 6 | `l10` s4 prose: "*Zero determinant, squashed space* (Elimination and Rank) used it to measure how close a matrix is to singular." | correct | `elimination/course.json` names the course and `l11-squashed` by that title; the lesson says the condition number measures closeness to singular |
+| 7 | `l3` s2 explain: "For most other lines the cross term is not 0, so the parts do not add up." | correct | the split needs $\sum(\hat y_i - \bar y)e_i = 0$, one condition on $(a, b)$: it holds on a curve through the least squares line and the flat line at $\bar y$, and fails elsewhere (round 3 script: $0.2 + 1.0x$ has cross term 0.3) |
+| 8 | homework 3 item 8 model, part (c): the signals are persistent, "12-month momentum barely changes from one day to the next"; "Were the signals 21-day windows as well ... $\approx 3.7$"; "For signals this slow the factor is nearer $\sqrt{21} \approx 4.6$"; "$41/3.7^2 \approx 3$ at most, and nearer $41/21 \approx 2$" (4 rows); rubric band "about 3 to 5 times" (1 row) | correct | inflation $1 + 2\sum_j \rho_x(j)\rho_e(j)$ with $\rho_e(j) = 1 - j/21$ (Hansen and Hodrick 1980): 14.02 for a 21-day signal (3.74 on $t$), 21 for $\rho_x = 1$ (4.58); round 3 Monte Carlo with an AR(0.995) signal: 4.59; $41/13.69 = 2.99$, $41/21 = 1.95$, and the 5% point of $F_{2,\infty}$ is 3.0, so "perhaps significant, perhaps not" is fair |
+| 9 | `l3` quiz 3 explain: "which comes in level 2" | correct | `course.json`: `l5-how-sure` opens level 2 |
+| 10 | `l11` s3 prose: "Here $\hat\rho$ is the correlation of each residual with the one before."; "Independent residuals give $d$ near 2 and persistent ones give $d$ near 0."; "It sees neighbours only: correlation at longer lags alone can leave $d$ near 2." (3 rows) | correct | Wooldridge eq. 12.38; round 3 Monte Carlo: AR(1) with $\rho = 0.6$ gives $d = 0.80$; a series correlated 0.6 at lag 2 and 0 at lag 1 gives $d = 2.01$ |
+| 11 | `l11` summary formula note: "With constant variance it estimates the same matrix as $s^2(\mathbf{X}^T\mathbf{X})^{-1}$." | correct | White (1980); round 3 Monte Carlo at $n = 100$: mean slope variance 0.0099 (sandwich) and 0.0103 (usual) against the true 0.0102, while the two differ by more than 5% in a typical sample |
+| 12 | problems 1 item 4 part 5: "U" in `feedback.correct`, `explain.text` and two `why` lines (4 rows) | correct | residuals $+3.0, -1.2, -3.4, -1.6, +3.2$: positive ends, negative middle; `l4` s0 keeps "arch" for negative ends and `review-1` item 7 calls this shape a U |
+| 13 | `l9` summary formula note: "Solve with `np.linalg.solve`. Form the inverse only when you need its entries, as for standard errors." | correct | `l9` s4 teaches solve for the system; `l12` s9 and homework 2 and 3 take the diagonal of $s^2(\mathbf{X}^T\mathbf{X})^{-1}$ |
+
+Each row has a check in `docs/reports/regression-L1-3-concepts-r3.py` (the eleven "fix read" checks, plus the round 3 checks of the same screens); all pass. No key, slip value, tolerance or hidden test changed in this fix, which `git diff` confirms.
+
+One note for the fixer of round 3, not a fault of the fix text: fix 1 made `l8` s6 consistent on the two-sided reading. The same screen's correct option prints the interval as "about $-1.4$ to $1.9$", which round 2 noted and left; round 3 raises it as its finding 3, with two other printed figures of lesson 8 (s1 and s4).
+

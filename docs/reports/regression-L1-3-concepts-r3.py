@@ -964,6 +964,29 @@ cap = np.exp(rng.normal(0, 1.5, size=(2000, 300))); lc = np.log(cap)
 rr_ = np.array([np.corrcoef(cap[i], lc[i])[0, 1] for i in range(2000)]); vif_ = 1 / (1 - rr_ ** 2)
 check('l10 q-size-mcap MC: market cap and its log rank identically, yet for lognormal caps (sigma 1.5) their VIF is typically under 3, so identical ranks do not make VIFs near 9', np.median(vif_) < 3 and all((np.argsort(cap[0]) == np.argsort(lc[0]))), np.median(vif_))
 
+# ---- fix-pass read of the round 2 fix (strings changed between 35305c0 and e7ebe63), added after the blind commit
+ex = I('homework-2', 'h-factor-f')['explain']['text']; m = re.search(r'= ([\d.]+)/([\d.]+) = ([\d.]+)\$, against', ex)
+check('fix read: homework 2 factor F quotient as printed gives the printed 253.4', m and '%.1f' % (float(m.group(1)) / float(m.group(2))) == m.group(3) and abs(float(m.group(1)) - 0.9314 / 3) < 6e-6, m.groups())
+ex = Q('l12-matching-statsmodels', 'q-f-r2')['explain']['text']; m = re.search(r'frac\{([\d.]+)\}\{([\d.]+)\} = ([\d.]+)', ex.split('= \\frac')[-1] if False else ex[ex.index('0.75/40'):])
+check('fix read: l12 quiz quotient as printed gives the printed 4.444', m and '%.3f' % (float(m.group(1)) / float(m.group(2))) == m.group(3), m.groups())
+wy = S('l5-how-sure', 2)['widget']['options'][0]['why']
+check('fix read: l5 s2 tiny option: 0.011 is the key over ten and 0.5 +- 3 * 0.011 is 0.47 to 0.53', has(wy, f2(0.5 - 3 * 0.011), f2(0.5 + 3 * 0.011)) and abs(0.11 / 10 - 0.011) < 1e-12)
+ex = S('l7-summary-table', 1)['explain']['text']; m = re.search(r'\$t = ([\d.]+) / ([\d.]+) = ([\d.]+)\$', ex); m2 = re.search(r'\$([\d.]+) \\pm ([\d.]+) \\times ([\d.]+)\$, from (\d+\.\d+) to (\d+\.\d+)', ex)
+check('fix read: l7 s1 shown arithmetic holds as printed (t and both interval ends)', m and m2 and '%.3f' % (float(m.group(1)) / float(m.group(2))) == m.group(3) and '%.3f' % (float(m2.group(1)) - float(m2.group(2)) * float(m2.group(3))) == m2.group(4) and '%.3f' % (float(m2.group(1)) + float(m2.group(2)) * float(m2.group(3))) == m2.group(5))
+xh_ = rng.normal(size=(R2, 100)); yh_ = 1.2 * xh_ + rng.normal(size=(R2, 100)); xch = xh_ - xh_.mean(1, keepdims=True); sxh = (xch ** 2).sum(1)
+bh_ = (xch * yh_).sum(1) / sxh; eh_ = yh_ - yh_.mean(1, keepdims=True) - bh_[:, None] * xch
+v_us, v_hc = (eh_ ** 2).sum(1) / 98 / sxh, (xch ** 2 * eh_ ** 2).sum(1) / sxh ** 2
+check('fix read: l11 formula note MC: with constant variance the sandwich and s^2 (X^T X)^-1 estimate the same matrix (mean slope variances within 5%, both near the true 0.0101), yet differ sample by sample', abs(v_hc.mean() / v_us.mean() - 1) < 0.05 and abs(v_us.mean() - bh_.var()) < 0.001 and np.abs(v_hc / v_us - 1).mean() > 0.05 and has(D['l11-assumptions-fail']['summary']['formula']['note'], 'estimates the same matrix'), (v_us.mean(), v_hc.mean(), bh_.var()))
+el = json.load(open(os.path.join(C, '..', 'elimination', 'course.json'), encoding='utf-8')); sq = open(os.path.join(C, '..', 'elimination', 'l11-squashed.json'), encoding='utf-8').read()
+check('fix read: l10 s4 pointer resolves: Elimination and Rank has "Zero determinant, squashed space" and it uses the condition number', el['name'] == 'Elimination and Rank' and el['lessonNames'].get('l11-squashed') == 'Zero determinant, squashed space' and 'condition number' in sq and has(S('l10-collinearity', 4)['prose'], 'Zero determinant, squashed space', 'Elimination and Rank'))
+cj = json.load(open(os.path.join(C, 'course.json'), encoding='utf-8'))
+check('fix read: l3 quiz pointer: the standard error lesson (l5) opens level 2', cj['levels'][1]['lessons'][0] == 'l5-how-sure' and has(Q('l3-how-much-explained', 'q-luck')['explain'], 'level 2'))
+p5 = I('problems-1', 'p-stopping-distances')['parts'][4]
+check('fix read: problems 1 stopping part 5 calls plus, minus, plus a U (l4 s0 keeps arch for minus, plus, minus)', list(np.sign(od['e'])) == [1, -1, -1, -1, 1] and 'arch' not in txt(p5) and txt(p5).count(' U') >= 4 and 'Negative at both ends' in txt(S('l4-reading-residuals', 0)['widget']['options'][0]))
+check('fix read: l8 s6 skill line reads the two-sided tail as two-sided', has(S('l8-alpha-and-beta', 6)['feedback']['byKey']['skill'], 'above or below', 'three times in four') and abs(2 * stats.t.sf(0.30, 34) - 0.766) < 0.001)
+check('fix read: homework 3 rubric band 3 to 5 holds both factors (3.7 and 4.6)', has(I('homework-3', 'h-report')['rubric'][3], '3 to 5') and 3 < f21 < 5 and 3 < slow21 < 5)
+check('fix read: l9 summary note allows the inverse for standard errors, as l12 s9 and homework 2 and 3 use it', has(D['l9-several-predictors']['summary']['formula']['note'], 'only when you need its entries') and 'np.linalg.inv' in S('l12-matching-statsmodels', 9)['widget']['solution'])
+
 print('\n%d checks, %d failed' % (n_checks, len(fails)))
 for f in fails:
     print('  FAILED: ' + f)
