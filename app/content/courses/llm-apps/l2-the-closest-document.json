@@ -790,7 +790,7 @@
       "expect": "[92, 93, 94, 95, 96, 97]"
      }
     ],
-    "how": "Submit runs 9 hidden tests. Three are cosines within absolute $10^{-9}$, one with a zero vector. Six are exact rankings: the four notes with and without stop words, a query with no known word, a one-word query with tied scores, the first five of the 180-note file, and a slice of the 180-note ranking where many notes tie at 0.",
+    "how": "Submit runs 9 hidden tests. Three are cosines within absolute $10^{-9}$, one with a zero vector. Six are exact rankings: the four notes with and without stop words, a query with no known word and a one-word query with tied scores. The other two are the first five of the 180-note file, and a slice of the 180-note ranking where many notes tie at 0.",
     "mutants": [
      {
       "source": "import numpy as np\nfrom llm_apps_ops_l1 import fit_tfidf, embed\n\n\ndef cosine(a, b):\n    a = np.asarray(a, dtype=float)\n    b = np.asarray(b, dtype=float)\n    na, nb = np.linalg.norm(a), np.linalg.norm(b)\n    if na == 0 or nb == 0:\n        return 0.0\n    return float(a @ b)\n\n\ndef rank(query, docs, stop_words=()):\n    model = fit_tfidf(docs, stop_words)\n    q = embed(query, model, stop_words)\n    if not q.any():\n        return []\n    scores = [cosine(q, row) for row in model['X']]\n    return sorted(range(len(docs)), key=lambda i: (-scores[i], i))\n",
