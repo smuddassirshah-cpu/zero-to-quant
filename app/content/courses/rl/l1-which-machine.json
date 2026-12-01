@@ -671,7 +671,7 @@
      {
       "source": "import random\n\ndef pull(p, rng):\n    \"\"\"One order at a venue with fill chance p: 1 for a fill, else 0.\"\"\"\n    return 1 if rng.random() > p else 0\n\ndef regret(ps, pulls):\n    \"\"\"Expected regret of these pull counts, against always playing the best arm.\"\"\"\n    best = max(ps)\n    return sum(n * (best - p) for n, p in zip(pulls, ps))\n",
       "test": 1,
-      "symptom": "A pull fills when rng.random() equals p, so pull(0.0, rng) can return 1."
+      "symptom": "Compares the wrong way round, so a pull fills when the draw is above `p`."
      },
      {
       "source": "import random\n\ndef pull(p, rng):\n    \"\"\"One order at a venue with fill chance p: 1 for a fill, else 0.\"\"\"\n    return 1 if rng.random() < p else 0\n\ndef regret(ps, pulls):\n    \"\"\"Expected regret of these pull counts, against always playing the best arm.\"\"\"\n    best = sum(ps) / len(ps)\n    return sum(n * (best - p) for n, p in zip(pulls, ps))\n",
@@ -701,7 +701,7 @@
     "correct": "Both pass. Regret needs only the counts, because each pull of an arm costs its gap on average.",
     "generic": "Some tests fail. Check that `pull` compares `rng.random()` with `p`, and that `regret` uses the best value in `ps`.",
     "byKey": {
-     "test-1": "Test 1 is a seeded stream. A pull fills when `rng.random() < p`, strictly, so a chance of 0 never fills.",
+     "test-1": "Test 1 is a seeded stream. A pull fills when `rng.random() < p`, not `>`: with a chance of 0.5 it fills on the draws below 0.5.",
      "test-4": "Test 4 sends every pull to the best arm, so its regret is 0. Measure each gap from the best value in `ps`, not the average."
     }
    },
@@ -803,7 +803,7 @@
      {
       "source": "import random\n\ndef pull(p, rng):\n    return 1 if rng.random() < p else 0\n\ndef argmax_random(values, rng):\n    \"\"\"The index of a largest value; ties are broken at random.\"\"\"\n    best = [i for i, v in enumerate(values) if v == max(values)]\n    return rng.choice(best)\n\ndef run_greedy(ps, T, seed):\n    \"\"\"Always play the arm with the best estimate. Return (total reward, pulls per arm).\"\"\"\n    rng = random.Random(seed)\n    k = len(ps)\n    Q = [0.0] * k\n    n = [0] * k\n    total = 0\n    for _ in range(T):\n        a = Q.index(max(Q))\n        r = pull(ps[a], rng)\n        n[a] += 1\n        Q[a] += (r - Q[a]) / n[a]   # old + step * error\n        total += r\n    return total, n\n",
       "test": 1,
-      "symptom": "Greedy breaks ties by the first index instead of argmax_random, so every run starts on A."
+      "symptom": "Picks the first best arm with `Q.index(max(Q))`, so `argmax_random`'s draw is skipped and the seeded stream shifts."
      },
      {
       "source": "import random\n\ndef pull(p, rng):\n    return 1 if rng.random() < p else 0\n\ndef argmax_random(values, rng):\n    \"\"\"The index of a largest value; ties are broken at random.\"\"\"\n    best = [i for i, v in enumerate(values) if v == max(values)]\n    return rng.choice(best)\n\ndef run_greedy(ps, T, seed):\n    \"\"\"Always play the arm with the best estimate. Return (total reward, pulls per arm).\"\"\"\n    rng = random.Random(seed)\n    k = len(ps)\n    Q = [0.0] * k\n    n = [0] * k\n    total = 0\n    for _ in range(T):\n        a = argmax_random(Q, rng)\n        r = pull(ps[a], rng)\n        n[a] += 1\n        Q[a] += 0.1 * (r - Q[a])   # old + step * error\n        total += r\n    return total, n\n",
@@ -833,7 +833,7 @@
     "correct": "It matches. Seed 1 sends all 1,000 orders to A.",
     "generic": "Some tests fail. Check the order: choose with `argmax_random`, then pull, then update.",
     "byKey": {
-     "test-1": "Test 1 is seed 1. Break ties with `argmax_random`, so a run need not start on the first arm.",
+     "test-1": "Test 1 is seed 1. Choose with `argmax_random`: its draw is part of the seeded stream, so skipping it moves every later pull.",
      "test-8": "Test 8 reads the estimates after 50 orders. Update with the running mean, a step of $1/n$, not a fixed 0.1."
     }
    },

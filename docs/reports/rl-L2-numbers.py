@@ -170,6 +170,7 @@ V = 0.0
 for _ in range(500):
     V = sum(max(x, 0.9 * V) for x in range(1, 7)) / 6
 C(abs(V - 55 / 12) < 1e-12 and F(11, 6) / F(2, 5) == F(55, 12), 'dice game 55/12 by iteration and by the threshold equation')
+C(sum(x < 0.9 * V for x in range(1, 7)) / 6 == 2 / 3, 'l5 no-discount: the player rerolls on 1 to 4, below 0.9V = 4.125, so two times in three', covers=[2 / 3, 2])
 E('l5', 'screens[0].widget.answer', round(55 / 12, 4)); E('l5', 'screens[0].widget.wrong[2].value', round(11 / 6, 4))
 thr = {k: (sum(range(k, 7)) / 6) / (1 - 0.9 * (k - 1) / 6) for k in range(1, 7)}
 for k, v in thr.items():
@@ -317,8 +318,8 @@ def tols(ref, path):
     return {v for t in J(ref, path)['tests'] if t.get('compare') == 'isclose' for v in (t.get('tol') or {}).values()}
 
 
+lv.literal('two times in ten', why='l7 and problems-2: the grid world\'s slip chance 0.2 said as a frequency, a given of the model, not a result')
 lv.literal('right three times', why='l5 screens[4]: the agent moves right three times, a count of moves')
-lv.literal('two times in three', why='"two times", "three times": counts of moves or slip frequencies said in words (l5, l7, problems), not ratios to recompute')
 # l5
 E('l5', 'screens[0].hints[1].text', 2 / 6); E('l5', 'screens[0].hints[1].text', 4 / 6); E('l5', 'screens[0].hints[1].text', (5 + 6) / 2)
 E('l5', 'screens[1].prose', 1 / 6)

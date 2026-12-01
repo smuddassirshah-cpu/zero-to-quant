@@ -58,3 +58,19 @@ Checked and unreachable (9 of 11):
 - It reports a transient `solution-fails` on cnn l10 test 5 under host load. In my `--jobs 1` run the file passed in 31 s. The test trains 10 epochs on 1,005 digits, so it is the case most likely to flake on a loaded runner; worth watching in CI.
 - Its sequence-L4 time (about 121 s) is below my 157 s alone, and both are over the runner's local default of 150 s for some runs. That agrees with the timing note above.
 - Its content findings and per-level counts (113 lines, 14 mutants, 11 removals) match what I read.
+
+## Fix pass
+
+- sequence/homework-1 items[7] test-10: fixed. Line restored ("no `autograd`, `Tensor` or `grad_check`, not even as a helper's name"); new mutant `grad_check = fd_rel_err` first fails test 10. A bare `def grad_check` does not (zq_no reads called or referenced names, not definitions), so the mutant assigns the name.
+- sequence/homework-2 items[7] test-9: fixed, same line; mutant `grad_check = fd_err` first fails test 9.
+- rl/l1 screens[4] test-1: fixed. Line now names `<` against `>`; mutant symptom reworded. Confirmed: a `<=` slip passes test 1 (seed 3 gives [1, 0, 1, 0, 0, 1, 1, 0] both ways). Tests unchanged, so no test catches it.
+- rl/l1 screens[5] test-1: fixed. Line and symptom now name the skipped `argmax_random` draw.
+- rl-L2 numbers: fixed. "two times in three" is now `claim(sum(x < 0.9 * V ...) / 6 == 2 / 3, covers=[2 / 3, 2])`. The old literal also covered "two times in ten" (l7, problems-2, the slip chance), so that phrase has its own literal with its true reason. Note: `covers` is level-wide, so the claim also marks any other bare "2" covered.
+- Note rl l10 test-1, cnn homework-2 test-2, gpt l1 screens[6] test-1, gpt l2 screens[10] test-7, rl homework-5 test-6: fixed as proposed.
+- Note rl homework-4 mutants 2 to 5: mutants 2 (plain estimate), 3 (ratio upside down) and 4 (whole return) rebuilt on the current solution, baseline loop after the episode kept; each first fails test 1 (grade-all). The old mutant 5 (in-episode update after each step) was already a different slip and is kept as it was (it is the in-episode baseline fault the line names).
+- Note stale symptoms: fixed. cnn l11 now "6 by 6" (first convolution only unpadded); rl l11 test-8 now says the target still adds the end cell's discounted Q (mutant gives 0.141 against 0.096); rl l7 test-1 now "5 sweeps, not 8" (run); rl l7 test-11 now "the two moves a hair apart count as one winner" (the mutant returns ['R'], run).
+- Note rl-L1 constant claims: fixed, both removed (neither carried `covers`; script passes strict).
+- Note voice-scan: fixed, `source` added to `SKIP`.
+- Note sequence-L4 timeout: no edit; run with `--timeout 300`.
+- Class warning (bare-constant and typed-sum `E()`): deferred to an engine item; none of the touched lines was one.
+- Checks: grade-all `--code --strict-feedback --jobs 1` 0 failures on all 12 changed files; strict number scripts pass for cnn-L1 to L3, gpt-L1, gpt-L2, rl-L1 to L5, sequence-L1, sequence-L2; voice scan 35 gives 0 and 0 on the four courses; validator 0 errors; same-course-reuse lists only pre-existing warnings (none from edited files, no errors); playthrough green with and without `--mobile` on all 12 files.

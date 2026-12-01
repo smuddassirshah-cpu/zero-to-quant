@@ -939,7 +939,7 @@
           {
             "source": "import numpy as np\nfrom cnn_ops_l3 import conv2d, load_split, load_weights\n\nX_tr, y_tr, X_va, y_va, X_te, y_te = load_split()\nW, b, A1, a1, A2, a2, V, c = load_weights('cnn-w-res.json')\nh = conv2d(X_te[:2], W, b, 1, 1).relu().data   # (2, 16, 8, 8): the block's input\n\n\ndef residual_block_forward(x, params):\n    A1, a1, A2, a2 = params\n    F = conv2d(conv2d(x, A1, a1, 1, 0).relu(), A2, a2, 1, 1).data\n    if F.shape != np.shape(x):\n        raise ValueError('x and F(x) have different shapes')\n    return x + F\n",
             "test": 1,
-            "symptom": "Padding 0 shrinks F(x) to 4 by 4 after two convolutions, so it no longer matches x."
+            "symptom": "Padding 0 on the first convolution shrinks F(x) to 6 by 6, so it no longer matches x."
           },
           {
             "source": "import numpy as np\nfrom cnn_ops_l3 import conv2d, load_split, load_weights\n\nX_tr, y_tr, X_va, y_va, X_te, y_te = load_split()\nW, b, A1, a1, A2, a2, V, c = load_weights('cnn-w-res.json')\nh = conv2d(X_te[:2], W, b, 1, 1).relu().data   # (2, 16, 8, 8): the block's input\n\n\ndef residual_block_forward(x, params):\n    A1, a1, A2, a2 = params\n    F = conv2d(conv2d(x, A1, a1, 1, 1).relu(), A2, a2, 1, 1).data\n    if F.shape != np.shape(x):\n        raise ValueError('x and F(x) have different shapes')\n    return np.maximum(x, 0) + F\n",

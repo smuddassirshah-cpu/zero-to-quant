@@ -365,7 +365,6 @@ E('l1', 'screens[7].widget.options[2].why', 333 + 333); E('l1', 'screens[7].hint
 E('l1', 'screens[8].prose', 700); E('l1', 'screens[8].prose', 300)
 for v in ('6,000', '2,000', '3,000', '1,000', '0.58', '0.52', '0.61', '1.80'):
     E('l1', 'screens[10].prose', v)
-lv.claim(2000 + 3000 + 1000 == 6000, 'l1 transfer: the venue counts add to 6,000')
 E('l1', 'screens[10].hints[1].text', round(0.61 - 0.58, 2)); E('l1', 'screens[10].hints[1].text', round(0.61 - 0.52, 2))
 E('l1', 'quiz[0].feedback.correct', 1 / 6); E('l1', 'quiz[0].feedback.byKey.fifth', 1 / 5)
 for v in (400, 100, 500):
@@ -380,7 +379,7 @@ E('l2', 'screens[6].prose', 500)
 for v in ('200,000', '0.62', '0.58', '1.50'):
     E('l2', 'screens[10].prose', v)
 E('l2', 'screens[10].hints[1].text', round(0.62 - 0.58, 2))
-E('l2', 'quiz[0].prose', 0.2); lv.claim(abs(0.2 - 1 / 5) < 1e-15, 'l2 quiz: epsilon 0.2 is a fifth of pulls')
+E('l2', 'quiz[0].prose', 0.2)
 # l3
 E('l3', 'screens[0].title', 6); E('l3', 'screens[0].hints[1].text', round(0.6 * 0.4, 2))
 lv.claim(round(math.sqrt(0.24 / 10) / math.sqrt(0.55 * 0.45 / 100)) == 3, 'l3 hook: C\'s standard error is about three times B\'s', covers=[3])
