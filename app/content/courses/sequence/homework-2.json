@@ -464,6 +464,11 @@
       "source": "import numpy as np\n\n\ndef attention_backward(Q, K, V, dout):\n    Q, K, V, dout = (np.asarray(a, dtype=float) for a in (Q, K, V, dout))\n    c = 1 / np.sqrt(Q.shape[-1])\n    S = Q @ K.T * c\n    S = S - S.max(axis=-1, keepdims=True)\n    A = np.exp(S)\n    A = A / A.sum(axis=-1, keepdims=True)\n    dV = A.T @ dout\n    dA = dout @ V.T\n    dS = A * (dA - (dA * A).sum(axis=0, keepdims=True))\n    dQ = dS @ K * c\n    dK = dS.T @ Q * c\n    return dQ, dK, dV\n",
       "test": 1,
       "symptom": "Sums the Jacobian term down the columns."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef attention_backward(Q, K, V, dout):\n    Q, K, V, dout = (np.asarray(a, dtype=float) for a in (Q, K, V, dout))\n    c = 1 / np.sqrt(Q.shape[-1])\n    S = Q @ K.T * c\n    S = S - S.max(axis=-1, keepdims=True)\n    A = np.exp(S)\n    A = A / A.sum(axis=-1, keepdims=True)\n    dV = A.T @ dout\n    dA = dout @ V.T\n    dS = A * (dA - (dA * A).sum(axis=-1, keepdims=True))\n    dQ = dS @ K * c\n    dK = dS.T @ Q * c\n    return dQ, dK, dV\n\n\ngrad_check = fd_err   # my own central-difference check\n",
+      "test": 9,
+      "symptom": "Keeps a self-check under the name `grad_check`, which the test reads as the autograd's."
      }
     ]
    },
@@ -473,7 +478,7 @@
     "byKey": {
      "test-1": "Through the softmax, $\\mathbf dS = \\mathbf A \\odot (\\mathbf dA - \\operatorname{rowsum}(\\mathbf dA \\odot \\mathbf A))$; $\\mathbf dV = \\mathbf A^\\top\\mathbf G$; and both $\\mathbf dQ$ and $\\mathbf dK$ carry the $1/\\sqrt d$.",
      "test-7": "Subtract each row's maximum before exponentiating.",
-     "test-9": "Write the backward pass yourself, without the autograd."
+     "test-9": "Write the backward pass with NumPy alone: no `autograd`, `Tensor` or `grad_check`, not even as a helper's name."
     }
    },
    "explain": {

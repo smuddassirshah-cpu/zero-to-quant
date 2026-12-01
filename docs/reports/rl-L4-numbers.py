@@ -20,7 +20,7 @@ sys.path.insert(0, AI)
 from autograd import Tensor, grad_check, sgd_step  # noqa: E402
 import rl_ops_l4 as ops  # noqa: E402
 
-lv = Level('rl', 4)
+lv = Level('rl', 4, coverage='strict')
 E, C = lv.expect, lv.claim
 R2 = math.sqrt(2)
 
@@ -316,6 +316,71 @@ old = os.getcwd(); os.chdir(AI)
 exec(tw['starter'], {'report': lambda step, loss, **kw: curve.append(loss), '__name__': '__main__'})
 os.chdir(old)
 C(len(curve) == 200 and curve[0] < 30 and min(curve[-20:]) > 32.5, f'trainer loop: 200 reports, first batch {curve[0]:.2f}, last 20 above 32.5')
+
+# ================= strict coverage (session AO backlog) =================
+# A plain number counts anywhere in the level once compared; a fraction or a word in its own file.
+lv.literal('via S twice', why='"twice" here counts visits or doubles a step (l13 option, problems hint), not a ratio to recompute')
+lv.literal('£50,000 a day with a spread of £20,000', why='homework-4 longform prompt: scenario figures (with "about 200 words"), not computed')
+lv.literal('About 200 words', why='homework-4 longform prompt: the answer length asked for')
+# l13
+E('l13', 'screens[4].prose', 0.1); E('l13', 'screens[4].prose', 0.9 + 0.1 / 2); E('l13', 'screens[4].prose', 0.1 / 2); E('l13', 'screens[4].prose', 1 - 0.1)
+E('l13', 'screens[4].hints[1].text', 2 * 0.95); E('l13', 'screens[4].hints[1].text', round(2 * 0.95 - 4, 2)); E('l13', 'screens[4].hints[1].text', round(0.95 * 0.05, 4))
+C(np.isfinite(ops.softmax([1000.0, 0.0])).all() and abs(ops.softmax([1000.0, 0.0])[0] - 1) < 1e-12, 'l13: a dial of 1000 does not overflow a shifted softmax')
+E('l13', 'screens[5].prose', 1000); E('l13', 'screens[6].widget.options[3].why', 0.9); E('l13', 'screens[7].prose', 2.5)
+E('l13', 'summary.ideas[2]', 0.05); E('l13', 'summary.ideas[2]', 0.95)
+E('l13', 'quiz[1].feedback.correct', 2 * 0.25 - 4); E('l13', 'quiz[1].feedback.correct', 0.25 * 0.75)
+E('l13', 'quiz[2].widget.options[0].text', 0.95); E('l13', 'quiz[2].widget.options[0].text', 0.05)
+# l14
+E('l14', 'screens[4].hints[1].text', est[0] ** 2); E('l14', 'screens[4].hints[1].text', est[1] ** 2)
+E('l14', 'screens[4].explain.text', math.sqrt(var)); E('l14', 'screens[4].explain.text', round(math.sqrt(var) / abs(dJ)))
+E('l14', 'screens[6].widget.how', '10^{-6}'); E('l14', 'screens[6].widget.how', 0.53); E('l14', 'screens[6].widget.how', 0.64); E('l14', 'screens[6].widget.how', 0.8)
+E('l14', 'screens[9].prose', 120); E('l14', 'screens[9].prose', 0.7); E('l14', 'screens[9].prose', 0.3)
+# l15
+E('l15', 'screens[2].hints[2].text', 0.2 * 0.8)
+E('l15', 'screens[3].explain.text', var / 0.0625)
+s15 = [1 - 0.2, -0.2]
+E('l15', 'screens[4].hints[0].text', round(s15[0] ** 2, 2)); E('l15', 'screens[4].hints[0].text', round(s15[1] ** 2, 2))
+num15, den15 = 0.2 * s15[0] ** 2 * 10 + 0.8 * s15[1] ** 2 * 11, 0.2 * s15[0] ** 2 + 0.8 * s15[1] ** 2
+C(abs(num15 / den15 - 10.2) < 1e-12, 'l15: b* = 1.632 / 0.16 = 10.2')
+E('l15', 'screens[4].hints[2].text', round(num15, 3)); E('l15', 'screens[4].hints[2].text', round(den15, 2))
+E('l15', 'screens[6].widget.how', 0.95); E('l15', 'screens[6].widget.how', 0.25)
+E('l15', 'screens[8].widget.options[3].text', 7 / 2)
+E('l15', 'screens[9].prose', 400); E('l15', 'screens[9].prose', 0.9); E('l15', 'screens[9].hints[1].text', round(0.9 ** 2, 2)); E('l15', 'screens[9].hints[1].text', round(1 - 0.9 ** 2, 2))
+# l16
+E('l16', 'screens[0].prose', 2 * (10 - 2)); E('l16', 'screens[0].prose', 2 * (10 - 1))
+E('l16', 'screens[4].widget.how', '10^{-6}'); E('l16', 'screens[4].widget.how', 960); E('l16', 'screens[4].widget.how', '32.50')
+E('l16', 'screens[5].prose', 100); E('l16', 'screens[5].widget.options[1].why', f'{int(val * 100):,}'); E('l16', 'screens[5].widget.options[2].why', 32.9)
+E('l16', 'screens[5].hints[2].text', 0.5 * 100)
+E('l16', 'screens[6].prose', adv[1]); E('l16', 'screens[6].prose', adv[2])
+E('l16', 'screens[7].hints[1].text', 1.2); E('l16', 'screens[7].hints[1].text', round(math.log(1.2), 4)); E('l16', 'screens[7].hints[1].text', round(math.log(0.8), 4))
+E('l16', 'screens[7].hints[2].text', round(0.6 * math.log(1.2), 4)); E('l16', 'screens[7].hints[2].text', round(-0.4 * math.log(0.8), 4))
+E('l16', 'summary.ideas[1]', 960); E('l16', 'summary.ideas[1]', 32.88)
+E('l16', 'quiz[1].feedback.byKey.var', float(np.var([4, -4])))
+# review
+E('review', 'items[r4-softmax].prose', 1.2); E('review', 'items[r4-softmax].feedback.byKey.ratio', 1.2 + 0.4)
+E('review', 'items[r4-corridor].feedback.correct', round(2 * 0.7 - 4, 1)); E('review', 'items[r4-corridor].feedback.correct', round(0.7 * 0.3, 2))
+E('review', 'items[2].widget.options[3].why', 0.05); E('review', 'items[2].widget.options[3].why', 0.95)
+E('review', 'items[4].prose', 20); E('review', 'items[4].prose', 25)
+s7 = [1 - 0.25, -0.25]
+E('review', 'items[7].feedback.correct', 0.25 * s7[0] ** 2 + 0.75 * s7[1] ** 2); E('review', 'items[7].feedback.correct', 0.25 * s7[0] ** 2 * 2 + 0.75 * s7[1] ** 2 * 6)
+E('review', 'items[8].explain.text', round(-math.log(0.8), 4)); E('review', 'items[8].explain.text', round(math.log(0.2), 4))
+E('review', 'items[9].prose', '1,000'); E('review', 'items[9].explain.text', 100)
+# homework
+E('homework', 'items[0].prose', 0.001)
+for x in ('1,000', '0.7', '0.53', '0.64'):
+    E('homework', 'items[0].widget.how', x)
+E('homework', 'items[3].explain.text', 4 ** 2)
+# problems
+E('problems', 'items[0].parts[3].feedback.correct', round(m1 ** 2, 2)); E('problems', 'items[0].parts[3].explain.text', (15 * -0.6) ** 2)
+E('problems', 'items[1].parts[0].feedback.correct', 0.4 ** 2); E('problems', 'items[1].parts[0].feedback.correct', 0.6 ** 2)
+E('problems', 'items[1].parts[0].explain.text', round(0.6 * 0.16, 3)); E('problems', 'items[1].parts[0].explain.text', round(0.4 * 0.36, 3))
+E('problems', 'items[1].parts[1].feedback.correct', round(0.6 * 0.16 * 5 + 0.4 * 0.36 * 15, 2))
+E('problems', 'items[1].parts[1].explain.text', round(0.6 * 0.16 * 5, 2)); E('problems', 'items[1].parts[1].explain.text', round(0.4 * 0.36 * 15, 2))
+E('problems', 'items[1].parts[2].feedback.correct', round((5 - 9) * 0.4, 1)); E('problems', 'items[1].parts[2].feedback.correct', round((15 - 9) * -0.6, 1))
+E('problems', 'items[1].parts[2].explain.text', round(1.6 ** 2, 2)); E('problems', 'items[1].parts[2].explain.text', round(3.6 ** 2, 2))
+E('problems', 'items[2].parts[0].explain.text', 2 * 0.6); E('problems', 'items[2].parts[0].explain.text', round(2 * 0.6 - 4, 1)); E('problems', 'items[2].parts[0].explain.text', round(0.6 * 0.4, 2))
+E('problems', 'items[2].parts[3].feedback.correct', round(math.log(1.5), 4)); E('problems', 'items[2].parts[3].feedback.correct', round(2 * 0.01 * round(term, 2), 4))
+E('problems', 'items[2].parts[3].feedback.correct', round(gap2, 4)); E('problems', 'items[2].parts[3].explain.text', round(0.01 * round(term, 2), 4))
 
 lv.check_wrongs()
 lv.report()

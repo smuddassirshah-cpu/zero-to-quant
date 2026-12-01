@@ -11,7 +11,7 @@ if not glob.glob(BASE + '*.json'):
     sys.exit('voice-scan: no .json files in ' + BASE)
 MAX = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 20
 # keys whose values are code, tests, ids or structure (never prose)
-SKIP = {'id', 'kind', 'type', 'course', 'skills', 'answer', 'accept_ids', 'starter', 'solution',
+SKIP = {'source', 'id', 'kind', 'type', 'course', 'skills', 'answer', 'accept_ids', 'starter', 'solution',
         'prelude', 'postlude', 'setup', 'call', 'expect', 'compare', 'tex', 'language', 'highlight',
         'ids', 'from', 'to', 'layout', 'shape', 'set', 'only', 'dim', 'outline', 'shade', 'flash',
         'tone', 'orient', 'mode', 'itemKind', 'bind', 'start', 'target', 'unit', 'align', 'files', 'outcome'}

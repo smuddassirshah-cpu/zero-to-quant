@@ -1118,7 +1118,6 @@
         "generic": "Not quite. Check the first failing test.",
         "byKey": {
           "test-2": "Test 2 is `[97, 97, 97]`. After replacing the first pair, jump past both ids, so the answer is `[256, 97]`.",
-          "test-7": "Test 7 has the pair at the very end. Keep reading until the last pair is checked.",
           "test-9": "Test 9 checks that `ids` is unchanged. Build a new list instead of editing the old one."
         }
       },
@@ -1233,6 +1232,11 @@
             "source": "def train_bpe(text, n_merges):\n    ids = list(text.encode('utf-8'))\n    merges = []\n    for k in range(n_merges):\n        counts = pair_counts(list(text.encode('utf-8')))\n        if not counts:\n            break\n        pair = max(counts, key=counts.get)\n        if counts[pair] < 2:\n            break\n        ids = merge(ids, pair, 256 + k)\n        merges.append(pair)\n    return merges\n",
             "test": 1,
             "symptom": "Counts every round on the original bytes instead of the current ids."
+          },
+          {
+            "source": "def train_bpe(text, n_merges):\n    ids = list(text.encode('utf-8'))\n    merges = []\n    for k in range(n_merges):\n        counts = pair_counts(ids)\n        if not counts:\n            break\n        pair = max(counts, key=counts.get)\n        if k > 0 and counts[pair] < 2:\n            break\n        ids = merge(ids, pair, 256 + k)\n        merges.append(pair)\n    return merges\n",
+            "test": 7,
+            "symptom": "Checks the stop rule only from the second round, so a text with no repeated pair still gets one merge."
           }
         ]
       },
@@ -1257,9 +1261,9 @@
         "correct": "Your merges match ours on the toy, the ties and the Shakespeare slice.",
         "generic": "Not quite. Check the first failing test.",
         "byKey": {
+          "test-1": "Test 1 is the toy text. Count pairs on the current ids each round, and stop once no pair appears twice.",
           "test-3": "Test 3 is the tie in `papa mama`. Take the pair seen first, which `max(counts, key=counts.get)` does.",
-          "test-4": "Test 4 is a run of a's. After `aa` is merged, count again on the new ids; `(256, 256)` then appears 3 times.",
-          "test-7": "Test 7 has no pair twice, so no merge should be made. Check the count before merging."
+          "test-7": "Test 7 has no pair twice, so no merge should be made. Check the stop rule in every round, the first included."
         }
       },
       "explain": {

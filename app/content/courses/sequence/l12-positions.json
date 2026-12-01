@@ -703,6 +703,11 @@
       "source": "import numpy as np\n\n\ndef sinusoidal_positions(T, d):\n    P = np.zeros((T, d))\n    t = np.arange(T)[:, None]\n    w = 1.0 / 10000 ** (np.arange(0, d, 2) / d)\n    P[:, 0::2] = np.sin(t * w)\n    P[:, 1::2] = np.cos(t * w)\n    return P\n\n\ndef add_positions(E, P):\n    E, P = np.asarray(E, dtype=float), np.asarray(P, dtype=float)\n    if len(E) > len(P):\n        raise IndexError(f'context {len(E)} is longer than the position table ({len(P)})')\n    return E + P[:len(E)]\n\n\ndef order_matters(model, a, b):\n    no = float(np.abs(last_logits(model, a) - last_logits(model, b)).max())\n    yes = float(np.abs(last_logits(model, a) - last_logits(model, b, model['P'])).max())\n    return [no, yes]\n",
       "test": 7,
       "symptom": "Adds positions to one sequence only."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef sinusoidal_positions(T, d):\n    P = np.zeros((T, d))\n    t = np.arange(T)[:, None]\n    w = 1.0 / 10000 ** (np.arange(0, d, 2) / d)\n    P[:, 0::2] = np.sin(t * w)\n    P[:, 1::2] = np.cos(t * w)\n    return P\n\n\ndef add_positions(E, P):\n    E, P = np.asarray(E, dtype=float), np.asarray(P, dtype=float)\n    if len(E) > len(P):\n        raise IndexError(f'context {len(E)} is longer than the position table ({len(P)})')\n    return np.concatenate([E, P[:len(E)]], axis=1)\n\n\ndef order_matters(model, a, b):\n    no = float(np.abs(last_logits(model, a) - last_logits(model, b)).max())\n    yes = float(np.abs(last_logits(model, a, model['P']) - last_logits(model, b, model['P'])).max())\n    return [no, yes]\n",
+      "test": 4,
+      "symptom": "Concatenates the positions instead of adding them, doubling the width."
      }
     ]
    },

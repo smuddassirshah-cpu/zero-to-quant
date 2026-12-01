@@ -17,7 +17,7 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'app', 'tools'))
 from numbers_lib import Level  # noqa: E402
 
-lv = Level('rl', 2)
+lv = Level('rl', 2, coverage='strict')
 E, C = lv.expect, lv.claim
 
 
@@ -170,6 +170,7 @@ V = 0.0
 for _ in range(500):
     V = sum(max(x, 0.9 * V) for x in range(1, 7)) / 6
 C(abs(V - 55 / 12) < 1e-12 and F(11, 6) / F(2, 5) == F(55, 12), 'dice game 55/12 by iteration and by the threshold equation')
+C(sum(x < 0.9 * V for x in range(1, 7)) / 6 == 2 / 3, 'l5 no-discount: the player rerolls on 1 to 4, below 0.9V = 4.125, so two times in three', covers=[2 / 3, 2])
 E('l5', 'screens[0].widget.answer', round(55 / 12, 4)); E('l5', 'screens[0].widget.wrong[2].value', round(11 / 6, 4))
 thr = {k: (sum(range(k, 7)) / 6) / (1 - 0.9 * (k - 1) / 6) for k in range(1, 7)}
 for k, v in thr.items():
@@ -307,6 +308,120 @@ q13 = {a: qv(Vr, 'r1c3', a, 0.1) for a in ACTS}
 E('problems', 'items[1].parts[0].widget.answer', round(q13['R'], 4)); E('problems', 'items[1].parts[1].widget.answer', round(q13['L'], 4))
 E('problems', 'items[1].parts[2].widget.answer', round(q13['R'] - max(q13['U'], q13['D'], q13['L']), 4)); C(abs(q13['U'] - q13['D']) < 1e-12, 'U and D tie at r1c3')
 E('problems', 'items[2].parts[0].widget.answer', round(2.5 / 0.6, 4)); E('problems', 'items[2].parts[1].widget.answer', round(0.8 * 2.5 / 0.6, 4))
+
+# ================= strict coverage (session AO backlog) =================
+# A plain number counts anywhere in the level once compared; a fraction or a word in its own file.
+
+
+def tols(ref, path):
+    """The tolerances of a code widget's isclose tests."""
+    return {v for t in J(ref, path)['tests'] if t.get('compare') == 'isclose' for v in (t.get('tol') or {}).values()}
+
+
+lv.literal('two times in ten', why='l7 and problems-2: the grid world\'s slip chance 0.2 said as a frequency, a given of the model, not a result')
+lv.literal('right three times', why='l5 screens[4]: the agent moves right three times, a count of moves')
+# l5
+E('l5', 'screens[0].hints[1].text', 2 / 6); E('l5', 'screens[0].hints[1].text', 4 / 6); E('l5', 'screens[0].hints[1].text', (5 + 6) / 2)
+E('l5', 'screens[1].prose', 1 / 6)
+E('l5', 'screens[4].feedback.correct', round(0.9 * 0.04, 3)); E('l5', 'screens[4].feedback.correct', round(0.81 * 0.96, 4))
+E('l5', 'screens[5].feedback.correct', round(100 * 0.9 ** 10)); E('l5', 'screens[5].explain.text', 0.99); E('l5', 'screens[5].explain.text', round(100 * (1 / 0.9 - 1)))
+E('l5', 'screens[10].explain.text', 5 * 6)
+E('l5', 'quiz[0].feedback.correct', 0.5 ** 2); E('l5', 'quiz[2].widget.options[2].why', round(100 * (4.125 - 4), 1))
+# l6
+for v in (a, -b, c, d):      # 0.28 v_C - 0.18 v_B and -0.36 v_C + 0.46 v_B
+    E('l6', 'screens[0].hints[1].text', round(v, 2))
+E('l6', 'screens[0].hints[2].text', round(det, 3)); E('l6', 'screens[0].feedback.correct', round(a * 3 - c * 1, 1))
+E('l6', 'screens[1].widget.options[1].why', 0.99); C(min(v99) > 160, 'l6: at 0.99 both values pass £160', covers=[160])
+E('l6', 'screens[1].explain.text', round(1 / (1 - 0.99)))
+E('l6', 'screens[2].feedback.correct', round(0.1 * (-0.04 + 0.9 * 0.8896), 4)); E('l6', 'screens[2].feedback.correct', round(0.1 * (-0.04 + 0.9 * 0.55), 4))
+E('l6', 'screens[2].explain.text', round(-0.04 + 0.9 * 0.55, 3)); E('l6', 'screens[2].explain.text', round(-0.04 + 0.9 * 0.8896, 4))
+E('l6', 'screens[5].hints[1].text', '10^{-6}'); E('l6', 'screens[5].feedback.byKey.log10', round(math.log10(1 / 0.9), 3))
+C(1e-6 in tols('l6', 'screens[7].widget'), 'l6 evaluate widget: values within 1e-6'); E('l6', 'screens[7].widget.how', '1e-6')
+for v in ('0.25', '0.5', '0.95'):
+    E('l6', 'screens[9].prose', v)
+E('l6', 'screens[9].hints[0].text', 1 - 0.25)
+for v in (1 - 0.95 * 0.75, 0.95 * 0.25, -0.95 * 0.5, 1 - 0.95 * 0.5):
+    E('l6', 'screens[9].hints[1].text', round(v, 4))
+E('l6', 'screens[9].hints[2].text', round(detm, 6)); E('l6', 'screens[9].feedback.correct', round(0.525 * 4 + 0.2375, 4))
+E('l6', 'screens[9].feedback.byKey.flat-only', round(1 - 0.95, 2)); E('l6', 'screens[9].explain.text', round(4 / (1 - 0.95) - round(vm[0], 2), 2))
+# l7
+Vk6 = np.zeros(19)
+for _ in range(6):
+    Vk6 = (e + 0.9 * PD @ Vk6).max(0)
+E('l7', 'screens[1].feedback.byKey.six', round(Vk6[IX['r4c1']], 4))
+E('l7', 'screens[1].explain.text', round(-0.04 + 0.9 * -0.04, 3)); E('l7', 'screens[1].explain.text', round(Vd(7), 4))
+E('l7', 'screens[2].feedback.correct', round(0.1 * 0.04, 3))
+E('l7', 'screens[3].hints[2].text', Vr['r3c4']); E('l7', 'screens[3].hints[2].text', Vr['r3c5']); E('l7', 'screens[3].hints[2].text', -1 - 0.04)
+E('l7', 'screens[3].feedback.correct', round(0.8 * -1.04, 3)); E('l7', 'screens[3].feedback.correct', round(0.1 * (-0.04 + 0.9 * Vr['r3c4']), 4))
+E('l7', 'screens[3].feedback.correct', round(0.1 * (-0.04 + 0.9 * Vr['r3c5']), 4))
+E('l7', 'screens[4].question', '10^{-6}'); E('l7', 'screens[4].hints[1].text', kS6 - 1)
+E('l7', 'screens[4].hints[2].text', f'{dS[23] / 1e-6:.2f} \\times 10^{{-6}}'); E('l7', 'screens[4].hints[2].text', f'{dS[24] / 1e-7:.1f} \\times 10^{{-7}}')
+E('l7', 'screens[5].hints[0].text', round(0.9 * 3.5, 2)); E('l7', 'screens[5].feedback.correct', round(3 * 0.9 * 3.5, 2))
+C(abs(dv[1] - 3.5) < 1e-12, 'l7 dice: the first sweep gives 3.5')
+C(1e-6 in tols('l7', 'screens[7].widget'), 'l7 sweep widget: values within 1e-6'); E('l7', 'screens[7].widget.how', '1e-6')
+E('l7', 'screens[9].widget.options[2].text', 50); E('l7', 'screens[9].widget.options[0].text', 50)
+for v in ('100', '92', '4.10', '11.80', '0.99'):
+    E('l7', 'screens[10].prose', v)
+C(100 - 92 > 0.99 * (4.10 + 11.80) / 2, 'l7 put: exercising now (8) beats holding')
+E('l7', 'quiz[0].prose', round(Vd(4), 4)); E('l7', 'quiz[0].prose', round(Vd(5), 4)); E('l7', 'quiz[0].prose', 0.30)
+E('l7', 'quiz[1].question', 0.001); E('l7', 'quiz[1].feedback.correct', round(2 * 0.5 ** 11, 5)); E('l7', 'quiz[1].feedback.correct', round(2 * 0.5 ** 10, 5))
+E('l7', 'quiz[1].explain.text', 0.001 / 2); E('l7', 'quiz[1].explain.text', round(math.log2(2000), 2))
+# l8
+for cell in ('r4c2', 'r3c1', 'r4c1'):
+    E('l8', 'screens[0].hints[2].text', vupr[cell])
+E('l8', 'screens[0].feedback.correct', round(0.8 * vupr['r4c2'] + 0.1 * vupr['r3c1'] + 0.1 * vupr['r4c1'], 4)); E('l8', 'screens[0].feedback.correct', round(qR, 4))
+pol, changes = np.zeros(19, int), []
+eS = (PS * RS).sum(2)
+while True:
+    Vp = np.linalg.solve(np.eye(19) - 0.9 * PS[pol, np.arange(19)], eS[pol, np.arange(19)])
+    Qp = eS + 0.9 * PS @ Vp
+    new = np.array([pol[s] if Qp[pol[s], s] > Qp[:, s].max() - 1e-9 else int(np.argmax(Qp[:, s])) for s in range(19)])
+    ch = sum(1 for s in CELLS if s not in END and new[IX[s]] != pol[IX[s]])
+    if ch == 0:
+        break
+    changes.append(ch); pol = new
+C(changes == [13, 5, 1], f'l8 policy iteration changes {changes} cells, then none')
+E('l8', 'screens[1].explain.text', changes[0])
+E('l8', 'screens[2].feedback.correct', round(round(startsS[1], 4) - round(startsS[0], 4), 4))   # from the shown 0.0845 and -0.3686
+E('l8', 'screens[4].hints[1].text', round(Vd(4), 4))
+C(1e-6 in tols('l8', 'screens[5].widget'), 'l8 policy widget: values within 1e-6'); E('l8', 'screens[5].widget.how', '1e-6')
+for v in ('0.95', '0.50', '0.8'):
+    E('l8', 'screens[8].prose', v)
+q8 = 0.8 * vm[0] + 0.2 * vm[1]
+E('l8', 'screens[8].hints[2].text', round(q8, 2)); E('l8', 'screens[8].feedback.correct', round(q8, 4))
+E('l8', 'quiz[0].prose', '2.4'); E('l8', 'quiz[0].prose', '1.1')
+# review
+E('review', 'items[0].feedback.correct', Vr['r1c2']); E('review', 'items[0].feedback.correct', Vr['r2c1'])
+E('review', 'items[2].prose', 0.95); E('review', 'items[2].question', '1,000'); E('review', 'items[2].feedback.correct', 1 / 1000)
+E('review', 'items[2].feedback.correct', round(math.log(0.001) / math.log(0.95), 1))
+q45 = {x: qv(Vr, 'r4c5', x, 0.1) for x in ACTS}
+C(max(q45, key=q45.get) == 'L', 'review corner: L is best at r4c5')
+for x, path in (('U', 'items[3].widget.options[1].why'), ('L', 'items[3].widget.options[1].why'), ('D', 'items[3].widget.options[2].why'), ('R', 'items[3].widget.options[3].why')):
+    E('review', path, round(q45[x], 4))
+E('review', 'items[4].feedback.correct', 0.9 ** 3); E('review', 'items[4].explain.text', round(-1 * (1 + 0.9 + 0.81), 2))
+E('review', 'items[6].prose', 0.95); E('review', 'items[6].feedback.correct', round(1 - 0.95, 2))
+for v in ('1.20', '1.35', '1.10', '0.90'):
+    E('review', 'items[7].prose', v)
+E('review', 'items[7].feedback.correct', round(1.35 - 1.20, 2))
+# homework
+C(1e-6 in tols('homework', 'items[0].widget'), 'homework arrays widget: values within 1e-6'); E('homework', 'items[0].widget.how', '1e-6')
+E('homework', 'items[0].explain.text', 55 / 12)
+E('homework', 'items[3].prose', '10^{-4}'); E('homework', 'items[3].prose', round(dD[0], 2))
+E('homework', 'items[3].feedback.correct', f'{1e-4 * 0.1 / 0.96 / 1e-5:.4f} \\times 10^{{-5}}')
+E('homework', 'items[3].feedback.correct', round(math.log(1e-4 * 0.1 / 0.96) / math.log(0.9), 1)); E('homework', 'items[3].feedback.generic', round(0.96 / 0.1, 1))
+lv.literal('10,000 sweeps', why='homework-2 longform prompt: the colleague\'s sweep count is a scenario figure; any count shows values growing without bound at gamma 1')
+# problems
+for v in (1 - 0.9 * 0.5, 0.9 * 0.5, -0.9 * 0.6, 1 - 0.9 * 0.4):
+    E('problems', 'items[0].parts[0].feedback.correct', round(v, 2))
+dP = 0.55 * 0.64 - 0.45 * 0.54
+E('problems', 'items[0].parts[0].explain.text', round(dP, 3)); E('problems', 'items[0].parts[0].explain.text', round(0.64 * 1 + 0.45 * 4, 2)); E('problems', 'items[0].parts[0].explain.text', round(0.55 * 4 + 0.54 * 1, 2))
+C(abs(0.9 * round(vh[1], 2) - round(vh[0], 2)) < 0.25, 'problems: push and hold are within £0.25 but not tied', covers=[0.25])
+E('problems', 'items[0].parts[3].feedback.correct', round(1 - 0.9 * 0.6 * 0.9 - 0.9 * 0.4, 3))
+E('problems', 'items[0].parts[3].explain.text', round(0.9 * 0.6 * 0.9, 3)); E('problems', 'items[0].parts[3].explain.text', round(0.9 * 0.4, 2))
+for cell in ('r1c2', 'r1c3', 'r1c4'):
+    E('problems', 'items[1].prose', f'{Vr[cell]:.4f}')
+for x in ACTS:
+    E('problems', 'items[1].parts[2].question', round(q13[x], 4))
 
 lv.check_wrongs()
 lv.report()

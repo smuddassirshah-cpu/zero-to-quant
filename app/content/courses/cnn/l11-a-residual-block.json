@@ -129,7 +129,7 @@
         "generic": "Not quite. Compare each curve with the guessing line."
       },
       "explain": {
-        "text": "Its loss stays at the guessing level $\\ln 10 = 2.30$ for 2 epochs and is above the shallow net’s at every epoch. The signal through two small extra layers is too weak at first, but this is the small start and plain descent at work. With He starts and Adam these layers train well; the skip matters most in nets tens of layers deep, as in He et al. 2016."
+        "text": "Its loss stays at the guessing level $\\ln 10 = 2.30$ for 2 epochs and is above the shallow net’s at every epoch. The signal through two small extra layers is too weak at first, under the small start and plain descent. With He starts and Adam these layers train well; the skip matters most in nets tens of layers deep, as He and colleagues showed in 2016."
       }
     },
     {
@@ -939,12 +939,17 @@
           {
             "source": "import numpy as np\nfrom cnn_ops_l3 import conv2d, load_split, load_weights\n\nX_tr, y_tr, X_va, y_va, X_te, y_te = load_split()\nW, b, A1, a1, A2, a2, V, c = load_weights('cnn-w-res.json')\nh = conv2d(X_te[:2], W, b, 1, 1).relu().data   # (2, 16, 8, 8): the block's input\n\n\ndef residual_block_forward(x, params):\n    A1, a1, A2, a2 = params\n    F = conv2d(conv2d(x, A1, a1, 1, 0).relu(), A2, a2, 1, 1).data\n    if F.shape != np.shape(x):\n        raise ValueError('x and F(x) have different shapes')\n    return x + F\n",
             "test": 1,
-            "symptom": "Padding 0 shrinks F(x) to 4 by 4 after two convolutions, so it no longer matches x."
+            "symptom": "Padding 0 on the first convolution shrinks F(x) to 6 by 6, so it no longer matches x."
           },
           {
             "source": "import numpy as np\nfrom cnn_ops_l3 import conv2d, load_split, load_weights\n\nX_tr, y_tr, X_va, y_va, X_te, y_te = load_split()\nW, b, A1, a1, A2, a2, V, c = load_weights('cnn-w-res.json')\nh = conv2d(X_te[:2], W, b, 1, 1).relu().data   # (2, 16, 8, 8): the block's input\n\n\ndef residual_block_forward(x, params):\n    A1, a1, A2, a2 = params\n    F = conv2d(conv2d(x, A1, a1, 1, 1).relu(), A2, a2, 1, 1).data\n    if F.shape != np.shape(x):\n        raise ValueError('x and F(x) have different shapes')\n    return np.maximum(x, 0) + F\n",
             "test": 7,
             "symptom": "The identity path is clipped by a ReLU, which changes nothing on the net’s non-negative inputs but breaks the block on signed ones."
+          },
+          {
+            "source": "import numpy as np\nfrom cnn_ops_l3 import conv2d, load_split, load_weights\n\nX_tr, y_tr, X_va, y_va, X_te, y_te = load_split()\nW, b, A1, a1, A2, a2, V, c = load_weights('cnn-w-res.json')\nh = conv2d(X_te[:2], W, b, 1, 1).relu().data   # (2, 16, 8, 8): the block's input\n\n\nfrom cnn_ops_l3 import block\n\n\ndef residual_block_forward(x, params):\n    A1, a1, A2, a2 = params\n    if np.shape(A2)[0] != np.shape(x)[1]:\n        raise ValueError('x and F(x) have different shapes')\n    out = block(x, A1, a1, A2, a2)\n    return getattr(out, 'data', out)\n",
+            "test": 6,
+            "symptom": "Calls the module’s `block` instead of building the two convolutions."
           }
         ]
       },
@@ -966,8 +971,8 @@
         "correct": "Your block reproduces the supplied net: 0.9815 held out.",
         "generic": "Not quite. Check the skip and the shapes.",
         "byKey": {
+          "test-1": "Pad each convolution by 1, so $F(x)$ stays 8 by 8 and can be added to $x$.",
           "test-2": "Return $x + F(x)$, with no ReLU after the sum.",
-          "test-4": "With a zero second convolution the block must return $x$ itself.",
           "test-5": "A one-channel $F(x)$ broadcasts over 16 channels. Compare the shapes and raise `ValueError`.",
           "test-6": "Build the block from `conv2d`; do not call the module’s `block` or `res_logits`.",
           "test-7": "Add $x$ itself, negative values included: there is no ReLU on the identity path."
@@ -1074,7 +1079,6 @@
         "byKey": {
           "test-1": "Return the gradient of `x`, `xt.grad`, not that of a parameter.",
           "test-3": "The gradient differs. Keep the skip, and weight the sum by `M`.",
-          "test-4": "With $F(x) = 0$ the gradient of $x$ is $M$: the identity path passes it on.",
           "test-2": "Return the relative error `grad_check` reports: a real check is small but never exactly zero."
         }
       },
@@ -1151,7 +1155,7 @@
             "compare": "equal"
           }
         ],
-        "how": "Submit runs 7 hidden tests. Three use the recorded curves of three seeds: which net ends lower, and how long each plain and residual curve stays above 2.2. Four use planted curves: one where the plain net ends lower, one that rises above the level again later, one at exactly the level, and one where the plain net touches its lowest loss early and ends higher.",
+        "how": "Submit runs 7 hidden tests. Three use the recorded curves of three seeds: which net ends lower, and how long each plain and residual curve stays above 2.2. Four use planted curves. In one the plain net ends lower; one rises above the level again later; one sits exactly at the level. In the last the plain net touches its lowest loss early and ends higher.",
         "mutants": [
           {
             "source": "def stuck_epochs(losses, level=2.2):\n    n = 0\n    for v in losses:\n        if v > level:\n            n += 1\n        else:\n            break\n    return n\n\n\ndef deep_vs_residual(curves):\n    if curves['residual'][0] < curves['plain'][0]:\n        return 'residual'\n    return 'plain'\n",

@@ -17,7 +17,7 @@ from scipy import integrate, stats
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'app', 'tools'))
 from numbers_lib import Level  # noqa: E402
 
-lv = Level('rl', 1)
+lv = Level('rl', 1, coverage='strict')
 E, C = lv.expect, lv.claim
 PS = [0.45, 0.55, 0.60]
 
@@ -349,6 +349,90 @@ qb = (0.35 + 0.47 + 0.52 + 0.58) / 4
 E('problems', 'items[2].parts[0].widget.answer', qb); E('problems', 'items[2].parts[1].widget.answer', round(0.08 * (0.58 - qb), 4))
 E('problems', 'items[2].parts[2].widget.answer', round(50000 * 0.08 * (0.58 - qb), 6)); E('problems', 'items[2].parts[3].widget.answer', 0.08)
 C(abs(50000 * (0.58 - qb) - 5000) < 1e-6, 'random routing regret 5,000')
+
+# ================= strict coverage (session AO backlog) =================
+# A plain number counts anywhere in the level once compared; a fraction or a word ("three times") in its own file.
+SEEDS = range(200)
+lv.literal('halved twice', why='"twice", "two times" and "apply twice": a count of actions or of pulls (in l2, l3, review), not a ratio to recompute')
+# l1
+E('homework', 'items[6].model', 100000 * 0.05); E('homework', 'items[6].prompt', '100,000')
+lv.claim(regret_of(PS, [0, 0, 100000]) == 0 and math.isclose(regret_of(PS, [0, 100000, 0]), 100000 * 0.05), 'the 100,000-order picture: committing to B loses 5,000 fills')
+E('l1', 'screens[1].prose', '100,000')
+E('l1', 'screens[2].hints[1].text', len(PS))
+E('l1', 'screens[3].hints[1].text', 1 / 4); E('l1', 'screens[3].feedback.correct', round((1 - 2 / 3) / 4, 4))
+E('l1', 'screens[4].explain.text', 200); E('l1', 'screens[4].explain.text', 300); E('l1', 'screens[4].explain.text', 500)
+E('l1', 'screens[7].widget.options[2].why', 333 + 333); E('l1', 'screens[7].hints[2].text', 333)
+E('l1', 'screens[8].prose', 700); E('l1', 'screens[8].prose', 300)
+for v in ('6,000', '2,000', '3,000', '1,000', '0.58', '0.52', '0.61', '1.80'):
+    E('l1', 'screens[10].prose', v)
+E('l1', 'screens[10].hints[1].text', round(0.61 - 0.58, 2)); E('l1', 'screens[10].hints[1].text', round(0.61 - 0.52, 2))
+E('l1', 'quiz[0].feedback.correct', 1 / 6); E('l1', 'quiz[0].feedback.byKey.fifth', 1 / 5)
+for v in (400, 100, 500):
+    E('l1', 'quiz[1].prose', v)
+# l2
+E('l2', 'screens[0].feedback.correct', 1.6 / 3); E('l2', 'screens[2].feedback.correct', 1.6 / 3)
+E('l2', 'screens[1].prose', SEEDS[-1])
+lv.claim(round(1000 * 0.3 * (0.6 - 1.6 / 3) / (1000 * 0.1 * (0.6 - 1.6 / 3)), 9) == 3, 'l2: the floor at 0.3 is three times the floor at 0.1', covers=[0.3 / 0.1])
+E('l2', 'screens[4].hints[2].text', round(2 * math.sqrt(1000) + 0.5 / math.sqrt(1000) - sd, 2))   # -zeta(1/2) = 1.4604, the constant in the sum
+E('l2', 'screens[5].hints[2].text', 3)
+E('l2', 'screens[6].prose', 500)
+for v in ('200,000', '0.62', '0.58', '1.50'):
+    E('l2', 'screens[10].prose', v)
+E('l2', 'screens[10].hints[1].text', round(0.62 - 0.58, 2))
+E('l2', 'quiz[0].prose', 0.2)
+# l3
+E('l3', 'screens[0].title', 6); E('l3', 'screens[0].hints[1].text', round(0.6 * 0.4, 2))
+lv.claim(round(math.sqrt(0.24 / 10) / math.sqrt(0.55 * 0.45 / 100)) == 3, 'l3 hook: C\'s standard error is about three times B\'s', covers=[3])
+lv.claim(round((1 / (4 * 100 * 0.01)) / (1 / (4 * 100 * 0.1))) == 10, 'l3 Chebyshev slip: dividing by epsilon gives ten times too small a bound', covers=[10])
+E('l3', 'screens[3].hints[2].text', round(math.exp(-8), 6)); C(abs(2 * hz(400, 0.1) / hz(400, 0.1) - 2) < 1e-12, 'l3 the two-sided bound doubles the one-sided', covers=[2])
+rows5 = J('l3', 'screens[5].widget.rows')
+E('l3', 'screens[5].widget.rows[1][4]', round(0.55 + bon(100, 50), 4))
+E('l3', 'screens[5].widget.rows[2][3]', round(bon(100, int(rows5[2][2])), 4)); E('l3', 'screens[5].widget.rows[2][4]', round(0.60 + bon(100, int(rows5[2][2])), 4))
+E('l3', 'screens[5].hints[2].text', round(2 * math.log(100) / 10, 5))
+E('l3', 'screens[6].prose', round(2 * math.log(1000), 4))
+E('l3', 'screens[6].widget.options[1].why', 900); E('l3', 'screens[6].widget.options[1].why', round(bon(1000, 900), 2)); E('l3', 'screens[6].widget.options[1].why', round(0.62 + bon(1000, 900), 2))
+E('l3', 'screens[6].widget.options[2].why', round(bon(1000, 8), 2)); E('l3', 'screens[6].widget.options[2].why', round(0.58 + bon(1000, 91), 2))
+E('l3', 'screens[6].feedback.correct', round(bon(1000, 8), 4)); E('l3', 'screens[6].feedback.correct', round(0.5 + bon(1000, 8), 4))
+E('l3', 'screens[8].prose', SEEDS[-1]); E('l3', 'screens[8].prose', '40,000'); E('l3', 'screens[8].prose', '50,000')
+E('l3', 'screens[10].prose', round(2 * math.log(60), 4)); E('l3', 'screens[10].hints[2].text', round(2 * math.log(60) / 4, 4))
+E('l3', 'quiz[0].feedback.correct', round(2 * math.log(1000), 4))
+# l4
+E('l4', 'screens[0].explain.text', 31); E('l4', 'screens[0].explain.text', 31 + 21)
+E('l4', 'screens[1].canvas.derive.caption', 1 + 10)
+E('l4', 'screens[4].prose', '20,000'); E('l4', 'screens[4].explain.text', round(1 - 0.69, 2))
+lv.claim(round(gr / ts) == 3, f'l4: greedy {gr:.1f} is about three times Thompson {ts:.1f}', covers=[round(gr / ts)])
+E('l4', 'screens[8].hints[0].text', 45); E('l4', 'screens[8].hints[0].text', 55); E('l4', 'screens[8].hints[1].text', 50 + 45); E('l4', 'screens[8].hints[1].text', 10 + 55)
+E('l4', 'screens[10].hints[0].text', 5); E('l4', 'screens[10].hints[0].text', 3); C((1 + 5, 1 + 3) == (6, 4), 'l4 T is Beta(6, 4) after 5 wins and 3 losses')
+E('l4', 'quiz[0].explain.text', 3); E('l4', 'quiz[1].prose', 0.85)
+# review
+E('review', 'items[0].feedback.correct', 1 / 21); E('review', 'items[0].feedback.byKey.twentieth', 1 / 20); E('review', 'items[0].explain.text', round(0.45 / 21, 4))
+for v in (100, 250, 650):
+    E('review', 'items[1].prose', v)
+E('review', 'items[1].feedback.byKey.reward', 1000 * 0.7)
+E('review', 'items[2].explain.text', 5000 * 0.05)
+E('review', 'items[4].prose', round(2 * math.log(200), 4)); E('review', 'items[4].widget.options[1].why', round(bon(200, 70), 4))
+E('review', 'items[4].feedback.correct', round(sc[1], 4)); E('review', 'items[4].explain.text', round(bon(200, 9), 4))
+E('review', 'items[5].feedback.correct', 2 * 0.05 ** 2); E('review', 'items[5].feedback.correct', round(math.log(100) / (2 * 0.05 ** 2), 2))
+E('review', 'items[5].feedback.byKey.no-two', 0.05 ** 2); E('review', 'items[5].explain.text', round(math.log(100), 4))
+E('review', 'items[6].widget.options[2].why', round(5 / 7, 4)); E('review', 'items[6].explain.text', 31)
+E('review', 'items[7].explain.text', 3)
+# homework
+E('homework', 'items[0].explain.text', len(range(20)) - 1)
+for v in ('0.30', '0.42', '0.50', '0.58', '20,000'):
+    E('homework', 'items[3].prose', v)
+E('homework', 'items[3].feedback.correct', round(0.58 - 0.45, 2)); E('homework', 'items[3].feedback.byKey.worst', round(0.58 - 0.30, 2))
+C(abs(sum([0.30, 0.42, 0.50, 0.58]) / 4 - 0.45) < 1e-12, 'homework: the mean hit chance is 0.45')
+E('homework', 'items[4].feedback.correct', 0.05 ** 2); E('homework', 'items[4].feedback.correct', round(2 * math.log(10000) / 0.05 ** 2, 1))
+E('homework', 'items[4].explain.text', round(2 * math.log(10000), 4))
+E('homework', 'items[5].widget.options[3].why', '40,000'); E('homework', 'items[5].widget.options[3].why', '50,000')
+# problems
+C(round(p2 * 3) == 2, 'problems: A wins the draw two times in three', covers=[2])
+E('problems', 'items[0].parts[3].question', round(math.gamma(4) / math.gamma(2) ** 2)); E('problems', 'items[0].parts[3].feedback.correct', 1 / 3); E('problems', 'items[0].parts[3].feedback.correct', 1 / 4)
+C(abs(stats.beta(2, 2).pdf(0.3) - 6 * 0.3 * 0.7) < 1e-12, 'problems: the Beta(2, 2) density is 6x(1 - x)')
+E('problems', 'items[1].parts[3].feedback.correct', round(0.07 ** 2, 4)); E('problems', 'items[1].parts[3].feedback.correct', round(2 * math.log(50) / 0.0049, 1))
+E('problems', 'items[2].prose', 0.35); E('problems', 'items[2].prose', 0.47)
+E('problems', 'items[2].parts[0].explain.text', round(0.35 + 0.47 + 0.52 + 0.58, 2)); E('problems', 'items[2].parts[1].feedback.byKey.worst', round(0.58 - 0.35, 2))
+E('problems', 'items[2].parts[2].question', '50,000')
 
 lv.check_wrongs()
 lv.report()

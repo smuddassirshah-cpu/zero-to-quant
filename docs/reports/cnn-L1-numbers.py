@@ -29,7 +29,7 @@ sys.path.insert(0, AI)
 from autograd import Tensor, grad_check, sgd_step  # noqa: E402
 from cnn_ops_l1 import conv1d, conv2d  # noqa: E402
 
-lv = Level('cnn', 1)
+lv = Level('cnn', 1, coverage='strict')
 E = lv.expect
 
 
@@ -329,5 +329,96 @@ with np.errstate(all='ignore'):
                 got = first_fail(w, m['source'])
                 lv.claim(got == m['test'], f'{lab} mutant "{m["symptom"][:40]}" first fails test {m["test"]} (got {got})')
 print(f'code widgets {nw}, mutants {nm}')
+
+# =================== 8. strict coverage (session AO backlog): inputs, working and parameters at their paths ===================
+# l1: the closes the options quote, the weighted working, the kernels the quiz names
+E('l1', 'screens[0].widget.options[0].text', 1 / 3); E('l1', 'screens[6].prose', 1 / 3)
+for j in (4, 5, 6):
+    E('l1', 'screens[0].widget.options[0].text', C[j])
+E('l1', 'screens[0].widget.options[2].text', C[7])
+E('l1', 'screens[2].hints[2].text', 250 - len(corr1(range(250), [1] * 20)) + 1)       # the window length back from the 231 outputs
+for t in range(2):
+    terms = [round(kw[j] * C[t + j], 4) for j in range(3)]
+    for v in terms:
+        E('l1', 'screens[3].explain.text', v)
+    lv.claim(abs(sum(terms) - yw[t]) < 1e-9, f'l1 weighted output {t}: the three products add to {yw[t]:.3f}')
+E('l1', 'screens[3].hints[1].text', C[1]); E('l1', 'screens[3].hints[1].text', C[2])
+lv.claim(len(lv.files['l1-rolling-mean-is-convolution']['screens'][9]['widget']['tests']) == 5, 'l1 rolling widget: 5 hidden tests')
+lv.literal('a seeded 30-day path', why='l1 screens[9] how: the length of the seeded test path, a chosen test parameter')
+qk = [0.25, 0.5, 0.25]
+lv.claim(np.allclose(np.convolve(C, qk, 'valid'), corr1(C, qk)), 'l1 quiz[1]: the symmetric kernel gives the same outputs flipped or not')
+E('l1', 'quiz[1].prose', qk[0]); E('l1', 'quiz[2].prose', 0.25)
+# l2: the spike day, the plotted day of each peak, the bend working
+SPIKE = 18
+lv.claim(int(np.argmax(sp)) + 2 == SPIKE and int(np.argmin(d2)) + 1 == SPIKE, 'l2 both peaks are the windows centred on day 18')
+E('l2', 'screens[0].feedback.generic', SPIKE); E('l2', 'screens[5].explain.text', SPIKE)
+E('l2', 'screens[0].explain.text', int(np.argmax(sp)) + 4); E('l2', 'screens[0].explain.text', int(np.argmin(d2)) + 2)   # plotted on each window's last day
+E('l2', 'screens[2].explain.text', 10 * 11)
+E('l2', 'screens[4].question', C[1]); E('l2', 'screens[4].question', C[2])
+E('l2', 'screens[4].hints[2].text', round(C[0] + C[2], 2)); E('l2', 'screens[4].hints[2].text', round(2 * C[1], 2))
+E('l2', 'screens[4].explain.text', round(C[1] - C[2], 2)); E('l2', 'screens[4].explain.text', round(C[1] - C[0], 2))
+E('l2', 'screens[6].question', int(np.argmax(bt)))
+E('l2', 'screens[7].hints[1].text', C[1]); E('l2', 'screens[7].hints[2].text', round(2 * C[0], 2))
+w8, k8 = np.array([101, 105, 101.]), np.array([1, 3, 1.])
+base = np.array([-1, 2, -1.])
+lv.claim(np.allclose(k8 - k8.mean(), 2 / 3 * base) and np.allclose(w8 - w8.mean(), 4 / 3 * base) and abs(ncorr_b(list(w8), list(k8))[0] - 1) < 1e-12,
+         'l2 trap: (1, 3, 1) centres to 2/3(-1, 2, -1), (101, 105, 101) to 4/3(-1, 2, -1), r = 1')
+E('l2', 'screens[8].feedback.correct', 2 / 3); E('l2', 'screens[8].explain.text', 4 / 3); E('l2', 'screens[8].widget.options[0].text', w8[1])
+sq = [t * t for t in range(1, 6)]
+lv.claim(corr1(sq, [1, -2, 1]) == [2, 2, 2], 'l2 the bend of 1, 4, 9, 16, 25 is 2 everywhere')
+E('l2', 'screens[10].explain.text', sq[-1])
+E('l2', 'screens[11].widget.how', 0.95); E('l2', 'screens[11].widget.how', 0.9)
+E('l2', 'screens[11].feedback.byKey.test-1', [t for t, v in enumerate(rv) if v > 0.95][0])
+E('l2', 'screens[11].feedback.byKey.test-1', int(np.argmax(V)))
+lv.claim(int(np.argmax(V)) == [t for t, v in enumerate(rv) if v > 0.95][0] + 2, 'l2 the tripled minute is the centre of the one window flagged at 0.95')
+E('l2', 'quiz[0].widget.options[3].text', 1 / 2)
+q1k, q1w = np.array([1, 0, -1.]), np.array([4, 2, 0.])
+E('l2', 'quiz[1].feedback.correct', float(q1w @ q1w)); E('l2', 'quiz[1].explain.text', float((q1k @ q1k) * (q1w @ q1w)))
+# l3: the 1 by 1 kernel, the output shapes the options list
+E('l3', 'screens[6].prose', 0.25)
+n7, k7, f7, c7 = 32, 3, 16, 3
+E('l3', 'screens[7].widget.options[0].text', n7 - k7 + 1); E('l3', 'screens[7].widget.options[1].text', n7)
+E('l3', 'screens[7].widget.options[2].text', f7 * c7)
+lv.literal('double', why='l3 screens[8]: "a double loop" names two nested loops, not a multiple')
+E('l3', 'quiz[2].widget.options[1].text', 4 * 8)
+E('review', 'items[5].widget.options[1].text', 6 * 3)
+# l4: the data, the plane's parabola, the summed-loss run, the short-kernel floor, the check's scales
+E('l4', 'screens[0].prose', len(x))
+n40 = len(lv.files['l4-learning-a-kernel']['screens'][0]['canvas']['params']['series'][0]['values'])
+E('l4', 'screens[0].prose', n40)
+A2 = A[:, 2]; resid = y - A[:, :2] @ kls[:2]
+qa = float(np.mean(A2 ** 2)); qb = float(np.mean(A2 * resid)) / qa; qc = float(np.mean((resid - qb * A2) ** 2))
+lv.claim(abs(qb - kls[2]) < 1e-9 and abs(qc - floor) < 1e-12, 'l4 plane: the k2 parabola bottoms at the least-squares weight and the floor')
+E('l4', 'screens[1].canvas.derive.caption', f'{qa:.6f}'); E('l4', 'screens[1].canvas.derive.caption', f'{qb:.6f}'); E('l4', 'screens[1].canvas.derive.caption', f'{qc:.6f}')
+E('l4', 'screens[1].explain.text', round(kls[2], 4))
+E('l4', 'screens[3].explain.text', '10^{-6}'); E('l4', 'summary.ideas[1]', '10^{-6}')
+E('l4', 'screens[4].prose', round(kls[1], 3))
+E('l4', 'screens[5].prose', f'{hs[2]:,.0f}')
+E('l4', 'screens[5].widget.options[0].text', len(y)); E('l4', 'screens[5].widget.options[2].text', len(x))
+E('l4', 'screens[6].prose', len(X5)); E('l4', 'screens[6].prose', round(k5[1], 3)); E('l4', 'screens[6].prose', round(k5[2], 3))
+E('l4', 'screens[6].hints[2].text', round(0.3 ** 2, 2)); E('l4', 'screens[6].hints[2].text', 0.5 ** 2)
+r30_0 = np.random.default_rng(30).standard_normal(50)
+r30 = np.random.default_rng(30); x30 = r30.standard_normal(50) * 1e4; k30 = r30.standard_normal(4)
+xt30, kt30 = Tensor(x30), Tensor(k30.copy()); (conv1d(xt30, kt30) ** 2).mean().backward()
+gmax = float(np.abs(kt30.grad).max())
+lv.claim(1e7 < gmax < 1e9, f'l4 check widget: signal times 10^4 gives kernel gradients near 10^8 (max {gmax:.2e})')
+E('l4', 'screens[10].prose', '10^{-5}'); E('l4', 'screens[10].widget.how', '10^{-6}'); E('l4', 'screens[10].widget.how', f'10^{round(math.log10(np.abs(x30).max() / np.abs(r30_0).max()))}')
+E('l4', 'screens[10].widget.how', f'10^{round(math.log10(gmax))}')
+E('l4', 'screens[11].hints[2].text', '5/250'); E('l4', 'screens[11].hints[2].text', 5 / 250 * 100)
+E('l4', 'quiz[0].feedback.correct', 2 / 3); E('l4', 'quiz[2].explain.text', round(0.6 ** 2, 2))
+E('l4', 'quiz[1].question', 100 * 100)
+# review, homework: the summed-loss sizes
+E('review', 'items[6].feedback.correct', 2 / 3); E('review', 'items[8].question', 500); E('homework', 'items[7].prose', 500)
+# problems: the eight closes, the weighted working, the second loss
+for v in xs8:
+    E('problems', 'items[1].prose', v)
+E('problems', 'items[1].prose', 0.25)
+for j, wj in enumerate([0.25, 0.25, 0.5]):
+    E('problems', 'items[1].parts[1].explain.text', wj * xs8[1 + j])
+E('problems', 'items[2].parts[0].feedback.correct', e3[0] ** 2)
+E('problems', 'items[2].parts[2].explain.text', round(0.1 * g[0], 5))
+for v in e3n:
+    E('problems', 'items[2].parts[3].feedback.correct', round(abs(v), 4))
+E('problems', 'items[2].parts[3].explain.text', round(corr1(x3, k3n)[2], 4))
 lv.check_wrongs()
 lv.report()
