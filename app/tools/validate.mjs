@@ -2399,6 +2399,23 @@ const checkMock = (file, id, doc, cur) => {
     });
   } else paperOf(doc, '');
 };
+/* [longest-key] (ENGINE-BACKLOG 1311, engine pass AM; review-mock-ml): in an exam, mock or bank file, the correct option is the longest (or tied for longest) of its choice item in over 70% of at least 5
+   choice items: the key carries the full reason, so a learner can pick it unread. One warning per file; give every option a reason of like length. */
+const longestKeyAdvisory = (file, doc) => {
+  let n = 0, longest = 0;
+  const len = (o) => String(isObj(o) ? o.text : o).replace(/\$/g, '').length;
+  const walk = (x) => {
+    if (Array.isArray(x)) x.forEach(walk);
+    else if (isObj(x)) {
+      if (x.kind === 'choice' && Array.isArray(x.options) && x.options.length >= 3 && x.options.filter(o => isObj(o) && o.correct === true).length === 1) {
+        n++; const k = len(x.options.find(o => o.correct === true)); if (x.options.every(o => len(o) <= k)) longest++;
+      }
+      Object.values(x).forEach(v => { if (v && typeof v === 'object') walk(v); });
+    }
+  };
+  walk(doc);
+  if (n >= 5 && longest / n > 0.7) warn(file, '', `[longest-key] the correct option is the longest or tied for longest in ${longest} of ${n} choice items: it carries the full reason, so a learner can pick it unread; give the other options a reason of like length`);
+};
 const checkExam = (file, id, doc, cur) => {
   const topicExam = id.startsWith('topic-');
   if (doc.id !== id) err(file, 'id', `id "${doc.id}" must match the file name "${id}"`);
@@ -2839,6 +2856,7 @@ listJSON(examDir).forEach(f => {
   { const d = r.data, ps = Array.isArray(d.parts) ? d.parts.filter(p => p && p.kind === 'paper') : [d]; examMinutesManifest[id] = ps.reduce((a, p) => a + (+p.minutes || 60), 0); }
   examDocs.set(id, { file, versionOf: r.data && r.data.versionOf });
   guard(file, () => checkExam(file, id, r.data, cur));
+  guard(file, () => longestKeyAdvisory(file, r.data));
 });
 
 /* Interview bank */
@@ -2849,6 +2867,7 @@ listJSON(bankDir).forEach(f => {
   const r = readJSON(file); if (!r.data) return;
   manifest.push(`bank/${f}`); noteSample(file, `bank/${f}`, r.data); bankData.set(id, r.data);
   guard(file, () => checkBank(file, id, r.data, cur));
+  guard(file, () => longestKeyAdvisory(file, r.data));
 });
 
 /* ---------- Prep paths: content/prep.json (ENGINE-BACKLOG 455, docs/AUTHORING.md section 10) ---------- */

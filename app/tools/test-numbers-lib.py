@@ -280,4 +280,12 @@ print(f"{'PASS' if ok_o else 'FAIL'} _stated survives 10^434 and keeps 10^3")
 if not ok_o:
     sys.exit(1)
 
+# ENGINE-BACKLOG 1308 (engine pass AM): a number written straight after \\sqrt{ is read by _numbers and _stated
+_sq = _nl._numbers(r'$\\sqrt{0.81 \\times 0.19/300}$ and $\\sqrt{18}$')
+_sqs = [v for v, *_ in _nl._stated(r'The error is $\\sqrt{0.81 \\times 0.19/300} = 0.0226$.')]
+ok_s = all(any(abs(x - y) < 1e-9 for x in _sq) for y in (0.81, 0.19, 300.0, 18.0)) and any(abs(v - 0.81) < 1e-9 for v in _sqs) and any(abs(v - 0.19) < 1e-9 for v in _sqs)
+print(f"{'PASS' if ok_s else 'FAIL'} numbers after \\sqrt{{ are read (1308)")
+if not ok_s:
+    sys.exit(1)
+
 sys.exit(0 if ok and ok_f else 1)

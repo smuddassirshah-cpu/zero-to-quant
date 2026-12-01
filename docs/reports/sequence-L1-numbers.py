@@ -564,4 +564,6 @@ LIT('8.9 \\times 10^{-16}', why='0.5^50, checked by a claim above; the scientifi
 LIT('0.96 \\times 10^{-6}', why='0.63^30, checked by a claim above; the scientific form is read apart from it')
 LIT('four times', why='an LSTM has four weight sets per unit and a GRU three, a cost stated in the model answer')
 lv.claim(abs(math.sqrt(1.2) - 1.0954) < 5e-5, 'the eigenvalues of [[0, -1.2], [1, 0]] have size sqrt(1.2) = 1.0954')
+# engine pass AM (1308): numbers inside \sqrt{} are now read by coverage; homework-1 item 3 prints \sqrt{0.61}, the size of 0.5 +- 0.6i
+lv.claim(abs(0.5 ** 2 + 0.6 ** 2 - 0.61) < 1e-12 and abs(math.sqrt(0.61) - 0.7810) < 5e-5, 'the eigenvalues 0.5 +- 0.6i have size sqrt(0.61) = 0.7810', covers=[0.61])
 lv.report()

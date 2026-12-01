@@ -145,7 +145,8 @@ put('bank/xnum.json', { id: 'xnum', items: [{ id: 'x1', tags: ['t'], prose: 'Fun
 r = run(['--bank', 'xnum', '--no-code', '--cross-numbers']);
 check('--cross-numbers: three shared figures under new words is an advisory (exit 0)', r.status === 0 && /bank\/xnum\.json:items\[0\]\s+<-\s+courses\/c1\/review-9\.json:items\[0\]\s+3 shared numbers/.test(r.stdout), r.stdout);
 check('--cross-numbers: standard constants alone are not listed', !/items\[1\]\s+<-.*shared numbers/.test(r.stdout), r.stdout);
-check('without --cross-numbers the mode is off', !/shared numbers/.test(run(['--bank', 'xnum', '--no-code']).stdout));
+check('a bank target runs the mode by default (engine pass AM, 1306)', /items\[0\]\s+<-.*3 shared numbers/.test(run(['--bank', 'xnum', '--no-code']).stdout));
+check('--no-cross-numbers switches the default off', !/\d shared numbers \(/.test(run(['--bank', 'xnum', '--no-code', '--no-cross-numbers']).stdout));
 r = run(['--cross-numbers-all']);
 check('--cross-numbers-all lists the pair once', (r.stdout.match(/4812|shared numbers \(/g) || []).length >= 1 && (r.stdout.match(/review-9\.json:items\[0\]|xnum\.json:items\[0\]/g) || []).length === 2, r.stdout);
 

@@ -1519,7 +1519,17 @@ const main = async () => {
           await reopen(xr(ex, seed));
           await page.evaluate(() => ZQ.test.continue());
           await page.waitForFunction(() => window.ZQExam && ZQExam.handles().length, null, { timeout: opt.timeout });
-          return page.evaluate(() => ZQExam.handles().map(h => (h && h.item && h.item.drawn ? h.item.drawn.uid : null)).filter(Boolean));
+          const read = () => page.evaluate(() => ZQExam.handles().map(h => (h && h.item && h.item.drawn ? h.item.drawn.uid : null)).filter(Boolean));
+          /* ENGINE-BACKLOG 1309: every paper in turn (hand one in, begin the next), not the first paper only, so a later paper's draw entries are counted against its own handles */
+          const uids = await read();
+          for (let k = 1; k < papers.length; k++) {
+            await page.evaluate(() => ZQExam.submit());
+            await page.waitForFunction(() => ZQ.test.current().kind === 'start', null, { timeout: opt.timeout });
+            await page.evaluate(() => ZQ.test.continue());
+            await page.waitForFunction(() => window.ZQExam && ZQExam.handles().length, null, { timeout: opt.timeout });
+            uids.push(...await read());
+          }
+          return uids;
         };
         /* the entries of an exam share one used set (the engine's draw): an item an earlier entry could claim is not counted again */
         const claimed = new Set();

@@ -13,6 +13,9 @@
 // Cross-content numbers (protocol 6, review-delta-bank-2 findings 1 to 4): --cross-numbers [n] lists, as advisory, any target item sharing n or more (default 3) distinctive numbers
 //   with an item of any other file (course screens, quizzes, sets, exams, the bank), and --cross-numbers-all does it for every item of the content (each pair once). The numbers are those the
 //   item states (its prose, question, options, explanation and right-answer line) and its numeric keys and slip values; standard constants (0.05, 1.96, ...) and any number that more than 1000 items hold are left out; a pair needs n shared numbers of which at least two are held by 300 items or fewer (--cross-df, --cross-weak). A lesson screen or quiz item against another lesson's is not listed; --cross-numbers-all lists the pairs, most shared numbers first.
+// Engine pass AM (1305, 1306, 1312): every target but a lesson is also held by option set (hard: a choice or multi with the same 3+ non-trivial options, order ignored; --option-df, --no-option-set) and by stem (advisory, hard
+//   with --strict-stem: a question of --stem-words (7) or more words, or prose + question, equal after normalisation); --exam and --bank run --cross-numbers by default (--no-cross-numbers off); a code item's solution is
+//   compared with lesson and drill solutions after renaming identifiers (advisory, --code-sim 0.4, --no-code-sim).
 // Exit 1 on any hit. A hit is a shared word n-gram (default 8 tokens, numbers normalised to "#")
 // or a 5-word shingle Jaccard at or above the threshold (default 0.5).
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
@@ -130,12 +133,46 @@ function formulasOf(strings) {
 }
 const sigLen = (f) => (f.match(/\\[a-zA-Z]+|[A-Za-z]|\d+(?:\.\d+)?|[^\s]/g) ?? []).filter((t) => !/^[(){}[\],.]$/.test(t)).length;
 const SHARED_PARAMS = Number(opt('--shared-params', 2)), BOILER_F = Number(opt('--boiler-formula', 3));
+// ENGINE-BACKLOG 1305 (engine pass AM): the option sets and the stems of a unit. An exam item that retells a course item with the same four options, or the same stem, passes the n-gram scan
+// because options are read one at a time and a short stem has no run. A choice or multi (anywhere in the unit, parts and screen widgets included) with 3 or more options, 3 of them non-trivial,
+// is held as a set of normalised texts (order ignored); a `question` (alone, or after the `prose` of its node) is held as a normalised string.
+const normOpt = (t) => String(t).toLowerCase().replace(/\\\(|\\\)|\$/g, '').replace(/\\(?:left|right)(?![a-z])/g, '').replace(/\\[,;:! ]|~/g, '').replace(/\\[dt]frac/g, '\\frac').replace(/\\(?:text|mathrm|operatorname)\{([^}]*)\}/g, '$1').replace(/[\s{}\\,;:!?"'`()\u2018\u2019\u201c\u201d]+/g, ' ').replace(/\.(?!\d)/g, ' ').replace(/\s+/g, ' ').trim();
+const STOCK_OPT = new Set('yes no true false none all both neither other same up down higher lower more less increases decreases unchanged depends always never sometimes'.split(' '));
+const SKIP_NODE = new Set(['feedback', 'explain', 'hints', 'hint', 'why', 'wrong', 'solution', 'starter', 'tests', 'rubric', 'model', 'canvas']);
+function optionSets(node, out = []) {
+  if (Array.isArray(node)) { for (const v of node) optionSets(v, out); return out; }
+  if (node && typeof node === 'object') {
+    if (Array.isArray(node.options) && node.options.length >= 3 && node.options.every((o) => typeof o === 'string' || typeof o?.text === 'string')) {
+      const set = [...new Set(node.options.map((o) => normOpt(typeof o === 'string' ? o : o.text)).filter(Boolean))].sort();
+      if (set.length >= 3 && !set.every((o) => /^(?:-?[\d.]+(?:\s*(?:frac|\/)?\s*[\d.]+)*|frac\s*[\d.\s]+|[\d.\s-]+%?)$/.test(o)) && set.filter((o) => !STOCK_OPT.has(o) && o.length >= 2).length >= 3) out.push(set.join('\u0001'));
+    }
+    for (const [k, v] of Object.entries(node)) if (!SKIP_NODE.has(k) && v && typeof v === 'object') optionSets(v, out);
+  }
+  return out;
+}
+// A stem is held after its standard instruction sentences (STOPLIST) are cut. A `question` alone counts from 7 words of text (--stem-words) (a short "What is cos theta?" is the same words in a hundred setups); a node's
+// `prose` and `question` together count from 3, since the same setup and the same ask is a retelling of any length.
+const stemKey = (t) => { let x = String(t).toLowerCase(); for (const re of STOPLIST) x = x.replace(re, ' '); return normOpt(x); };
+const MIN_STEM_WORDS = Number(opt("--stem-words", 7));
+const wordCount = (k) => (k.match(/[a-z]{2,}/g) ?? []).length;
+function stemsOf(node, out = []) {
+  if (Array.isArray(node)) { for (const v of node) stemsOf(v, out); return out; }
+  if (node && typeof node === 'object') {
+    if (typeof node.question === 'string') {
+      const q = stemKey(node.question);
+      if (wordCount(q) >= MIN_STEM_WORDS) out.push(q);
+      if (typeof node.prose === 'string') { const pq = stemKey(node.prose + ' ' + node.question); if (wordCount(pq) >= 3) out.push(pq); }
+    }
+    for (const [k, v] of Object.entries(node)) if (!SKIP_NODE.has(k) && v && typeof v === 'object') stemsOf(v, out);
+  }
+  return out;
+}
 // Units: one lesson screen / quiz item / review item / homework item / exam item / drill / bank item.
 const taught = new Set();   // `course|formula` of every formula.tex of a lesson screen (ENGINE-BACKLOG 1062)
 function unitsOf(file, rel) {
   const d = rd(file), u = [];
   const qOf = (node) => (node && typeof node === 'object' ? [node.prose, node.question, ...(Array.isArray(node.parts) ? node.parts.flatMap((p) => [p && p.prose, p && p.question]) : [])].filter((x) => typeof x === 'string') : []);
-  const add = (path, node) => { const out = []; collect(node, out, false); const tk = tokens(out); if (tk.length) u.push({ file: rel, path, tk, qtk: tokens(qOf(node)), nums: numbersOf(out), xn: [...numbersOf([...out, ...keyNumbers(node)])].filter((n) => !CONSTS.has(n)), forms: formulasOf(out) }); };
+  const add = (path, node) => { const out = []; collect(node, out, false); const tk = tokens(out); if (tk.length) u.push({ file: rel, path, tk, qtk: tokens(qOf(node)), nums: numbersOf(out), xn: [...numbersOf([...out, ...keyNumbers(node)])].filter((n) => !CONSTS.has(n)), forms: formulasOf(out), osets: optionSets(node), stems: stemsOf(node) }); };
   if (rel.startsWith('courses/')) {
     (d.screens ?? []).forEach((s, i) => add(`screens[${i}]`, s));
     // ENGINE-BACKLOG 1062: a formula a lesson screen shows in its `formula.tex` is taught by the course; a problem set that uses it is not copying a setup
@@ -244,6 +281,29 @@ function scanQuestionRuns(rel, targetUnits, selfId) {
   }
   return hits;
 }
+// ENGINE-BACKLOG 1305: the same option set, or the same stem, as another unit (hard hits). A set or stem held by more than OPT_DF units is boilerplate. Lesson files are not targets (a course repeats its own
+// stems on purpose); every other target is held against every unit of every other file, and an exam against the other papers of its own family only through the family id.
+const OPT_DF = Number(opt('--option-df', 4));
+const optIdx = new Map(), stemIdx = new Map();
+corpus.forEach((x, i) => {
+  for (const [idx, list] of [[optIdx, x.osets], [stemIdx, x.stems]]) for (const k of new Set(list ?? [])) { let a = idx.get(k); if (!a) idx.set(k, (a = [])); a.push(i); }
+});
+function scanChoiceStem(rel, targetUnits, selfId) {
+  if (has('--no-option-set') || /^courses\/[^/]+\/l\d/.test(rel)) return [];
+  const hits = [];
+  for (const t of targetUnits) for (const [kind, idx, list] of [['option-set', optIdx, t.osets], ['stem-match', stemIdx, t.stems]]) {
+    for (const k of new Set(list ?? [])) {
+      const a = idx.get(k) ?? [];
+      if (a.length > OPT_DF + 1) continue;
+      for (const i of a) {
+        const s = corpus[i];
+        if (s.file === rel || (selfId && s.id === selfId && s.file.startsWith('exams/') && rel.startsWith('exams/'))) continue;
+        hits.push({ target: `${rel}:${t.path}`, source: `${s.file}:${s.path}`, kind, ngram: k.split('\u0001').slice(0, 4).join(' | ').slice(0, 120), score: 0 });
+      }
+    }
+  }
+  return hits;
+}
 // Shared numbers (614): a course set item with three or more non-trivial numbers in common with one lesson screen of the same course.
 function scanNumbers(rel, targetUnits) {
   const m = rel.match(/^courses\/([^/]+)\/(?:review|homework)/);
@@ -330,8 +390,57 @@ function scanCode(rel, abs = join(C, rel)) {
   return hits;
 }
 
+// ENGINE-BACKLOG 1312 (engine pass AM, review-mock-ml): a code item's reference solution against the solutions of every lesson, review, homework and drill code widget, after renaming. A task
+// reimplemented under a new name (returns_to_go for returns_from_episode) passes the name check. Comments, docstrings and string and number values are dropped, every identifier that is not a keyword,
+// a builtin or a method name (after a dot) is renamed by first occurrence, and the token 4-shingles are compared by Jaccard: a lexical stand-in for an AST comparison (the tool has no Python parser).
+// Advisory (exit 0); --code-sim sets the threshold (default 0.4), --no-code-sim switches it off.
+const KEEP_ID = new Set(('def return if elif else for while in not and or is None True False lambda import from as class with try except raise yield pass break continue range len sum min max abs round sorted ' +
+  'enumerate zip map filter any all list dict set tuple float int str print np pd math numpy pandas self const auto void bool double long unsigned size_t std vector string include using namespace template typename ' +
+  'struct public private static inline constexpr new delete this nullptr true false switch case default do').split(' '));
+function normCode(src) {
+  const t = String(src).replace(/"""[\s\S]*?"""|'''[\s\S]*?'''/g, ' ').replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ').replace(/^[ \t]*#(?!\s*(?:include|define))[^\n]*|[ \t]#[^\n]*/gm, ' ');
+  const toks = t.match(/[A-Za-z_]\w*|\d+(?:\.\d+)?(?:e[+-]?\d+)?|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|==|!=|<=|>=|\*\*|\/\/|->|::|\+=|-=|\*=|\/=|\S/g) ?? [];
+  const ren = new Map(), out = [];
+  toks.forEach((k, i) => {
+    if (/^\d/.test(k)) out.push('N');
+    else if (/^["']/.test(k)) out.push('S');
+    else if (/^[A-Za-z_]/.test(k)) {
+      if (KEEP_ID.has(k) || toks[i - 1] === '.') out.push(k);
+      else { if (!ren.has(k)) ren.set(k, 'v' + ren.size); out.push(ren.get(k)); }
+    } else out.push(k);
+  });
+  return out;
+}
+const shingles4 = (tk) => { const o = new Set(); for (let i = 0; i + 4 <= tk.length; i++) o.add(tk.slice(i, i + 4).join(' ')); return o; };
+function solutionsOf(node, path, out) {
+  if (Array.isArray(node)) node.forEach((v, i) => solutionsOf(v, `${path}[${i}]`, out));
+  else if (node && typeof node === 'object') {
+    if (typeof node.solution === 'string' && (typeof node.starter === 'string' || Array.isArray(node.tests))) { const tk = normCode(node.solution); if (tk.length >= 25) out.push({ path, sh: shingles4(tk), n: tk.length }); }
+    for (const [k, v] of Object.entries(node)) if (v && typeof v === 'object') solutionsOf(v, path ? `${path}.${k}` : k, out);
+  }
+}
+const CODE_SIM = Number(opt('--code-sim', 0.4));
+let codeIdx = null;
+function scanCodeSimilar(rel, abs = join(C, rel)) {
+  if (has('--no-code-sim') || has('--no-code') || !/^(bank|exams|drills)\//.test(rel)) return [];
+  const mine = []; solutionsOf(rd(abs), '', mine);
+  if (!mine.length) return [];
+  if (!codeIdx) {
+    codeIdx = [];
+    for (const r of listAll()) { if (!r.startsWith('courses/') && !r.startsWith('drills/')) continue; const ws = []; solutionsOf(rd(join(C, r)), '', ws); for (const w of ws) codeIdx.push({ ...w, file: r }); }
+  }
+  const hits = [];
+  for (const m of mine) for (const s of codeIdx) {
+    if (s.file === rel || Math.abs(m.n - s.n) > 0.5 * Math.max(m.n, s.n)) continue;
+    let inter = 0; for (const g of m.sh) if (s.sh.has(g)) inter++;
+    const score = +(inter / (m.sh.size + s.sh.size - inter || 1)).toFixed(2);
+    if (score >= CODE_SIM) hits.push({ target: `${rel}:${m.path}`, source: `${s.file}:${s.path}`, kind: 'code-similar', ngram: `normalised similarity ${score}`, score });
+  }
+  return hits;
+}
+
 // Cross-content numbers (see the header): an inverted index from number to units, so a number held by many units (a stock figure) is dropped.
-const CROSS = has('--cross-numbers') || has('--cross-numbers-all');
+const CROSS = has('--cross-numbers') || has('--cross-numbers-all') || ((has('--exam') || has('--bank')) && !has('--no-cross-numbers'));   // 1306: an exam or a bank is checked for reused numbers by default
 const CROSS_N = Number(opt('--cross-numbers', 3)) || 3, CROSS_DF = Number(opt('--cross-df', 300)), CROSS_WEAK = Number(opt('--cross-weak', 1000));
 const xIdx = new Map();
 if (CROSS) corpus.forEach((x, i) => { for (const n of x.xn ?? []) { let a = xIdx.get(n); if (!a) xIdx.set(n, (a = [])); a.push(i); } });
@@ -384,14 +493,15 @@ if (several) {
 }
 // One line per target item and source file: the best hit (an n-gram hit beats a score, then the higher score).
 const best = new Map();
-for (const t of targets) for (const h of has('--cross-numbers-all') ? scanCross(t.rel, t.units, t.id) : [...scan(t.rel, t.units, t.id), ...scanNumbers(t.rel, t.units), ...scanQuestionRuns(t.rel, t.units, t.id), ...scanCross(t.rel, t.units, t.id), ...scanSetReuse(t.rel, t.units), ...(has('--no-code') ? [] : scanCode(t.rel, t.abs))]) {
+for (const t of targets) for (const h of has('--cross-numbers-all') ? scanCross(t.rel, t.units, t.id) : [...scan(t.rel, t.units, t.id), ...scanNumbers(t.rel, t.units), ...scanQuestionRuns(t.rel, t.units, t.id), ...scanChoiceStem(t.rel, t.units, t.id), ...scanCross(t.rel, t.units, t.id), ...scanSetReuse(t.rel, t.units), ...(has('--no-code') ? [] : scanCode(t.rel, t.abs)), ...scanCodeSimilar(t.rel, t.abs ?? join(C, t.rel))]) {
   const k = `${h.target}|${h.kind === 'code-name' ? 'name:' + h.ngram : h.source.split(':')[0]}`, o = best.get(k);
-  const RANK = { 'code-name': 4, ngram: 3, jaccard: 2, formula: 1.6, params: 1.5, 'question-run': 1.2, numbers: 1, 'cross-numbers': 0.9 };
+  const RANK = { 'code-name': 4, 'code-similar': 1.1, 'option-set': 3.6, 'stem-match': 3.5, ngram: 3, jaccard: 2, formula: 1.6, params: 1.5, 'question-run': 1.2, numbers: 1, 'cross-numbers': 0.9 };
   if (!o || RANK[h.kind] > RANK[o.kind] || (h.kind === o.kind && ((h.count ?? 0) > (o.count ?? 0) || (h.run ?? 0) > (o.run ?? 0) || ((h.run ?? 0) === (o.run ?? 0) && h.score > o.score)))) best.set(k, h);
 }
 const all = [...best.values()];
-if (CROSS) all.sort((x, y) => (y.kind === 'cross-numbers') - (x.kind === 'cross-numbers') || (y.kind === 'cross-numbers' ? y.count - x.count : 0));
-const ADVISORY = new Set(['numbers', 'formula', 'params', 'question-run', 'cross-numbers']);   // shared numbers, a shared formula and shared parameters are advisory: a table of critical values is shared on purpose
+if (CROSS) all.sort((x, y) => (y.kind === 'cross-numbers') - (x.kind === 'cross-numbers') || (y.kind === 'cross-numbers' ? y.count - x.count : 0));   // ranked: the pairs with most shared numbers first
+const STRICT_STEM = has('--strict-stem');   // 1305: a same-stem hit is advisory until the content that has one is cleared (docs/reports/engine-am.md); --strict-stem makes it an error
+const ADVISORY = new Set(['numbers', 'formula', 'params', 'question-run', 'cross-numbers', 'code-similar', ...(STRICT_STEM ? [] : ['stem-match'])]);   // shared numbers, a shared formula and shared parameters are advisory: a table of critical values is shared on purpose
 // Same-course reuse (972): a problem set by default, any other course file with --same-course.
 const sameLines = [];
 let sameErrors = 0;
@@ -411,7 +521,7 @@ const hard = all.filter((h) => !ADVISORY.has(h.kind));
 if (has('--json')) console.log(JSON.stringify([...all, ...sameLines.map((l) => ({ kind: 'same-course-reuse', line: l }))], null, 1));
 else {
   for (const l of sameLines) console.log(l);
-  for (const h of all) console.log(`${h.target}  <-  ${h.source}  ${h.kind === 'code-name' ? `code names ${h.ngram}` : h.kind === 'numbers' || h.kind === 'cross-numbers' ? `${h.count} shared numbers (${h.ngram})` : h.kind === 'formula' ? `shared formula ${h.ngram}` : h.kind === 'params' ? `${h.count} shared parameters (${h.ngram})` : h.kind === 'question-run' ? `stem shares ${h.run} words ("${h.ngram}"), share ${h.share}` : h.kind === 'ngram' ? `ngram "${h.ngram}" run ${h.run}, share ${h.share}, jaccard ${h.score}` : `jaccard ${h.score}`}`);
+  for (const h of all) console.log(`${h.target}  <-  ${h.source}  ${h.kind === 'code-name' ? `code names ${h.ngram}` : h.kind === 'numbers' || h.kind === 'cross-numbers' ? `${h.count} shared numbers (${h.ngram})` : h.kind === 'formula' ? `shared formula ${h.ngram}` : h.kind === 'params' ? `${h.count} shared parameters (${h.ngram})` : h.kind === 'question-run' ? `stem shares ${h.run} words ("${h.ngram}"), share ${h.share}` : h.kind === 'code-similar' ? `reference solution matches after renaming (${h.ngram})` : h.kind === 'option-set' ? `same option set (${h.ngram})` : h.kind === 'stem-match' ? `same stem after normalisation (${h.ngram})` : h.kind === 'ngram' ? `ngram "${h.ngram}" run ${h.run}, share ${h.share}, jaccard ${h.score}` : `jaccard ${h.score}`}`);
   console.log(`${hard.length} hit(s) in ${targets.length} target file(s)${all.length > hard.length ? `, ${all.length - hard.length} advisory (shared numbers, formulas, parameters and stem runs: read them, they may be a shared table of constants or a stock phrase)` : ''}`);
 }
 process.exitCode = hard.length || sameErrors ? 1 : 0;   // not process.exit: piped output must flush
