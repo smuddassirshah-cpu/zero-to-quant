@@ -294,7 +294,7 @@
         }
       },
       "explain": {
-        "text": "$1 - 0.0686 \\times 59/56 = 0.928$. $F = (0.9314/3)/(0.0686/56) = 0.3105/0.001225 = 253.4$, against 253.5 printed from unrounded $R^2$. Its $p$-value, $10^{-32}$, says the factors jointly explain the fund."
+        "text": "$1 - 0.0686 \\times 59/56 = 0.928$. $F = (0.9314/3)/(0.0686/56) = 0.31047/0.001225 = 253.4$, against 253.5 printed from unrounded $R^2$. Its $p$-value, $10^{-32}$, says the factors jointly explain the fund."
       }
     },
     {
@@ -456,7 +456,7 @@
         "generic": "Not quite right. Solve $5/\\sqrt n = 0.1$.",
         "byKey": {
           "no-sq": "50 is $\\sqrt n$. Square it.",
-          "lin": "You divided 5 by 0.02, not 0.1 squared. Solve $\\sqrt n = 50$."
+          "lin": "You squared the 5 but not the 0.1: $25/0.1 = 250$. Square the whole ratio: $(5/0.1)^2 = 2{,}500$."
         }
       },
       "explain": {
@@ -644,22 +644,79 @@
             "compare": "raises"
           }
         ],
-        "how": "Check runs 12 hidden tests on small data sets, at several values of `beta0` and `level`. Each number is compared with math.isclose, within relative or absolute 1e-9. The tests read the values your function returns, not how it finds them. The first run loads NumPy and SciPy if your code imports them, which takes 10 to 30 seconds."
+        "how": "Check runs 12 hidden tests on small data sets, at several values of `beta0` and `level`. Each number is compared with math.isclose, within relative or absolute 1e-9. The tests read the values your function returns, not how it finds them. The first run loads NumPy and SciPy if your code imports them, which takes 10 to 30 seconds.",
+        "mutants": [
+          {
+            "source": "import numpy as np\nfrom scipy import stats\n\ndef slope_check(x, y, beta0=0.0, level=0.95):\n    \"\"\"Fit y = a + b x and test the slope against beta0.\"\"\"\n    x = np.asarray(x, dtype=float)\n    y = np.asarray(y, dtype=float)\n    n = len(x)\n    if n < 3 or np.all(x == x[0]):\n        raise ValueError('need three points and two different x values')\n    bb = (x @ y) / (x @ x)\n    coef = np.array([0.0, bb])\n    resid = y - bb * x\n    sse = resid @ resid\n    r2 = 1 - sse / np.sum((y - y.mean()) ** 2)\n    se = np.sqrt(sse / (n - 2) / np.sum((x - x.mean()) ** 2))\n    b = coef[1]\n    tcrit = stats.t.ppf((1 + level) / 2, n - 2)\n    t = (b - beta0) / se\n    return {'coef': [float(coef[0]), float(b)], 'resid': resid.tolist(),\n            'r2': float(r2), 'se': float(se),\n            'ci': [float(b - tcrit * se), float(b + tcrit * se)],\n            't': float(t), 'reject': bool(abs(t) > tcrit)}\n",
+            "test": 1,
+            "symptom": "no column of ones: line through the origin"
+          },
+          {
+            "source": "import numpy as np\nfrom scipy import stats\n\ndef slope_check(x, y, beta0=0.0, level=0.95):\n    \"\"\"Fit y = a + b x and test the slope against beta0.\"\"\"\n    x = np.asarray(x, dtype=float)\n    y = np.asarray(y, dtype=float)\n    n = len(x)\n    if n < 3 or np.all(x == x[0]):\n        raise ValueError('need three points and two different x values')\n    X = np.column_stack([np.ones(n), x])\n    coef = np.linalg.solve(X.T @ X, X.T @ y)\n    resid = y - X @ coef\n    sse = resid @ resid\n    r2 = 1 - sse / np.sum(y ** 2)\n    se = np.sqrt(sse / (n - 2) / np.sum((x - x.mean()) ** 2))\n    b = coef[1]\n    tcrit = stats.t.ppf((1 + level) / 2, n - 2)\n    t = (b - beta0) / se\n    return {'coef': [float(coef[0]), float(b)], 'resid': resid.tolist(),\n            'r2': float(r2), 'se': float(se),\n            'ci': [float(b - tcrit * se), float(b + tcrit * se)],\n            't': float(t), 'reject': bool(abs(t) > tcrit)}\n",
+            "test": 1,
+            "symptom": "R squared against the sum of squares about 0"
+          },
+          {
+            "source": "import numpy as np\nfrom scipy import stats\n\ndef slope_check(x, y, beta0=0.0, level=0.95):\n    \"\"\"Fit y = a + b x and test the slope against beta0.\"\"\"\n    x = np.asarray(x, dtype=float)\n    y = np.asarray(y, dtype=float)\n    n = len(x)\n    if n < 3 or np.all(x == x[0]):\n        raise ValueError('need three points and two different x values')\n    X = np.column_stack([np.ones(n), x])\n    coef = np.linalg.solve(X.T @ X, X.T @ y)\n    resid = y - X @ coef\n    sse = resid @ resid\n    r2 = 1 - sse / np.sum((y - y.mean()) ** 2)\n    se = np.sqrt(sse / n / np.sum((x - x.mean()) ** 2))\n    b = coef[1]\n    tcrit = stats.t.ppf((1 + level) / 2, n - 2)\n    t = (b - beta0) / se\n    return {'coef': [float(coef[0]), float(b)], 'resid': resid.tolist(),\n            'r2': float(r2), 'se': float(se),\n            'ci': [float(b - tcrit * se), float(b + tcrit * se)],\n            't': float(t), 'reject': bool(abs(t) > tcrit)}\n",
+            "test": 1,
+            "symptom": "SSE over n"
+          },
+          {
+            "source": "import numpy as np\nfrom scipy import stats\n\ndef slope_check(x, y, beta0=0.0, level=0.95):\n    \"\"\"Fit y = a + b x and test the slope against beta0.\"\"\"\n    x = np.asarray(x, dtype=float)\n    y = np.asarray(y, dtype=float)\n    n = len(x)\n    if n < 3 or np.all(x == x[0]):\n        raise ValueError('need three points and two different x values')\n    X = np.column_stack([np.ones(n), x])\n    coef = np.linalg.solve(X.T @ X, X.T @ y)\n    resid = y - X @ coef\n    sse = resid @ resid\n    r2 = 1 - sse / np.sum((y - y.mean()) ** 2)\n    se = np.sqrt(sse / (n - 2) / np.sum(x ** 2))\n    b = coef[1]\n    tcrit = stats.t.ppf((1 + level) / 2, n - 2)\n    t = (b - beta0) / se\n    return {'coef': [float(coef[0]), float(b)], 'resid': resid.tolist(),\n            'r2': float(r2), 'se': float(se),\n            'ci': [float(b - tcrit * se), float(b + tcrit * se)],\n            't': float(t), 'reject': bool(abs(t) > tcrit)}\n",
+            "test": 1,
+            "symptom": "S_xx not centred"
+          },
+          {
+            "source": "import numpy as np\nfrom scipy import stats\n\ndef slope_check(x, y, beta0=0.0, level=0.95):\n    \"\"\"Fit y = a + b x and test the slope against beta0.\"\"\"\n    x = np.asarray(x, dtype=float)\n    y = np.asarray(y, dtype=float)\n    n = len(x)\n    if n < 3 or np.all(x == x[0]):\n        raise ValueError('need three points and two different x values')\n    X = np.column_stack([np.ones(n), x])\n    coef = np.linalg.solve(X.T @ X, X.T @ y)\n    resid = y - X @ coef\n    sse = resid @ resid\n    r2 = 1 - sse / np.sum((y - y.mean()) ** 2)\n    se = np.sqrt(sse / (n - 2) / np.sum((x - x.mean()) ** 2))\n    b = coef[1]\n    tcrit = stats.t.ppf((1 + level) / 2, n - 2)\n    t = b / se\n    return {'coef': [float(coef[0]), float(b)], 'resid': resid.tolist(),\n            'r2': float(r2), 'se': float(se),\n            'ci': [float(b - tcrit * se), float(b + tcrit * se)],\n            't': float(t), 'reject': bool(abs(t) > tcrit)}\n",
+            "test": 1,
+            "symptom": "t against 0, not beta0"
+          },
+          {
+            "source": "import numpy as np\nfrom scipy import stats\n\ndef slope_check(x, y, beta0=0.0, level=0.95):\n    \"\"\"Fit y = a + b x and test the slope against beta0.\"\"\"\n    x = np.asarray(x, dtype=float)\n    y = np.asarray(y, dtype=float)\n    n = len(x)\n    if n < 3 or np.all(x == x[0]):\n        raise ValueError('need three points and two different x values')\n    X = np.column_stack([np.ones(n), x])\n    coef = np.linalg.solve(X.T @ X, X.T @ y)\n    resid = y - X @ coef\n    sse = resid @ resid\n    r2 = 1 - sse / np.sum((y - y.mean()) ** 2)\n    se = np.sqrt(sse / (n - 2) / np.sum((x - x.mean()) ** 2))\n    b = coef[1]\n    tcrit = stats.norm.ppf((1 + level) / 2)\n    t = (b - beta0) / se\n    return {'coef': [float(coef[0]), float(b)], 'resid': resid.tolist(),\n            'r2': float(r2), 'se': float(se),\n            'ci': [float(b - tcrit * se), float(b + tcrit * se)],\n            't': float(t), 'reject': bool(abs(t) > tcrit)}\n",
+            "test": 1,
+            "symptom": "normal critical value"
+          },
+          {
+            "source": "import numpy as np\nfrom scipy import stats\n\ndef slope_check(x, y, beta0=0.0, level=0.95):\n    \"\"\"Fit y = a + b x and test the slope against beta0.\"\"\"\n    x = np.asarray(x, dtype=float)\n    y = np.asarray(y, dtype=float)\n    n = len(x)\n    if n < 3 or np.all(x == x[0]):\n        raise ValueError('need three points and two different x values')\n    X = np.column_stack([np.ones(n), x])\n    coef = np.linalg.solve(X.T @ X, X.T @ y)\n    resid = y - X @ coef\n    sse = resid @ resid\n    r2 = 1 - sse / np.sum((y - y.mean()) ** 2)\n    se = np.sqrt(sse / (n - 2) / np.sum((x - x.mean()) ** 2))\n    b = coef[1]\n    tcrit = stats.t.ppf((1 + level) / 2, n - 1)\n    t = (b - beta0) / se\n    return {'coef': [float(coef[0]), float(b)], 'resid': resid.tolist(),\n            'r2': float(r2), 'se': float(se),\n            'ci': [float(b - tcrit * se), float(b + tcrit * se)],\n            't': float(t), 'reject': bool(abs(t) > tcrit)}\n",
+            "test": 1,
+            "symptom": "n - 1 degrees of freedom"
+          },
+          {
+            "source": "import numpy as np\nfrom scipy import stats\n\ndef slope_check(x, y, beta0=0.0, level=0.95):\n    \"\"\"Fit y = a + b x and test the slope against beta0.\"\"\"\n    x = np.asarray(x, dtype=float)\n    y = np.asarray(y, dtype=float)\n    n = len(x)\n    if n < 3 or np.all(x == x[0]):\n        raise ValueError('need three points and two different x values')\n    X = np.column_stack([np.ones(n), x])\n    coef = np.linalg.solve(X.T @ X, X.T @ y)\n    resid = y - X @ coef\n    sse = resid @ resid\n    r2 = 1 - sse / np.sum((y - y.mean()) ** 2)\n    se = np.sqrt(sse / (n - 2) / np.sum((x - x.mean()) ** 2))\n    b = coef[1]\n    tcrit = stats.t.ppf(level, n - 2)\n    t = (b - beta0) / se\n    return {'coef': [float(coef[0]), float(b)], 'resid': resid.tolist(),\n            'r2': float(r2), 'se': float(se),\n            'ci': [float(b - tcrit * se), float(b + tcrit * se)],\n            't': float(t), 'reject': bool(abs(t) > tcrit)}\n",
+            "test": 1,
+            "symptom": "quantile at level, not (1 + level)/2"
+          },
+          {
+            "source": "import numpy as np\nfrom scipy import stats\n\ndef slope_check(x, y, beta0=0.0, level=0.95):\n    \"\"\"Fit y = a + b x and test the slope against beta0.\"\"\"\n    x = np.asarray(x, dtype=float)\n    y = np.asarray(y, dtype=float)\n    n = len(x)\n    if n < 3 or np.all(x == x[0]):\n        raise ValueError('need three points and two different x values')\n    X = np.column_stack([np.ones(n), x])\n    coef = np.linalg.solve(X.T @ X, X.T @ y)\n    resid = X @ coef - y\n    sse = resid @ resid\n    r2 = 1 - sse / np.sum((y - y.mean()) ** 2)\n    se = np.sqrt(sse / (n - 2) / np.sum((x - x.mean()) ** 2))\n    b = coef[1]\n    tcrit = stats.t.ppf((1 + level) / 2, n - 2)\n    t = (b - beta0) / se\n    return {'coef': [float(coef[0]), float(b)], 'resid': resid.tolist(),\n            'r2': float(r2), 'se': float(se),\n            'ci': [float(b - tcrit * se), float(b + tcrit * se)],\n            't': float(t), 'reject': bool(abs(t) > tcrit)}\n",
+            "test": 1,
+            "symptom": "fitted minus observed"
+          },
+          {
+            "source": "import numpy as np\nfrom scipy import stats\n\ndef slope_check(x, y, beta0=0.0, level=0.95):\n    \"\"\"Fit y = a + b x and test the slope against beta0.\"\"\"\n    x = np.asarray(x, dtype=float)\n    y = np.asarray(y, dtype=float)\n    n = len(x)\n    if n < 3 or np.all(x == x[0]):\n        raise ValueError('need three points and two different x values')\n    X = np.column_stack([np.ones(n), x])\n    coef = np.linalg.solve(X.T @ X, X.T @ y)\n    resid = y - X @ coef\n    sse = resid @ resid\n    r2 = 1 - sse / np.sum((y - y.mean()) ** 2)\n    se = np.sqrt(sse / (n - 2) / np.sum((x - x.mean()) ** 2))\n    b = coef[1]\n    tcrit = stats.t.ppf(0.975, n - 2)\n    t = (b - beta0) / se\n    return {'coef': [float(coef[0]), float(b)], 'resid': resid.tolist(),\n            'r2': float(r2), 'se': float(se),\n            'ci': [float(b - tcrit * se), float(b + tcrit * se)],\n            't': float(t), 'reject': bool(abs(t) > tcrit)}\n",
+            "test": 2,
+            "symptom": "level ignored: always 95%"
+          },
+          {
+            "source": "import numpy as np\nfrom scipy import stats\n\ndef slope_check(x, y, beta0=0.0, level=0.95):\n    \"\"\"Fit y = a + b x and test the slope against beta0.\"\"\"\n    x = np.asarray(x, dtype=float)\n    y = np.asarray(y, dtype=float)\n    n = len(x)\n    if n < 3:\n        raise ValueError('need three points and two different x values')\n    X = np.column_stack([np.ones(n), x])\n    coef = np.linalg.solve(X.T @ X, X.T @ y)\n    resid = y - X @ coef\n    sse = resid @ resid\n    r2 = 1 - sse / np.sum((y - y.mean()) ** 2)\n    se = np.sqrt(sse / (n - 2) / np.sum((x - x.mean()) ** 2))\n    b = coef[1]\n    tcrit = stats.t.ppf((1 + level) / 2, n - 2)\n    t = (b - beta0) / se\n    return {'coef': [float(coef[0]), float(b)], 'resid': resid.tolist(),\n            'r2': float(r2), 'se': float(se),\n            'ci': [float(b - tcrit * se), float(b + tcrit * se)],\n            't': float(t), 'reject': bool(abs(t) > tcrit)}\n",
+            "test": 11,
+            "symptom": "no check for equal x"
+          },
+          {
+            "source": "import numpy as np\nfrom scipy import stats\n\ndef slope_check(x, y, beta0=0.0, level=0.95):\n    \"\"\"Fit y = a + b x and test the slope against beta0.\"\"\"\n    x = np.asarray(x, dtype=float)\n    y = np.asarray(y, dtype=float)\n    n = len(x)\n    if np.all(x == x[0]):\n        raise ValueError('need three points and two different x values')\n    X = np.column_stack([np.ones(n), x])\n    coef = np.linalg.solve(X.T @ X, X.T @ y)\n    resid = y - X @ coef\n    sse = resid @ resid\n    r2 = 1 - sse / np.sum((y - y.mean()) ** 2)\n    se = np.sqrt(sse / (n - 2) / np.sum((x - x.mean()) ** 2))\n    b = coef[1]\n    tcrit = stats.t.ppf((1 + level) / 2, n - 2)\n    t = (b - beta0) / se\n    return {'coef': [float(coef[0]), float(b)], 'resid': resid.tolist(),\n            'r2': float(r2), 'se': float(se),\n            'ci': [float(b - tcrit * se), float(b + tcrit * se)],\n            't': float(t), 'reject': bool(abs(t) > tcrit)}\n",
+            "test": 12,
+            "symptom": "no check for n < 3"
+          }
+        ]
       },
       "feedback": {
         "correct": "Every key matches, at both levels, on the three-point fit and on the two inputs that must be refused.",
-        "generic": "Not quite right. On the example data the slope is 1.925 with standard error 0.0326, so $t = -2.29$ against 2.",
+        "generic": "Not quite right. On the example data the slope is 1.925 with standard error 0.0326, so $t = -2.29$ against 2. If a test stops with an error, read its traceback against that test's data.",
         "byKey": {
+          "test-1": "A value on the example data is off. Check the column of ones, $R^2$ about $\\bar y$, and SSE over $n - 2$ with $S_{xx}$ centred on $\\bar x$. Then check $t = (b - \\beta_0)/\\mathrm{SE}(b)$, the $(1 + \\text{level})/2$ quantile of $t_{n-2}$, and residuals as observed minus fitted.",
           "test-2": "At 90% the interval narrows and 2 falls outside it, so the test rejects. The critical value is the $(1 + \\text{level})/2$ quantile of $t_{n-2}$.",
-          "test-3": "The coefficients are off. Without the column of ones the line is forced through the origin.",
-          "test-4": "$R^2$ is off. It compares SSE with the total sum of squares about $\\bar y$, not about 0.",
-          "test-5": "The standard error is off. Divide SSE by $n - 2$, since the fit spent two numbers, and centre $S_{xx}$ on $\\bar x$.",
-          "test-6": "The $t$ statistic measures the distance from `beta0`, not from 0: $t = (b - \\beta_0)/\\mathrm{SE}(b)$.",
-          "test-8": "With three points the test has $n - 2 = 1$ degree of freedom, so $t^*$ at 95% is 12.71, not 1.96 or 4.30.",
-          "test-9": "The residuals are $y_i - \\hat y_i$, observed minus fitted, in the data's order.",
           "test-11": "Every $x$ is 2 here, so $S_{xx} = 0$ and no slope is defined. Check for it and raise `ValueError` before solving.",
           "test-12": "Two points leave $n - 2 = 0$ degrees of freedom, so no standard error exists. Raise `ValueError`.",
-          "error": "Your code stopped with an error. Check the traceback against the data in the failing test."
+          "error": "Your code did not load, so no test ran. Check for a missing bracket, colon or indent, or a failing line outside the function."
         }
       },
       "explain": {

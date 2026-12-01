@@ -503,7 +503,7 @@
       "type": "problem",
       "difficulty": 2,
       "title": "The Durbin-Watson statistic",
-      "prose": "The Durbin-Watson statistic compares day-to-day changes in the residuals with their size: $$d = \\frac{\\sum_{t=2}^{n}(e_t - e_{t-1})^2}{\\sum_{t=1}^{n} e_t^2} \\approx 2(1 - \\hat\\rho).$$ Independent residuals give $d$ near 2. Persistent ones give $d$ near 0.",
+      "prose": "The Durbin-Watson statistic compares day-to-day changes in the residuals with their size: $$d = \\frac{\\sum_{t=2}^{n}(e_t - e_{t-1})^2}{\\sum_{t=1}^{n} e_t^2} \\approx 2(1 - \\hat\\rho).$$ Here $\\hat\\rho$ is the correlation of each residual with the one before. Independent residuals give $d$ near 2 and persistent ones give $d$ near 0. It sees neighbours only: correlation at longer lags alone can leave $d$ near 2.",
       "canvas": {
         "kind": "series",
         "params": {
@@ -574,7 +574,7 @@
           ]
         }
       },
-      "question": "Compute $d$ for these eight residuals. The squares of the changes add to 0.55.",
+      "question": "Compute $d$ for this run of eight residuals, taken from a longer record. The squares of the changes add to 0.55.",
       "widget": {
         "kind": "numeric",
         "answer": 0.353,
@@ -627,7 +627,7 @@
         }
       },
       "explain": {
-        "text": "$d = 0.353$, so $\\hat\\rho \\approx 1 - d/2 = 0.82$. The residuals drift slowly: positive for four days, then negative for four. With $d$ this low, the usual standard errors are too small.",
+        "text": "$d = 0.353$, so $\\hat\\rho \\approx 1 - d/2 = 0.82$. The residuals drift slowly: positive for four days, then negative for four. With $d$ this low and a predictor that drifts too, the slope's usual standard error is too small.",
         "canvas": {
           "shade": [
             {
@@ -828,7 +828,19 @@
             "compare": "isclose"
           }
         ],
-        "how": "Check runs 4 hidden tests on the lists `sig`, `ret`, `mkt` and `stk`, which are already defined. Each result is rounded to 4 places. statsmodels is large. The first run loads NumPy, SciPy, pandas and statsmodels, which takes 15 to 30 seconds."
+        "how": "Check runs 4 hidden tests on the lists `sig`, `ret`, `mkt` and `stk`, which are already defined. Each result is rounded to 4 places. statsmodels is large. The first run loads NumPy, SciPy, pandas and statsmodels, which takes 15 to 30 seconds.",
+        "mutants": [
+          {
+            "source": "import numpy as np\nimport statsmodels.api as sm\n\ndef slope_ses(x, y):\n    X = sm.add_constant(np.array(x, dtype=float))\n    y = np.array(y, dtype=float)\n    usual = sm.OLS(y, X).fit()\n    hc1 = sm.OLS(y, X).fit(cov_type=\"HC1\")\n    hac = sm.OLS(y, X).fit(cov_type=\"HAC\", cov_kwds=5)\n    return [usual.bse[1], hc1.bse[1], hac.bse[1]]\n",
+            "test": 1,
+            "symptom": "cov_kwds not a dictionary: a TypeError inside test 1"
+          },
+          {
+            "source": "import numpy as np\nimport statsmodels.api as sm\n\ndef slope_ses(x, y):\n    X = sm.add_constant(np.array(x, dtype=float))\n    y = np.array(y, dtype=float)\n    usual = sm.OLS(y, X).fit()\n    hc1 = sm.OLS(y, X).fit(cov_type=\"HC0\")\n    hac = sm.OLS(y, X).fit(cov_type=\"HAC\", cov_kwds={\"maxlags\": 5})\n    return [usual.bse[1], hc1.bse[1], hac.bse[1]]\n",
+            "test": 1,
+            "symptom": "HC0 for HC1"
+          }
+        ]
       },
       "hints": [
         {
@@ -851,8 +863,8 @@
         "correct": "For `sig` the slope's SE is 0.1115 usual, 0.1047 HC1 and 0.1648 HAC.",
         "generic": "Some tests failed. For `sig` and `ret` the answer is `[0.1115, 0.1047, 0.1648]`.",
         "byKey": {
-          "test-1": "For `sig` and `ret` the answer is `[0.1115, 0.1047, 0.1648]`. Check the `cov_type` names and `maxlags`.",
-          "error": "Your code stopped with an error. `cov_kwds` takes a dictionary: `{\"maxlags\": 5}`."
+          "test-1": "For `sig` and `ret` the answer is `[0.1115, 0.1047, 0.1648]`. Check the `cov_type` names and `maxlags`. `cov_kwds` takes a dictionary: `{\"maxlags\": 5}`.",
+          "error": "Your code did not load, so no test ran. Check for a missing bracket, colon or indent, or a failing line outside the function."
         }
       },
       "explain": {
@@ -1102,7 +1114,7 @@
       "type": "generalise",
       "difficulty": 2,
       "title": "The assumptions, and what each buys",
-      "prose": "Least squares assumes:\n1. a linear model with errors averaging zero\n2. no perfect collinearity\n3. independent errors\n4. constant variance\n5. normal errors\n\n1 and 2 make $\\hat{\\boldsymbol\\beta}$ unbiased. 3 and 4 make $\\sigma^2(\\mathbf{X}^T\\mathbf{X})^{-1}$ right; robust errors replace them. 5 matters only for exact $t$ and $F$ tests in small samples.",
+      "prose": "Least squares assumes:\n1. a linear model with errors averaging zero at every value of the predictors\n2. no perfect collinearity\n3. independent errors\n4. constant variance\n5. normal errors\n\n1 and 2 make $\\hat{\\boldsymbol\\beta}$ unbiased; leaving out a correlated predictor breaks 1. 3 and 4 make $\\sigma^2(\\mathbf{X}^T\\mathbf{X})^{-1}$ right; robust errors replace them. 5 matters only for exact small-sample $t$ and $F$ tests.",
       "question": "A beta regression over 2,000 days has fat-tailed residuals that are independent with constant variance. What breaks?",
       "widget": {
         "kind": "choice",
@@ -1327,7 +1339,7 @@
     "formula": {
       "name": "Robust (sandwich) covariance",
       "tex": "\\widehat{\\operatorname{Var}}(\\hat{\\boldsymbol\\beta}) = (\\mathbf{X}^T\\mathbf{X})^{-1}\\Big(\\textstyle\\sum_i e_i^2\\,\\mathbf{x}_i\\mathbf{x}_i^T\\Big)(\\mathbf{X}^T\\mathbf{X})^{-1}",
-      "note": "With constant variance it reduces to $s^2(\\mathbf{X}^T\\mathbf{X})^{-1}$."
+      "note": "With constant variance it estimates the same matrix as $s^2(\\mathbf{X}^T\\mathbf{X})^{-1}$."
     },
     "trap": "A $p$-value of 0.000 from daily levels or overlapping returns can be pure autocorrelation. Check $d$ and use HAC errors before believing it."
   },
@@ -1404,7 +1416,7 @@
         }
       },
       "explain": {
-        "text": "$d = 2.2/2.0 = 1.1$. Using $d \\approx 2(1 - \\hat\\rho)$ gives $\\hat\\rho \\approx 0.45$. That is enough to make the usual standard errors too small."
+        "text": "$d = 2.2/2.0 = 1.1$. Using $d \\approx 2(1 - \\hat\\rho)$ gives $\\hat\\rho \\approx 0.45$. If the predictor is persistent too, that is enough to make the slope's usual standard error too small."
       }
     },
     {
@@ -1484,7 +1496,7 @@
         "generic": "Not quite right. Match the fix to the assumption that fails."
       },
       "explain": {
-        "text": "Volatility clustering makes the error variance move with the market: heteroscedasticity. With independent days, HC1 errors are the right fix. HAC errors would also be valid, just noisier."
+        "text": "The error variance moves with the size of the market's move: heteroscedasticity. With independent days, HC1 errors are the right fix. HAC errors would also be valid, just noisier."
       }
     }
   ]
