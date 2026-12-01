@@ -35,3 +35,17 @@ Checked and sound (each line names its mutant's mistake, the stated values recom
 ## Against the author's report (read after the findings above)
 
 `docs/reports/ai-backlog-representations.md` agrees with every count here: 11 lines added, 6 reworded, 1 removed, 6 mutants. One claim is disputed. The report says no mistake reaches homework-2 test 3 first, and inbox bullet 395 ("a test every plausible mistake fails later than an earlier test can never carry a line") cites it. Finding 5 shows a plausible mistake that does: leaving out `np.asarray`, which first fails test 3, the first list input. Bullet 395 still holds as an idea, but homework-2 test 3 is not an example of it. The report's twin check (largest other cosine 0.99992, so the 1e-9 cut drops only the twin) supports homework-1 mutant[9]. Findings 1 to 3 and 10 are not in the report.
+
+## Fix pass
+
+1. l2 `test-1` | fixed: line now shows $4 / (\sqrt5 \cdot \sqrt5) = 0.8$ and names each mistake that fails test 1 first (raw dot product, one length, lengths added, no square roots; run in the venv: 1.789, 0.16 and the others all fail test 1).
+2. homework-1 `test-3`, `test-5` | fixed: both lines now name the second cause, an under-fitted embedding ("fit the embedding to convergence", 300 steps of size 10), beside the ranking and self-exclusion mistakes; test-5 split in three sentences for the 35-word gate.
+3. gpt l14 `train-compute` accept | fixed: reads "as the product in units of $10^{21}$ FLOPs, or the full value typed as `2.25e21`" (template `{c:dp2}e{ce}`); no `× 10^21` form is invited. Engine 999 raised separately.
+4. gpt `power-of-ten` | no change (note, optional).
+5. homework-2 `test-3` | fixed: mutant without the two `np.asarray` lines (first fails test 3) and the line restored; report `docs/reports/ai-backlog-representations.md` and inbox bullet 395 corrected.
+6. l4 mutant[4] | no change (acceptable).
+7. nn-train l3-adam mutant[3] | fixed: symptom is "2.5 times too small" (0.2 against 0.5); mutant source unchanged.
+8, 9 | no change (notes, none needed).
+10 | engine item, skipped as instructed.
+
+Checks: grade-all `--code --strict-feedback --jobs 1` 0 failures on the four edited lesson files and the gpt set (`--fluency-seeds 60`); number scripts strict pass (representations L1, L2, nn-train L1, L3, gpt l14); voice 0 and 0; validator 0 errors; same-course-reuse nothing for these files; playthrough green with and without `--mobile`.
