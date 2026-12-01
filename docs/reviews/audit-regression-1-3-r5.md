@@ -75,3 +75,36 @@ No `wrong` in the fix.
    ```
    **Durbin-Watson** near 2 means neighbouring residuals are uncorrelated (level 3). **Cond. No.** warns of collinearity. The residual standard error is not printed: it is `np.sqrt(res.scale)`, 7.85 bp.
    ```
+
+## Overlap with earlier reads
+
+Read after the blind commit 57a897d: `audit-regression-1-3.md` (round 1, 16 findings), `audit-regression-1-3-r2.md` (13), `audit-regression-1-3-r3.md` (6), `audit-regression-1-3-r4.md` (5), and the reviews that touch this course (`review-1.6.md`, `review-problems-1.6-a.md`, `review-problems-1.6-b.md`, `review-holes-1.6-2.1.md`; 13 conceptual findings by round 4's count from the audit log).
+
+| found by | count | which |
+|---|---|---|
+| this round only | 1 | finding 1 (Omnibus p-value rounded twice) |
+| both | 1 | finding 2 (Durbin-Watson near 2, unqualified) |
+| earlier reads only | 53 | 16 + 13 + 6 + 5 from the four audits and 13 from the reviews; all recorded as fixed, and none resurfaced in this read |
+
+- Finding 1 is named by no earlier read. `review-1.6.md` mentions that `l7` explains the Omnibus and Jarque-Bera lines, without checking the two figures in the caption.
+- Finding 2 is the one string an earlier read had seen. Round 3 lists it under "Observations (not findings)": l7 s2 says Durbin-Watson near 2 "means no autocorrelation", and "the pointer (level 3) is on the line, so the shorthand is left as is". This round raises it as `imprecise`, minor, because the fix is five words and removes a claim that level 3 itself corrects. It is not new.
+- New `wrong` this round, strict count: 0. The fix-pass read of the round 4 fix adds none. By the convergence rule (at most one new `wrong` per three levels, fix-pass read done) the course meets the closing condition on this round.
+
+## Inbox
+
+One bullet appended blind to `docs/BACKLOG-INBOX.md` under "Raised later (audit regression r5)": `raises ValueError` tests also accept `numpy.linalg.LinAlgError`, which the page's Pyodide never raises for a singular `solve` but desktop NumPy does.
+
+## Gates
+
+At 51bcf7d plus this audit's three files (no content edited).
+
+| gate | result |
+|---|---|
+| `node tools/validate.mjs` | 0 errors, 6,491 warnings |
+| `run-number-scripts.mjs --only regression` | 4 of 514 scripts, 4 passed, 0 new failures |
+| `regression-L1-3-concepts-r5.py` | exit 1: 320 checks, 2 failed (findings 1 and 2); exits 0 once both captions are fixed |
+| `regression-L1-3-concepts.py`, `-r2.py`, `-r3.py`, `-r4.py` | exit 0, 0, 0, 0 |
+| `grade-all.mjs --code --file` for l4, l6, l7, l8, l9, l10, l11, l12, homework-1, homework-2, homework-3 | 13 Python code widgets, 0 failures |
+| voice scan 35 on the course | 0 sentences over 35 words, 0 explanations over three sentences |
+
+No playthrough was run: this audit changed no content file.
