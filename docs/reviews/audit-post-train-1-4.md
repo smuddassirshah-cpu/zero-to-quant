@@ -72,3 +72,30 @@ The sandbox cannot open arXiv, so these rest on recall and are `unverified` in t
 - `docs/reports/post-train-concepts.py` (venv, one BLAS thread, 20 s): 65 checks, 3 failing by design (findings 1, 3, 5), 11 notes, exit 1.
 - Playthrough: not run. The audit is read-only and changed no content file, and SESSION PROTOCOL 5 has nobody replay an unchanged file locally. The fix pass plays the files it edits, desktop and mobile.
 
+## Overlap with the earlier reviews
+
+Read after the blind part was committed (0fe9d54): `docs/reviews/review-post-train-12.md`, `review-post-train-3.md`, `review-post-train-4.md` and the four author reports. Counted as conceptual: a false or loose claim, a definition, a convention, a reading of a statistic, or a graded key that is wrong as stated. Not counted: test coverage, missing feedback lines, tolerance bands, number-script hygiene, naming and style. "Both" needs the same defect, not only the same sentence.
+
+| Level | This audit only | Earlier review only | Both |
+|---|---|---|---|
+| 1 | 4 (findings 1, 2, 6, 14) | 8 | 0 |
+| 2 | 2 (7, 15) | 5 | 0 |
+| 3 | 3 (3, 9, 10) | 7 | 0 |
+| 4 | 6 (4, 5, 8, 12, 13, 16) | 7 | 1 (11) |
+| Total | 15 | 27 | 1 |
+
+Of the three `wrong` findings here (1, 3, 5), none was found by the earlier reviews: three new `wrong` on four levels. That is above the convergence rule's one per three levels, so the course does not close on this round and needs another blind audit after the fix pass merges.
+
+Notes on the overlap:
+
+- Finding 1: the earlier review found a different error on the same screen (l3 `screens[4]` named position 10 where the canvas has 11) and its appendix ran the input-mask mutant, but did not test the sentence that describes it. The direction of the shift went unread in four places.
+- Finding 2: the quiz line was written for the earlier review's fix (it proposed "A real tokeniser encodes the characters, so nothing needs blocking" to settle a clash with test 7). The clash was real; the replacement is the imprecise claim. Fix-pass text again.
+- Finding 3: the earlier review states "the three fixes commute" and asked for tests of list order. The fix pass added test 9, which shows that they do not, and left the explanation saying they do.
+- Finding 11: the earlier review found the same defect ("about $\mathrm{SE}\sqrt{2\ln N}$" is a bound on the mean) in l16 and problems-4. The fix pass reworded to "rarely sits more than about" and "at most about", which the simulation still does not support: the best is above the bound in 0.11 to 0.135 of draws.
+- Finding 12: the earlier review corrected the same sentence from one-sided to two-sided ("either way"). The normal against exact difference is new.
+- Finding 8: the earlier review's note on the same screen was "at $q$" against "at or below $q$". The dependence condition and the dropped "expected" are new.
+- Earlier-only findings (27) were fixed in the earlier fix passes; this audit read the fixed text and found each of those sentences correct, with the exceptions listed above.
+
+## Inbox bullet (for `docs/BACKLOG-INBOX.md`; this audit edits no file outside its three outputs)
+
+- `grade-all --code`: a mutant's `symptom` is free text that no check reads. Findings 1 here (two symptoms that describe the opposite shift from the one the mutant makes) passed strict feedback. Consider an optional `symptomProbe` per mutant: an expression run on mutant and solution whose two values the symptom names, so the sentence is tied to what the code does.
