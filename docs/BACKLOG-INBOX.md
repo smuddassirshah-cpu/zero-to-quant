@@ -500,3 +500,6 @@ Raised later (audit fin-ml r2):
 Raised later (audit ensembles r2):
 - Validator lead for reliability claims: flag an explain or prose line that reports an average or a win count "across N books" or "N seeds" with no seed list in the same screen (session 14 ruling). Seen: ensembles `l6-random-forest` `screens[6].explain.text` ("Across 12 books"), `screens[3].prose` ("200 fresh books").
 - grade-all `--code`: for a widget whose prose or `feedback.generic` names a tie rule ("first best", "strict `>`"), warn when no recorded mutant replaces `>` by `>=` (or `<` by `<=`) and fails. Seen: ensembles `homework-1` `items[4]`, where the `>=` program passes all 7 hidden tests.
+
+Raised later (audit regression r5):
+- Code tests with `compare: "raises"` and `expect: "ValueError"` accept any subclass, and `numpy.linalg.LinAlgError` is one. In the page's Pyodide 0.27.7 `np.linalg.solve` on an exactly singular matrix raises nothing, so `regression/homework-2` items[8] test 11 fails the "no check for equal x" mutant as declared. In desktop NumPy 2.0.2 the same mutant raises `LinAlgError` and passes all 12 tests. If a later Pyodide restores the error, `grade-all --code` will report `mutant-passes` there. Wanted: a `grade-all` warning when a `raises ValueError` case is met only through `LinAlgError`, or an exact-class option for `raises`.
