@@ -1,0 +1,80 @@
+# Concept audit, round 2 (blind): Statistical Learning, Level 4
+
+Blind commit: `4e11d30`. Auditor branch: `audit-s15-stat-learning-4-r2`. Stage 2 course (`app/content/curriculum.json`), so the full ledger applies.
+Nothing of this course's earlier reviews, audits, ledgers or author reports was opened before the ledger and the findings below were committed.
+
+## Files read
+
+All of Level 4, every line: `l15-widest-street.json`, `l16-groups-nobody-labelled.json`, `l17-a-small-network.json`, `l18-bending-the-line.json`, `l19-which-learner.json`, `review-4.json`, `homework-4.json`, `problems-4.json`, and the fluency files of l15, l16, l17 and l18 (l19 has none). Canvas captions, table cells, drawn segments and control frames were read as content.
+
+## Sources
+
+- James, Witten, Hastie, Tibshirani, Taylor, *An Introduction to Statistical Learning with Applications in Python* (ISLP): ch. 2.2 (training and test error, bias and variance), ch. 5.1 (validation), ch. 7.4, 7.5, 7.7 (regression splines, smoothing splines, additive models), ch. 9.1 to 9.3 (maximal margin classifier, support vector classifier, kernels), ch. 10.1 and 10.7 (single layer networks, gradient descent and backpropagation), ch. 12.4.1 and 12.4.2 (k-means, hierarchical clustering).
+- Hastie, Tibshirani, Friedman, *The Elements of Statistical Learning* (ESL): 2.5 (curse of dimension), 5.2 (splines), 7.2 and 7.10 (model selection), 12.2 and 12.3 (support vector machines), 14.3.6 (k-means).
+- Goodfellow, Bengio, Courville, *Deep Learning*: 6.1 (XOR), 6.5 (backpropagation).
+- Casella and Berger, *Statistical Inference*, 10.3 (the score statistic for a proportion, used for every hit-rate $t$).
+- scikit-learn 1.6.1 reference for `SVC`, `KMeans`, `MLPClassifier`, `SplineTransformer`; SciPy `cluster.hierarchy.linkage`.
+- Almgren, Thum, Hauptmann, Li (2005) for the square-root impact law of l18.
+
+## Ledger and script
+
+- Ledger: `docs/reports/audit-stat-learning-4-r2-ledger.md`, 1652 rows: correct 1647, imprecise 3, misleading 2, wrong 0, unverified 0. The five rows that are not `correct` are the four findings (Finding 3 has two sites).
+- Script: `docs/reports/stat-learning-L4-concepts-r2.py`. It reads the JSON for every check: 918 checks with `--pyodide`, 4 failing, each of them a finding below (exit 1 until they are fixed; the other 914 pass), and 7 notes. The earlier round's script `stat-learning-L4-concepts.py` was run once, unread: 600 checks, 0 failed, exit 0.
+- Monte Carlo, fixed seeds, on fresh seed pairs as well as the lesson's: the $C$ table (25 fresh samples), the $\gamma$ tie rule (25 pairs), the unscaled column (20), raw against scaled k-means (40), the 465-parameter network on noise (12), nested knots (200 cases), the additive model with an interaction (25 pairs), and the five rows of the l19 table (15 to 40 pairs each).
+- Code widgets (14): each solution run natively and by `grade-all --code` in Pyodide 0.27.7. Eleven wrong programs were replayed in the page grader (`tools/code-runner.mjs`, Pyodide), one or more for every `byKey.test-N` line; the three authored mutants first fail the test they claim. Every network figure the lessons print (29 values) was recomputed in Pyodide and matches exactly.
+
+## Verdict
+
+No `wrong` claim was found in Level 4, and none in the round 1 fix. Four minor findings, none of which changes a graded answer.
+
+| severity | serious | minor |
+|---|---:|---:|
+| wrong | 0 | 0 |
+| imprecise | 0 | 2 |
+| misleading | 0 | 2 |
+
+New `wrong` for the convergence rule: 0 (fix-pass read included).
+
+## What was checked
+
+- **Every graded number and slip.** Each key was derived again and each `wrong[]` value recomputed from the mistake its line names (margins, distances, decision values, k-means rounds and inertias, linkage heights, forward passes, parameter counts, chain-rule slopes by finite difference, gradient steps, spline values and slopes, basis counts, hit-rate $t$ statistics, the row count for $t \ge 3$). All agree. The 13 fluency families were drawn 150 times each against an independent calculation.
+- **Every printed fit.** All tables, bars and inline scores of l15 to l19 were refitted from the makers in the preludes: SVC rows, the six $\gamma$ bars, 44 and 298 support vectors, the circle $x_1^2 + x_2^2 \approx 1.99$, raw and scaled k-means (842.33, 842.15, 75%, 73%, 14.16), the noise inertias, the spline bars and validation scores (0.9495 against 0.9494), 85.13 and 216.23 at size 55, the ridge fit 0.8868, the additive table, the saving curve's crossing at 3.02, and the 25 cells of the l19 table.
+- **Fresh seeds.** Each keyed claim about a learner's effect on a data panel holds on fresh seeds: small $C$ gives the widest street with the most support vectors on 25 of 25 samples; scaling restores the planted groups (raw purity 0.62 to 0.77, scaled 0.98 to 1.00 over 40 seeds); an unscaled column costs the RBF machine more than 0.05 of accuracy on 20 of 20 samples; more knots lower the additive model's test $R^2$ under an interaction on average (0.27, 0.24, 0.18) and the product column repairs it (0.96); nearest neighbours averages 0.86 and is last or tied last on 39 of 40 wide pairs; logistic and additive models sit at a coin on the quadrants.
+- **Conventions.** scikit-learn's cost $C$ against ISLP's budget $C$ is stated where it first matters (l15 s4). The hit-rate $t$ uses the base rate in the standard error throughout, and the slip `own-rate` is offered where it matters. `SplineTransformer`'s `n_knots` counts the boundary knots, stated in l18 s3.
+- **Code behaviour.** `byKey.error` is reached only by a load failure (a syntax error and a failing top-level line both key `error`; an exception inside the function keys `test-1`), so the 14 load-only lines are accurate. `max_iter` left out passes all seven tests of l17 s8, as its `how` text says the bands cannot check everything.
+- **Runtime differences.** l17 s9 says scores moved by up to four rows in 300 between runtimes: against this venv its three rows differ by 3, 4 and 0 rows. The l19 noise cell of the network differs by 8 rows (0.5367 in Pyodide, 0.5633 natively); l19 states no size, so this is noted, not a finding.
+- **One reading stated plainly.** l17 `screens[8].feedback.byKey.test-6` ("Pass `random_state=seed`") is ruled `correct`: the seed argument left unused (`random_state=0`) first fails test 6 in the page grader. The other form of that mistake, `random_state` left out altogether, is not repeatable and fails test 2 or 3 first in 30 of 30 simulated runs of the script (59 of 60 in a second run); it is shown the generic line, which is Finding 2. A stricter reading would call the test-6 line `wrong` under the session 14 ruling; the orchestrator may prefer that count.
+
+## Fix-pass read (round 1 fix)
+
+Range `8ea982c^..a1f72b7`, content strings of the course folder only. Every new or changed sentence is also a ledger row.
+
+| site | claim | verdict | basis |
+|---|---|---|---|
+| 14 code widgets, `feedback.byKey.error` (l15 s3, s6, s8; l16 s4, s8; l17 s4, s7, s8; l18 s4, s7; l19 s7, s8; homework items 6, 7) | "Your code did not load, so no test ran ... a line outside the function that fails" | correct | Page grader in Pyodide: a syntax error and a failing top-level import key `error`; an exception inside the function keys `test-1`. |
+| 13 `feedback.generic` lines, each given the hint its old error line held | for example "`lstsq` returns four things; take the first", "`linkage` needs `squareform(D)`", "An empty group's mean is `nan`" | correct | NumPy and SciPy behaviour checked; each hint fits a program that fails a test. |
+| l15 `screens[8].prose` | "as we chose $\lambda$ for ridge" | correct | l7 chooses $\lambda$ on a validation block ("Choose $\lambda$ on a validation block, then score once"). |
+| l15 `screens[8]` test 6, mutant, `byKey.test-6`, `how` | a fixed 100-row split ignores `n_val`; expected `[0.1, 0.9667]` | correct | Refitted at $C = 0.1$ with 30 validation rows; the mutant first fails test 6 natively and in Pyodide. |
+| l16 `screens[4]` test 11, mutant, `byKey.test-11`, `how` | inertia must use the labels given; 2968 | correct | $576 + 484 + 400 + 324 + 400 + 784 = 2968$; the mutant first fails test 11. |
+| l16 `screens[9].feedback.byKey.x1` | "the mean, 34 for 30, 32, 40, whose median is 32" | correct | Arithmetic; the median minimises the sum of absolute distances. |
+| l17 `screens[7]` test 6, mutant, `byKey.test-6`, `how` | $x = -2$, $w_1 = -0.5$ gives a live unit; `[-0.9, 2.1, 0.3042]` | correct | Recomputed by hand and in the script; the mutant first fails test 6. |
+| l17 `screens[8].prose` | bars are "at seed 0, as this app's Python computes it" | correct | Pyodide: 0.6567, 0.6467, 0.82, 0.97, 0.97. |
+| l17 `screens[8].feedback.correct` | over seeds 0 to 19: two units 0.51 to 0.84, three 0.77 to 0.97, eight 0.95 to 0.97 | correct | Pyodide: 0.5067 to 0.8367, 0.7667 to 0.9733, 0.9533 to 0.9733. |
+| l17 `screens[8].explain.text` | three units: seed 0 stops at 0.82, seed 1 reaches 0.97; eight units 0.97, 0.9667, 0.96 | correct | Pyodide, exact. |
+| l18 `screens[5].widget.options[0].text` and `options[1].why` | training $R^2$ "rises at each bar"; "across these bars, while test fit falls after 3 knots" | correct | Bars refitted: training 0.9575 to 0.9652 rising, test peaks at 3 knots. |
+| l18 `summary.ideas[1]` | "Adding knots to those already there never lowers training $R^2$" | correct | Nested column spaces; 0 of 200 random nested cases lower it. (`n_knots` 3 to 6 are not nested, and training $R^2$ falls somewhere in 24 of 60 samples, so the restriction is needed.) |
+| l19 `screens[6].question` | "Without a scaler in front, does each learner's fit change ..." | correct | Refitted with one feature times 1000: four fits change, the spline basis does not (difference under $10^{-12}$). |
+| l19 `screens[7].feedback.byKey.test-6` | "you did not build exactly one model per cell" | correct | One model reused across problems and two builds per cell both first fail test 6 in Pyodide. |
+| l19 `summary.ideas[1]` | "hurt nearest neighbours most, on average over samples" | correct | 40 fresh wide pairs: k-NN mean 0.86, the others 0.91 to 0.93. |
+
+No `wrong`, `imprecise` or `misleading` row in the fix.
+
+## Findings
+
+1. `l19-which-learner.json` | `screens[6].canvas.params.rows[3][1]` | misleading, minor | The table's "must tune" column gives the network "width, penalty, seed". A seed is not a setting to tune: choosing the seed that validates best selects on noise. | l17 `quiz[2]` teaches the opposite ("Reporting only the best of three picks on the test rows. Report the range"), and l17 s8 shows three units scoring 0.77 to 0.97 across seeds. ISLP 10.7 treats the starting weights as random. | Replace the cell with: `width, penalty (run several seeds)`. Basis: the two tuned settings stay, and the seed becomes something to repeat, as l17 says.
+
+2. `l17-a-small-network.json` | `screens[8].feedback.generic` | misleading, minor | The line reads "Some tests failed. Width 8 should score between 0.93 and 0.99 on the test rows." A program that leaves `random_state` out is the likeliest slip on this screen. It is not repeatable, fails test 2 or 3 first, and is shown this line, though its width 8 score is in the band. | The script simulates 30 runs of the seven tests with `random_state` omitted: first failure at test 2 in 22 and test 3 in 8. A second run of 60 gave test 2 in 45, test 3 in 14 and test 6 in 1. One run in the page grader failed test 3. The `test-6` line that names the seed is reached only by a fixed seed of 0. | Replace with: `Some tests failed. With seed 0, two units should score under 0.75 and eight between 0.93 and 0.99. If your scores change from run to run, pass \`random_state=seed\`.` Basis: tests 2 and 4 as written; an unseeded `MLPClassifier` draws new starting weights each run.
+
+3. `l19-which-learner.json` | `screens[1].explain.text` (and `quiz[0].prose`) | imprecise, minor | "Two more seed pairs give the flexible learners 0.96 to 0.98" names no seeds, and reads as the range to expect. Wider sampling gives a wider range. | The two pairs are `make_rings(300, 9)` with `(300, 10)` and `(300, 11)` with `(300, 12)`: they reproduce the quiz's eight scores exactly in Pyodide. Over 30 fresh pairs (seeds 500 to 529, tested on 1500 to 1529) the four flexible learners score 0.9433 to 0.9933. Session 14 ruling: a reliability claim names its seeds or states the fresh-seed range. | In `screens[1].explain.text` replace the last sentence with: `Seed pairs 9, 10 and 11, 12 give the flexible learners 0.96 to 0.98; over 30 fresh pairs they run 0.94 to 0.99.` In `quiz[0].prose` replace the first sentence with: `You re-run the rings row on two more pairs of seeds: 9 with 10, then 11 with 12.`
+
+4. `l16-groups-nobody-labelled.json` | `quiz[0].widget.options[0].text` | imprecise, minor | The keyed option says "There is none: inertia falls smoothly, as it does for any data when $k$ grows". Read literally it says inertia falls smoothly for any data, which the lesson's own shares contradict. | The scaled shares fall 120, 62.39, 14.16, 11.24: drops of 57.6, 48.2 and 2.9, an elbow at 3 (l16 s8 and this quiz's own explain). What holds for any data is only that the best inertia falls (ISLP 12.4.1). | Replace the option text with: `There is none: each drop is a little smaller than the last, with no sharp bend`. Basis: the drops 198, 125, 62, 37, 30 and 20 that the explain already lists.
