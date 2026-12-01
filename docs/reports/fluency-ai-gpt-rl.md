@@ -14,7 +14,7 @@ errors; `playthrough.mjs --drill mi-row-softmax` green (9 of 9 tests, starter fa
 Conventions kept from l5 and l13: a block's weights are `qkv` $d \times 3d$, `proj` $d \times d$, `fc` $d \times m$,
 `out` $m \times d$; every linear layer has a bias; two layer norms with gain and bias per block and a final one; a tied
 head is `wte` with no bias (GPT-2); an untied head is stated with or without its bias in each prompt; $12Ld^2$ in
-billions to 1 decimal place.
+billions to 1 decimal place. `rule-billions` takes `"scale": 1e9`, so the full count typed out is accepted too (session AP).
 
 | Family | Weight | Distinct prompts in 200 | Slips (each with `when` where it could equal the key or another slip) |
 |---|---|---|---|
