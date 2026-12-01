@@ -615,7 +615,7 @@ MUT = [  # (file, widget path, mistake, find, replace, expectation, needs ARIMA)
  ("homework-3", "items[4]", "look-ahead: fit on all days", "ARIMA(x[:n], order=(1, 0, 0)).fit()", "ARIMA(x, order=(1, 0, 0)).fit()", "fail", 1),
  ("homework-3", "items[5]", "no ADF refusal", "    if adfuller(x)[1] > alpha:\n        raise ValueError(\"cannot reject a unit root: no half-life\")\n", "", "fail", 0),
  ("homework-3", "items[6]", "look-ahead: refit on all days", "full = best_res.apply(x) ", "full = ARIMA(x, order=(best[0], 0, best[1])).fit() ", "fail", 1),
- ("homework-3", "items[6]", "ADF on the whole series, test days included (the solution before the F20 fix; recorded, the tests cannot see it)", "adfuller(x[:n_train])[1] > 0.05", "adfuller(x)[1] > 0.05", "pass", 1),
+ ("homework-3", "items[6]", "ADF on the whole series, test days included (the solution before the F20 fix; round 2 fix pass added hidden test 9, which it fails)", "adfuller(x[:n_train])[1] > 0.05", "adfuller(x)[1] > 0.05", "fail", 1),
 ]
 
 

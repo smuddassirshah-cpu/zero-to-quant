@@ -152,3 +152,50 @@ No content was edited. All commands ran at `d7dcd54` (content identical to `997c
 | playthrough | not run: no content file changed |
 
 Inbox: 2 bullets appended blind under "Raised later (audit arma r2):".
+
+## Fix pass
+
+Opus fixer, branch `fix-s15-arma-r2` from `6a52843`. Each basis below is my own: figures recomputed in the venv (statsmodels 0.15.0) on my own seeds where a simulation was needed, and code under Pyodide 0.27.7 (statsmodels 0.14.4) through the page grader.
+
+1. fixed | True as stated (imprecise): the 175 returns of 2023 from `make_price(12)` have sd 1.2978% with ddof = 1 and 1.2941% with ddof = 0; the lesson's own convention (screen 3 starter) is ddof = 1. Auditor's text.
+2. fixed | False as stated: the minimum 2023 close is £217.58; 2 of 175 closes are at or below £218. Now "all above £217".
+3. fixed | False as stated: sample sd of the plotted returns is 0.7473% for days 1 to 250 and 2.1135% for days 251 to 500, so 2.1% at 1 place. Auditor's text.
+4. fixed | The course itself keeps a stationary spread in levels (l1 screen 12 explain, l4 screen 12), so "every" is false. Auditor's text.
+5. fixed | The item's prose names only "a calm year" and "a stormy one"; 2020 belongs to the quiz. Auditor's text.
+6. fixed | Derivation: for stationary $x$, $\text{Cov}(\Delta x_t, \Delta x_{t-1}) = \gamma_0(2\rho_1 - 1 - \rho_2)$ and $\text{Var}(\Delta x_t) = 2\gamma_0(1 - \rho_1)$. An AR(1) gives $-(1 - \phi)/2 < 0$ (−0.25 here); the stationary AR(2) (1.5, −0.6), roots of modulus 1.29, gives $\rho_1 = 0.9375$, $\rho_2 = 0.80625$ and +0.550. Auditor's text for the option and the explain.
+7. fixed differently | I could not check Tsay, chapter 2: no copy of the book here, and the hosts that might quote it are blocked from this session. Like the auditor's claim about Tsay, my own view of that chapter is from memory, so I do not rely on it. The new citation is a source I could check: Cont (2001), *Quantitative Finance* 1(2), 223 to 236, stylised fact 1, "absence of autocorrelations". I confirmed the bibliographic record on RePEc, and later papers quote the fact as "linear autocorrelations of asset returns are often insignificant, except for very small intraday time scales" (web search, 1 Dec 2026). Hamilton and Box, Jenkins and Reinsel do not state this stylised fact, so neither is cited. The wording follows Cont's statement about liquid assets rather than the auditor's "a liquid index": "A stylised fact (Cont, 2001): the linear autocorrelations of liquid assets' daily returns are usually insignificant."
+8. fixed differently | True as stated (imprecise): 20,000 fresh 500-day noise samples (seed 424242) put at least one of 20 bars outside $\pm 1.96/\sqrt{n}$ in 62.1% (se 0.34); the r2 script's 40,000 give 61.6%. I printed "about 62%". The auditor's "about 60%" is 1.6 points from the simulated rate, outside the r2 script's own tolerance (3 se + 0.5 points). Screen 2's 64% under its stated binomial model stays.
+9. fixed | False as stated: PACF of `make_arma([0.5, 0.3], [], 500, 11)` is outside the band at lags 1, 2 and 11 only (lag 11 −0.1073), so lags 3 to 10 are eight bars. Auditor's text.
+10. fixed | True as stated (imprecise): `make_arma([], [0.6], 500, 21)` has variance 1.3540 with ddof = 1 and 1.3513 with ddof = 0; mean 0.0617 unchanged. Auditor's text.
+11. fixed differently | Session 14 ruling on keyed panel claims. On 200 seeds of my own (8000 to 8199; fit on 400, score the last 100), ARMA(1, 1) beats ARMA(2, 2) out of sample on 63.0% of seeds, mean gap 0.0069 (sd 0.028). The r2 script's 160 seeds give 64%. Seed 32 itself has 1.1122 against 1.1244. The text drops the auditor's "160": "...trails by 0.0122, and on fresh seeds the smaller model wins about two times in three."
+12. fixed | False as stated: $0.7764^5 = 0.282116$, so 0.2821; $-0.0931 + 0.1315 \times 0.2821 = -0.0560$ (key unchanged).
+13. fixed differently (wording) | Hamilton, section 4.2: $E[x_{t+h} \mid x_t] = \phi^h x_t$, so the expected gap's size is $0.6^h|x_t|$ and halves at $\ln 0.5/\ln 0.6 = 1.3569$ days. A stationary simulation (400,000 days, φ = −0.6) gives $E|x_t|/E|x_{t-1}| = 1.0000$. Text: "The expected gap a day later is $-0.6$ times today's, so its size halves in ... days, while the sign alternates."
+14. fixed differently (`how` wording) | Confirmed under Pyodide 0.27.7 (statsmodels 0.14.4) through `tools/code-runner.mjs`. The ADF p-value of `make_ar1(0.95, 500, 14)` is 0.1658 on its first 300 days and 0.0010 on all 500 (0.166 and 0.001 under 0.15). With hidden test 9 added (`fit_and_forecast(make_ar1(0.95, 500, 14), 1, 1, 10, 300)` raises `ValueError`): the model passes 9 of 9 (test 9 takes 13 ms); the starter fails, test 1 first and test 9 too; the look-ahead `adfuller(x)` program passes tests 1 to 8 and first fails test 9 (0.33 s, inside the 60 s budget). `how` now says 9 tests and adds "A slow AR(1) whose first 300 days do not reject a unit root must raise `ValueError` too, though all 500 days would." The file uses no `mutants`, so none was added. The round 1 script's mutant for this program now expects "fail" (it recorded "pass").
+15. fixed | Engle and Granger (1987); MacKinnon (2010), N = 2 (5% point about −3.34 against −2.86). On 2,000 pairs of unrelated 1,000-day walks (my seed 31337), `adfuller`'s ordinary p-value on the regression residual is below 0.05 in 15.2% (se 0.8). Test 1 of the item feeds such a residual. Auditor's sentence, kept as the third sentence of the explain.
+
+Printed figures found by the fixer, counted with round 2 (whole-course scan). I listed every printed number in a string that no concepts or number script names, and recomputed those by hand (about 70). I also evaluated every `expression = number` in every string from its printed inputs:
+
+16. `l1-returns-not-prices` | `screens[0].hints[2].text` | wrong, minor (found by the fixer, counted with round 2) | "Training prices stay between £99 and £161" is a bound, and the training closes run from £98.82 to £161.42. Fixed: "between £98 and £162".
+17. `l10-combining` | `screens[1].widget.options[1].why` | wrong, minor (found by the fixer, counted with round 2) | "$0.84^2 \approx 0.70$": from the printed 0.84 the square is 0.7056, which is 0.71 (0.70 holds only from the unrounded bar 0.8367). Fixed: "$0.84^2 \approx 0.71$"; it is still above the sample 0.605.
+18. `problems-3` | `items[1].parts[3].explain.text` | wrong, minor (found by the fixer, counted with round 2) | "$\ln 0.225/\ln 0.82 = 7.51$": from the printed 0.225 the ratio is 7.5165, which is 7.52 (7.51 holds only from 0.05/0.222 = 0.225225). Fixed: "$\ln(0.05/0.222)/\ln 0.82 = 7.51$" (7.5114). The key, 9 months, is unchanged: $h - 1 > 7.51$ gives $h = 9$.
+
+Fix-pass count: 18 findings, 13 fixed (10 of the audit's 15 and the fixer's 3), 5 fixed differently (7, 8, 11, 13, 14), 0 disputed. The strict count for round 2 is now 7 `wrong` (4 + 3), 10 imprecise and 1 misleading.
+
+Keys and slips: none changed; the problems-3 key of 9 was recomputed twice (as the least $h$ with $0.222 \times 0.82^{h-1} < 0.05$, and from $\ln(0.05/0.222)/\ln 0.82 = 7.5114$). Tests added: `homework-3` `items[6]` hidden test 9, as above.
+
+Checks. `arma-L1-3-concepts-r2.py` has five new checks. They cover the source of finding 7, the stated rate of finding 11 against the fresh-seed share, and findings 16 to 18; each reads the operands from the JSON. The finding 8 regex now accepts "about". `arma-L1-3-concepts.py`: the homework-3 look-ahead mutant now expects "fail". The number scripts asserted four old figures, which now read the new ones: `arma-L1-numbers.py` (hint bounds 98, 162 and 217; 2023 sd with ddof = 1) and `arma-L3-numbers.py` (l9 variance with ddof = 1; l11 $0.7764^5$ from the printed φ).
+
+Gates:
+
+| Gate | Result |
+|---|---|
+| `arma-L1-3-concepts-r2.py` | exit 0, 543 checks, 0 failed |
+| `arma-L1-3-concepts.py` default | exit 0, 248 checks, 0 failed |
+| `arma-L1-3-concepts.py --pyodide` | exit 0, 224 checks, 0 failed |
+| `run-number-scripts --only arma` | 8 of 8 passed |
+| validator | 0 errors |
+| voice scan, 35 words | 0 over 35, 0 explanations over three sentences |
+| `grade-all --code --file`, the 12 edited files | 0 failures (homework-3: 3 Python widgets) |
+| playthrough of the 12 edited files, desktop and `--mobile` | all passed |
+
+Inbox: one bullet, "Raised later (audit arma r2-fix)": extend the validator's `shown-arithmetic` rule to `\ln a/\ln b` and `\approx`, the two forms of findings 17 and 18.

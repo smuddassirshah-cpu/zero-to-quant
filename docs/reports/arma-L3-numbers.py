@@ -97,7 +97,7 @@ for k in range(1, 6):
     lv.expect('l9', 'screens[1].explain.text', r(am[k], 4))
 claim(all(abs(am[k]) < band for k in range(2, 11)), 'MA(1) sample ACF inside the band at lags 2 to 10')
 lv.expect('l9', 'screens[1].explain.text', r(0.6 / 1.36, 4))
-lv.expect('l9', 'screens[2].explain.text', r(M.var(), 4)); lv.expect('l9', 'screens[2].explain.text', r(M.mean(), 4))
+lv.expect('l9', 'screens[2].explain.text', r(M.var(ddof=1), 4)); lv.expect('l9', 'screens[2].explain.text', r(M.mean(), 4))
 lv.expect('l9', 'screens[2].widget.wrong[2].value', r(1 / (1 - 0.36), 4))
 for k, pl in ((1, 4), (2, 3), (3, 4)):
     lv.expect('l9', 'screens[4].explain.text', r(pm[k], pl))
@@ -184,7 +184,7 @@ lv.expect('l11', 'screens[6].widget.accept', r(1.96 * math.sqrt(r(s2, 4) / (1 - 
 lv.expect('l11', 'screens[6].hints[2].text', r(r(s2, 4) / (1 - r(r(phi, 4) ** 2, 4)), 4))
 lv.expect('l11', 'screens[6].explain.text', r(1.96 * math.sqrt(r(s2, 4) / (1 - r(phi, 4) ** 2)), 3))
 lv.expect('l11', 'screens[2].widget.answer', r(mu + phi ** 5 * (S41[-1] - mu), 4))
-lv.expect('l11', 'screens[2].explain.text', r(phi ** 5, 4))
+lv.expect('l11', 'screens[2].explain.text', r(r(phi, 4) ** 5, 4))   # from the printed 0.7764 (audit r2 fix pass: 0.2821, not 0.2822)
 lv.expect('l11', 'screens[4].widget.answer', r(1.96 * math.sqrt(s2 * (1 + phi ** 2)), 3))
 lv.expect('l11', 'screens[4].widget.wrong[0].value', r(1.96 * math.sqrt(2 * s2), 3))
 lv.expect('l11', 'screens[4].widget.wrong[1].value', r(1.96 * math.sqrt(s2) * (1 + phi), 3))

@@ -575,3 +575,6 @@ Raised later (audit backtest r3):
 Raised later (audit arma r2):
 - Four figures false at their printed precision in arma r2 (l1 `screens[0].hints[2]`, l1 `screens[7].hints[2]`, l8 `screens[4].widget.options[2].why`, l11 `screens[2].explain.text`) were asserted by no number script: all eight arma scripts pass with them in place. Ask: a validator or `numbers_lib` report that lists every figure in a file's hints, `why`, byKey and explain lines that no number script asserts, so the author sees the uncovered ones (class seen in arma r1 seven times and r2 four times: SESSION PROTOCOL 6).
 - A "sample sd" or "sample variance" printed from `np.std`/`np.var` defaults (ddof = 0) cannot be told from the ddof = 1 figure by any gate (arma l1 `screens[0]`, l9 `screens[2]`). Ask: a `numbers_lib` helper `sample_sd(x)` fixed at ddof = 1, and a lint that flags `.std()`/`.var()` without `ddof` in number scripts.
+
+Raised later (audit arma r2-fix):
+- Validator `shown-arithmetic` misses two forms the arma r2 fixer found false at printed precision: a log ratio with a rounded input (`\ln 0.225/\ln 0.82 = 7.51`, which is 7.52 from the printed 0.225; problems-3 p-inflation part 4) and a square written with `\approx` (`0.84^2 \approx 0.70`, which is 0.71; l10 screens[1] option why). Extend it to `\ln a/\ln b`, `\ln(a/b)` and `\approx` before the next wave.

@@ -13,6 +13,8 @@ Run from the repo root with the audit venv (NumPy 2.0.2, SciPy, statsmodels 0.15
     <venv>/bin/python docs/reports/arma-L1-3-concepts-r2.py
 Prints one line per failure and one count line. Exit 0 only if every check passes; a check that
 fails because the content is wrong stays failing (it is a finding of docs/reviews/audit-arma-1-3-r2.md).
+Fix pass: checks added for finding 7 (source named), finding 11 (stated fresh-seed rate) and the three printed
+figures the fixer found (l1 s0 hint 3 training range, l10 s1 option why, problems-3 p-inflation part 4 explain).
 """
 import json, math, os, re, sys, warnings
 import numpy as np
@@ -134,6 +136,10 @@ P(L, "screens[0].widget.options[2].why", r"close, £NUM", tr.max(), 2)
 m = re.search(r"all above £(\d+)", S(L, "screens[0].hints[2].text"))
 check("l1 s0 hint 3: 'all above £N' holds for every 2023 close", m is not None and (p[i23] > float(m.group(1))).all(),
       f"{(p[i23] <= float(m.group(1))).sum() if m else '?'} of the 2023 closes are not above £{m.group(1) if m else '?'} (min {p[i23].min():.2f})")
+# fix pass (found by the fixer, counted with round 2): the same hint's training range is a bound too; closes run 98.82 to 161.42
+m = re.search(r"between £(\d+) and £(\d+)", S(L, "screens[0].hints[2].text"))
+check("l1 s0 hint 3 (fix pass): 'Training prices stay between £A and £B' holds for every training close",
+      m is not None and float(m.group(1)) <= tr.min() and tr.max() <= float(m.group(2)), f"training closes run {tr.min():.2f} to {tr.max():.2f}")
 P(L, "screens[1].hints[2].text", r"pm NUM\\%", 2 * 1.2 * math.sqrt(1000), 0)
 P(L, "screens[1].explain.text", r": NUM% after 1000", 1.2 * math.sqrt(1000), 0)
 P(L, "screens[1].explain.text", r"and NUM% after 2000", 1.2 * math.sqrt(2000), 0)
@@ -338,6 +344,9 @@ P(L, "screens[9].widget.options[0].text", r"pm NUM", 1.96 / math.sqrt(1000), 3)
 rt = np.diff(np.log(p)); art = acf(rt, nlags=20)[1:]
 P(L, "screens[10].prose", r"pm NUM\$", 1.96 / math.sqrt(len(rt)), 3); P(L, "screens[10].prose", r"largest is NUM at", art[np.argmax(np.abs(art))], 3)
 P(L, "screens[10].prose", r"at lag NUM", np.argmax(np.abs(art)) + 1, 0)
+# finding 7 (fix pass): the stylised fact cites Cont (2001), fact 1 "absence of autocorrelations", not Tsay chapter 2
+check("l5 s10 prose: the no-autocorrelation stylised fact cites Cont (2001), not Tsay",
+      "Cont, 2001" in S(L, "screens[10].prose") and "Tsay" not in S(L, "screens[10].prose"), "source named for the stylised fact")
 check("l5 s10: every bar inside the band", np.abs(art).max() < 1.96 / math.sqrt(len(rt)))
 P(L, "screens[11].explain.text", r"= NUM\$; the", -1 / (0.09 + 2), 3)
 rng = np.random.default_rng(9030); rv = []
@@ -379,7 +388,7 @@ check("l6 s7 MC: Ljung-Box keeps about 5% (n=250, m=10)", 0.04 < lbsize < 0.065,
 E = rng.standard_normal((Nn, 500)); D = E - E.mean(1, keepdims=True); den = (D * D).sum(1); cnt = np.zeros(Nn)
 for k in range(1, 21): cnt += np.abs((D[:, k:] * D[:, :-k]).sum(1) / den) > 1.96 / math.sqrt(500)
 alarm = (cnt > 0).mean(); se_al = math.sqrt(alarm * (1 - alarm) / Nn)
-m_ = re.search(r"alarm on " + NUM + r"% of noise samples at 20 lags", S(L, "screens[7].prose"))
+m_ = re.search(r"alarm on (?:about )?" + NUM + r"% of noise samples at 20 lags", S(L, "screens[7].prose"))
 check("l6 s7 prose MC: bar-by-bar reading alarms on the printed share of 500-day noise samples at 20 lags",
       m_ is not None and abs(alarm - float(m_.group(1)) / 100) < 3 * se_al + 0.005,
       f"printed {m_.group(1) if m_ else '?'}%, simulated {alarm * 100:.1f}% (se {se_al * 100:.2f}); 1 - 0.95^20 = 64% is the independent-5% model, mean count {cnt.mean():.3f}")
@@ -517,6 +526,10 @@ xa = make_arma([0.7], [0.4], 500, 33); aa_ = acf(xa, nlags=10); pa_ = pacf(xa, n
 check("l10 s0 bars", all(abs(g(L, "screens[0].canvas.left.state.values")[str(k)] - aa_[k]) < 5e-5 and abs(g(L, "screens[0].canvas.right.state.values")[str(k)] - pa_[k]) < 5e-5 for k in range(1, 11)))
 rho1 = (1 + 0.28) * 1.1 / (1 + 0.56 + 0.16)
 P(L, "screens[1].explain.text", r"gives NUM at lag 1", rho1, 3); P(L, "screens[2].hints[2].text", r"\$NUM /", 0.7 * rho1, 3)
+# fix pass (found by the fixer, counted with round 2): the AR(1) option squares the printed 0.84; 0.84^2 = 0.7056
+m_ = re.search(r"\$" + NUM + r"\^2 \\approx " + NUM + r"\$", S(L, "screens[1].widget.options[1].why"))
+check("l10 s1 option ar1 why: the printed square equals the printed lag-1 value squared at its printed precision",
+      m_ is not None and abs(float(m_.group(1)) ** 2 - float(m_.group(2))) <= 0.005 + 1e-9, f"printed {m_.group(0) if m_ else '?'}")
 grid = {(i, j): ARIMA(xa, order=(i, 0, j)).fit() for i in range(3) for j in range(3)}
 rows = g(L, "screens[4].canvas.params.rows")
 check("l10 s4 AIC grid (statsmodels 0.15)", all(abs(float(rows[i][j + 1]) - grid[(i, j)].aic) < 0.0051 for i in range(3) for j in range(3)), str({k: round(f.aic, 2) for k, f in grid.items()}))
@@ -553,6 +566,8 @@ txt = S(L, "screens[8].explain.text") + S(L, "screens[8].feedback.correct") + S(
 check("l10 s8 keyed claim: the item states its seed dependence (fresh-seed share or 'on average'), since the reversal is not reliable",
       share > 0.9 or re.search(r"fresh seeds|on average|two times in three|not every|most seeds|usually", txt) is not None,
       f"ARMA(1,1) beats ARMA(2,2) on the last 100 days in {share * 100:.0f}% of {len(gaps)} fresh seeds (mean gap {np.mean(gaps):.4f}, sd {np.std(gaps):.3f}); the item presents the 0.0122 reversal as what happens")
+if "two times in three" in txt:   # finding 11 (fix pass): the stated rate must match the fresh-seed share
+    check("l10 s8 explain: 'about two times in three' matches the fresh-seed share", 0.55 < share < 0.78 or FAST, f"{share:.2f}")
 f55 = ARIMA(x32[:400], order=(5, 0, 5)).fit()
 P("l10-combining", "quiz[0].prose", r"ell = NUM\$, above", f55.llf, 2); P(L, "quiz[0].prose", r"ARMA\(1, 1\)'s \$NUM", F[(1, 0, 1)][1].llf, 2)
 P(L, "quiz[0].widget.options[1].why", r"scores NUM against", float(np.mean((x32[400:] - f55.apply(x32).fittedvalues[400:]) ** 2)), 3)
@@ -742,6 +757,12 @@ K(L, "items[0].parts[0].widget.answer", math.sqrt(0.52) * 0.04, 1e-7); K(L, "ite
 K(L, "items[0].parts[3].widget.answer", math.sqrt(12 * 0.52 + 22 * 0.24) * 0.04, 1e-6)
 K(L, "items[1].parts[1].widget.answer", 0.25 + 0.82 * 0.30 - 0.20 * 0.12, 1e-9); K(L, "items[1].parts[2].widget.answer", 0.25 + 0.82 * 0.222, 1e-9)
 K(L, "items[1].parts[3].widget.answer", min(h_ for h_ in range(1, 40) if 0.222 * 0.82 ** (h_ - 1) < 0.05), 0)
+# fix pass (found by the fixer, counted with round 2): the printed log ratio must hold from its printed inputs
+# (the old "\ln 0.225/\ln 0.82 = 7.51" gives 7.5165 from the printed 0.225; 7.51 is right only from 0.05/0.222)
+m_ = re.search(r"\\ln\(" + NUM + "/" + NUM + r"\)/\\ln " + NUM + " = " + NUM, S(L, "items[1].parts[3].explain.text"))
+check("problems-3 p-inflation part 4 explain: ln ratio equals its printed inputs at printed precision",
+      m_ is not None and abs(math.log(float(m_.group(1)) / float(m_.group(2))) / math.log(float(m_.group(3))) - float(m_.group(4))) <= 0.005 + 1e-9,
+      f"printed {m_.group(0) if m_ else '(no ln(a/b)/ln c form found)'}")
 g20 = 9 * 0.5 ** (20 / 12); s20 = math.sqrt(36 * (1 - (0.5 ** (20 / 12)) ** 2))
 K(L, "items[2].parts[0].widget.answer", g20, 5e-6); K(L, "items[2].parts[1].widget.answer", s20, 5e-6); K(L, "items[2].parts[2].widget.answer", norm.sf((9 - g20) / s20), 5e-6); K(L, "items[2].parts[3].widget.answer", norm.sf(1.5), 5e-6)
 check("problems-3 p-swap part 4: the loss chance falls with the hold and never below P(Z > 1.5)", all(norm.sf(1.5 * math.sqrt((1 - a_) / (1 + a_))) > norm.sf(1.5) for a_ in np.linspace(0.01, 0.99, 50))
