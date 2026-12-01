@@ -157,3 +157,31 @@ Gates after the fix:
 - Validator 0 errors (manifest restored). Voice: 0 sentences over 35 words, 0 explanations over three sentences.
 - `grade-all --code --file` on l1, l5, l6, l9, l11: 16 Python code widgets, 0 failures, exit 0 each.
 - Playthrough of l1, l5, l6, l9 and l11, desktop and `--mobile`: all passed.
+
+## Fix-pass read
+
+Range `ed0523d..7457a3f`, course folder only (8 changed strings in 5 files; no number or concepts script changed in the range). Method: blind to the audit above and to earlier reviews and ledgers; each `how` line set against a listing of its widget's `tests` array and replayed natively (scikit-learn 1.6.1, `OMP_NUM_THREADS=1`) with the model solution; the l9 sentence refitted from the lesson's `make_trades` and boosting loop; the l11 claim run on fitted estimators.
+
+| # | Site | Claim | Verdict | Basis |
+|---|---|---|---|---|
+| 1 | l1 s7 `widget.how` | 6 hidden tests: five on the 12 loans, one tiny case | correct | `tests` has 6 entries: five call `split_counts(X12, y12, ...)`, one a 3-row list. |
+| 2 | l1 s7 `widget.how` | A row exactly at the threshold goes left; answers match exactly | correct | Test 4 (feature 0, threshold 3.2) has the loan with leverage 3.2 and expects it left, `([6, 2], [1, 3])`; the tiny case has value 2 at threshold 2. All six compare `equal`; solution returns all six. |
+| 3 | l5 s10 `widget.how` | 4 hidden tests: three on `make_loans`, one with an empty list of $B$ | correct | 4 entries: seeds 5, 1 and 2, 3 and 4; the fourth passes `[]` and expects `[]`. |
+| 4 | l5 s10 `widget.how` | Longest test fits 61 trees, about 2 seconds | correct | Test 2 uses $B$ = 1, 10, 50, so 61 trees; the others fit 22 and 31. Native 0.21 s; passes in Pyodide inside the 15,000 ms budget. |
+| 5 | l6 s7 `widget.how` | 4 hidden tests: three on `make_loans`, one with an empty list | correct | 4 entries: seeds 6, 9 and 2, 4 and 5; the fourth passes `[]`. |
+| 6 | l6 s7 `widget.how` | Longest test grows 150 trees | correct | Solution grows 50 trees per $m$; test 2 has three values of $m$. Native 0.31 s. |
+| 7 | l6 s9 `widget.how` | 5 hidden tests: four on `make_loans`, one on a book where no loan defaulted; shares compared with isclose | correct | 5 entries, all `isclose`: three on seed 3, one on seeds 9 and 2, one with `y = [0, 0, 0, 0]` expecting 0.0. |
+| 8 | l9 s5 `widget.how` | 5 hidden tests: four on stumps from `fit_stumps`, one on an empty list of trees; lists match exactly | correct | 5 entries, all `equal`: tests 1, 2, 4, 5 build `T = fit_stumps(...)`; test 3 calls `ensemble_predict([], [1, 2])`. Solution returns all five. |
+| 9 | l11 s7 `widget.how` | 4 hidden tests: three on `make_daily`, one on a toy series with a perfect signal | correct | 4 entries: seeds 4, 1, 2; the fourth is 8 rows with `y` equal to the one feature. Solution returns 2, 1, 3, True. |
+| 10 | l11 s7 `widget.how` | Each fit of 100 small trees takes about a second | correct | Solution fits `n_estimators=100, max_depth=2`. Native 0.23 to 0.37 s per test; all four pass in Pyodide inside the 10,000 ms budget (`grade-all --code`, 0 failures). |
+| 11 | l11 `q-imp` option `imp` text | "The impurity importance, where the model stores one" | correct | Conditional wording is needed: the lesson's credit model is `HistGradientBoostingClassifier`, which has no such attribute (row 12). |
+| 12 | l11 `q-imp` option `imp` why | Histogram boosting in scikit-learn stores none | correct | Run, scikit-learn 1.6.1: fitted `HistGradientBoostingClassifier` and `HistGradientBoostingRegressor` give `hasattr(m, 'feature_importances_')` False and no attribute containing "importan"; `GradientBoostingClassifier` and `RandomForestClassifier` give True. |
+| 13 | l11 `q-imp` option `imp` why | Where a model has one, it is measured on training rows and favours features with many split points, as in lesson 8 | correct | Mean decrease in impurity is summed over the splits made on the fitted (training) rows; bias to many-valued features: Strobl et al. (2007), scikit-learn user guide 1.11.2.5. Pointer holds: l8 teaches both points ("Computed on training data", "favours continuous and high-cardinality columns"). |
+| 14 | l9 s6 `explain.text` | A depth-4 tree has up to 16 leaves, against 2 for a stump | correct | $2^4 = 16$ is the cap for a binary tree of depth 4. Refit on `make_trades(7)`: the six depth-4 trees have 14, 10, 10, 11, 7, 8 leaves; six fresh seeds give 13 to 16 in round 1. Every stump has 2. |
+| 15 | l9 s6 `explain.text` | A few rounds fit the 40 trades almost exactly | correct | Refit, seed 7, no shrinkage, start at 0: training MSE by round 3.49, 2.07, 0.77, 0.26, 0.22, 0.05, then 0.00 at round 7. The 0.05 matches the screen's prose; 5 stumps give 6.53, also as printed. Noise variance is 9 bp², so the fit is far below noise by round 3. Seeds 1, 2, 3, 11, 20, 99 give 0.002 to 0.26 after 6 rounds. |
+
+Counts: 15 rows; 15 correct, 0 wrong, 0 imprecise, 0 misleading, 0 unverified.
+
+Follow-ups: none.
+
+Gates at this read: voice 0 and 0; `grade-all --code --file` on l11, 4 Python widgets, 0 failures. Scripts for the refit and the attribute run are in the round folder `ensembles-r4-read` (`l9.py`, `l11.py`).
