@@ -69,6 +69,13 @@
         "language": "python",
         "starter": "import io\nimport pandas as pd\n\ndef worst_returns(text, n=3):\n    df = ...\n    close = ...\n    ret = ...\n    return ret.nsmallest(n).index.tolist()\n",
         "solution": "import io\nimport pandas as pd\n\ndef worst_returns(text, n=3):\n    df = pd.read_csv(io.StringIO(text), index_col=\"date\", parse_dates=True).sort_index()\n    close = df[\"close\"].ffill()\n    ret = close.pct_change().dropna()\n    return ret.nsmallest(n).index.tolist()\n",
+        "mutants": [
+          {
+            "source": "import io\nimport pandas as pd\n\ndef worst_returns(text, n=3):\n    df = pd.read_csv(io.StringIO(text), index_col=\"date\", parse_dates=True).sort_index()\n    close = df[\"close\"]\n    ret = close.pct_change().dropna()\n    return ret.nsmallest(n).index.tolist()\n",
+            "test": 7,
+            "symptom": "no ffill: pct_change pads the gap by its deprecated default"
+          }
+        ],
         "tests": [
           {
             "setup": "text = \"date,close,volume\\n2024-04-12,96.40,2950\\n2024-04-11,,\\n2024-04-10,95.10,3300\\n2024-04-09,96.80,2700\\n2024-04-08,95.10,3100\\n2024-04-05,94.00,2800\\n\"",
@@ -105,6 +112,12 @@
             "call": "len(worst_returns(text, 10))",
             "expect": "5",
             "compare": "equal"
+          },
+          {
+            "setup": "text = \"date,close,volume\\n2024-04-12,96.40,2950\\n2024-04-11,,\\n2024-04-10,95.10,3300\\n2024-04-09,96.80,2700\\n2024-04-08,95.10,3100\\n2024-04-05,94.00,2800\\n\"\nimport warnings\nwith warnings.catch_warnings(record=True) as caught:\n    warnings.simplefilter(\"always\")\n    out = worst_returns(text)\npadded = [str(m.message)[:50] for m in caught if \"fill_method\" in str(m.message)]",
+            "call": "(padded, [str(x)[:10] for x in out])",
+            "expect": "([], ['2024-04-10', '2024-04-11', '2024-04-08'])",
+            "compare": "equal"
           }
         ],
         "examples": [
@@ -121,7 +134,7 @@
             "compare": "equal"
           }
         ],
-        "how": "Check runs 6 hidden tests on small vendor files. Each list of dates must match exactly, in order. The first run loads pandas, which can take ten seconds or more; later runs are quick."
+        "how": "Check runs 7 hidden tests on small vendor files. Each list of dates must match exactly, in order. The first run loads pandas, which can take ten seconds or more; later runs are quick."
       },
       "feedback": {
         "correct": "Sorted, filled, then ranked.",
@@ -129,6 +142,7 @@
         "byKey": {
           "test-1": "Test 1 expects 10 April, 11 April, then 8 April. If 11 April is missing, fill the gap before computing returns; if it leads, you filled with 0.",
           "test-5": "Test 5 starts with a missing close. Forward-fill cannot fill it, so that day has no return and must not appear.",
+          "test-7": "Test 7 expects no warning from `pct_change`. Without `ffill` first, it fills the gap by itself, a default pandas has deprecated and will remove.",
           "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
@@ -160,6 +174,11 @@
             "source": "import io\nimport math\nimport pandas as pd\n\ndef risk_summary(text):\n    df = pd.read_csv(io.StringIO(text), index_col=\"date\", parse_dates=True).sort_index()\n    close = df[\"close\"].ffill()\n    ret = close.pct_change().dropna()\n    return {\n        \"last\": round(float(close.iloc[-1]), 2),\n        \"gaps\": int(df[\"close\"].isna().sum()),\n        \"worst_day\": ret.min().strftime(\"%Y-%m-%d\"),\n        \"worst\": round(float(ret.min()), 4),\n        \"vol\": round(float(ret.std() * math.sqrt(252)), 4),\n    }\n",
             "test": 1,
             "symptom": "`ret.min()` used for the worst date: the whole call fails"
+          },
+          {
+            "source": "import io\nimport math\nimport pandas as pd\n\ndef risk_summary(text):\n    df = pd.read_csv(io.StringIO(text), index_col=\"date\", parse_dates=True).sort_index()\n    close = df[\"close\"]\n    ret = close.pct_change().dropna()\n    return {\n        \"last\": round(float(close.iloc[-1]), 2),\n        \"gaps\": int(df[\"close\"].isna().sum()),\n        \"worst_day\": ret.idxmin().strftime(\"%Y-%m-%d\"),\n        \"worst\": round(float(ret.min()), 4),\n        \"vol\": round(float(ret.std() * math.sqrt(252)), 4),\n    }\n",
+            "test": 10,
+            "symptom": "no ffill: pct_change pads the gap by its deprecated default"
           }
         ],
         "tests": [
@@ -216,6 +235,12 @@
             "call": "risk_summary(text)[\"vol\"]",
             "expect": "0.898",
             "compare": "equal"
+          },
+          {
+            "setup": "text = \"date,close,volume\\n2024-04-12,96.40,2950\\n2024-04-11,,\\n2024-04-10,95.10,3300\\n2024-04-09,96.80,2700\\n2024-04-08,95.10,3100\\n2024-04-05,94.00,2800\\n\"\nimport warnings\nwith warnings.catch_warnings(record=True) as caught:\n    warnings.simplefilter(\"always\")\n    out = risk_summary(text)\npadded = [str(m.message)[:50] for m in caught if \"fill_method\" in str(m.message)]",
+            "call": "(padded, out[\"worst\"])",
+            "expect": "([], -0.0176)",
+            "compare": "equal"
           }
         ],
         "examples": [
@@ -232,7 +257,7 @@
             "compare": "equal"
           }
         ],
-        "how": "Check runs 9 hidden tests, one field at a time, on small vendor files. Numbers must match exactly after rounding. The first run loads pandas, which can take ten seconds or more; later runs are quick."
+        "how": "Check runs 10 hidden tests, one field at a time, on small vendor files. Numbers must match exactly after rounding. The first run loads pandas, which can take ten seconds or more; later runs are quick."
       },
       "feedback": {
         "correct": "One clean pass from file to report.",
@@ -243,6 +268,7 @@
           "test-3": "Test 3 expects 10 April as the worst day. 11 April means a gap became a £0.00 price, a fake −1.0.",
           "test-4": "Test 4 expects −0.0176, the return on 10 April, as a decimal rounded to 4 places.",
           "test-5": "Test 5 expects 0.2273. Check `ddof`: pandas `std` divides by n − 1, and the annual factor is the square root of 252.",
+          "test-10": "Test 10 expects no warning from `pct_change`. Without `ffill` first, it fills the gap by itself, a default pandas has deprecated and will remove.",
           "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
@@ -1015,7 +1041,7 @@
         }
       },
       "explain": {
-        "text": "Index the frame by trade id and sign `qty` with one `.loc` call, which writes into the frame. `.loc[a:b]` slices by label and keeps both ends, while `.iloc` and plain square brackets on whole-number labels count positions. `dropna` keeps the confirmed fills, and `.index[-1]` takes the last of them by position."
+        "text": "Index the frame by trade id and sign `qty` with one `.loc` call, which writes into the frame. `.loc[a:b]` slices by label and keeps both ends; a slice in `.iloc` or plain brackets counts positions, but one whole number in plain brackets, as in `s[3]`, is a label. `dropna` keeps the confirmed fills, and `.index[-1]` takes the last of them by position."
       }
     }
   ]

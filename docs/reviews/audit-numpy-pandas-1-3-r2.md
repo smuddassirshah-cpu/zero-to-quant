@@ -76,3 +76,19 @@ Notes on the gap.
 - `docs/reports/numpy-pandas-L1-3-concepts-r2.py`: 1,038 checks, 4 failing, exit 1. The four are findings 1, 2, 3 and 5 and stay failing until the content changes. Finding 4 is wording and has no check.
 - Own programs under the page grader (scratch harness on `tools/code-runner.mjs`, Pyodide 0.27.7): 171 programs, 0 differ from the script's judge.
 - No playthrough: content is unchanged.
+
+## Fix pass
+
+Opus fixer, branch `fix14-numpy-pandas-1-3-r2` from `3a191f9`. Bases are my own runs (NumPy 2.0.2, pandas 2.2.3 natively; Pyodide 0.27.7 through `grade-all --code`).
+
+1. fixed | `month_end_closes` with `mean` returns `[12.14, 12.28, 12.59]` after the starter's `round(2)`. The audit's reason for 12.28 is off: the float 12.285 is just above the half, and NumPy shows 12.28 because 1228.5 rounds half to even. Line now quotes 12.14 and 12.28; `mutants` added for `mean` and `first` (both first fail test 1).
+2. fixed differently | `s[3]` on index `[4, 3, 6, 2]` is the label 3, `s[1]` raises `KeyError`, `s[1:3]` and `df[1:3]` take positions 1 and 2 (pandas "Indexing and selecting data", the `[]` rules). Reworded inside one sentence so the explanation stays at three sentences.
+3. fixed | `np.array([1., 2., 3.]) + np.array([10.])` gives `[11. 12. 13.]`; lengths 3 and 2 raise `ValueError` (NumPy "Broadcasting", general rules). Auditor's wording applied.
+4. fixed | $\sqrt{252} = 15.87$, while 252 is the day count (Hull 15.4). Applied as "$\sqrt{252}$: a year has about 252 trading days."
+5. fixed | `bfill` gives `[12.55, 12.31, 12.62, 12.62, 12.44]`, `interpolate` gives 12.465 = (12.31 + 12.62) / 2 on 6 March, and `dropna()` gives four rows; each first fails test 1. Added a `test-1` line naming all three and three `mutants` for them.
+
+Open point, `homework-2` `ffill`: fixed by two added hidden tests, not by rewording. Both prose texts tell the learner to forward-fill and the explanations credit `ffill`, and the no-`ffill` program works only through `pct_change`'s deprecated `fill_method='pad'` default. pandas 2.2.3 warns about that default only when a gap follows the first price, so the new test (`h-worst-returns` test 7, `h-risk-summary` test 10) runs the function on the 11 April file inside `warnings.catch_warnings` and expects no `fill_method` warning, together with the usual result. Model passes, starter fails, the no-`ffill` program fails only the new test (native and Pyodide, recorded as `mutants`); `close / close.shift(1) - 1` and `pct_change(fill_method=None)` after `ffill` still pass. `pct_change(fill_method="ffill")` without a separate `ffill` also fails, as it is deprecated too. New `test-7` and `test-10` lines explain; "how" counts updated. No existing key, slip, tolerance or test changed.
+
+Scripts: `numpy-pandas-L1-3-concepts-r2.py` checks `l1.summary.ideas[1]` and `h2.fills.explain` corrected, as each tested only the library fact and could never pass; now 1,052 checks, 0 failing. `numpy-pandas-L3-numbers.py` pinned the old "12.135 or 12.285" text; it now pins the new text and checks the rounded figures.
+
+Gates: validator 0 errors (6,443 warnings, one new `O2-long-sentence` on finding 2's sentence); voice scan 35: 0 and 0; `run-number-scripts --only numpy-pandas` 5 of 5 passed; `grade-all --code --file` on the five files: 0 failures; playthrough of the five files desktop and `--mobile`: all passed.

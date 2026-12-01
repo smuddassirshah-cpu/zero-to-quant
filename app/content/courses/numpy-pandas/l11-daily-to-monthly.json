@@ -976,6 +976,18 @@
         "language": "python",
         "starter": "import pandas as pd\n\ndef month_end_closes(df):\n    me = ...\n    return me.round(2)\n",
         "solution": "import pandas as pd\n\ndef month_end_closes(df):\n    me = df[\"close\"].resample(\"ME\").last()\n    return me.round(2)\n",
+        "mutants": [
+          {
+            "source": "import pandas as pd\n\ndef month_end_closes(df):\n    me = df[\"close\"].resample(\"ME\").mean()\n    return me.round(2)\n",
+            "test": 1,
+            "symptom": "the monthly mean, not the last close"
+          },
+          {
+            "source": "import pandas as pd\n\ndef month_end_closes(df):\n    me = df[\"close\"].resample(\"ME\").first()\n    return me.round(2)\n",
+            "test": 1,
+            "symptom": "the first close of each month"
+          }
+        ],
         "tests": [
           {
             "setup": "df = pd.DataFrame({\"close\": [12.22, 12.05, 12.18, 12.31, 12.40, 12.25, 12.40, 12.71, 12.66], \"volume\": [16100, 18300, 14900, 15600, 17300, 15200, 16900, 14200, 19800]}, index=pd.to_datetime([\"2024-01-30\", \"2024-01-31\", \"2024-02-01\", \"2024-02-02\", \"2024-02-28\", \"2024-02-29\", \"2024-03-01\", \"2024-03-27\", \"2024-03-28\"]))",
@@ -1051,7 +1063,7 @@
         "correct": "One close per month, labelled by its month end.",
         "generic": "Some tests failed. Check the rule you give each bucket and the frequency.",
         "byKey": {
-          "test-1": "Test 1 expects `[12.05, 12.25, 12.66]`. 12.135 or 12.285 means `mean`; 12.22 means `first`.",
+          "test-1": "Test 1 expects `[12.05, 12.25, 12.66]`. 12.14 or 12.28 means `mean`; 12.22 means `first`.",
           "test-2": "Test 2 expects labels such as 2024-01-31. Month-start labels come from `\"MS\"`; use `\"ME\"`.",
           "test-6": "Test 6 has no June rows. The answer still has a June row, holding NaN, so the length is 3.",
           "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."

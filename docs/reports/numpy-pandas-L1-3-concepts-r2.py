@@ -238,8 +238,12 @@ def level1():
     except ValueError as e:
         check("l1.s2 message", "operands could not be broadcast together with shapes (3,) (2,)" in str(e))
     # hypothesis check for the summary line "Different lengths raise a ValueError"
-    check("l1.summary.ideas[1] 'Different lengths raise a ValueError' holds for lengths 3 and 1",
-          raises(lambda: np.array([1.0, 2.0, 3.0]) + np.array([10.0]), ValueError),
+    # fix pass: the check now reads the line (it tested only the NumPy fact, so it could never pass)
+    idea1 = F("l1-not-lists")["summary"]["ideas"][1]
+    check("l1.summary.ideas[1] 'Different lengths raise a ValueError' states the single-element exception",
+          not raises(lambda: np.array([1.0, 2.0, 3.0]) + np.array([10.0]), ValueError)
+          and raises(lambda: np.array([1.0, 2.0, 3.0]) + np.array([10.0, 20.0]), ValueError)
+          and "single element" in idea1,
           "np.array([1,2,3]) + np.array([10]) broadcasts: the claim needs 'unless one has length 1'")
     check("l1.s3 list*2 length 6", len([100.00, 102.50, 98.00] * 2) == 6)
     check("l1.s3 list*1.02 TypeError", raises(lambda: [1.0] * 1.02, TypeError))
@@ -669,7 +673,11 @@ def level2():
     si = pd.Series([10.0, 20.0, 30.0, 40.0], index=[4, 1, 6, 2])
     check("h2.fills explain: plain [] with ONE whole-number label is a label lookup, not a position", si[1] == 20.0 and si[1:3].tolist() == [20.0, 30.0] and si.loc[1:6].tolist() == [20.0, 30.0])
     si2 = pd.Series([10.0, 20.0, 30.0, 40.0], index=[4, 3, 6, 2])
-    check("h2.fills.explain 'plain square brackets on whole-number labels count positions' (true of a slice, false of one label)", raises(lambda: si2[1], KeyError) is False and si2[2] == si2.iloc[2],
+    # fix pass: the check now reads the explanation (it tested only the pandas fact, so it could never pass)
+    ex = node["explain"]["text"]
+    check("h2.fills.explain 'plain square brackets on whole-number labels count positions' (true of a slice, false of one label)",
+          raises(lambda: si2[1], KeyError) and si2[2] == 40.0 and si2[1:3].tolist() == [20.0, 30.0]
+          and "on whole-number labels count positions" not in ex and "one whole number in plain brackets" in ex and "is a label" in ex,
           "s[2] on index [4, 3, 6, 2] gives 40.0 (the label 2), not the position-2 value 30.0; s[1] raises KeyError")
     code_widget("h2 fills_report", node,
                 wrong=[("mutates qty list", '    fills = pd.DataFrame({"ticker": ticker, "side": side, "qty": qty, "price": price}, index=ids)\n    fills.loc[fills["side"] == "sell", "qty"] *= -1',
