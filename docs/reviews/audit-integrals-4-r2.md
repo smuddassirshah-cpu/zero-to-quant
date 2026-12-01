@@ -79,3 +79,20 @@ Read after commit `bfcadbe` held the ledger, the script and the findings: `docs/
 - `node tools/run-number-scripts.mjs --only integrals` with the venv Python: 5 of 507 scripts, 5 passed, 0 new failures.
 - `node tools/grade-all.mjs --code --local-cdn <pkgs> --file ...` on all eight files: 128 widgets and 1 Python code widget, 0 failures.
 - `docs/reports/integrals-L4-concepts-r2.py`: 665 checks, 3 failing, exit 1. The three are findings 1, 2 and 6 and will pass once those fixes are applied. With `ZQ_LOCAL_CDN` set the script also runs the page-harness sweep (12 programs, all as expected).
+
+## Fix pass
+
+Fixer: Opus, branch `fix14-integrals-4-r2` from `b989882`. No key, accept line, tolerance or hidden test changed; one slip value changed (finding 1).
+
+1. fixed | $G(\theta) = \frac{\theta}{2} + \frac{\sin 2\theta}{4}$ recomputed: $G(\frac{\sqrt3}{2}) = 0.679769$, $G(0.866) = 0.679759$, both 0.6798; the `kept-limits` slip value moves 0.6797 to 0.6798 (band 0.0006 unchanged) and the explanation prints 0.6798.
+2. fixed | $0.1911 / 0.0605 = 3.1587$ and $0.0605 / 0.0191 = 3.1675$ from the printed column; hint now reads "The ratios are 3.16 and 3.17, both close to $\sqrt{10} = 3.162$".
+3. fixed differently | Parts gives $2I = x\sqrt{1-x^2} + \int \frac{dx}{\sqrt{1-x^2}}$, so the loop closes once the arcsine is known. Limits l19 already teaches $\frac{d}{dx}\arcsin x = \frac{1}{\sqrt{1-x^2}}$, so "cannot integrate" overstates; the three lines now say the integral is one "this course has not integrated yet" (true: l14 defers the arctan case to l15, and no integral of $\frac{1}{\sqrt{1-x^2}}$ precedes l15). `feedback.correct` "Neither works" changed to "Neither finishes it with the integrals met so far", since it made the same claim. Key unchanged.
+4. fixed differently | The cleared equation is derived for $x \ne \pm 1$; two polynomials agreeing at infinitely many points are equal (a nonzero polynomial of degree $n$ has at most $n$ roots). Third sentence of the explanation now reads "The fractions fail at $x = \pm 1$, but polynomials that agree at all other $x$ also agree there." (shorter than the auditor's text, under the 20-word target).
+5. fixed | Heaviside cover-up isolates only the coefficient over the highest power of each linear factor; in screen 4 $A$ over $x$ is not reached by cover-up (check: $x = 1$ in $1 = Ax(x+1) + B(x+1) + Cx^2$ gives $1 = 2A + 3$, $A = -1$). Auditor's sentence applied.
+6. fixed | Step $b \to 10b$ is $\frac{1}{2\pi}\ln\frac{1+100b^2}{1+b^2}$: 0.7314 at $b = 10$, 0.7329 at 100 and 1,000, limit $\frac{\ln 10}{\pi} = 0.7329$. Caption "adds about 0.73", explanation "adds close to". Hint 3 "a fixed step" made the same claim and now reads "nearly the same step".
+7. fixed | Caption formula $2 - 2\sqrt a$: 1.0000 at $a = 0.25$, 1.3675 at $a = 0.1$ (both control stops). Auditor's sentence applied.
+8. fixed | Stewart 6.3 states the shell formula for $0 \le a < b$ over a region under $f \ge 0$; on $[-1, 1]$ with $1 - x^2$ the integrand is odd and the formula gives 0. Condition added to `screens[8].prose` and to `summary.formula.note`.
+9. fixed | Limits l16 (`l16-both-to-zero`) states the rule for $\frac{\infty}{\infty}$; $\frac{\ln a}{1/a}$ is that form as $a \to 0^+$ and the rule gives $\frac{1/a}{-1/a^2} = -a \to 0$. Auditor's sentence applied.
+10. fixed | `curriculum.json` orders 1.3 as limits, integrals, taylor, multivar, and multivar `l16-bell-curve-area` reaches $\pi$ by polar coordinates; "found" changed to "finds".
+
+Concepts script: the three failing checks compared hardcoded copies of the old sentences (0.6797, "same amount", "both 3.16"), so no fix could make them pass; they now read the printed figure, caption and ratios from the content and recompute them. Gates: validator 0 errors (6,441 warnings, none new); concepts script 665 checks, 0 failing, with the Pyodide sweep; number scripts 5 of 5 passed; playthrough of l14, l15, l16, l17 green desktop and `--mobile`; `grade-all --file` on the four files 0 failures (l16 with its Python widget); voice scan 35 clean.

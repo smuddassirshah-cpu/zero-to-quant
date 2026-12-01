@@ -192,8 +192,12 @@ kept_exact = G(sqrt(3) / 2) - G(0)       # the limits 0 and sqrt(3)/2 kept for t
 kept_866 = G(0.866) - G(0)               # the same with the rounded 0.866 the feedback quotes
 ws = {w['id']: w for w in get(F, S(7) + ['widget', 'wrong'])}
 check('l15 s7 kept-limits slip is caught by its band', abs(ws['kept-limits']['value'] - kept_exact) <= ws['kept-limits']['tol']['abs'] and abs(ws['kept-limits']['value'] - kept_866) <= ws['kept-limits']['tol']['abs'])
-# FINDING candidate: the printed 0.6797 is neither rounding (0.67977 and 0.67975 both round to 0.6798)
-check('l15 s7 printed "Keeping the old limits gives 0.6797" is the 4-place rounding', abs(0.6797 - round(kept_exact, 4)) < 1e-9, f'computed {kept_exact:.6f} (exact limit) and {kept_866:.6f} (0.866)')
+# Finding 1 (fixed): the printed kept-limits figure must be the 4-place rounding of both computations.
+# Fix pass: read the figure from the content instead of a hardcoded copy of the old sentence.
+import re as _re
+_m = _re.search(r'Keeping the old limits gives (0\.\d{4})', get(F, S(7) + ['explain', 'text']))
+_kp = float(_m.group(1)) if _m else float('nan')
+check('l15 s7 printed "Keeping the old limits gives ..." is the 4-place rounding', abs(_kp - round(kept_exact, 4)) < 1e-9 and abs(_kp - round(kept_866, 4)) < 1e-9 and ws['kept-limits']['value'] == _kp, f'printed {_kp}, computed {kept_exact:.6f} (exact limit) and {kept_866:.6f} (0.866)')
 slip(F, S(7), 'forgot-dx', quad(cos, 0, pi / 3), 4)
 # screen 8, quiz 1: the three substitutions
 th = sp.symbols('theta', positive=True)
@@ -219,8 +223,10 @@ for r in rows:
     check(f'l15 s11 row b={r[0]}', abs(float(r[1]) - val) < 5.1e-5, f'{r[1]} vs {val}')
     check(f'l15 s11 row b={r[0]} by quadrature', abs(quad(lambda t: t / (pi * (1 + t * t)), 0, b) - val) < 1e-6)
 steps = [float(rows[i + 1][1]) - float(rows[i][1]) for i in range(3)]
-# FINDING candidate: caption says each tenfold step "adds the same amount"; the printed column steps are 0.7314, 0.7329, 0.7329
-check('l15 s11 caption: each tenfold step in the printed column adds the same amount', max(steps) - min(steps) < 5e-4, str([round(s, 4) for s in steps]))
+# Finding 6 (fixed): the caption now says each tenfold step "adds about 0.73"; the printed steps are 0.7314, 0.7329, 0.7329.
+# Fix pass: check the claim the caption now makes, read from the content.
+_cap = get(F, S(11) + ['canvas', 'state', 'caption'])
+check('l15 s11 caption: each tenfold step in the printed column adds about 0.73', 'adds about 0.73' in _cap and 'same amount' not in _cap and all(abs(s - 0.73) < 5e-3 for s in steps), str([round(s, 4) for s in steps]))
 check('l15 s11 ln10/pi = 0.733', abs(log(10) / pi - 0.733) < 5e-4)
 check('l15 s11 "value at b = 100 is about 1.47"', abs(vals[1] - 1.47) < 5e-3)
 # quiz
@@ -306,8 +312,12 @@ for r in rows:
     ec = sin(1) - mid(cos, 0, 1, n)
     check(f'l16 s5 cos error at {n} is 3.5e-{2 + 2 * round(math.log10(n))}', abs(abs(ec) * n * n * 100 - 3.5) < 0.05, f'{ec}')
 check('l16 s5 true ratios are 3.16', abs(E[0] / E[1] - 3.16) < 5e-3 and abs(E[1] / E[2] - 3.16) < 5e-3, f'{E[0] / E[1]} {E[1] / E[2]}')
-# FINDING candidate (minor): from the table's own figures the second ratio is 0.0605 / 0.0191 = 3.17, not 3.16
-check('l16 s5 hint "Both ratios are 3.16" from the printed column', abs(round(0.1911 / 0.0605, 2) - 3.16) < 1e-9 and abs(round(0.0605 / 0.0191, 2) - 3.16) < 1e-9, f'{0.1911 / 0.0605:.4f} {0.0605 / 0.0191:.4f}')
+# Finding 2 (fixed): from the table's own figures the ratios are 0.1911 / 0.0605 = 3.16 and 0.0605 / 0.0191 = 3.17.
+# Fix pass: read the two ratios the hint now prints and recompute them from the printed column.
+_m = _re.search(r'The ratios are (\d\.\d\d) and (\d\.\d\d)', get(F, S(5) + ['hints', 2, 'text']))
+_r = [float(_m.group(1)), float(_m.group(2))] if _m else [float('nan')] * 2
+_pc = [float(r[2]) for r in rows]
+check('l16 s5 hint ratios from the printed column', abs(round(_pc[0] / _pc[1], 2) - _r[0]) < 1e-9 and abs(round(_pc[1] / _pc[2], 2) - _r[1]) < 1e-9, f'printed {_r}, computed {_pc[0] / _pc[1]:.4f} {_pc[1] / _pc[2]:.4f}')
 check('l16 s5 first-strip account', abs((2 - sqrt(2)) - 0.59) < 5e-3 and all(abs((2 - sqrt(2)) / sqrt(n) / e - 1) < 0.04 for n, e in zip((10, 100, 1000), E)))
 check('l16 s5 "a factor of 10 would give 0.0191 at n = 100"', abs(0.1911 / 10 - 0.0191) < 5e-5)
 # screens 6 to 9
