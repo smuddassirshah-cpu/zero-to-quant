@@ -1,0 +1,747 @@
+{
+  "id": "fluency-l7-value-iteration",
+  "lesson": "l7-value-iteration",
+  "title": "Fluency: Bellman backups",
+  "n": 20,
+  "pass": 0.9,
+  "minutes": 14,
+  "families": [
+    {
+      "id": "deterministic-backup",
+      "weight": 1,
+      "skill": "back up one cell on the deterministic grid",
+      "vars": {
+        "ai": {
+          "int": [
+            -40,
+            95
+          ],
+          "not": [
+            0
+          ]
+        },
+        "bi": {
+          "int": [
+            -40,
+            95
+          ],
+          "not": [
+            0
+          ]
+        },
+        "ci": {
+          "int": [
+            -40,
+            95
+          ],
+          "not": [
+            0
+          ]
+        },
+        "si": {
+          "int": [
+            -40,
+            60
+          ],
+          "not": [
+            0
+          ]
+        },
+        "g": {
+          "pick": [
+            0.8,
+            0.9,
+            0.95
+          ]
+        }
+      },
+      "let": {
+        "a": "ai/100",
+        "b": "bi/100",
+        "c": "ci/100",
+        "s": "si/100",
+        "mx": "max(ai, bi, ci, si)/100",
+        "key": "-0.04 + g*max(ai, bi, ci, si)/100",
+        "nostep": "g*max(ai, bi, ci, si)/100",
+        "nodisc": "-0.04 + max(ai, bi, ci, si)/100",
+        "discstep": "g*(max(ai, bi, ci, si)/100 - 0.04)"
+      },
+      "where": [
+        "ai != bi",
+        "ai != ci",
+        "bi != ci"
+      ],
+      "prompt": "On the deterministic grid a cell's four moves lead to cells worth ${a}$, ${b}$ and ${c}$, and to a bump that leaves it in place, now worth ${s}$. With $\\gamma = {g}$, what is its value after one backup? Give a decimal to 4 places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": "{key}",
+        "tol": {
+          "abs": 0.0001
+        },
+        "label": "Value",
+        "accept": "${key}$, within 0.0001"
+      },
+      "wrong": [
+        {
+          "id": "no-step",
+          "value": "{nostep}",
+          "tol": {
+            "abs": 0.0001
+          },
+          "line": "You left out the step cost. Every move pays $-0.04$, a bump included."
+        },
+        {
+          "id": "no-disc",
+          "value": "{nodisc}",
+          "tol": {
+            "abs": 0.0001
+          },
+          "line": "You left out the discount: the landing value counts ${g}$ of its face value.",
+          "when": "abs((1 - g)*mx - 0.04) > 0.0005"
+        },
+        {
+          "id": "disc-step",
+          "value": "{discstep}",
+          "tol": {
+            "abs": 0.0001
+          },
+          "line": "You discounted the step cost too. It is paid on this move; only the landing value carries $\\gamma$.",
+          "when": "abs(mx - 0.04) > 0.005"
+        }
+      ],
+      "solution": [
+        "Score each move by $-0.04 + {g} \\times$ its landing value; the best lands on ${mx}$.",
+        "$-0.04 + {g} \\times {mx:()} = {key}$."
+      ]
+    },
+    {
+      "id": "slippery-backup",
+      "weight": 2,
+      "skill": "score a move on the slippery grid",
+      "vars": {
+        "ai": {
+          "int": [
+            -40,
+            95
+          ],
+          "not": [
+            0
+          ]
+        },
+        "bi": {
+          "int": [
+            -40,
+            95
+          ],
+          "not": [
+            0
+          ]
+        },
+        "ci": {
+          "int": [
+            -40,
+            95
+          ],
+          "not": [
+            0
+          ]
+        },
+        "mv": {
+          "pick": [
+            [
+              "R",
+              "up and down"
+            ],
+            [
+              "U",
+              "left and right"
+            ],
+            [
+              "L",
+              "up and down"
+            ],
+            [
+              "D",
+              "left and right"
+            ]
+          ],
+          "as": [
+            "m",
+            "sd"
+          ]
+        },
+        "g": {
+          "pick": [
+            0.8,
+            0.9,
+            0.95
+          ]
+        }
+      },
+      "let": {
+        "a": "ai/100",
+        "b": "bi/100",
+        "c": "ci/100",
+        "e": "(8*ai + bi + ci)/1000",
+        "key": "-0.04 + g*(8*ai + bi + ci)/1000",
+        "noslip": "-0.04 + g*ai/100",
+        "slipfree": "0.8*(-0.04 + g*ai/100) + g*(bi + ci)/1000",
+        "nodisc": "-0.04 + (8*ai + bi + ci)/1000",
+        "ta": "0.8*(-0.04 + g*ai/100)",
+        "tb": "0.1*(-0.04 + g*bi/100)",
+        "tc": "0.1*(-0.04 + g*ci/100)"
+      },
+      "where": [
+        "2*ai != bi + ci",
+        "abs(nodisc - key) > 0.0005",
+        "abs(noslip - slipfree) > 0.0005",
+        "abs(nodisc - slipfree) > 0.0005",
+        "abs(nodisc - noslip) > 0.0005"
+      ],
+      "prompt": "On the slippery grid a move goes ahead with chance 0.8 and slips to each side with 0.1. Moving {m} lands in a cell worth ${a}$, and the slips {sd} land in cells worth ${b}$ and ${c}$. With $\\gamma = {g}$, what does {m} score? Give a decimal to 4 places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": "{key}",
+        "tol": {
+          "abs": 0.0001
+        },
+        "label": "Score",
+        "accept": "${key:dp4}$, within 0.0001"
+      },
+      "wrong": [
+        {
+          "id": "no-slip",
+          "value": "{noslip}",
+          "tol": {
+            "abs": 0.0001
+          },
+          "line": "You took the move as certain. It slips sideways two times in ten."
+        },
+        {
+          "id": "no-slip-cost",
+          "value": "{slipfree}",
+          "tol": {
+            "abs": 0.0001
+          },
+          "line": "You left out the step cost on the two slips. Every outcome pays $-0.04$."
+        },
+        {
+          "id": "no-disc",
+          "value": "{nodisc}",
+          "tol": {
+            "abs": 0.0001
+          },
+          "line": "You left out $\\gamma$ on the landing values."
+        }
+      ],
+      "solution": [
+        "Each outcome pays $-0.04 + {g} \\times$ its landing value, weighted by its chance.",
+        "Going ahead gives ${ta:dp4}$ and the slips ${tb:dp4}$ and ${tc:dp4}$: about ${key:dp4}$ in all."
+      ]
+    },
+    {
+      "id": "end-cell-move",
+      "weight": 1,
+      "skill": "score a move into an end cell",
+      "vars": {
+        "bi": {
+          "int": [
+            -40,
+            95
+          ],
+          "not": [
+            0
+          ]
+        },
+        "ci": {
+          "int": [
+            -40,
+            95
+          ],
+          "not": [
+            0
+          ]
+        },
+        "mv": {
+          "pick": [
+            [
+              "R",
+              "up and down"
+            ],
+            [
+              "U",
+              "left and right"
+            ],
+            [
+              "L",
+              "up and down"
+            ],
+            [
+              "D",
+              "left and right"
+            ]
+          ],
+          "as": [
+            "m",
+            "sd"
+          ]
+        },
+        "g": {
+          "pick": [
+            0.8,
+            0.9,
+            0.95
+          ]
+        },
+        "ee": {
+          "pick": [
+            [
+              "the +1 end cell",
+              1
+            ],
+            [
+              "the −1 pit",
+              -1
+            ]
+          ],
+          "as": [
+            "et",
+            "ev"
+          ]
+        }
+      },
+      "let": {
+        "b": "bi/100",
+        "c": "ci/100",
+        "ent": "ev - 0.04",
+        "key": "0.8*(ev - 0.04) + 0.1*(-0.04 + g*bi/100) + 0.1*(-0.04 + g*ci/100)",
+        "disc": "0.8*(-0.04 + g*ev) + 0.1*(-0.04 + g*bi/100) + 0.1*(-0.04 + g*ci/100)",
+        "nosl": "ev - 0.04",
+        "ta": "0.8*(ev - 0.04)",
+        "tb": "0.1*(-0.04 + g*bi/100)",
+        "tc": "0.1*(-0.04 + g*ci/100)"
+      },
+      "where": [
+        "abs(key - nosl) > 0.0005",
+        "abs(disc - nosl) > 0.0005"
+      ],
+      "prompt": "On the slippery grid a move goes ahead with chance 0.8 and slips to each side with 0.1. Moving {m} enters {et}, and the slips {sd} land in cells worth ${b}$ and ${c}$. With $\\gamma = {g}$, what does {m} score? Give a decimal to 4 places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": "{key}",
+        "tol": {
+          "abs": 0.0001
+        },
+        "label": "Score",
+        "accept": "${key:dp4}$, within 0.0001"
+      },
+      "wrong": [
+        {
+          "id": "disc-end",
+          "value": "{disc}",
+          "tol": {
+            "abs": 0.0001
+          },
+          "line": "The end cell pays ${ev} - 0.04$ on entry and then ends: no discount on it."
+        },
+        {
+          "id": "no-slip",
+          "value": "{nosl}",
+          "tol": {
+            "abs": 0.0001
+          },
+          "line": "You took the move as certain. It slips sideways two times in ten."
+        }
+      ],
+      "solution": [
+        "Entering {et} pays ${ev} - 0.04 = {ent:dp2}$ at once, with no discount, and the cell is worth 0 after that.",
+        "Going ahead gives ${ta:dp4}$ and the slips ${tb:dp4}$ and ${tc:dp4}$: about ${key:dp4}$ in all."
+      ]
+    },
+    {
+      "id": "policy-backup",
+      "weight": 1,
+      "skill": "back up a state under a fixed policy",
+      "vars": {
+        "r": {
+          "int": [
+            -3,
+            5
+          ],
+          "not": [
+            0
+          ]
+        },
+        "vb": {
+          "int": [
+            -5,
+            20
+          ]
+        },
+        "vc": {
+          "int": [
+            -5,
+            20
+          ]
+        },
+        "p": {
+          "pick": [
+            0.2,
+            0.4,
+            0.5,
+            0.6,
+            0.8
+          ]
+        },
+        "g": {
+          "pick": [
+            0.5,
+            0.8,
+            0.9
+          ]
+        }
+      },
+      "let": {
+        "q": "1 - p",
+        "e": "p*vb + (1 - p)*vc",
+        "key": "r + g*(p*vb + (1 - p)*vc)",
+        "nodisc": "r + p*vb + (1 - p)*vc",
+        "nor": "g*(p*vb + (1 - p)*vc)",
+        "gr": "g*(r + p*vb + (1 - p)*vc)"
+      },
+      "where": [
+        "vb != vc",
+        "abs(e) >= 0.5",
+        "abs(r + e) >= 0.5",
+        "abs(r + e - g*e) >= 0.05",
+        "abs(g*r) >= 0.05"
+      ],
+      "prompt": "Under a fixed policy, state A moves to B with chance {p} and to C with chance {q}, paying reward ${r}$ either way. With $v(B) = {vb}$, $v(C) = {vc}$ and $\\gamma = {g}$, what is $v(A)$? Give a decimal to 2 places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": "{key}",
+        "tol": {
+          "abs": 0.001
+        },
+        "label": "Value",
+        "accept": "${key}$"
+      },
+      "wrong": [
+        {
+          "id": "no-disc",
+          "value": "{nodisc}",
+          "tol": {
+            "abs": 0.001
+          },
+          "line": "You left out $\\gamma$ on the next values."
+        },
+        {
+          "id": "no-reward",
+          "value": "{nor}",
+          "tol": {
+            "abs": 0.001
+          },
+          "line": "You left out the reward of ${r}$."
+        },
+        {
+          "id": "gamma-reward",
+          "value": "{gr}",
+          "tol": {
+            "abs": 0.001
+          },
+          "line": "You discounted this step's reward too. Only the next values carry $\\gamma$."
+        }
+      ],
+      "solution": [
+        "The expected next value is ${p} \\times {vb:()} + {q} \\times {vc:()} = {e}$.",
+        "$v(A) = {r} + {g} \\times {e:()} = {key}$."
+      ]
+    },
+    {
+      "id": "dice-sweep",
+      "weight": 1,
+      "skill": "sweep the dice game once",
+      "vars": {
+        "g": {
+          "pick": [
+            0.8,
+            0.85,
+            0.9,
+            0.95
+          ]
+        },
+        "v": {
+          "pick": [
+            3.5,
+            3.6,
+            3.8,
+            3.9,
+            4,
+            4.075,
+            4.1,
+            4.2,
+            4.25,
+            4.3,
+            4.334,
+            4.4,
+            4.45,
+            4.5,
+            4.6,
+            4.75,
+            4.8,
+            5,
+            5.1,
+            5.2,
+            5.4,
+            5.5
+          ]
+        }
+      },
+      "let": {
+        "gv": "g*v",
+        "lo": "min(6, floor(g*v))",
+        "kept": "21 - min(6, floor(g*v))*(min(6, floor(g*v)) + 1)/2",
+        "key": "(max(1, g*v) + max(2, g*v) + max(3, g*v) + max(4, g*v) + max(5, g*v) + max(6, g*v))/6",
+        "undisc": "(max(1, v) + max(2, v) + max(3, v) + max(4, v) + max(5, v) + max(6, v))/6",
+        "seven": "(21 + g*v)/7"
+      },
+      "where": [
+        "g*v != floor(g*v)",
+        "abs(round(key, 3) - key) < 0.00049"
+      ],
+      "prompt": "In the unlimited dice game with $\\gamma = {g}$, one sweep of $V \\leftarrow E[\\max(X, {g}V)]$ starts from $V = {v}$. What does the sweep give? Give a decimal to 3 places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": "{key}",
+        "tol": {
+          "abs": 0.0005
+        },
+        "label": "Value",
+        "accept": "${key:dp3}$, within 0.0005"
+      },
+      "wrong": [
+        {
+          "id": "undiscounted",
+          "value": "{undisc}",
+          "tol": {
+            "abs": 0.0005
+          },
+          "line": "You compared each roll with $V$ itself. A reroll is worth ${g}V$.",
+          "when": "abs(undisc - key) > 0.0015"
+        },
+        {
+          "id": "seven-numbers",
+          "value": "{seven}",
+          "tol": {
+            "abs": 0.0005
+          },
+          "line": "You averaged the six rolls and the reroll value as seven numbers. Take the larger of each roll and the reroll value, then average six."
+        }
+      ],
+      "solution": [
+        "A reroll is worth ${g} \\times {v} = {gv}$, so the {lo} rolls below it count as {gv}.",
+        "$({kept} + {lo} \\times {gv})/6 \\approx {key:dp3}$."
+      ]
+    },
+    {
+      "id": "american-put",
+      "weight": 1,
+      "skill": "back up an American put at one node",
+      "vars": {
+        "k": {
+          "pick": [
+            80,
+            90,
+            100,
+            110,
+            120
+          ]
+        },
+        "ex": {
+          "int": [
+            2,
+            15
+          ]
+        },
+        "dvc": {
+          "int": [
+            50,
+            800
+          ],
+          "step": 10
+        },
+        "up": {
+          "int": [
+            100,
+            1200
+          ],
+          "step": 10
+        },
+        "df": {
+          "pick": [
+            0.98,
+            0.99,
+            0.995
+          ]
+        }
+      },
+      "let": {
+        "vuc": "100*ex + dvc - up",
+        "st": "k - ex",
+        "vu": "vuc/100",
+        "vd": "(vuc + up)/100",
+        "mean": "(2*vuc + up)/200",
+        "hold": "df*(2*vuc + up)/200",
+        "key": "max(ex, df*(2*vuc + up)/200)",
+        "undisc": "max(ex, (2*vuc + up)/200)"
+      },
+      "where": [
+        "100*ex + dvc - up >= 0",
+        "abs(ex - hold) > 0.03",
+        "abs(mean - ex) > 0.03",
+        "mean - hold > 0.015",
+        "abs(vd - ex) > 0.03",
+        "abs(round(key, 2) - key) < 0.0049",
+        "up <= 2*dvc"
+      ],
+      "prompt": "An American put with strike £{k} sits at a binomial node where the stock is £{st}. One step on it is worth £{vu:dp2} if the stock rises and £{vd:dp2} if it falls, each with risk-neutral chance 0.5, and one step's discount factor is {df}. What is the put worth here, in pounds to 2 decimal places?",
+      "widget": {
+        "kind": "numeric",
+        "answer": "{key}",
+        "tol": {
+          "abs": 0.005
+        },
+        "unit": "£",
+        "label": "Value",
+        "accept": "£{key:dp2}, within 0.005"
+      },
+      "wrong": [
+        {
+          "id": "hold",
+          "value": "{hold}",
+          "tol": {
+            "abs": 0.005
+          },
+          "line": "That is the value of holding. Exercising now pays £{ex}, which is more.",
+          "when": "ex > hold"
+        },
+        {
+          "id": "exercise",
+          "value": "{ex}",
+          "tol": {
+            "abs": 0.005
+          },
+          "line": "That is the exercise value. Holding one more step is worth more here.",
+          "when": "hold > ex"
+        },
+        {
+          "id": "undiscounted",
+          "value": "{undisc}",
+          "tol": {
+            "abs": 0.005
+          },
+          "line": "You left out the discount on the next step's values.",
+          "when": "mean > ex"
+        },
+        {
+          "id": "down",
+          "value": "{vd}",
+          "tol": {
+            "abs": 0.005
+          },
+          "line": "That is the value after a fall only. Average the rise and the fall."
+        }
+      ],
+      "solution": [
+        "Exercise pays $£{k} - £{st} = £{ex}$; holding is worth ${df} \\times {mean} \\approx {hold:dp4}$.",
+        "The put is worth the larger, about £{key:dp2}."
+      ]
+    },
+    {
+      "id": "sweeps-bound",
+      "weight": 1,
+      "skill": "count the sweeps the contraction bound guarantees",
+      "vars": {
+        "g": {
+          "pick": [
+            0.5,
+            0.6,
+            0.8,
+            0.9,
+            0.95
+          ]
+        },
+        "c": {
+          "pick": [
+            1,
+            2,
+            4,
+            5,
+            10
+          ]
+        },
+        "ee": {
+          "pick": [
+            [
+              "0.01",
+              0.01,
+              2
+            ],
+            [
+              "0.001",
+              0.001,
+              3
+            ],
+            [
+              "10^{-4}",
+              0.0001,
+              4
+            ],
+            [
+              "10^{-6}",
+              1e-06,
+              6
+            ]
+          ],
+          "as": [
+            "et",
+            "eps",
+            "m"
+          ]
+        }
+      },
+      "let": {
+        "key": "floor(ln(eps/c)/ln(g)) + 1",
+        "less": "floor(ln(eps/c)/ln(g))",
+        "lk": "ln(eps/c)/ln(g)"
+      },
+      "prompt": "Value iteration with $\\gamma = {g}$ starts at most {c} from $V^*$. How many sweeps guarantee an error below ${et}$?",
+      "widget": {
+        "kind": "numeric",
+        "answer": "{key}",
+        "tol": {
+          "abs": 0
+        },
+        "label": "Sweeps",
+        "accept": "{key} sweeps"
+      },
+      "wrong": [
+        {
+          "id": "rounded-down",
+          "value": "{less}",
+          "line": "You rounded down. After {less} sweeps the bound ${c} \\times {g}^{{{less}}}$ is still above ${et}$."
+        },
+        {
+          "id": "decimal-places",
+          "value": "{m}",
+          "line": "You counted decimal places. Each sweep shrinks the error only by a factor of {g}.",
+          "when": "m != key and m != less"
+        }
+      ],
+      "solution": [
+        "Find the smallest $k$ with ${c} \\times {g}^k < {et}$, so $k > \\ln({eps}/{c}) / \\ln {g} \\approx {lk:dp2}$.",
+        "That is {key} sweeps."
+      ]
+    }
+  ]
+}

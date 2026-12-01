@@ -1,0 +1,503 @@
+{
+  "id": "fluency-l13-counting-parameters",
+  "lesson": "l13-counting-parameters",
+  "title": "Fluency: counting parameters",
+  "n": 20,
+  "pass": 0.9,
+  "minutes": 14,
+  "families": [
+    {
+      "id": "block-weights",
+      "weight": 1,
+      "skill": "count the weights of one block",
+      "vars": {
+        "d": {
+          "int": [
+            384,
+            2560
+          ],
+          "step": 64
+        },
+        "mr": {
+          "pick": [
+            [
+              "twice as wide",
+              2
+            ],
+            [
+              "3 times wider",
+              3
+            ],
+            [
+              "4 times wider",
+              4
+            ]
+          ],
+          "as": [
+            "rt",
+            "r"
+          ]
+        }
+      },
+      "let": {
+        "att": "4*d^2",
+        "mlp": "2*r*d^2",
+        "w": "4*d^2 + 2*r*d^2",
+        "four": "12*d^2",
+        "k": "4 + 2*r",
+        "m2": "2*r"
+      },
+      "prompt": "A GPT block has width $d = {d}$ and an MLP {rt}. How many weights do `qkv`, `proj`, `fc` and `out` hold, biases and norms left out?",
+      "widget": {
+        "kind": "numeric",
+        "answer": "{w}",
+        "tol": {
+          "abs": 0
+        },
+        "label": "Weights",
+        "accept": "${floor(w/1000000)}{{,}}{floor((floor(w/1000) % 1000)/100)}{floor((floor(w/1000) % 1000)/10) % 10}{(floor(w/1000) % 1000) % 10}{{,}}{floor((w % 1000)/100)}{floor((w % 1000)/10) % 10}{(w % 1000) % 10}$ exactly"
+      },
+      "wrong": [
+        {
+          "id": "attention-only",
+          "value": "{att}",
+          "line": "That is attention alone, $4d^2$. Add the MLP's ${m2}d^2$."
+        },
+        {
+          "id": "mlp-only",
+          "value": "{mlp}",
+          "line": "That is the MLP alone. Add attention's $4d^2$.",
+          "when": "r != 2"
+        },
+        {
+          "id": "ratio-four",
+          "value": "{four}",
+          "line": "You used $12d^2$, which assumes an MLP 4 times wider. Use the ratio you are given, {r}.",
+          "when": "r != 4"
+        }
+      ],
+      "solution": [
+        "Attention holds $3d^2 + d^2 = 4d^2$; the MLP holds $d \\times {r}d$ twice, ${m2}d^2$.",
+        "So the block holds ${k}d^2 = {k} \\times {d}^2 = {floor(w/1000000)}{{,}}{floor((floor(w/1000) % 1000)/100)}{floor((floor(w/1000) % 1000)/10) % 10}{(floor(w/1000) % 1000) % 10}{{,}}{floor((w % 1000)/100)}{floor((w % 1000)/10) % 10}{(w % 1000) % 10}$ weights."
+      ]
+    },
+    {
+      "id": "exact-block",
+      "weight": 1,
+      "skill": "count a block with its biases and norms",
+      "vars": {
+        "d": {
+          "int": [
+            12,
+            76
+          ],
+          "step": 2
+        },
+        "mr": {
+          "pick": [
+            [
+              "twice as wide",
+              2
+            ],
+            [
+              "3 times wider",
+              3
+            ],
+            [
+              "4 times wider",
+              4
+            ]
+          ],
+          "as": [
+            "rt",
+            "r"
+          ]
+        }
+      },
+      "let": {
+        "k": "4 + 2*r",
+        "w": "(4 + 2*r)*d^2",
+        "ex": "(9 + r)*d",
+        "b": "(4 + 2*r)*d^2 + (9 + r)*d",
+        "nonorm": "(4 + 2*r)*d^2 + (5 + r)*d",
+        "nobias": "(4 + 2*r)*d^2 + 4*d",
+        "j": "9 + r"
+      },
+      "prompt": "A GPT block has width $d = {d}$, an MLP {rt}, a bias on every linear layer and two layer norms with gain and bias. How many parameters does it hold?",
+      "widget": {
+        "kind": "numeric",
+        "answer": "{b}",
+        "tol": {
+          "abs": 0
+        },
+        "label": "Parameters",
+        "accept": "${floor(b/1000)}{{,}}{floor((b % 1000)/100)}{floor((b % 1000)/10) % 10}{(b % 1000) % 10}$ exactly"
+      },
+      "wrong": [
+        {
+          "id": "weights-only",
+          "value": "{w}",
+          "line": "That is the weights alone, ${k}d^2$. Add the biases and the layer norms."
+        },
+        {
+          "id": "no-norms",
+          "value": "{nonorm}",
+          "line": "You left out the layer norms: two gains and two biases of {d}."
+        },
+        {
+          "id": "no-biases",
+          "value": "{nobias}",
+          "line": "You left out the biases of the four linear layers, $3d + d + {r}d + d$."
+        }
+      ],
+      "solution": [
+        "The weights hold ${k}d^2 = {floor(w/1000)}{{,}}{floor((w % 1000)/100)}{floor((w % 1000)/10) % 10}{(w % 1000) % 10}$. The biases hold $3d + d + {r}d + d$ and the layer norms $4d$.",
+        "Biases and norms come to ${j}d = {ex}$, so the block holds ${floor(w/1000)}{{,}}{floor((w % 1000)/100)}{floor((w % 1000)/10) % 10}{(w % 1000) % 10} + {ex} = {floor(b/1000)}{{,}}{floor((b % 1000)/100)}{floor((b % 1000)/10) % 10}{(b % 1000) % 10}$."
+      ]
+    },
+    {
+      "id": "whole-model",
+      "weight": 2,
+      "skill": "count a whole GPT, tied or untied",
+      "vars": {
+        "vo": {
+          "pick": [
+            65,
+            80,
+            96,
+            128,
+            256,
+            500,
+            512
+          ]
+        },
+        "tc": {
+          "pick": [
+            32,
+            64,
+            128,
+            256
+          ]
+        },
+        "d": {
+          "pick": [
+            16,
+            32,
+            48,
+            64
+          ]
+        },
+        "lb": {
+          "pick": [
+            [
+              "one block",
+              1
+            ],
+            [
+              "two blocks",
+              2
+            ],
+            [
+              "three blocks",
+              3
+            ],
+            [
+              "four blocks",
+              4
+            ]
+          ],
+          "as": [
+            "lt",
+            "nl"
+          ]
+        },
+        "hd": {
+          "pick": [
+            [
+              "tied to `wte`, as in GPT-2",
+              0
+            ],
+            [
+              "untied: its own $d \\times V$ table, with no bias",
+              1
+            ]
+          ],
+          "as": [
+            "ht",
+            "u"
+          ]
+        }
+      },
+      "let": {
+        "tab": "(vo + tc)*d",
+        "blk": "12*d^2 + 13*d",
+        "fn": "2*d",
+        "head": "vo*d",
+        "n": "(vo + tc)*d + nl*(12*d^2 + 13*d) + 2*d + u*vo*d",
+        "tied": "(vo + tc)*d + nl*(12*d^2 + 13*d) + 2*d",
+        "untied": "(vo + tc)*d + nl*(12*d^2 + 13*d) + 2*d + vo*d",
+        "one": "(vo + tc)*d + 12*d^2 + 13*d + 2*d + u*vo*d",
+        "posv": "2*vo*d + nl*(12*d^2 + 13*d) + 2*d + u*vo*d"
+      },
+      "where": [
+        "vo != tc"
+      ],
+      "prompt": "A GPT has vocabulary {vo}, context {tc}, width {d} and {lt}, with MLPs 4 times wider, biases on every linear layer, layer norms and a final layer norm. Its head is {ht}. How many parameters does it have?",
+      "widget": {
+        "kind": "numeric",
+        "answer": "{n}",
+        "tol": {
+          "abs": 0
+        },
+        "label": "Parameters",
+        "accept": "${floor(n/1000)}{{,}}{floor((n % 1000)/100)}{floor((n % 1000)/10) % 10}{(n % 1000) % 10}$ exactly"
+      },
+      "wrong": [
+        {
+          "id": "tied",
+          "value": "{tied}",
+          "line": "You counted the vocabulary once. An untied head is a second $d \\times V$ table.",
+          "when": "u == 1"
+        },
+        {
+          "id": "untied",
+          "value": "{untied}",
+          "line": "You added a separate head. A tied head is `wte` itself, counted once.",
+          "when": "u == 0"
+        },
+        {
+          "id": "one-block",
+          "value": "{one}",
+          "line": "You counted one block. There are {nl}.",
+          "when": "nl > 1"
+        },
+        {
+          "id": "pos-vocab",
+          "value": "{posv}",
+          "line": "You gave `wpe` a row per token of the vocabulary. It has a row per position: {tc}, not {vo}.",
+          "when": "u == 0 or tc != 2*vo"
+        }
+      ],
+      "solution": [
+        "The tables hold $({vo} + {tc}) \\times {d} = {floor(tab/1000)}{{,}}{floor((tab % 1000)/100)}{floor((tab % 1000)/10) % 10}{(tab % 1000) % 10}$, each block $12d^2 + 13d = {floor(blk/1000)}{{,}}{floor((blk % 1000)/100)}{floor((blk % 1000)/10) % 10}{(blk % 1000) % 10}$ and the final norm $2d = {fn}$.",
+        "A tied head adds nothing; an untied head without a bias adds $Vd = {floor(head/1000)}{{,}}{floor((head % 1000)/100)}{floor((head % 1000)/10) % 10}{(head % 1000) % 10}$.",
+        "In all, ${floor(n/1000)}{{,}}{floor((n % 1000)/100)}{floor((n % 1000)/10) % 10}{(n % 1000) % 10}$ parameters."
+      ]
+    },
+    {
+      "id": "rule-billions",
+      "weight": 1,
+      "skill": "apply the 12 L d squared rule",
+      "vars": {
+        "nl": {
+          "pick": [
+            24,
+            32,
+            36,
+            40,
+            48,
+            60,
+            64,
+            80,
+            96,
+            120
+          ]
+        },
+        "dd": {
+          "pick": [
+            [
+              "2048",
+              2048
+            ],
+            [
+              "2560",
+              2560
+            ],
+            [
+              "3072",
+              3072
+            ],
+            [
+              "4096",
+              4096
+            ],
+            [
+              "5120",
+              5120
+            ],
+            [
+              "6144",
+              6144
+            ],
+            [
+              "7168",
+              7168
+            ],
+            [
+              "8192",
+              8192
+            ],
+            [
+              "12{,}288",
+              12288
+            ]
+          ],
+          "as": [
+            "dt",
+            "d"
+          ]
+        }
+      },
+      "let": {
+        "x": "12*nl*d^2/10^9",
+        "nosq": "12*nl*d/10^9",
+        "nol": "12*d^2/10^9"
+      },
+      "where": [
+        "abs(round(x, 1) - x) < 0.0499"
+      ],
+      "prompt": "A GPT has {nl} blocks of width ${dt}$ with MLPs 4 times wider. What does $12Ld^2$ give, in billions? Give 1 decimal place.",
+      "widget": {
+        "kind": "numeric",
+        "answer": "{x}",
+        "tol": {
+          "abs": 0.05
+        },
+        "unit": "billion",
+        "label": "Billions",
+        "accept": "${x:dp1}$ billion, within 0.05"
+      },
+      "wrong": [
+        {
+          "id": "no-square",
+          "value": "{nosq}",
+          "tol": {
+            "abs": 0.05
+          },
+          "line": "You did not square the width."
+        },
+        {
+          "id": "no-depth",
+          "value": "{nol}",
+          "tol": {
+            "abs": 0.05
+          },
+          "line": "You left out the {nl} blocks.",
+          "when": "nol > 0.12"
+        }
+      ],
+      "solution": [
+        "$12 \\times {nl} \\times {dt}^2 \\approx {x:sf4} \\times 10^9$.",
+        "That is {x:dp1} billion."
+      ]
+    },
+    {
+      "id": "untie-head",
+      "weight": 1,
+      "skill": "count what an untied head adds",
+      "vars": {
+        "vv": {
+          "pick": [
+            [
+              "32{,}000",
+              32000
+            ],
+            [
+              "50{,}257",
+              50257
+            ],
+            [
+              "65{,}536",
+              65536
+            ],
+            [
+              "100{,}000",
+              100000
+            ],
+            [
+              "128{,}000",
+              128000
+            ],
+            [
+              "151{,}936",
+              151936
+            ]
+          ],
+          "as": [
+            "vt",
+            "vo"
+          ]
+        },
+        "d": {
+          "pick": [
+            512,
+            640,
+            768,
+            1024,
+            1280,
+            1536,
+            2048,
+            2560,
+            3072,
+            4096
+          ]
+        },
+        "hb": {
+          "pick": [
+            [
+              "no bias",
+              0
+            ],
+            [
+              "a bias of one number per token",
+              1
+            ]
+          ],
+          "as": [
+            "bt",
+            "b"
+          ]
+        }
+      },
+      "let": {
+        "vd": "vo*d",
+        "add": "vo*d + b*vo",
+        "withb": "vo*d + vo",
+        "two": "2*vo*d"
+      },
+      "prompt": "A model with vocabulary $V = {vt}$ and width $d = {d}$ unties its head from `wte`, giving the head {bt}. How many parameters does that add?",
+      "widget": {
+        "kind": "numeric",
+        "answer": "{add}",
+        "tol": {
+          "abs": 0
+        },
+        "label": "Parameters",
+        "accept": "${floor(add/1000000)}{{,}}{floor((floor(add/1000) % 1000)/100)}{floor((floor(add/1000) % 1000)/10) % 10}{(floor(add/1000) % 1000) % 10}{{,}}{floor((add % 1000)/100)}{floor((add % 1000)/10) % 10}{(add % 1000) % 10}$ exactly"
+      },
+      "wrong": [
+        {
+          "id": "bias",
+          "value": "{withb}",
+          "line": "This head has no bias.",
+          "when": "b == 0"
+        },
+        {
+          "id": "no-bias",
+          "value": "{vd}",
+          "line": "You left out the head's ${vt}$ biases, one per token.",
+          "when": "b == 1"
+        },
+        {
+          "id": "two-tables",
+          "value": "{two}",
+          "line": "You counted `wte` again. It is already in the model; untying adds one table."
+        }
+      ],
+      "solution": [
+        "The head becomes its own $d \\times V$ table: ${vt} \\times {d} = {floor(vd/1000000)}{{,}}{floor((floor(vd/1000) % 1000)/100)}{floor((floor(vd/1000) % 1000)/10) % 10}{(floor(vd/1000) % 1000) % 10}{{,}}{floor((vd % 1000)/100)}{floor((vd % 1000)/10) % 10}{(vd % 1000) % 10}$.",
+        "With {bt}, untying adds ${floor(add/1000000)}{{,}}{floor((floor(add/1000) % 1000)/100)}{floor((floor(add/1000) % 1000)/10) % 10}{(floor(add/1000) % 1000) % 10}{{,}}{floor((add % 1000)/100)}{floor((add % 1000)/10) % 10}{(add % 1000) % 10}$ parameters."
+      ]
+    }
+  ]
+}

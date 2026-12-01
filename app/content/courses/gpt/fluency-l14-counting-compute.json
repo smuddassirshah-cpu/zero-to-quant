@@ -1,0 +1,554 @@
+{
+  "id": "fluency-l14-counting-compute",
+  "lesson": "l14-counting-compute",
+  "title": "Fluency: counting the compute",
+  "n": 20,
+  "pass": 0.9,
+  "minutes": 14,
+  "families": [
+    {
+      "id": "pass-flops",
+      "weight": 1,
+      "skill": "count the FLOPs of one token",
+      "vars": {
+        "np": {
+          "int": [
+            12000,
+            160000
+          ]
+        },
+        "ps": {
+          "pick": [
+            [
+              "one token's forward pass",
+              2
+            ],
+            [
+              "one token's backward pass",
+              4
+            ],
+            [
+              "training on one token, forward and backward,",
+              6
+            ]
+          ],
+          "as": [
+            "pt",
+            "k"
+          ]
+        }
+      },
+      "let": {
+        "f": "k*np",
+        "f2": "2*np",
+        "f4": "4*np",
+        "f6": "6*np"
+      },
+      "prompt": "A model has $N = {floor(np/1000)}{{,}}{floor((np % 1000)/100)}{floor((np % 1000)/10) % 10}{(np % 1000) % 10}$ parameters. About how many FLOPs does {pt} take?",
+      "widget": {
+        "kind": "numeric",
+        "answer": "{f}",
+        "tol": {
+          "abs": 0
+        },
+        "label": "FLOPs",
+        "accept": "${floor(f/1000)}{{,}}{floor((f % 1000)/100)}{floor((f % 1000)/10) % 10}{(f % 1000) % 10}$, which is ${k}N$"
+      },
+      "wrong": [
+        {
+          "id": "one-op",
+          "value": "{np}",
+          "line": "That counts one operation per weight. A multiply and an add make two.",
+          "when": "k == 2"
+        },
+        {
+          "id": "forward-only",
+          "value": "{f2}",
+          "line": "That is the forward pass, $2N$. The backward pass does two products per weight matrix: $4N$.",
+          "when": "k != 2"
+        },
+        {
+          "id": "backward-only",
+          "value": "{f4}",
+          "line": "That is the backward pass alone. Training runs the forward pass too.",
+          "when": "k == 6"
+        },
+        {
+          "id": "training",
+          "value": "{f6}",
+          "line": "That is training, forward and backward: $6N$.",
+          "when": "k != 6"
+        }
+      ],
+      "solution": [
+        "Each weight costs a multiply and an add forward, $2N$; the backward pass costs twice that, $4N$.",
+        "So the answer is ${k}N = {k} \\times {floor(np/1000)}{{,}}{floor((np % 1000)/100)}{floor((np % 1000)/10) % 10}{(np % 1000) % 10} = {floor(f/1000)}{{,}}{floor((f % 1000)/100)}{floor((f % 1000)/10) % 10}{(f % 1000) % 10}$ FLOPs."
+      ]
+    },
+    {
+      "id": "train-compute",
+      "weight": 2,
+      "skill": "apply C = 6ND",
+      "vars": {
+        "nn": {
+          "pick": [
+            [
+              "10^9",
+              1,
+              9
+            ],
+            [
+              "1.2 \\times 10^8",
+              1.2,
+              8
+            ],
+            [
+              "3.5 \\times 10^8",
+              3.5,
+              8
+            ],
+            [
+              "1.5 \\times 10^9",
+              1.5,
+              9
+            ],
+            [
+              "2.5 \\times 10^9",
+              2.5,
+              9
+            ],
+            [
+              "7 \\times 10^9",
+              7,
+              9
+            ],
+            [
+              "1.3 \\times 10^{10}",
+              1.3,
+              10
+            ],
+            [
+              "4 \\times 10^{10}",
+              4,
+              10
+            ],
+            [
+              "7 \\times 10^{10}",
+              7,
+              10
+            ],
+            [
+              "1.75 \\times 10^{11}",
+              1.75,
+              11
+            ]
+          ],
+          "as": [
+            "nt",
+            "nm",
+            "ne"
+          ]
+        },
+        "dd": {
+          "pick": [
+            [
+              "5 \\times 10^9",
+              5,
+              9
+            ],
+            [
+              "10^{10}",
+              1,
+              10
+            ],
+            [
+              "2 \\times 10^{10}",
+              2,
+              10
+            ],
+            [
+              "2.5 \\times 10^{11}",
+              2.5,
+              11
+            ],
+            [
+              "3 \\times 10^{11}",
+              3,
+              11
+            ],
+            [
+              "4 \\times 10^{11}",
+              4,
+              11
+            ],
+            [
+              "1.4 \\times 10^{12}",
+              1.4,
+              12
+            ],
+            [
+              "1.5 \\times 10^{12}",
+              1.5,
+              12
+            ]
+          ],
+          "as": [
+            "dt",
+            "dm",
+            "de"
+          ]
+        }
+      },
+      "let": {
+        "p": "6*nm*dm",
+        "e": "if(6*nm*dm >= 100, 2, if(6*nm*dm >= 10, 1, 0))",
+        "c": "6*nm*dm/10^e",
+        "ce": "ne + de + e",
+        "pe": "ne + de",
+        "fwd": "2*nm*dm/10^e"
+      },
+      "where": [
+        "abs(round(c, 2) - c) < 0.0049"
+      ],
+      "prompt": "A model of $N = {nt}$ parameters is trained on $D = {dt}$ tokens. What is its training compute, in units of $10^{{{ce}}}$ FLOPs? Give 2 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": "{c}",
+        "tol": {
+          "abs": 0.005
+        },
+        "unit": "\u00d7 10^{ce} FLOPs",
+        "label": "Training compute in units of 10^{ce} FLOPs",
+        "placeholder": "a number such as 3.15",
+        "accept": "${c:dp2}$, within 0.005, for ${c:dp2} \\times 10^{{{ce}}}$ FLOPs"
+      },
+      "wrong": [
+        {
+          "id": "forward-only",
+          "value": "{fwd}",
+          "tol": {
+            "abs": 0.005
+          },
+          "line": "That is $2ND$, the forward pass only. Training is $6ND$."
+        },
+        {
+          "id": "power-of-ten",
+          "value": "{p}",
+          "tol": {
+            "abs": 0.005
+          },
+          "line": "That is the product in units of $10^{{{pe}}}$. Move the decimal point to write it in units of $10^{{{ce}}}$.",
+          "when": "e >= 1"
+        }
+      ],
+      "solution": [
+        "$6 \\times {nm} \\times {dm} = {p}$, and the powers of ten give $10^{{{pe}}}$.",
+        "So $C \\approx {p} \\times 10^{{{pe}}} = {c} \\times 10^{{{ce}}}$ FLOPs."
+      ]
+    },
+    {
+      "id": "days-to-train",
+      "weight": 1,
+      "skill": "turn compute into days",
+      "vars": {
+        "cc": {
+          "pick": [
+            [
+              "8.64 \\times 10^{21}",
+              8.64,
+              21
+            ],
+            [
+              "1.2 \\times 10^{22}",
+              1.2,
+              22
+            ],
+            [
+              "4.5 \\times 10^{22}",
+              4.5,
+              22
+            ],
+            [
+              "6 \\times 10^{22}",
+              6,
+              22
+            ],
+            [
+              "3.15 \\times 10^{23}",
+              3.15,
+              23
+            ],
+            [
+              "5.88 \\times 10^{23}",
+              5.88,
+              23
+            ],
+            [
+              "2 \\times 10^{24}",
+              2,
+              24
+            ]
+          ],
+          "as": [
+            "ct",
+            "cm",
+            "cx"
+          ]
+        },
+        "gg": {
+          "pick": [
+            [
+              "256",
+              256
+            ],
+            [
+              "512",
+              512
+            ],
+            [
+              "1,000",
+              1000
+            ],
+            [
+              "1,024",
+              1024
+            ],
+            [
+              "2,048",
+              2048
+            ],
+            [
+              "4,096",
+              4096
+            ]
+          ],
+          "as": [
+            "gt",
+            "g"
+          ]
+        },
+        "pk": {
+          "pick": [
+            312,
+            989
+          ]
+        },
+        "uu": {
+          "pick": [
+            [
+              "30%",
+              0.3
+            ],
+            [
+              "40%",
+              0.4
+            ],
+            [
+              "50%",
+              0.5
+            ]
+          ],
+          "as": [
+            "ut",
+            "u"
+          ]
+        }
+      },
+      "let": {
+        "rate": "g*pk*10^12*u",
+        "re": "floor(log10(g*pk*10^12*u))",
+        "secs": "cm*10^cx/(g*pk*10^12*u)",
+        "se": "floor(log10(cm*10^cx/(g*pk*10^12*u)))",
+        "days": "cm*10^cx/(g*pk*10^12*u)/86400",
+        "peak": "cm*10^cx/(g*pk*10^12)/86400",
+        "hours": "24*cm*10^cx/(g*pk*10^12*u)/86400"
+      },
+      "where": [
+        "days >= 1",
+        "days < 1000",
+        "abs(round(days, 1) - days) < 0.0499"
+      ],
+      "prompt": "A run of $C = {ct}$ FLOPs trains on {gt} GPUs, each with a peak of {pk} TFLOP/s, at {ut} utilisation. How many days does it take? Give 1 decimal place.",
+      "widget": {
+        "kind": "numeric",
+        "answer": "{days}",
+        "tol": {
+          "abs": 0.05
+        },
+        "label": "Days",
+        "accept": "${days:dp1}$ days, within 0.05"
+      },
+      "wrong": [
+        {
+          "id": "peak",
+          "value": "{peak}",
+          "tol": {
+            "abs": 0.05
+          },
+          "line": "That assumes 100% utilisation. Divide by the rate the run achieves, {ut} of the peak."
+        },
+        {
+          "id": "hours",
+          "value": "{hours}",
+          "tol": {
+            "abs": 0.05
+          },
+          "line": "That is hours. Divide the seconds by 86,400 for days."
+        }
+      ],
+      "solution": [
+        "The achieved rate is ${g} \\times {pk} \\times 10^{{12}} \\times {u} \\approx {rate/10^re:sf4} \\times 10^{{{re}}}$ FLOP/s.",
+        "$C$ over that rate is about ${secs/10^se:sf4} \\times 10^{{{se}}}$ seconds, and dividing by 86,400 gives {days:dp1} days."
+      ]
+    },
+    {
+      "id": "attention-term",
+      "weight": 1,
+      "skill": "count the attention term 2LTd",
+      "vars": {
+        "nl": {
+          "pick": [
+            6,
+            12,
+            24,
+            32,
+            48
+          ]
+        },
+        "tt": {
+          "pick": [
+            [
+              "512",
+              512
+            ],
+            [
+              "1{,}024",
+              1024
+            ],
+            [
+              "2{,}048",
+              2048
+            ],
+            [
+              "4{,}096",
+              4096
+            ],
+            [
+              "8{,}192",
+              8192
+            ]
+          ],
+          "as": [
+            "tx",
+            "tc"
+          ]
+        },
+        "d": {
+          "pick": [
+            256,
+            512,
+            768,
+            1024,
+            1536,
+            2048,
+            4096
+          ]
+        }
+      },
+      "let": {
+        "a": "2*nl*tc*d",
+        "sq": "2*nl*tc^2*d",
+        "half": "nl*tc*d",
+        "one": "2*tc*d"
+      },
+      "where": [
+        "a < 10^9"
+      ],
+      "prompt": "A GPT has $L = {nl}$ blocks of width $d = {d}$ and a context of $T = {tx}$. How many FLOPs per token does the attention term $2LTd$ add to the forward pass?",
+      "widget": {
+        "kind": "numeric",
+        "answer": "{a}",
+        "tol": {
+          "abs": 0
+        },
+        "label": "FLOPs",
+        "accept": "${floor(a/1000000)}{{,}}{floor((floor(a/1000) % 1000)/100)}{floor((floor(a/1000) % 1000)/10) % 10}{(floor(a/1000) % 1000) % 10}{{,}}{floor((a % 1000)/100)}{floor((a % 1000)/10) % 10}{(a % 1000) % 10}$ exactly"
+      },
+      "wrong": [
+        {
+          "id": "t-squared",
+          "value": "{sq}",
+          "line": "You squared $T$. One token meets each of the $T$ positions once: $2LTd$."
+        },
+        {
+          "id": "no-two",
+          "value": "{half}",
+          "line": "You left out the 2: each product is a multiply and an add."
+        },
+        {
+          "id": "one-block",
+          "value": "{one}",
+          "line": "That is one block's attention. Each of the {nl} blocks has its own."
+        }
+      ],
+      "solution": [
+        "$2LTd = 2 \\times {nl} \\times {tx} \\times {d}$.",
+        "That is ${floor(a/1000000)}{{,}}{floor((floor(a/1000) % 1000)/100)}{floor((floor(a/1000) % 1000)/10) % 10}{(floor(a/1000) % 1000) % 10}{{,}}{floor((a % 1000)/100)}{floor((a % 1000)/10) % 10}{(a % 1000) % 10}$ FLOPs per token forward."
+      ]
+    },
+    {
+      "id": "weight-memory",
+      "weight": 1,
+      "skill": "count the bytes of float32 weights",
+      "vars": {
+        "n10": {
+          "int": [
+            200,
+            2499
+          ]
+        }
+      },
+      "let": {
+        "nm": "n10/10",
+        "mb": "4*n10/10",
+        "f64": "8*n10/10",
+        "bits": "32*n10/10"
+      },
+      "where": [
+        "n10 % 10 != 0"
+      ],
+      "prompt": "A model of {nm:dp1} million parameters stores its weights as float32, 4 bytes a number. How many megabytes ($10^6$ bytes) do they take?",
+      "widget": {
+        "kind": "numeric",
+        "answer": "{mb}",
+        "tol": {
+          "abs": 0
+        },
+        "unit": "MB",
+        "label": "Megabytes",
+        "accept": "{mb:dp1} MB exactly"
+      },
+      "wrong": [
+        {
+          "id": "float64",
+          "value": "{f64}",
+          "line": "You used 8 bytes a number, float64. The weights are float32."
+        },
+        {
+          "id": "count",
+          "value": "{nm}",
+          "line": "That is the number of parameters in millions. Each takes 4 bytes."
+        },
+        {
+          "id": "bits",
+          "value": "{bits}",
+          "line": "You used 32, the bits in a float32. A number takes 4 bytes."
+        }
+      ],
+      "solution": [
+        "Each of the {nm:dp1} million numbers takes 4 bytes.",
+        "$4 \\times {nm:dp1} = {mb:dp1}$ million bytes, which is {mb:dp1} MB."
+      ]
+    }
+  ]
+}
