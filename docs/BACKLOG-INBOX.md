@@ -503,3 +503,8 @@ Raised later (audit ensembles r2):
 
 Raised later (audit regression r5):
 - Code tests with `compare: "raises"` and `expect: "ValueError"` accept any subclass, and `numpy.linalg.LinAlgError` is one. In the page's Pyodide 0.27.7 `np.linalg.solve` on an exactly singular matrix raises nothing, so `regression/homework-2` items[8] test 11 fails the "no check for equal x" mutant as declared. In desktop NumPy 2.0.2 the same mutant raises `LinAlgError` and passes all 12 tests. If a later Pyodide restores the error, `grade-all --code` will report `mutant-passes` there. Wanted: a `grade-all` warning when a `raises ValueError` case is met only through `LinAlgError`, or an exact-class option for `raises`.
+
+Raised later (audit eigen 4-r1):
+- Code widget, key `error`: the page gives it only when the source does not load, yet authors write `byKey.error` for run-time stops ("Replace each `...`"). Eleven lines in eigen l14 to l17 and homework-4 never show for the mistake they name. Either route a run-time stop in every case to `error`, or add a validator warning when a `byKey.error` line mentions `...` or a run-time fault.
+- Code widget, `isclose`: a returned complex value with zero imaginary part compares equal to a real expectation, so eigen l14 `expm_eig` without `np.real` passes all six tests. Consider refusing complex values unless the case asks for them.
+- Validator: a bare "lesson N" in a lesson of course X should mean X's lesson N. eigen l17 uses "lesson 10" and "lesson 6" for Orthogonality and Least Squares (4 sites). A warning when the text nearby names a topic owned by another course would need a keyword map; a simpler rule is a list of allowed cross-course pointers per lesson.
