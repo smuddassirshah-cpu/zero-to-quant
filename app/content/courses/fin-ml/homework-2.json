@@ -525,7 +525,69 @@
             "compare": "equal"
           }
         ],
-        "how": "Check runs 14 hidden tests on `toy()` and on seeded panels of 12 shares, compared with ==. The first run loads pandas, which takes 10 to 20 seconds; later runs are quick."
+        "how": "Check runs 14 hidden tests on `toy()` and on seeded panels of 12 shares, compared with ==. The first run loads pandas, which takes 10 to 20 seconds; later runs are quick.",
+        "mutants": [
+          {
+            "source": "import pandas as pd\n\ndef return_rank(df, k):\n    s = df.sort_values(\"date\")\n    past = s.groupby(\"stock\")[\"close\"].shift(-k)        # the close k dates before\n    r = s[\"close\"] / past - 1                           # NaN if either close is missing\n    g = r.groupby(s[\"date\"])\n    n = g.transform(\"count\")                            # shares with a return that day\n    q = 2 * (g.rank() - 1) / (n - 1) - 1                # average ranks, -1 to 1\n    q = q.where(n > 1, 0.0).where(r.notna())            # a lone share scores 0\n    return q.reindex(df.index)\n",
+            "test": 1,
+            "symptom": "looks k dates ahead with shift(-k)"
+          },
+          {
+            "source": "import pandas as pd\n\ndef return_rank(df, k):\n    s = df.sort_values(\"date\")\n    past = s.groupby(\"stock\")[\"close\"].shift(k)        # the close k dates before\n    r = s[\"close\"] / past - 1                           # NaN if either close is missing\n    g = r.groupby(s[\"date\"])\n    n = g.transform(\"count\")                            # shares with a return that day\n    q = 2 * (g.rank(method=\"min\") - 1) / (n - 1) - 1                # average ranks, -1 to 1\n    q = q.where(n > 1, 0.0).where(r.notna())            # a lone share scores 0\n    return q.reindex(df.index)\n",
+            "test": 2,
+            "symptom": "ties take the lowest rank, not the average"
+          },
+          {
+            "source": "import pandas as pd\n\ndef return_rank(df, k):\n    s = df.sort_values(\"date\")\n    r = s.groupby(\"stock\")[\"close\"].pct_change(k)\n    g = r.groupby(s[\"date\"])\n    n = g.transform(\"count\")                            # shares with a return that day\n    q = 2 * (g.rank() - 1) / (n - 1) - 1                # average ranks, -1 to 1\n    q = q.where(n > 1, 0.0).where(r.notna())            # a lone share scores 0\n    return q.reindex(df.index)\n",
+            "test": 3,
+            "symptom": "pct_change fills the missing close from the day before"
+          },
+          {
+            "source": "import pandas as pd\n\ndef return_rank(df, k):\n    s = df.dropna(subset=[\"close\"]).sort_values(\"date\")\n    past = s.groupby(\"stock\")[\"close\"].shift(k)        # the close k dates before\n    r = s[\"close\"] / past - 1                           # NaN if either close is missing\n    g = r.groupby(s[\"date\"])\n    n = g.transform(\"count\")                            # shares with a return that day\n    q = 2 * (g.rank() - 1) / (n - 1) - 1                # average ranks, -1 to 1\n    q = q.where(n > 1, 0.0).where(r.notna())            # a lone share scores 0\n    return q.reindex(df.index)\n",
+            "test": 4,
+            "symptom": "drops missing closes before shifting, so k counts the share's own closes"
+          },
+          {
+            "source": "import pandas as pd\n\ndef return_rank(df, k):\n    s = df.sort_values(\"date\")\n    past = s.groupby(\"stock\")[\"close\"].shift(1)        # the close k dates before\n    r = s[\"close\"] / past - 1                           # NaN if either close is missing\n    g = r.groupby(s[\"date\"])\n    n = g.transform(\"count\")                            # shares with a return that day\n    q = 2 * (g.rank() - 1) / (n - 1) - 1                # average ranks, -1 to 1\n    q = q.where(n > 1, 0.0).where(r.notna())            # a lone share scores 0\n    return q.reindex(df.index)\n",
+            "test": 5,
+            "symptom": "looks back one date whatever k is"
+          },
+          {
+            "source": "import pandas as pd\n\ndef return_rank(df, k):\n    s = df\n    past = s.groupby(\"stock\")[\"close\"].shift(k)        # the close k dates before\n    r = s[\"close\"] / past - 1                           # NaN if either close is missing\n    g = r.groupby(s[\"date\"])\n    n = g.transform(\"count\")                            # shares with a return that day\n    q = 2 * (g.rank() - 1) / (n - 1) - 1                # average ranks, -1 to 1\n    q = q.where(n > 1, 0.0).where(r.notna())            # a lone share scores 0\n    return q.reindex(df.index)\n",
+            "test": 6,
+            "symptom": "looks back k rows without sorting by date"
+          },
+          {
+            "source": "import pandas as pd\n\ndef return_rank(df, k):\n    s = df.sort_values(\"date\")\n    past = s.groupby(\"stock\")[\"close\"].shift(k)        # the close k dates before\n    r = s[\"close\"] / past - 1                           # NaN if either close is missing\n    g = r.groupby(s[\"date\"])\n    n = g.transform(\"count\")                            # shares with a return that day\n    rk = g.rank()\n    lo, hi = rk.groupby(s[\"date\"]).transform(\"min\"), rk.groupby(s[\"date\"]).transform(\"max\")\n    q = 2 * (rk - lo) / (hi - lo) - 1\n    q = q.where(n > 1, 0.0).where(r.notna())            # a lone share scores 0\n    return q.reindex(df.index)\n",
+            "test": 7,
+            "symptom": "scales by the lowest and highest rank present, so a tie at the top or bottom scores 1 or -1"
+          },
+          {
+            "source": "import pandas as pd\n\ndef return_rank(df, k):\n    s = df.sort_values(\"date\")\n    past = s.groupby(\"stock\")[\"close\"].shift(k)        # the close k dates before\n    r = s[\"close\"] / past - 1                           # NaN if either close is missing\n    g = r.groupby(s[\"date\"])\n    n = g.transform(\"count\")                            # shares with a return that day\n    q = 2 * (g.rank() - 1) / (n - 1) - 1                # average ranks, -1 to 1\n    return q.reindex(df.index)\n",
+            "test": 8,
+            "symptom": "a lone share divides 0 by 0 and scores NaN"
+          },
+          {
+            "source": "import pandas as pd\n\ndef return_rank(df, k):\n    wide = df.pivot(index=\"date\", columns=\"stock\", values=\"close\").dropna(how=\"all\")\n    r = wide / wide.shift(k) - 1\n    n = r.notna().sum(axis=1)\n    q = (2 * (r.rank(axis=1) - 1)).div(n - 1, axis=0) - 1\n    q.loc[n == 1] = 0.0\n    q = q.where(r.notna())\n    long = q.reset_index().melt(id_vars=\"date\", var_name=\"stock\", value_name=\"score\")\n    out = df[[\"date\", \"stock\"]].merge(long, on=[\"date\", \"stock\"], how=\"left\")[\"score\"]\n    return out.set_axis(df.index)\n",
+            "test": 9,
+            "symptom": "drops the date with no closes, so the next date looks back past it"
+          },
+          {
+            "source": "import pandas as pd\n\ndef return_rank(df, k):\n    s = df.sort_values(\"date\")\n    back = s.assign(date=s[\"date\"] + pd.Timedelta(days=k)).rename(columns={\"close\": \"past\"})\n    m = s.merge(back, on=[\"date\", \"stock\"], how=\"left\")\n    m.index = s.index\n    r = m[\"close\"] / m[\"past\"] - 1\n    g = r.groupby(s[\"date\"])\n    n = g.transform(\"count\")\n    q = 2 * (g.rank() - 1) / (n - 1) - 1\n    q = q.where(n > 1, 0.0).where(r.notna())\n    return q.reindex(df.index)\n",
+            "test": 11,
+            "symptom": "looks back k calendar days, so a Monday finds no close"
+          },
+          {
+            "source": "import pandas as pd\n\ndef return_rank(df, k):\n    s = df.sort_values(\"date\")\n    past = s.groupby(\"stock\")[\"close\"].shift(k)        # the close k dates before\n    r = s[\"close\"] / past - 1                           # NaN if either close is missing\n    g = r.groupby(s[\"date\"])\n    n = g.transform(\"count\")                            # shares with a return that day\n    q = 2 * (g.rank() - 1) / (n - 1) - 1                # average ranks, -1 to 1\n    q = q.where(n > 1, 0.0).where(r.notna())            # a lone share scores 0\n    return q\n",
+            "test": 13,
+            "symptom": "returns the rows in date order, not in the order of df"
+          },
+          {
+            "source": "import pandas as pd\n\ndef return_rank(df, k):\n    s = df.sort_values(\"date\")\n    back = s.assign(date=s[\"date\"] + pd.offsets.BDay(k)).rename(columns={\"close\": \"past\"})\n    m = s.merge(back, on=[\"date\", \"stock\"], how=\"left\")\n    m.index = s.index\n    r = m[\"close\"] / m[\"past\"] - 1\n    g = r.groupby(s[\"date\"])\n    n = g.transform(\"count\")\n    q = 2 * (g.rank() - 1) / (n - 1) - 1\n    q = q.where(n > 1, 0.0).where(r.notna())\n    return q.reindex(df.index)\n",
+            "test": 14,
+            "symptom": "looks back k business days, so a holiday leaves no close to compare"
+          }
+        ]
       },
       "feedback": {
         "correct": "Each date's scores use only the shares with a close that day and `k` dates before, ranked against each other.",
@@ -537,12 +599,10 @@
           "test-4": "Test 4 is the last date. B trades again but had no close the day before, so it still has no feature.",
           "test-5": "Test 5 uses `k = 2`. The first two dates have no feature, and on the last date B has one: it has closes on both dates.",
           "test-6": "Test 6 shuffles the rows. \"`k` dates earlier\" means in date order, so sort by date before you look back.",
-          "test-7": "Test 7 gives D the same closes as A, so their returns tie on every date. Ties take the average of the ranks they cover.",
+          "test-7": "Test 7 gives D the same closes as A, so on the second date two pairs tie. Average each pair's ranks, then scale by rank 1 and rank $n_t$, not by the lowest and highest rank present.",
           "test-8": "Test 8 leaves only A with a feature on the last date. A share alone on its date scores 0.",
-          "test-9": "Test 9 removes every close on the third date. No share has a feature then or the next day, and nothing should fail.",
-          "test-10": "Test 10 triples one share's closes after the 15th date. No score up to that date may change.",
+          "test-9": "Test 9 removes every close on the third date but keeps the date. No share has a feature then or the next day: a date with no closes still counts as one of the `k` dates.",
           "test-11": "Test 11 is a seeded panel of 12 shares over 30 dates with `k = 5`. Count `k` in dates of the table, not calendar days.",
-          "test-12": "Test 12 checks every date of that panel: the lowest score is $-1$ and the highest is 1.",
           "test-13": "Test 13 checks that the result is a Series with the index of `df`, in the same row order.",
           "test-14": "Test 14 drops 6 March, as for a holiday. `k` dates earlier counts the table's dates, so on 7 March the return runs from 5 March."
         }

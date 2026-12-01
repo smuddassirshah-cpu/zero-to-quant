@@ -420,9 +420,21 @@
             "call": "sum(primary_crossover_side(p, 5, 20))",
             "expect": "-280",
             "compare": "equal"
+          },
+          {
+            "call": "primary_crossover_side([10, 10, 10, 10, 11, 9], 2, 4)",
+            "expect": "[-1, 1, -1]",
+            "compare": "equal"
           }
         ],
-        "how": "Check runs 6 hidden tests: two short lists, a rising line, and `make_trend_prices(1500, seed=20)`, which is already defined. Lists must match exactly. The first run loads NumPy, which takes a few seconds."
+        "how": "Check runs 7 hidden tests: two short lists, a rising line, `make_trend_prices(1500, seed=20)`, which is already defined, and a list where the averages tie. Lists must match exactly. The first run loads NumPy, which takes a few seconds.",
+        "mutants": [
+          {
+            "source": "import numpy as np\n\ndef primary_crossover_side(prices, fast, slow):\n    p = np.asarray(prices, dtype=float)\n    sides = []\n    for t in range(slow - 1, len(p)):   # the first day with a full slow window\n        f = p[t - fast + 1:t + 1].mean()\n        s = p[t - slow + 1:t + 1].mean()\n        sides.append(1 if f >= s else -1)\n    return sides\n",
+            "test": 7,
+            "symptom": "`>=` goes long when the averages tie: [1, 1, 1]"
+          }
+        ]
       },
       "hints": [
         {
@@ -681,7 +693,7 @@
       "type": "problem",
       "difficulty": 3,
       "title": "Choosing a threshold",
-      "prose": "Raise the threshold and we trade less, with higher precision and lower recall. The **F1** score, $\\frac{2 \\cdot \\text{precision} \\cdot \\text{recall}}{\\text{precision} + \\text{recall}}$, balances the two. The solid line is F1 on the test trades.",
+      "prose": "Raise the threshold and we trade less, with higher precision and lower recall. The **F1** score, $\\frac{2 \\cdot \\text{precision} \\cdot \\text{recall}}{\\text{precision} + \\text{recall}}$, balances the two. The solid line is F1 on the test trades, shown here to read the trade-off.",
       "canvas": {
         "kind": "plane",
         "params": {
@@ -920,7 +932,7 @@
         }
       },
       "explain": {
-        "text": "F1 is highest at 0.5, 0.625. A desk paying costs per trade may still prefer 0.6: 192 trades at 68% precision, not 306 at 55%. F1 is one way to choose, not the only one.",
+        "text": "F1 is highest at 0.5, 0.625. A desk paying costs per trade may still prefer 0.6: 192 trades at 68% precision, not 306 at 55%. In a study the threshold is chosen on validation trades inside the training block, then scored once on the test trades.",
         "canvas": {
           "highlight": [
             "t50"
@@ -1139,7 +1151,7 @@
       "type": "problem",
       "difficulty": 2,
       "title": "The bar the filter must clear",
-      "prose": "On the 571 test trades, the secondary at threshold 0.5 takes 306 and 54.9% of them pay. Before celebrating, set the threshold to 0.",
+      "prose": "On the 571 test trades, the secondary at the default threshold 0.5 takes 306 and 54.9% of them pay. Before celebrating, set the threshold to 0.",
       "canvas": {
         "kind": "bars",
         "params": {
@@ -1219,7 +1231,7 @@
         }
       },
       "explain": {
-        "text": "Threshold 0 acts on every call, so it is the primary alone: 40.6% pay. The filter lifts that to 54.9% while keeping 72% of the winners. Always report the secondary against this base rate.",
+        "text": "Threshold 0 acts on every call, so it is the primary alone: 40.6% pay. The default 0.5, fixed before the test, lifts that to 54.9% while keeping 72% of the winners. Always report the secondary against this base rate.",
         "canvas": {
           "values": {
             "all": 0.406
@@ -1444,7 +1456,7 @@
     {
       "id": "q-no-edge",
       "difficulty": 3,
-      "prose": "A primary picks its side by coin toss. On our six-year series about 35% of its calls reach the profit barrier.",
+      "prose": "A primary picks its side by coin toss. On our six-year series about 36% of its calls reach the profit barrier.",
       "question": "What can meta-labelling add?",
       "widget": {
         "kind": "choice",

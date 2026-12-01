@@ -169,3 +169,63 @@ None to the ledger, the findings or the script. This section, the overlap table 
 - `node tools/grade-all.mjs --file <path> --code --local-cdn <pkgs>` on all 21 files: 0 failures each (46 Python code widgets: solution passes, examples pass, starter fails).
 - `docs/reports/fin-ml-L1-3-concepts.py`: 364 checks, exit 1, 15 failing (findings 1 to 14).
 - No playthrough (content unchanged).
+
+## Fix pass
+
+Fixer: Opus, audit session 14, round 1, branch `fix14-fin-ml-1-3` from `fc5c394`. Each basis below is my own run or derivation; scratch scripts in the session scratchpad `fin-ml-1-3-fix/`.
+
+1. fixed | My run on seed 5: the ratio to the 200-day mean has VR 1.094 and correlation 0.420 with the level (0.700 with the $d = 0.4$ series). Row now `0.420`, `no (VR 1.09)`; key option "keeps part of the same memory"; explain and feedback say "part of", and that the ratio is stationary although it fails the rule (a function of the last 199 returns).
+2. fixed differently | 30 seeds of the l12 pipeline: position lag-1 autocorrelation 0.95, daily net P&L lag-1 +0.014 (se 0.018), seed 11 −0.034; $\text{Cov}(x_t r_t, x_{t+1} r_{t+1}) = E[x_t x_{t+1}]E[r_t r_{t+1}]$ for serially uncorrelated returns. I deleted the two sentences instead of the auditor's replacement, which repeats the sentence before it (28 independent labels).
+3. fixed | My run: `smallest_d` gives 0.4 for seeds 5 and 11 and 0.35 for seeds 2, 3, 8 and 9. Explain and quiz reason now name seed 2.
+4. fixed | Hit rates from the concepts script (raw 52.5%, EMA 30 52.3%, EMA 10 53.9%) and the screen's bars at 20 bp (raw −1.77, EMA 30 0.53). The sentence names which one loses.
+5. fixed | Pearson's inequality, kurtosis ≥ skew² + 1. Skew −1 with kurtosis 3: $\sqrt{1.345/59} = 0.15099$, and $0.1510/0.1331 = 1.134$, so 13%. **Graded key changed**: `rows[1][3]` 0.1592 to 0.1510 (tolerance unchanged); hints, explain and canvas point updated. Not changed: hidden test `sharpe_se(0.3, 60, -1.5, 3)` in the same lesson (existing tests are never changed; it tests the formula, not a distribution) and the $\gamma_4 = 3$ curve drawn to skew −2.
+6. fixed | 1.5 in the formula gives $\sqrt{2.125/755} = 0.05305$. **Slip changed**: `annual` 0.5791 ± 0.003 to 0.0531 ± 0.0003; it does not reach the key 0.0365 or `nosr` 0.0364.
+7. fixed | $0.45\ln 0.8 = -0.1004$; total growth $0.55\ln 1.2 + 0.45\ln 0.8 = -0.00014$. Option "About −10% per bet".
+8. fixed | News on day 21, so the centred window of day 23, days 21 to 25, is all £110; day 21's window holds three.
+9. fixed | Marker snaps to 0.05 and my run gives correlation 0.120 at 0.95. Regions: `habit` [0.98, 1.05], `later` [0.43, 0.97].
+10. fixed | The prose orders the day: spike to £103.60, then slump. A resting order at £103.00 fills first.
+11. fixed | Returns +4.5 (Fern), +3.1 (Dune), +2.4 (Birch): third.
+12. fixed | My run: 282 weights at $d = 0.4$, threshold $10^{-4}$, so 281 warm-up days.
+13. fixed | Lesson 4 counts entry day to touch day, both included, so a next-close touch covers two days. Sentence deleted; key 0.85 is for the windows as drawn.
+14. fixed | Concepts script: half the share of entries that touch either barrier, 35.86%. "about 36%".
+15. fixed | Page grader: `test-7` re-routed to the program that scales by the lowest and highest rank present (it first fails test 7); `test-9` re-routed to the program that drops a date with no closes (pivot with `dropna(how="all")`, first fails test 9). No wrong program I tried first fails test 10 or 12 (winsorising by full-sample percentiles passes all, as it leaves ranks unchanged), so both lines are removed and the generic line shows. 12 `mutants` added, each first failing its test: 1 `shift(-k)`, 2 `method="min"`, 3 `pct_change`, 4 dropped NaN closes, 5 `shift(1)`, 6 no sort, 7 min-max scale, 8 lone share NaN, 9 dropped date, 11 calendar days, 13 date order, 14 business days. Number script `docs/reports/fin-ml-2-perf-numbers.py` updated for the two removed lines.
+16. fixed | My run: the kept weights at $d = 0.4$ sum to 0.0704, so 7% of the level stays; across 300 pure walks the $d = 0.4$ series has variance 0.00074 at day 282, 0.00193 at day 1,500 and 0.00531 at day 6,000 (Hosking 1981: I(1) differenced by 0.4 is I(0.6)). Rewritten: `objectives[1]`, screen 0 explain, screen 5 prose and explain, screen 10 distractor `nonstat` (it read "is not stationary", which is true; now "fails the VR rule"), `summary.ideas[2]`. Screens 6 to 9 and the quizzes needed no change.
+17. fixed | F1 at the threshold picked on the test trades is the maximum over thresholds on those trades, so it can never be below a pre-chosen threshold's (ESL 7.2). Screen 6 prose and explain say the chart is for reading the trade-off and the threshold is chosen on validation trades; screen 9 prose and explain call 0.5 the default, fixed before the test. Printed figures unchanged (0.5 is the default).
+18. fixed | `StandardScaler` on one feature is an increasing affine map shared by all rows, so ranks within a date do not move. Prose and explain as proposed.
+19. fixed | $\Phi((SR - SR^*)/\hat\sigma)$ is one minus the one-sided p-value under $SR = SR^*$; DSR below 0.5 holds exactly when $SR < E[\max]$. l11 screens 1 and 4, l12 screen 4.
+20. fixed | The $E[\max]$ formula assumes independent trials (Bailey and López de Prado 2014, section 3). Summary idea 3 as proposed; screen 6 explain says the raw count is the cautious choice.
+21. fixed | $N$ counts trials on the sample that selects; a frozen rule on new data is a confirmation. Model and rubric[5].
+22. fixed | Equal counts and weights give pound neutrality; the book's beta is the long side's average beta minus the short side's.
+23. fixed | My run, seeds 100 to 399: honest hit rate mean 50.43% (sd 1.76); seed 7 gives 54.2% and 66.2%, and 65.9% leaky at phi = 0.
+24. fixed | With lesson 2's symmetric barriers the long's stop is the short's profit barrier, so $P(\text{short pays}) = 1 - p - P(\text{time-out})$. Explain and reason as proposed, the reason worded "never reaches a short's profit barrier".
+25. fixed | Noise over $h$ days is $\sigma\sqrt h$ (lesson 1 screen 6); $k\sigma$ is $k$ daily standard deviations.
+26. fixed differently | Lesson 4 screen 2 counts the window from the entry day. My wording avoids the auditor's "That span" after two spans: "Lesson 4 counts the label's window from the entry day, days 50 to 54, since day 50's close sets the barriers."
+27. fixed | Zero at $Q = V(a/\sigma)^2 = 500\text{m} \times 0.0016 = £800$k; peak where $\sqrt{Q/V} = a/(1.5\sigma)$, $Q = £355.6$k.
+28. fixed | Sweep of $p$: $|2p - 1|$ exceeds $|2\Phi(z) - 1|$ for $0.118 \le p < 0.883$.
+29. fixed | A centred rolling mean also leaves NaN and reads the future; the trailing window is what prevents it.
+30. fixed | Screen 3 computes `gross` then `net`. Line texts changed so costs are fixed before the P&L is run; **order key unchanged**.
+31. fixed differently | My run: `ffd_weights(0.35, 1e-4)` keeps 332 weights summing to 0.0947; the four hand weights sum to 0.47369; the full series sums to $(1 - 1)^{0.35} = 0$. Wording mine: "only because the hand cut stops after four".
+32. fixed differently | pandas `merge_asof`: forward picks the first right row whose key is at or after the left key. Wording: "takes the first right row at or after, so it can reach into the future".
+33. fixed | The sentence now states the mechanism, with no historical claim.
+34. fixed | AFML 4.5 and 6.3: redundant draws make bagged trees alike and out-of-bag scores inflated.
+35. fixed | Monthly 0.6 over 12 months: $\sqrt{1.18/11} = 0.3275$, $z = 1.83$, PSR 0.966, so "nothing is significant" is false.
+36. fixed | The difference of two indicators on the same rows has variance (share of rows where they disagree minus edge²)/$n$.
+37. fixed | No derivation gives 0.95 (Bonferroni threshold 0.764, first term of $E[\max]$ only 0.967, $N = 24$ 0.947, $N = 20$ 0.955; the key is 0.9447). **Slip removed**: `bonf`; 0.95 still grades wrong with the generic line.
+
+Hidden tests added under the session AJ rule, each with a `mutants` entry; model passes, starter fails, the named wrong program fails the new test first (page grader, Pyodide):
+- l1 `screens[7]` test 7: moves exactly on the bar ($-0.02, 0, 0.02$ then $\pm 0.02$, $h = 1$, $k = 1$, $\sigma = 0.02$ exactly) expect `[[0], [0]]`; the inclusive bar gives `[[1], [-1]]`.
+- l3 `screens[3]` test 7: `[10, 10, 10, 10, 11, 9]`, fast 2, slow 4, expect `[-1, 1, -1]`; `>=` gives `[1, 1, 1]`.
+- l6 `screens[6]` test 9: `stat_fn = round(vr, 3)` with cutoff 0.224 (the VR at 0.35) expect 0.4; `<=` gives 0.35.
+- l12 `screens[3]` test 9: `_run(10)['net_sharpe']` expect 1.7542; seed 10 is the only one of 1 to 40 whose first position is not 0, and no entry cost gives 1.755.
+`how` texts state the new counts.
+
+Also from the validator: l11 `screens[1].hints[1]` "= 1.00446" to "= 1.0045" (1.004465 from 0.0945, 1.004464 from 0.094491) and `screens[5].widget.accept` "0.975" to "0.97" ($1.46/1.5 = 0.973$). False positives: `float-example` on l8 `screens[3]` (1.2) and homework-2 `items[1]` ([1.35, 0.8]): the solutions pass stored values through a join, so they return those floats exactly.
+
+### Fix pass gates
+
+- `node tools/validate.mjs`: 0 errors, 6,447 warnings (repo-wide); the `shown-arithmetic` and `float-example` lines for fin-ml are the two false positives named above.
+- `docs/reports/fin-ml-L1-3-concepts.py`: 364 checks, 0 failed, exit 0 (script unchanged).
+- `node tools/run-number-scripts.mjs --only fin-ml` with the venv Python: 3 of 507 scripts, 3 passed (after the `fin-ml-2-perf-numbers.py` change in finding 15).
+- `python3 docs/reviews/voice-scan.py 35` on the 18 changed files: 0 over 35 words, 0 explanations over three sentences.
+- `node tools/grade-all.mjs --code --file <path> --local-cdn <pkgs>` on all 18 changed files: 0 failures each; the 16 new mutants each first fail their named test under Pyodide.
+- `node tools/playthrough.mjs` with `--local-cdn <pkgs>`: the 12 lessons, homework-1 to homework-3, review-2, problems-1 and problems-2, desktop and `--mobile`: all passed.

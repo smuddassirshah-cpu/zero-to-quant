@@ -2183,9 +2183,21 @@
             "call": "[dead_zone_label(r, 10, 60, 1.0).count(c) for c in (-1, 0, 1)]",
             "expect": "[45, 301, 85]",
             "compare": "equal"
+          },
+          {
+            "call": "[dead_zone_label([-0.02, 0.0, 0.02, 0.02], 1, 3, 1.0), dead_zone_label([-0.02, 0.0, 0.02, -0.02], 1, 3, 1.0)]",
+            "expect": "[[0], [0]]",
+            "compare": "equal"
           }
         ],
-        "how": "Check runs 6 hidden tests: a nine-day list and the calm-then-wild share from `make_regime_prices(500, seed=11)`, turned into returns by `log_returns`. Both helpers are already defined. Lists must match exactly. The first run loads NumPy, which takes a few seconds."
+        "how": "Check runs 7 hidden tests: a nine-day list and the calm-then-wild share from `make_regime_prices(500, seed=11)`, turned into returns by `log_returns`. Both helpers are already defined. The last test has a move exactly on the bar, which is not above it. Lists must match exactly. The first run loads NumPy, which takes a few seconds.",
+        "mutants": [
+          {
+            "source": "import numpy as np\n\ndef dead_zone_label(returns, h, vol_window, k):\n    r = np.asarray(returns, dtype=float)\n    labels = []\n    for t in range(vol_window - 1, len(r) - h):\n        sigma = r[t - vol_window + 1:t + 1].std(ddof=1)\n        fwd = r[t + 1:t + h + 1].sum()\n        thr = k * sigma * np.sqrt(h)\n        labels.append(1 if fwd >= thr else (-1 if fwd <= -thr else 0))\n    return labels\n",
+            "test": 7,
+            "symptom": "an inclusive bar labels a move exactly on it: [[1], [-1]]"
+          }
+        ]
       },
       "hints": [
         {
