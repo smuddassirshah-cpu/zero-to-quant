@@ -15,4 +15,4 @@ Auditors and readers on Fable, fixers on Opus. Rebuild the shared prompts from `
 
 Acceptance: validator 0 errors; edited files played desktop and mobile; a green `acceptance.yml` run on the pushed HEAD.
 
-Expected census: lessons 1,236; levels 283; reviews 283 (items 2,558); exams 35 topic, 4 stage, 16 mock; drills 276; Fluency 107 (families 358); problem sets 230 (items 817); bank 40 files, 436 items; hours 3,695, gap 0; edges 267; validator 0 errors; number scripts 507.
+Expected census: lessons 1,236; levels 283; reviews 283 (items 2,558); exams 35 topic, 4 stage, 16 mock; drills 276; Fluency 107 (families 358); problem sets 230 (items 817); bank 40 files, 436 items; hours 3,695, gap 0; edges 267; validator 0 errors (about 6,490 warnings); number scripts 514.
