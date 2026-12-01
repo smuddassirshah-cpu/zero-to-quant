@@ -484,6 +484,18 @@
         "prelude": "import numpy as np\n\ndef make_panel(seed, n=400, p=10):\n    \"\"\"n share-months in month order, p features (z-scores), next-month return in %.\n    Only the first three features matter: 0.6, 0.4 and -0.3 per unit.\"\"\"\n    rng = np.random.default_rng(seed)\n    X = rng.standard_normal((n, p))\n    beta = np.zeros(p)\n    beta[:3] = [0.6, 0.4, -0.3]\n    y = 0.5 + X @ beta + 3.0 * rng.standard_normal(n)\n    return X, y\n",
         "starter": "import numpy as np\n\ndef baseline_mse(y_train, y_test):\n    y_train = np.asarray(y_train, dtype=float)\n    y_test = np.asarray(y_test, dtype=float)\n    guess = ...   # one number, known before the test period\n    return round(float(np.mean((y_test - guess) ** 2)), 6)\n",
         "solution": "import numpy as np\n\ndef baseline_mse(y_train, y_test):\n    y_train = np.asarray(y_train, dtype=float)\n    y_test = np.asarray(y_test, dtype=float)\n    guess = y_train.mean()\n    return round(float(np.mean((y_test - guess) ** 2)), 6)\n",
+        "mutants": [
+          {
+            "source": "import numpy as np\n\ndef baseline_mse(y_train, y_test):\n    y_test = np.asarray(y_test, dtype=float)\n    guess = y_test.mean()\n    return round(float(np.mean((y_test - guess) ** 2)), 6)\n",
+            "test": 1,
+            "symptom": "guesses the test mean"
+          },
+          {
+            "source": "import numpy as np\n\ndef baseline_mse(y_train, y_test):\n    y_test = np.asarray(y_test, dtype=float)\n    guess = y_test[0]\n    return round(float(np.mean((y_test - guess) ** 2)), 6)\n",
+            "test": 2,
+            "symptom": "guesses the first test value"
+          }
+        ],
         "examples": [
           {
             "call": "baseline_mse([1, 2, 3], [2, 4])",
@@ -544,7 +556,8 @@
         "correct": "On panel 2 the baseline's test MSE is 10.8455, against the model's 10.4588.",
         "generic": "Some tests failed. The guess is the mean of `y_train`, the same number for every test row.",
         "byKey": {
-          "test-2": "Your guess for `[5, 5]` scored 0, so it used the test mean. The forecast has to be fixed before the test period starts."
+          "test-1": "For `[1, 2, 3]` and `[2, 4]` the answer is 2.0: guess the training mean, 2, for both test rows. A guess of the test mean scores 1.0.",
+          "test-2": "Your guess for `[5, 5]` scored 0, so it came from the test rows themselves. The forecast has to be fixed before the test period starts."
         }
       },
       "explain": {
@@ -591,7 +604,7 @@
         },
         "unit": "%",
         "label": "Share of the baseline error removed, in per cent",
-        "accept": "3.57% ± 0.1: $1 - 10.46/10.85$.",
+        "accept": "3.57% ± 0.1: $1 - 10.4588/10.8455$; the rounded bars give 3.59%.",
         "wrong": [
           {
             "id": "ratio",

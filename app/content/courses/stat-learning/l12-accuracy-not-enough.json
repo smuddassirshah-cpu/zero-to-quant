@@ -4723,7 +4723,7 @@
           {
             "id": "a",
             "text": "A's model is better: its precision is three times higher",
-            "why": "A higher threshold always raises precision. You compared two settings, not two models."
+            "why": "A higher threshold usually raises precision, whatever the model. You compared two settings, not two models."
           },
           {
             "id": "cant",
@@ -9659,6 +9659,18 @@
         "language": "python",
         "starter": "def precision_recall(y, yhat):\n    # y, yhat: lists of 0s and 1s; return (precision, recall)\n    ...\n",
         "solution": "def precision_recall(y, yhat):\n    # y, yhat: lists of 0s and 1s; return (precision, recall)\n    tp = sum(1 for a, b in zip(y, yhat) if a == 1 and b == 1)\n    fp = sum(1 for a, b in zip(y, yhat) if a == 0 and b == 1)\n    fn = sum(1 for a, b in zip(y, yhat) if a == 1 and b == 0)\n    precision = tp / (tp + fp) if tp + fp > 0 else 0.0\n    recall = tp / (tp + fn) if tp + fn > 0 else 0.0\n    return (precision, recall)\n",
+        "mutants": [
+          {
+            "source": "def precision_recall(y, yhat):\n    tp = sum(1 for a, b in zip(y, yhat) if a == 1 and b == 1)\n    fp = sum(1 for a, b in zip(y, yhat) if a == 0 and b == 1)\n    fn = sum(1 for a, b in zip(y, yhat) if a == 1 and b == 0)\n    return (tp / (tp + fp), tp / (tp + fn))\n",
+            "test": 2,
+            "symptom": "no guard: dividing by tp + fp = 0 raises ZeroDivisionError"
+          },
+          {
+            "source": "import numpy as np\n\ndef precision_recall(y, yhat):\n    y, yhat = np.asarray(y), np.asarray(yhat)\n    tp = np.sum((y == 1) & (yhat == 1))\n    fp = np.sum((y == 0) & (yhat == 1))\n    fn = np.sum((y == 1) & (yhat == 0))\n    return (float(tp / (tp + fp)), float(tp / (tp + fn)))\n",
+            "test": 2,
+            "symptom": "no guard with NumPy counts: 0 / 0 gives nan"
+          }
+        ],
         "prelude": "import numpy as np\nrng = np.random.default_rng(3)\nn = 2000\nlev = np.round(rng.normal(0, 1, n), 3)\ncover = np.round(rng.normal(0, 1, n), 3)\nz = -4.4 + 1.5 * lev - 1.0 * cover\ndefault = (rng.uniform(0, 1, n) < 1 / (1 + np.exp(-z))).astype(int)\nscore = 1 / (1 + np.exp(-(-3.703 + 1.210 * lev[1000:] - 0.765 * cover[1000:])))\ny_test = [int(v) for v in default[1000:]]\np_test = [round(float(v), 4) for v in score]\n",
         "examples": [
           {
@@ -9723,7 +9735,8 @@
         "correct": "At $t = 0.1$ you get precision 0.1933 and recall 0.58, as in the table.",
         "generic": "Some tests failed. `precision_recall([1, 0, 1, 1, 0], [1, 1, 0, 1, 0])` should be (0.6667, 0.6667).",
         "byKey": {
-          "error": "Your code stopped with an error. Check the guard against dividing by 0."
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line.",
+          "test-2": "Test 2 flags nothing, so `tp + fp` is 0. Return 0.0 for precision then, rather than dividing."
         }
       },
       "explain": {
@@ -9800,11 +9813,11 @@
         "correct": "At $t = 0.1$ the point is (0.1274, 0.58).",
         "generic": "Some tests failed. At thresholds 0 and 1.0 the points should be (1.0, 1.0) and (0.0, 0.0).",
         "byKey": {
-          "error": "Your code stopped with an error. Return a list of tuples."
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
-        "text": "Every ROC curve runs from (1, 1) at $t = 0$ to (0, 0) above the top score. A threshold at a score you can see includes that firm, which is why the tests use `>=`. `sklearn.metrics.roc_curve` returns the same points for every distinct score."
+        "text": "Every ROC curve runs from (1, 1) at $t = 0$ to (0, 0) above the top score. A threshold at a score you can see includes that firm, which is why the tests use `>=`. `sklearn.metrics.roc_curve` gives these points, one per distinct score, with `drop_intermediate=False`; by default it drops some that lie on a straight stretch."
       }
     },
     {
@@ -9887,7 +9900,7 @@
         "correct": "On the test firms your AUC is 0.8279, matching `roc_auc_score`.",
         "generic": "Some tests failed. On the test firms the answer should be 0.8279.",
         "byKey": {
-          "error": "Your code stopped with an error. Check the two lists and the division."
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {

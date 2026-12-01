@@ -858,6 +858,13 @@
         "language": "python",
         "starter": "import numpy as np\n\ndef knn_predict(X_train, y_train, x_query, k):\n    X_train = np.asarray(X_train, float)\n    y_train = np.asarray(y_train, float)\n    x_query = np.asarray(x_query, float)\n    ...\n",
         "solution": "import numpy as np\n\ndef knn_predict(X_train, y_train, x_query, k):\n    X_train = np.asarray(X_train, float)\n    y_train = np.asarray(y_train, float)\n    x_query = np.asarray(x_query, float)\n    d = np.sqrt(((X_train - x_query) ** 2).sum(axis=1))\n    idx = np.argsort(d, kind='stable')[:k]\n    return float(y_train[idx].mean())\n",
+        "mutants": [
+          {
+            "source": "import numpy as np\n\ndef knn_predict(X_train, y_train, x_query, k):\n    X_train = np.asarray(X_train, float)\n    y_train = np.asarray(y_train, float)\n    x_query = np.asarray(x_query, float)\n    d = np.abs(X_train - x_query).sum(axis=1)\n    return float(y_train[np.argsort(d, kind='stable')[:k]].mean())\n",
+            "symptom": "city-block distance in place of Euclidean",
+            "test": 8
+          }
+        ],
         "examples": [
           {
             "setup": "X = [[0.5, -0.0], [-0.5, 0.5], [0.0, -1.0], [-1.0, -0.5], [1.0, 1.0], [0.5, -1.5], [-1.0, 1.5], [-1.5, -0.0], [1.5, -1.0], [1.5, 0.5]]; y = [0.4, 0.2, -0.3, 0.9, -0.5, 1.2, -0.8, 0.1, -1.1, 0.6]",
@@ -905,9 +912,14 @@
             "call": "knn_predict([[0, 0], [3, 4], [6, 8]], [5, 7, 9], [3, 4.5], 2)",
             "expect": "8.0",
             "compare": "isclose"
+          },
+          {
+            "call": "knn_predict([[3, 0], [2, 2], [0, 2.9]], [1, 2, 3], [0, 0], 1)",
+            "expect": "2.0",
+            "compare": "isclose"
           }
         ],
-        "how": "Check runs 7 hidden tests, including ties in distance. Each value is compared with `math.isclose(actual, expected, rel_tol=1e-9)`. The first run loads NumPy."
+        "how": "Check runs 8 hidden tests, including ties in distance. Each value is compared with `math.isclose(actual, expected, rel_tol=1e-9)`. The first run loads NumPy."
       },
       "hints": [
         {
@@ -930,7 +942,10 @@
       ],
       "feedback": {
         "correct": "The grid's days give 0.1 for $k = 3$, as you found by hand.",
-        "generic": "Not quite right. Check the failing test: is the distance per row, and do ties keep index order?"
+        "generic": "Not quite right. Check the failing test: is the distance per row, and do ties keep index order?",
+        "byKey": {
+          "test-8": "Test 8 needs straight-line distance: the row at $(2, 2)$ is 2.83 away, nearer than $(0, 2.9)$. Adding the absolute gaps gives 4 and picks the wrong row."
+        }
       },
       "explain": {
         "text": "The fourth test has a tie: at $k = 7$ the days +1.2 and +0.6 are both $\\sqrt{10}$ cells away. The stable sort keeps the earlier row, +1.2, giving $2.0 / 7 \\approx 0.286$. Another tie rule gives 0.2."
@@ -1809,7 +1824,7 @@
       "hints": [
         {
           "rung": "nudge",
-          "text": "Which number in the model was picked without looking at test error?"
+          "text": "Which number in the model was fixed without checking it on held-out days?"
         },
         {
           "rung": "point",
