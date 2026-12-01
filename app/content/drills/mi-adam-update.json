@@ -1,0 +1,209 @@
+{
+  "course": "ml-int",
+  "pack": "mi",
+  "skills": [
+    "mi-code"
+  ],
+  "id": "mi-adam-update",
+  "name": "One Adam step",
+  "difficulty": 3,
+  "pace": 900,
+  "pattern": "ml-from-scratch",
+  "tags": [
+    "optimisers",
+    "adam"
+  ],
+  "fn": "mi_adam_update",
+  "returns": "a tuple (theta, m, v) of NumPy arrays",
+  "brief": "Write `mi_adam_update(theta, grad, m, v, t, lr, beta1=0.9, beta2=0.999, eps=1e-8)`: one Adam step on a parameter array. `m` and `v` are the running moments before this step, and `t` is the number of this step, counting from 1.\n\nReturn the new parameters and the new raw moments $m$ and $v$, the ones the next step reads. Leave the inputs unchanged. You met Adam in `nn-train` l3-adam.",
+  "definition": "$m \\leftarrow \\beta_1 m + (1 - \\beta_1)g$ and $v \\leftarrow \\beta_2 v + (1 - \\beta_2)g^2$. Then $\\hat m = m/(1 - \\beta_1^t)$, $\\hat v = v/(1 - \\beta_2^t)$ and $\\theta \\leftarrow \\theta - \\eta\\,\\hat m/(\\sqrt{\\hat v} + \\epsilon)$, with $\\epsilon$ outside the root.",
+  "constraints": [
+    "`theta`, `grad`, `m` and `v` have the same shape, with 1 to 64 entries; $1 \\le t \\le 10^5$.",
+    "NumPy is available.",
+    "Each test has a 5-second limit in the browser.",
+    {
+      "arg": "theta",
+      "type": "list",
+      "len": [
+        1,
+        64
+      ]
+    },
+    {
+      "arg": "grad",
+      "type": "list",
+      "len": [
+        1,
+        64
+      ]
+    },
+    {
+      "arg": "m",
+      "type": "list",
+      "len": [
+        1,
+        64
+      ]
+    },
+    {
+      "arg": "v",
+      "type": "list",
+      "len": [
+        1,
+        64
+      ],
+      "of": "number",
+      "range": [
+        0,
+        null
+      ]
+    },
+    {
+      "arg": "t",
+      "type": "int",
+      "range": [
+        1,
+        100000
+      ]
+    },
+    {
+      "arg": "lr",
+      "type": "number",
+      "range": [
+        0,
+        10
+      ]
+    },
+    {
+      "arg": "beta1",
+      "type": "number",
+      "range": [
+        0,
+        1
+      ]
+    },
+    {
+      "arg": "beta2",
+      "type": "number",
+      "range": [
+        0,
+        1
+      ]
+    },
+    {
+      "arg": "eps",
+      "type": "number",
+      "range": [
+        0,
+        1
+      ]
+    }
+  ],
+  "hint": "Update the raw moments first, correct copies of them, and return the raw ones.",
+  "starter": "import numpy as np\n\n\ndef mi_adam_update(theta, grad, m, v, t, lr, beta1=0.9, beta2=0.999, eps=1e-8):\n    ...\n",
+  "solution": "import numpy as np\n\n\ndef mi_adam_update(theta, grad, m, v, t, lr, beta1=0.9, beta2=0.999, eps=1e-8):\n    g = np.asarray(grad, dtype=float)\n    m = beta1 * np.asarray(m, dtype=float) + (1 - beta1) * g\n    v = beta2 * np.asarray(v, dtype=float) + (1 - beta2) * g * g\n    m_hat = m / (1 - beta1 ** t)\n    v_hat = v / (1 - beta2 ** t)\n    theta = np.asarray(theta, dtype=float) - lr * m_hat / (np.sqrt(v_hat) + eps)\n    return theta, m, v\n",
+  "prelude": "import numpy as np\n\n\ndef _two_steps():\n    th, m, v = [2.0, -0.5], [0.0, 0.0], [0.0, 0.0]\n    for t in (1, 2):\n        th, m, v = mi_adam_update(th, list(np.asarray(th, dtype=float)), m, v, t, 0.05)\n    return np.asarray(th, dtype=float).tolist()\n\n\ndef _inputs_kept():\n    th, g, m, v = np.array([1.0, 2.0]), np.array([0.3, -0.6]), np.array([0.1, 0.2]), np.array([0.01, 0.04])\n    keep = [a.copy() for a in (th, g, m, v)]\n    r = mi_adam_update(th, g, m, v, 4, 0.01)\n    return r is not None and all(bool((a == b).all()) for a, b in zip((th, g, m, v), keep))\n",
+  "examples": [
+    {
+      "call": "mi_adam_update([1.0], [4.0], [0.0], [0.0], 1, 0.1)[0]",
+      "compare": "isclose",
+      "note": "At step 1 the parameter moves by the rate, 0.1.",
+      "expect": "[0.9000000002499999]"
+    },
+    {
+      "call": "mi_adam_update([1.0], [4.0], [0.0], [0.0], 1, 0.1)[1]",
+      "compare": "isclose",
+      "note": "The raw first moment is 0.1 times the gradient.",
+      "expect": "[0.4]"
+    }
+  ],
+  "tests": [
+    {
+      "name": "A first step",
+      "call": "mi_adam_update([0.5, -1.2, 2.0], [0.04, -3.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], 1, 0.01)[0]",
+      "compare": "isclose",
+      "why": "At step 1 each moving coordinate steps by the rate, 0.01, against its gradient; a zero gradient stays put.",
+      "expect": "[0.4900000025, -1.1900000000333333, 2.0]"
+    },
+    {
+      "name": "A zero gradient",
+      "call": "mi_adam_update([1.5, -2.5], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], 5, 0.1)[0]",
+      "compare": "isclose",
+      "why": "m and v stay 0, so the step is 0 over epsilon: 0, not nan.",
+      "expect": "[1.5, -2.5]"
+    },
+    {
+      "name": "A later step",
+      "call": "mi_adam_update([1.0, -0.4], [0.2, 0.5], [0.05, -0.1], [0.002, 0.004], 3, 0.001)[0]",
+      "compare": "isclose",
+      "why": "At step 3 the corrections divide m by 0.271 and v by about 0.003.",
+      "expect": "[0.9997091390524574, -0.3998759935868555]"
+    },
+    {
+      "name": "Late in training",
+      "call": "mi_adam_update([0.3], [-0.1], [-0.08], [0.01], 2000, 0.002)[0]",
+      "compare": "isclose",
+      "why": "At step 2,000 the correction of m is negligible and that of v is under 16%.",
+      "expect": "[0.30152511174936336]"
+    },
+    {
+      "name": "Two steps in a row",
+      "call": "_two_steps()",
+      "compare": "isclose",
+      "why": "On the bowl with gradient w, from (2, −0.5) at rate 0.05, two steps feed the raw moments of the first into the second.",
+      "expect": "[1.9000369979171992, -0.4002061158767143]"
+    },
+    {
+      "name": "A tiny gradient",
+      "call": "mi_adam_update([0.0], [1e-9], [0.0], [0.0], 1, 0.1)[0]",
+      "compare": "isclose",
+      "why": "The step is 0.1 × 1e-9/(1e-9 + 1e-8) = 0.0091, with epsilon outside the root.",
+      "expect": "[-0.009090909091]"
+    },
+    {
+      "name": "Other betas",
+      "call": "mi_adam_update([2.0, 0.0], [1.0, -2.0], [0.4, 0.2], [0.5, 1.0], 2, 0.1, beta1=0.5, beta2=0.75)[0]",
+      "compare": "isclose",
+      "why": "With beta1 = 0.5 and beta2 = 0.75 the corrections at step 2 are 0.75 and 0.4375.",
+      "expect": "[1.921911731510153, 0.0599999997]"
+    },
+    {
+      "name": "Shapes",
+      "call": "[list(np.shape(a)) for a in mi_adam_update(np.ones((2, 3)), np.ones((2, 3)), np.zeros((2, 3)), np.zeros((2, 3)), 1, 0.01)]",
+      "compare": "equal",
+      "why": "All three results have the parameter's shape.",
+      "expect": "[[2, 3], [2, 3], [2, 3]]"
+    },
+    {
+      "name": "Inputs unchanged",
+      "call": "_inputs_kept()",
+      "compare": "equal",
+      "why": "The caller's arrays are the same after the call.",
+      "expect": "True"
+    }
+  ],
+  "how": "Submit runs 9 hidden tests. They cover a first step, a zero gradient, a later step and a step late in training. Then two steps in a row, a tiny gradient, other betas, the shapes and the inputs left unchanged. Numbers are compared to $10^{-9}$ relative.",
+  "notes": [
+    "At step 1 the corrections undo the shrinkage exactly, so every coordinate with a nonzero gradient moves by about the rate.",
+    "Return the raw moments: corrected ones fed into the next step would be corrected again."
+  ],
+  "planted": [
+    {
+      "code": "import numpy as np\n\n\ndef mi_adam_update(theta, grad, m, v, t, lr, beta1=0.9, beta2=0.999, eps=1e-8):\n    g = np.asarray(grad, dtype=float)\n    m = beta1 * np.asarray(m, dtype=float) + (1 - beta1) * g\n    v = beta2 * np.asarray(v, dtype=float) + (1 - beta2) * g * g\n    m_hat = m / (1 - beta1 ** t)\n    v_hat = v / (1 - beta2 ** t)\n    theta = np.asarray(theta, dtype=float) - lr * m_hat / (np.sqrt(v_hat) + eps)\n    return theta, m_hat, v_hat\n",
+      "slip": "Returns the corrected moments, so the next step corrects them a second time.",
+      "nearMiss": true
+    },
+    {
+      "code": "import numpy as np\n\n\ndef mi_adam_update(theta, grad, m, v, t, lr, beta1=0.9, beta2=0.999, eps=1e-8):\n    g = np.asarray(grad, dtype=float)\n    m = beta1 * np.asarray(m, dtype=float) + (1 - beta1) * g\n    v = beta2 * np.asarray(v, dtype=float) + (1 - beta2) * g * g\n    m_hat = m\n    v_hat = v\n    theta = np.asarray(theta, dtype=float) - lr * m_hat / (np.sqrt(v_hat) + eps)\n    return theta, m, v\n",
+      "slip": "Leaves out the bias correction, so early steps are far too large."
+    },
+    {
+      "code": "import numpy as np\n\n\ndef mi_adam_update(theta, grad, m, v, t, lr, beta1=0.9, beta2=0.999, eps=1e-8):\n    g = np.asarray(grad, dtype=float)\n    m = beta1 * np.asarray(m, dtype=float) + (1 - beta1) * g\n    v = beta2 * np.asarray(v, dtype=float) + (1 - beta2) * g * g\n    m_hat = m / (1 - beta1 ** t)\n    v_hat = v / (1 - beta2 ** t)\n    theta = np.asarray(theta, dtype=float) - lr * m_hat / np.sqrt(v_hat + eps)\n    return theta, m, v\n",
+      "slip": "Puts epsilon inside the square root, which shrinks the step for a tiny gradient."
+    },
+    {
+      "code": "import numpy as np\n\n\ndef mi_adam_update(theta, grad, m, v, t, lr, beta1=0.9, beta2=0.999, eps=1e-8):\n    g = np.asarray(grad, dtype=float)\n    m = np.asarray(m, dtype=float)\n    v = np.asarray(v, dtype=float)\n    m *= beta1\n    m += (1 - beta1) * g\n    v *= beta2\n    v += (1 - beta2) * g * g\n    m_hat = m / (1 - beta1 ** t)\n    v_hat = v / (1 - beta2 ** t)\n    theta = np.asarray(theta, dtype=float) - lr * m_hat / (np.sqrt(v_hat) + eps)\n    return theta, m, v\n",
+      "slip": "Updates the moment arrays in place, which changes the caller's arrays."
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "course": "ml-int",
+  "pack": "mi",
+  "skills": [
+    "mi-code"
+  ],
+  "id": "mi-inverted-dropout",
+  "name": "Inverted dropout with a given mask",
+  "difficulty": 2,
+  "pace": 600,
+  "pattern": "ml-from-scratch",
+  "tags": [
+    "regularisation",
+    "dropout"
+  ],
+  "fn": "mi_inverted_dropout",
+  "returns": "a NumPy array with the shape of x",
+  "brief": "Write `mi_inverted_dropout(x, keep, p, train)`. `keep` has the shape of `x` and holds 1 for a unit that survives and 0 for one dropped; `p` is the drop rate the mask was drawn with.\n\nIn training (`train` is `True`) zero the dropped units and scale the survivors by $1/(1 - p)$. In evaluation return `x` unchanged, as an array. You met this in `nn-train` l11-dropout.",
+  "definition": "Training: $y = (\\text{keep} \\odot x)/(1 - p)$, so each unit keeps its expected value. Evaluation: $y = x$, with no mask and no scale.",
+  "constraints": [
+    "`x` and `keep` have the same shape: 1 to 64 entries, or up to 64 rows of up to 64.",
+    "$0 \\le p < 1$.",
+    "NumPy is available.",
+    "Each test has a 5-second limit in the browser.",
+    {
+      "arg": "x",
+      "type": "list",
+      "len": [
+        1,
+        64
+      ]
+    },
+    {
+      "arg": "keep",
+      "type": "list",
+      "len": [
+        1,
+        64
+      ]
+    },
+    {
+      "arg": "p",
+      "type": "number",
+      "range": [
+        0,
+        0.99
+      ]
+    },
+    {
+      "arg": "train",
+      "type": "bool"
+    }
+  ],
+  "hint": "Scale by the rate the mask was drawn with, not by the share this mask happened to keep.",
+  "starter": "import numpy as np\n\n\ndef mi_inverted_dropout(x, keep, p, train):\n    ...\n",
+  "solution": "import numpy as np\n\n\ndef mi_inverted_dropout(x, keep, p, train):\n    x = np.asarray(x, dtype=float)\n    if not train:\n        return x.copy()\n    return x * np.asarray(keep, dtype=float) / (1 - p)\n",
+  "prelude": "import numpy as np\n",
+  "examples": [
+    {
+      "call": "mi_inverted_dropout([1.0, 2.0], [1, 0], 0.5, True)",
+      "compare": "isclose",
+      "note": "The survivor doubles and the dropped unit is 0.",
+      "expect": "[2.0, 0.0]"
+    },
+    {
+      "call": "mi_inverted_dropout([1.0, 2.0], [1, 0], 0.5, False)",
+      "compare": "isclose",
+      "note": "Evaluation returns the input.",
+      "expect": "[1.0, 2.0]"
+    }
+  ],
+  "tests": [
+    {
+      "name": "A training step",
+      "call": "mi_inverted_dropout([3.0, -1.0, 4.0, 2.0], [1, 0, 1, 1], 0.25, True)",
+      "compare": "isclose",
+      "why": "Survivors are multiplied by 4/3: (4, 0, 5.3333, 2.6667).",
+      "expect": "[4.0, -0.0, 5.333333333333333, 2.6666666666666665]"
+    },
+    {
+      "name": "A batch of two rows",
+      "call": "mi_inverted_dropout([[1.0, 2.0, 3.0, 4.0], [-2.0, 0.5, 6.0, 1.0]], [[1, 1, 0, 0], [0, 1, 1, 0]], 0.5, True)",
+      "compare": "isclose",
+      "why": "At p = 0.5 each survivor doubles.",
+      "expect": "[[2.0, 4.0, 0.0, 0.0], [-0.0, 1.0, 12.0, 0.0]]"
+    },
+    {
+      "name": "Nothing dropped",
+      "call": "mi_inverted_dropout([0.7, -1.3, 2.2], [1, 1, 1], 0.0, True)",
+      "compare": "isclose",
+      "why": "At p = 0 the scale is 1.",
+      "expect": "[0.7, -1.3, 2.2]"
+    },
+    {
+      "name": "A mask that keeps 3 of 4",
+      "call": "mi_inverted_dropout([2.0, 4.0, 6.0, 8.0], [1, 1, 0, 1], 0.5, True)",
+      "compare": "isclose",
+      "why": "The scale is 1/(1 − 0.5) = 2 whatever share this mask kept: (4, 8, 0, 16).",
+      "expect": "[4.0, 8.0, 0.0, 16.0]"
+    },
+    {
+      "name": "Integers in",
+      "call": "mi_inverted_dropout([2, 5, -3, 4], [0, 1, 1, 1], 0.25, True)",
+      "compare": "isclose",
+      "why": "Integer inputs give floats: (0, 6.6667, −4, 5.3333).",
+      "expect": "[0.0, 6.666666666666667, -4.0, 5.333333333333333]"
+    },
+    {
+      "name": "Ten units",
+      "call": "mi_inverted_dropout([[10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0, 90.0, 100.0]], [[1, 1, 1, 1, 1, 1, 0, 1, 1, 1]], 0.1, True)",
+      "compare": "isclose",
+      "why": "At p = 0.1 each survivor is divided by 0.9.",
+      "expect": "[[11.11111111111111, 22.22222222222222, 33.333333333333336, 44.44444444444444, 55.55555555555556, 66.66666666666667, 0.0, 88.88888888888889, 100.0, 111.11111111111111]]"
+    },
+    {
+      "name": "Evaluation",
+      "call": "mi_inverted_dropout([[1.5, -2.0], [0.5, 4.0]], [[0, 1], [1, 0]], 0.4, False)",
+      "compare": "isclose",
+      "why": "Evaluation ignores the mask and the rate.",
+      "expect": "[[1.5, -2.0], [0.5, 4.0]]"
+    },
+    {
+      "name": "Evaluation, one unit",
+      "call": "mi_inverted_dropout([9.0], [0], 0.2, False)",
+      "compare": "isclose",
+      "why": "One unit in evaluation comes back as it was.",
+      "expect": "[9.0]"
+    },
+    {
+      "name": "Shape",
+      "call": "list(np.shape(mi_inverted_dropout(np.ones((3, 5)), np.ones((3, 5)), 0.2, True)))",
+      "compare": "equal",
+      "why": "The output has the input's shape.",
+      "expect": "[3, 5]"
+    }
+  ],
+  "how": "Submit runs 9 hidden tests. They cover a training step, a batch of two rows, $p = 0$ and a mask that keeps 3 of 4 at $p = 0.5$. Then integers in, ten units at $p = 0.1$, evaluation on a batch and on one unit, and the shape. Numbers are compared to $10^{-9}$ relative.",
+  "notes": [
+    "The scale comes from the rate, so a mask that keeps more or fewer units than expected is still scaled by $1/(1 - p)$.",
+    "Evaluation needs no change because training already did the scaling."
+  ],
+  "planted": [
+    {
+      "code": "import numpy as np\n\n\ndef mi_inverted_dropout(x, keep, p, train):\n    x = np.asarray(x, dtype=float)\n    if not train:\n        return x.copy()\n    keep = np.asarray(keep, dtype=float)\n    return x * keep / keep.mean()\n",
+      "slip": "Scales by the share of units this mask kept instead of by 1/(1 − p).",
+      "nearMiss": true
+    },
+    {
+      "code": "import numpy as np\n\n\ndef mi_inverted_dropout(x, keep, p, train):\n    x = np.asarray(x, dtype=float)\n    if not train:\n        return x * (1 - p)\n    return x * np.asarray(keep, dtype=float) / (1 - p)\n",
+      "slip": "Multiplies by 1 − p at evaluation as well, so outputs shrink twice."
+    },
+    {
+      "code": "import numpy as np\n\n\ndef mi_inverted_dropout(x, keep, p, train):\n    x = np.asarray(x, dtype=float)\n    if not train:\n        return x.copy()\n    return x * np.asarray(keep, dtype=float)\n",
+      "slip": "Drops units in training without scaling the survivors."
+    },
+    {
+      "code": "import numpy as np\n\n\ndef mi_inverted_dropout(x, keep, p, train):\n    x = np.asarray(x, dtype=float)\n    return x * np.asarray(keep, dtype=float) / (1 - p)\n",
+      "slip": "Leaves dropout switched on in evaluation."
+    }
+  ]
+}

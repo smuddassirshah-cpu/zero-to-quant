@@ -1,0 +1,178 @@
+{
+  "course": "ml-int",
+  "pack": "mi",
+  "skills": [
+    "mi-code"
+  ],
+  "id": "mi-td-zero",
+  "name": "TD(0) over a list of transitions",
+  "difficulty": 3,
+  "pace": 900,
+  "pattern": "ml-from-scratch",
+  "tags": [
+    "reinforcement-learning",
+    "td-learning"
+  ],
+  "fn": "mi_td_zero",
+  "returns": "a list of floats, one per state",
+  "brief": "Write `mi_td_zero(values, transitions, alpha, gamma)`. `values` lists $V(s)$ for states $0, 1, \\ldots$; each transition is `(s, r, s2, done)`.\n\nApply one TD(0) update per transition, in order, so a later target sees earlier updates. When `done` is true the target is `r` alone. Return the new values as a list and leave `values` unchanged. You met TD(0) in `rl` l10-one-step-ahead.",
+  "definition": "$V(s) \\leftarrow V(s) + \\alpha\\,[\\,r + \\gamma V(s') - V(s)\\,]$, with target $r$ when the step ends the episode.",
+  "constraints": [
+    "1 to 100 states and 0 to 1,000 transitions; every `s` and `s2` is a valid index; $0 < \\alpha \\le 1$ and $0 \\le \\gamma \\le 1$.",
+    "Each test has a 5-second limit in the browser.",
+    {
+      "arg": "values",
+      "type": "list",
+      "len": [
+        1,
+        100
+      ],
+      "of": "number"
+    },
+    {
+      "arg": "transitions",
+      "type": "list",
+      "len": [
+        0,
+        1000
+      ],
+      "of": {
+        "type": "list",
+        "len": [
+          4,
+          4
+        ]
+      }
+    },
+    {
+      "arg": "alpha",
+      "type": "number",
+      "range": [
+        0,
+        1
+      ]
+    },
+    {
+      "arg": "gamma",
+      "type": "number",
+      "range": [
+        0,
+        1
+      ]
+    }
+  ],
+  "hint": "Copy the values once, then update the copy as you go: each target reads the copy as it stands.",
+  "starter": "def mi_td_zero(values, transitions, alpha, gamma):\n    ...\n",
+  "solution": "def mi_td_zero(values, transitions, alpha, gamma):\n    V = [float(x) for x in values]\n    for s, r, s2, done in transitions:\n        target = r if done else r + gamma * V[s2]\n        V[s] += alpha * (target - V[s])\n    return V\n",
+  "prelude": "def _kept():\n    v = [0.5, 0.5]\n    r = mi_td_zero(v, [(0, 1.0, 1, False)], 0.5, 1.0)\n    return v if r is not None else None\n",
+  "examples": [
+    {
+      "call": "mi_td_zero([0.0, 1.0], [(0, 0.0, 1, False)], 0.5, 1.0)",
+      "compare": "isclose",
+      "note": "V(0) moves half way to V(1): 0.5.",
+      "expect": "[0.5, 1.0]"
+    },
+    {
+      "call": "mi_td_zero([0.0, 1.0], [(0, 2.0, 1, True)], 0.5, 1.0)",
+      "compare": "isclose",
+      "note": "A terminal step: the target is 2.",
+      "expect": "[1.0, 1.0]"
+    }
+  ],
+  "tests": [
+    {
+      "name": "One step",
+      "call": "mi_td_zero([0.5, 0.2, 0.0], [(0, 1.0, 1, False)], 0.1, 0.9)",
+      "compare": "isclose",
+      "why": "The TD error is 1 + 0.9 × 0.2 − 0.5 = 0.68, so V(0) = 0.568.",
+      "expect": "[0.568, 0.2, 0.0]"
+    },
+    {
+      "name": "A terminal step",
+      "call": "mi_td_zero([0.0, 0.6, 5.0], [(1, 2.0, 2, True)], 0.25, 0.9)",
+      "compare": "isclose",
+      "why": "The target is 2 alone, so V(1) = 0.6 + 0.25 × 1.4 = 0.95.",
+      "expect": "[0.0, 0.95, 5.0]"
+    },
+    {
+      "name": "No transitions",
+      "call": "mi_td_zero([1.0, -1.0], [], 0.5, 0.9)",
+      "compare": "isclose",
+      "why": "Nothing to update.",
+      "expect": "[1.0, -1.0]"
+    },
+    {
+      "name": "Gamma 0",
+      "call": "mi_td_zero([0.4, 0.8], [(0, -1.0, 1, False)], 0.5, 0.0)",
+      "compare": "isclose",
+      "why": "The target is the reward alone: V(0) = 0.4 + 0.5 × (−1.4) = −0.3.",
+      "expect": "[-0.3, 0.8]"
+    },
+    {
+      "name": "The same state twice",
+      "call": "mi_td_zero([1.0, 2.0], [(0, 0.0, 1, False), (0, 0.0, 1, False)], 0.5, 1.0)",
+      "compare": "isclose",
+      "why": "V(0) goes 1 to 1.5, then to 1.75.",
+      "expect": "[1.75, 2.0]"
+    },
+    {
+      "name": "An update feeds the next target",
+      "call": "mi_td_zero([0.0, 0.0, 10.0], [(1, 0.0, 2, False), (0, 0.0, 1, False)], 0.5, 1.0)",
+      "compare": "isclose",
+      "why": "V(1) becomes 5 first, so the second target is 5 and V(0) = 2.5.",
+      "expect": "[2.5, 5.0, 10.0]"
+    },
+    {
+      "name": "One episode",
+      "call": "mi_td_zero([0.2, 0.4, 0.6, 0.0], [(0, 0.0, 1, False), (1, 0.0, 2, False), (2, 1.0, 3, True)], 0.1, 1.0)",
+      "compare": "isclose",
+      "why": "Each state moves a tenth of the way to its target: 0.22, 0.42 and 0.64.",
+      "expect": "[0.22, 0.42, 0.64, 0.0]"
+    },
+    {
+      "name": "Alpha 1",
+      "call": "mi_td_zero([3.0, 1.0], [(0, 0.5, 1, False)], 1.0, 0.8)",
+      "compare": "isclose",
+      "why": "With alpha 1 the value becomes the target, 0.5 + 0.8 = 1.3.",
+      "expect": "[1.3, 1.0]"
+    },
+    {
+      "name": "Input unchanged",
+      "call": "_kept()",
+      "compare": "isclose",
+      "why": "The caller's list is the same after the call.",
+      "expect": "[0.5, 0.5]"
+    },
+    {
+      "name": "A self-loop",
+      "call": "mi_td_zero([2.0], [(0, 1.0, 0, False)], 0.5, 0.5)",
+      "compare": "isclose",
+      "why": "The target 1 + 0.5 × 2 = 2 equals V(0), so nothing moves.",
+      "expect": "[2.0]"
+    }
+  ],
+  "how": "Submit runs 10 hidden tests. They cover one step, a terminal step, no transitions, $\\gamma = 0$ and the same state twice. Then an update that feeds the next target, one episode, $\\alpha = 1$, the input left unchanged and a self-loop. Numbers are compared to $10^{-9}$ relative.",
+  "notes": [
+    "TD(0) learns after every step: a target read later in the list sees the values as they are then.",
+    "A terminal step has no next state, so nothing is bootstrapped from it."
+  ],
+  "planted": [
+    {
+      "code": "def mi_td_zero(values, transitions, alpha, gamma):\n    V = [float(x) for x in values]\n    old = list(V)\n    for s, r, s2, done in transitions:\n        target = r if done else r + gamma * old[s2]\n        V[s] += alpha * (target - V[s])\n    return V\n",
+      "slip": "Reads every target from the values before the pass, so an update never feeds a later target.",
+      "nearMiss": true
+    },
+    {
+      "code": "def mi_td_zero(values, transitions, alpha, gamma):\n    V = [float(x) for x in values]\n    for s, r, s2, done in transitions:\n        target = r + gamma * V[s2]\n        V[s] += alpha * (target - V[s])\n    return V\n",
+      "slip": "Bootstraps past a terminal step, adding the value of a state that never comes."
+    },
+    {
+      "code": "def mi_td_zero(values, transitions, alpha, gamma):\n    V = values\n    for s, r, s2, done in transitions:\n        target = r if done else r + gamma * V[s2]\n        V[s] += alpha * (target - V[s])\n    return V\n",
+      "slip": "Updates the caller's list in place."
+    },
+    {
+      "code": "def mi_td_zero(values, transitions, alpha, gamma):\n    V = [float(x) for x in values]\n    for s, r, s2, done in transitions:\n        target = r if done else gamma * (r + V[s2])\n        V[s] += alpha * (target - V[s])\n    return V\n",
+      "slip": "Discounts the reward as well as the next value."
+    }
+  ]
+}

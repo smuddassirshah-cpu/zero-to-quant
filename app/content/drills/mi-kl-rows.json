@@ -1,0 +1,190 @@
+{
+  "course": "ml-int",
+  "pack": "mi",
+  "skills": [
+    "mi-code"
+  ],
+  "id": "mi-kl-rows",
+  "name": "KL divergence row by row",
+  "difficulty": 2,
+  "pace": 600,
+  "pattern": "ml-from-scratch",
+  "tags": [
+    "information",
+    "kl-divergence"
+  ],
+  "fn": "mi_kl_rows",
+  "returns": "a 1-D NumPy array, one value per row",
+  "brief": "Write `mi_kl_rows(P, Q)` for two arrays of the same shape $(n, c)$ whose rows are categorical distributions. Return $D(P_r \\| Q_r)$ in nats for each row $r$.\n\nTake $0 \\log 0 = 0$: a category with $p = 0$ adds nothing. Where $q = 0$ and $p > 0$ the row's divergence is `inf`. You met KL in `info` l6-the-extra-bits, in bits.",
+  "definition": "$D(p \\| q) = \\sum_{i:\\,p_i > 0} p_i \\ln(p_i / q_i)$, in nats: the value in bits times $\\ln 2$.",
+  "constraints": [
+    "1 to 64 rows of 1 to 64 categories; every entry lies in $[0, 1]$ and every row sums to 1.",
+    "NumPy is available.",
+    "Each test has a 5-second limit in the browser.",
+    {
+      "arg": "P",
+      "type": "list",
+      "len": [
+        1,
+        64
+      ],
+      "of": {
+        "type": "list",
+        "len": [
+          1,
+          64
+        ],
+        "of": "number",
+        "range": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "arg": "Q",
+      "type": "list",
+      "len": [
+        1,
+        64
+      ],
+      "of": {
+        "type": "list",
+        "len": [
+          1,
+          64
+        ],
+        "of": "number",
+        "range": [
+          0,
+          1
+        ]
+      }
+    }
+  ],
+  "hint": "Handle $p = 0$ first, then $q = 0$, then add $p \\ln(p/q)$.",
+  "starter": "import numpy as np\n\n\ndef mi_kl_rows(P, Q):\n    ...\n",
+  "solution": "import numpy as np\n\n\ndef mi_kl_rows(P, Q):\n    P = np.asarray(P, dtype=float)\n    Q = np.asarray(Q, dtype=float)\n    out = np.zeros(P.shape[0])\n    for r in range(P.shape[0]):\n        for p, q in zip(P[r], Q[r]):\n            if p == 0:\n                continue\n            if q == 0:\n                out[r] = np.inf\n                break\n            out[r] += p * np.log(p / q)\n    return out\n",
+  "prelude": "import numpy as np\n\n\ndef _rows(seed):\n    return np.random.default_rng(seed).dirichlet(np.ones(4), size=5)\n",
+  "examples": [
+    {
+      "call": "mi_kl_rows([[0.5, 0.5]], [[0.25, 0.75]])",
+      "compare": "isclose",
+      "note": "Two categories: 0.5 ln 2 + 0.5 ln(2/3) = 0.1438 nats.",
+      "expect": "[0.14384103622589042]"
+    },
+    {
+      "call": "mi_kl_rows([[0.5, 0.5]], [[0.5, 0.5]])",
+      "compare": "isclose",
+      "note": "Equal rows give 0.",
+      "expect": "[0.0]"
+    }
+  ],
+  "tests": [
+    {
+      "name": "One row",
+      "call": "mi_kl_rows([[0.6, 0.3, 0.1]], [[0.4, 0.4, 0.2]])",
+      "compare": "isclose",
+      "why": "0.6 ln 1.5 + 0.3 ln 0.75 + 0.1 ln 0.5 = 0.0877 nats.",
+      "expect": "[0.08765972507336968]"
+    },
+    {
+      "name": "Two rows",
+      "call": "mi_kl_rows([[0.6, 0.3, 0.1], [0.25, 0.25, 0.5]], [[0.4, 0.4, 0.2], [0.25, 0.25, 0.5]])",
+      "compare": "isclose",
+      "why": "The second row has P = Q, so its divergence is 0.",
+      "expect": "[0.08765972507336968, 0.0]"
+    },
+    {
+      "name": "0 log 0",
+      "call": "mi_kl_rows([[0.5, 0.5, 0.0]], [[0.2, 0.3, 0.5]])",
+      "compare": "isclose",
+      "why": "The third category has p = 0 and adds nothing: 0.7136 nats.",
+      "expect": "[0.7135581778200729]"
+    },
+    {
+      "name": "q is 0 where p is not",
+      "call": "mi_kl_rows([[0.3, 0.7]], [[0.0, 1.0]])",
+      "compare": "isclose",
+      "why": "The first category has p = 0.3 and q = 0, so the divergence is inf.",
+      "expect": "[float('inf')]"
+    },
+    {
+      "name": "A zero in both",
+      "call": "mi_kl_rows([[0.0, 0.4, 0.6]], [[0.0, 0.5, 0.5]])",
+      "compare": "isclose",
+      "why": "The first category is skipped: 0.0201 nats.",
+      "expect": "[0.020135513550688863]"
+    },
+    {
+      "name": "Both orders",
+      "call": "[float(mi_kl_rows([[0.8, 0.2]], [[0.5, 0.5]])[0]), float(mi_kl_rows([[0.5, 0.5]], [[0.8, 0.2]])[0])]",
+      "compare": "isclose",
+      "why": "D(p || q) = 0.1927 but D(q || p) = 0.2231 nats.",
+      "expect": "[0.19274475702175753, 0.22314355131420976]"
+    },
+    {
+      "name": "Shape",
+      "call": "list(np.shape(mi_kl_rows(np.full((4, 3), 0.25), np.full((4, 3), 0.25))))",
+      "compare": "equal",
+      "why": "One value per row.",
+      "expect": "[4]"
+    },
+    {
+      "name": "Never negative",
+      "call": "bool((np.asarray(mi_kl_rows(_rows(5), _rows(6))) >= 0).all())",
+      "compare": "equal",
+      "why": "Seeded random rows: every divergence is at least 0.",
+      "expect": "True"
+    },
+    {
+      "name": "One category",
+      "call": "mi_kl_rows([[1.0]], [[1.0]])",
+      "compare": "isclose",
+      "why": "A single category gives 1 ln 1 = 0.",
+      "expect": "[0.0]"
+    },
+    {
+      "name": "Against equal chances",
+      "call": "mi_kl_rows([[0.7, 0.1, 0.1, 0.1]], [[0.25, 0.25, 0.25, 0.25]])",
+      "compare": "isclose",
+      "why": "ln 4 minus the entropy in nats: 0.4458.",
+      "expect": "[0.44584637246456404]"
+    },
+    {
+      "name": "An infinite row beside a finite one",
+      "call": "mi_kl_rows([[0.3, 0.7], [0.6, 0.4]], [[0.0, 1.0], [0.5, 0.5]])",
+      "compare": "isclose",
+      "why": "Row 0 has q = 0 where p is not, so it is infinite; row 1 stays finite: 0.6 ln 1.2 + 0.4 ln 0.8 = 0.0201.",
+      "expect": "[float('inf'), 0.020135513550688863]"
+    }
+  ],
+  "how": "Submit runs 11 hidden tests. They cover one row, two rows with one where $P = Q$, $0 \\log 0$, $q = 0$ where $p > 0$, an infinite row beside a finite one and a zero in both. Then both orders of one pair, the shape, seeded rows that must not be negative, one category and equal chances. Numbers are compared to $10^{-9}$ relative, and `inf` must be `inf`.",
+  "notes": [
+    "Single terms can be negative; the sum over a row cannot be.",
+    "KL is not symmetric: swap $P$ and $Q$ and the value changes."
+  ],
+  "planted": [
+    {
+      "code": "import numpy as np\n\n\ndef mi_kl_rows(P, Q):\n    P = np.asarray(P, dtype=float)\n    Q = np.asarray(Q, dtype=float)\n    with np.errstate(divide=\"ignore\", invalid=\"ignore\"):\n        terms = np.where(P > 0, P * np.log(P / np.maximum(Q, 1e-12)), 0.0)\n    return terms.sum(axis=1)\n",
+      "slip": "Clips q at 10⁻¹² to dodge the infinity, which returns a large finite number where the divergence is infinite."
+    },
+    {
+      "code": "import numpy as np\n\n\ndef mi_kl_rows(P, Q):\n    P = np.asarray(P, dtype=float)\n    Q = np.asarray(Q, dtype=float)\n    with np.errstate(divide=\"ignore\", invalid=\"ignore\"):\n        terms = P * np.log(P / Q)\n    return terms.sum(axis=1)\n",
+      "slip": "Leaves out the 0 log 0 rule, so a zero in p gives nan."
+    },
+    {
+      "code": "import numpy as np\n\n\ndef mi_kl_rows(P, Q):\n    P = np.asarray(P, dtype=float)\n    Q = np.asarray(Q, dtype=float)\n    with np.errstate(divide=\"ignore\", invalid=\"ignore\"):\n        terms = np.where(P > 0, P * np.log2(P / Q), 0.0)\n    return terms.sum(axis=1)\n",
+      "slip": "Works in bits with log base 2 instead of nats."
+    },
+    {
+      "code": "import numpy as np\n\n\ndef mi_kl_rows(P, Q):\n    P = np.asarray(P, dtype=float)\n    Q = np.asarray(Q, dtype=float)\n    with np.errstate(divide=\"ignore\", invalid=\"ignore\"):\n        terms = np.where(Q > 0, Q * np.log(Q / P), 0.0)\n    return terms.sum(axis=1)\n",
+      "slip": "Computes D(Q || P), the other order."
+    },
+    {
+      "code": "import numpy as np\n\n\ndef mi_kl_rows(P, Q):\n    P = np.asarray(P, dtype=float)\n    Q = np.asarray(Q, dtype=float)\n    with np.errstate(divide=\"ignore\", invalid=\"ignore\"):\n        terms = np.where(P > 0, P * np.log(P / Q), 0.0)\n    if np.isinf(terms).any():\n        return np.full(P.shape[0], np.inf)\n    return terms.sum(axis=1)\n",
+      "slip": "Lets one infinite row make every row infinite, instead of treating each row alone.",
+      "nearMiss": true
+    }
+  ]
+}
