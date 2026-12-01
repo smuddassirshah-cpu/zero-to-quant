@@ -15,7 +15,7 @@
   ],
   "fn": "mi_top_k_probs",
   "returns": "a 1-D NumPy array of probabilities",
-  "brief": "Write `mi_top_k_probs(logits, temperature, k)`: the probabilities a sampler draws the next token from.\n\nDivide the logits by `temperature`, keep the `k` largest and set the rest to $-\\infty$, then take a stable softmax. Keep exactly `k` entries: on a tie at the cut, the lower index stays. `k` may be `None` (no cut), and a `k` of at least the length cuts nothing. Temperature 0 means greedy: probability 1 on the largest logit, the lowest index on a tie. You met this in `gpt` l8-generating-text.",
+  "brief": "Write `mi_top_k_probs(logits, temperature, k)`: the probabilities a sampler draws the next token from.\n\nDivide the logits by `temperature`, keep the `k` largest and set the rest to $-\\infty$, then take a stable softmax. Keep exactly `k` entries: on a tie at the cut, the lower index stays. This differs from `gpt` l8-generating-text, whose sampler kept every logit equal to the k-th largest; here exactly `k` stay, so the tie is settled the same way every time. `k` may be `None` (no cut), and a `k` of at least the length cuts nothing. Temperature 0 means greedy: probability 1 on the largest logit, the lowest index on a tie. You met the idea in `gpt` l8-generating-text.",
   "definition": "$p_i = e^{z_i/\\tau} / \\sum_{j \\in S} e^{z_j/\\tau}$ for $i$ in the kept set $S$, and $p_i = 0$ outside it.",
   "constraints": [
     "1 to 1,000 logits, each finite or $-\\infty$, with at least one finite; `temperature` $\\ge 0$; `k` is `None` or a whole number $\\ge 1$.",
@@ -133,17 +133,25 @@
       "compare": "isclose",
       "why": "A logit of minus infinity gets chance exactly 0.",
       "expect": "[0.2689414213699951, 0.0, 0.7310585786300049]"
+    },
+    {
+      "name": "Temperature 0 on a tie",
+      "call": "mi_top_k_probs([1.0, 3.0, 3.0], 0, None)",
+      "compare": "isclose",
+      "why": "Greedy with a tie for the largest: the lower index, 1, takes all the chance.",
+      "expect": "[0.0, 1.0, 0.0]"
     }
   ],
-  "how": "Submit runs 10 hidden tests. They cover temperature 1 with no cut, top 2, temperature 0.5 then top 3, temperature 4 and temperature 0. Then $k = 1$, a tie at the cut, $k$ longer than the logits, large logits and a masked logit. Numbers are compared to $10^{-9}$ relative.",
+  "how": "Submit runs 11 hidden tests. They cover temperature 1 with no cut, top 2, temperature 0.5 then top 3, temperature 4, temperature 0 and a temperature 0 tie. Then $k = 1$, a tie at the cut, $k$ longer than the logits, large logits and a masked logit. Numbers are compared to $10^{-9}$ relative.",
   "notes": [
     "Temperature below 1 sharpens and above 1 flattens; dividing by 0 is never done.",
-    "After the cut the kept entries are renormalised: their ratios do not change."
+    "After the cut the kept entries are renormalised: their ratios do not change.",
+    "For a temperature above 0 the order does not matter: dividing by a positive number keeps the order of the logits, so cutting then dividing keeps the same set. The order is only a convention here."
   ],
   "planted": [
     {
       "code": "import numpy as np\n\n\ndef mi_top_k_probs(logits, temperature, k):\n    z = np.asarray(logits, dtype=float)\n    n = len(z)\n    if temperature == 0:\n        out = np.zeros(n)\n        out[int(np.argmax(z))] = 1.0\n        return out\n    z = z / temperature\n    if k is not None and k < n:\n        kth = np.sort(z)[-k]\n        z = np.where(z < kth, -np.inf, z)\n    e = np.exp(z - z.max())\n    return e / e.sum()\n",
-      "slip": "Keeps every logit equal to the k-th largest, so a tie at the cut keeps more than k entries.",
+      "slip": "Keeps every logit equal to the k-th largest, as the l8 sampler did. This drill keeps exactly k, so a tie at the cut leaves more than k entries.",
       "nearMiss": true
     },
     {
@@ -157,6 +165,10 @@
     {
       "code": "import numpy as np\n\n\ndef mi_top_k_probs(logits, temperature, k):\n    z = np.asarray(logits, dtype=float)\n    n = len(z)\n    z = z / temperature\n    if k is not None and k < n:\n        keep = np.argsort(-z, kind=\"stable\")[:k]\n        cut = np.full(n, -np.inf)\n        cut[keep] = z[keep]\n        z = cut\n    e = np.exp(z - z.max())\n    return e / e.sum()\n",
       "slip": "Divides by a temperature of 0 instead of treating it as greedy."
+    },
+    {
+      "code": "import numpy as np\n\n\ndef mi_top_k_probs(logits, temperature, k):\n    z = np.asarray(logits, dtype=float)\n    n = len(z)\n    if temperature == 0:\n        out = (z == z.max()).astype(float)\n        return out / out.sum()\n    z = z / temperature\n    if k is not None and k < n:\n        keep = np.argsort(-z, kind=\"stable\")[:k]\n        cut = np.full(n, -np.inf)\n        cut[keep] = z[keep]\n        z = cut\n    e = np.exp(z - z.max())\n    return e / e.sum()\n",
+      "slip": "At temperature 0 it shares the chance between tied largest logits instead of giving it all to the lowest index."
     }
   ]
 }

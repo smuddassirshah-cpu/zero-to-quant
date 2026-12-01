@@ -150,9 +150,16 @@
       "compare": "isclose",
       "why": "ln 4 minus the entropy in nats: 0.4458.",
       "expect": "[0.44584637246456404]"
+    },
+    {
+      "name": "An infinite row beside a finite one",
+      "call": "mi_kl_rows([[0.3, 0.7], [0.6, 0.4]], [[0.0, 1.0], [0.5, 0.5]])",
+      "compare": "isclose",
+      "why": "Row 0 has q = 0 where p is not, so it is infinite; row 1 stays finite: 0.6 ln 1.2 + 0.4 ln 0.8 = 0.0201.",
+      "expect": "[float('inf'), 0.020135513550688863]"
     }
   ],
-  "how": "Submit runs 10 hidden tests. They cover one row, two rows with one where $P = Q$, $0 \\log 0$, $q = 0$ where $p > 0$ and a zero in both. Then both orders of one pair, the shape, seeded rows that must not be negative, one category and equal chances. Numbers are compared to $10^{-9}$ relative, and `inf` must be `inf`.",
+  "how": "Submit runs 11 hidden tests. They cover one row, two rows with one where $P = Q$, $0 \\log 0$, $q = 0$ where $p > 0$, an infinite row beside a finite one and a zero in both. Then both orders of one pair, the shape, seeded rows that must not be negative, one category and equal chances. Numbers are compared to $10^{-9}$ relative, and `inf` must be `inf`.",
   "notes": [
     "Single terms can be negative; the sum over a row cannot be.",
     "KL is not symmetric: swap $P$ and $Q$ and the value changes."
@@ -160,8 +167,7 @@
   "planted": [
     {
       "code": "import numpy as np\n\n\ndef mi_kl_rows(P, Q):\n    P = np.asarray(P, dtype=float)\n    Q = np.asarray(Q, dtype=float)\n    with np.errstate(divide=\"ignore\", invalid=\"ignore\"):\n        terms = np.where(P > 0, P * np.log(P / np.maximum(Q, 1e-12)), 0.0)\n    return terms.sum(axis=1)\n",
-      "slip": "Clips q at 10⁻¹² to dodge the infinity, which returns a large finite number where the divergence is infinite.",
-      "nearMiss": true
+      "slip": "Clips q at 10⁻¹² to dodge the infinity, which returns a large finite number where the divergence is infinite."
     },
     {
       "code": "import numpy as np\n\n\ndef mi_kl_rows(P, Q):\n    P = np.asarray(P, dtype=float)\n    Q = np.asarray(Q, dtype=float)\n    with np.errstate(divide=\"ignore\", invalid=\"ignore\"):\n        terms = P * np.log(P / Q)\n    return terms.sum(axis=1)\n",
@@ -174,6 +180,11 @@
     {
       "code": "import numpy as np\n\n\ndef mi_kl_rows(P, Q):\n    P = np.asarray(P, dtype=float)\n    Q = np.asarray(Q, dtype=float)\n    with np.errstate(divide=\"ignore\", invalid=\"ignore\"):\n        terms = np.where(Q > 0, Q * np.log(Q / P), 0.0)\n    return terms.sum(axis=1)\n",
       "slip": "Computes D(Q || P), the other order."
+    },
+    {
+      "code": "import numpy as np\n\n\ndef mi_kl_rows(P, Q):\n    P = np.asarray(P, dtype=float)\n    Q = np.asarray(Q, dtype=float)\n    with np.errstate(divide=\"ignore\", invalid=\"ignore\"):\n        terms = np.where(P > 0, P * np.log(P / Q), 0.0)\n    if np.isinf(terms).any():\n        return np.full(P.shape[0], np.inf)\n    return terms.sum(axis=1)\n",
+      "slip": "Lets one infinite row make every row infinite, instead of treating each row alone.",
+      "nearMiss": true
     }
   ]
 }

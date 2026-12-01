@@ -418,6 +418,7 @@ pos, _ = call_args(DR[V], 'tests', 4)
 pr = (np.asarray(pos[0]) * np.asarray(pos[1])).ravel().tolist()
 C([x for x in pr if x] == [1, -2, 6, 6] and sum(pr) == 11, 'conv test 5: 1 - 2 + 6 + 6 = 11', covers=[x for x in pr if x] + [sum(pr)])
 pos, _ = call_args(DR[V], 'tests', 2)
+C(conv_b(*pos) != conv_b(pos[0], np.asarray(pos[1])[::-1, ::-1], pos[2]), 'conv test 3: the kernel is not symmetric, so a flipped kernel gives a different map')
 C(list(range(0, 6 - 3 + 1, pos[2])) == [0, 2], 'conv test 3: starts 0 and 2, a 2 by 2 map', covers=[0, 2])
 pos, _ = call_args(DR[V], 'tests', 6)
 C(np.shape(conv_b(*pos)) == (3, 3) and np.shape(pos[0]) == (4, 5) and np.shape(pos[1]) == (2, 3), 'conv test 7: a 2 by 3 kernel on 4 by 5 gives 3 by 3',
@@ -489,7 +490,7 @@ def kl_b(P_, Q_):
     return rel_entr(np.asarray(P_, dtype=float), np.asarray(Q_, dtype=float)).sum(axis=1).tolist()
 
 
-for i in range(10):
+for i in range(11):
     if i in (5, 6, 7):
         continue
     pos, _ = call_args(DR[K], 'tests', i)
@@ -508,6 +509,9 @@ C(math.isinf(kl_b(*pos)[0]) and pos[0][0][0] == 0.3 and pos[1][0][0] == 0, 'KL t
 pos, _ = call_args(DR[K], 'tests', 9)
 H = -sum(p * math.log(p) for p in pos[0][0])
 C(abs(math.log(4) - H - kl_b(*pos)[0]) < 1e-12, 'KL test 10: ln 4 minus the entropy in nats', covers=[4, round(math.log(4) - H, 4)])
+pos, _ = call_args(DR[K], 'tests', 10)
+rk = kl_b(*pos)
+C(math.isinf(rk[0]) and abs(rk[1] - (0.6 * math.log(1.2) + 0.4 * math.log(0.8))) < 1e-12 and round(rk[1], 4) == 0.0201, 'KL test 11: row 0 infinite, row 1 = 0.6 ln 1.2 + 0.4 ln 0.8 = 0.0201', covers=[0.6, 1.2, 0.4, 0.8, round(rk[1], 4), 0, 1])
 for i in (0, 1):
     pos, _ = call_args(DR[K], 'examples', i)
     agree_ex(K, i, kl_b(*pos), covers=[p / q for p, q in zip(pos[0][0], pos[1][0])])
@@ -530,7 +534,7 @@ def topk_b(logits, temperature, k):
 
 
 T = 'mi-top-k-sample-probs'
-for i in range(10):
+for i in range(11):
     pos, _ = call_args(DR[T], 'tests', i) if i != 9 else ([[0.0, -math.inf, 1.0], 1.0, None], {})
     agree(T, i, topk_b(*pos))
 pos, _ = call_args(DR[T], 'tests', 2)
@@ -540,6 +544,8 @@ C(abs(r2[1] - 1 / (1 + math.exp(-1))) < 1e-15, 'top-k test 2: 1/(1 + e^-1) = 0.7
 pos, _ = call_args(DR[T], 'tests', 6)
 kept = sorted(range(5), key=lambda i: (-pos[0][i], i))[:pos[2]]
 C(sorted(kept) == [0, 1, 2], 'top-k test 7: the tie at the cut keeps index 1 and drops index 3', covers=[1, 3, 2])
+pos, _ = call_args(DR[T], 'tests', 10)
+C(topk_b(*pos) == [0.0, 1.0, 0.0] and pos[0][1] == pos[0][2] and pos[1] == 0, 'top-k test 11: temperature 0 on a tie keeps the lower index, 1', covers=[1])
 for i in (0, 1):
     pos, _ = call_args(DR[T], 'examples', i)
     agree_ex(T, i, topk_b(*pos))
