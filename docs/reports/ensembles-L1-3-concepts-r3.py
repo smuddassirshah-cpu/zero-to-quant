@@ -904,7 +904,8 @@ def code_widgets():
     mut("l2", "screens[8].widget", "l2.s8 test-9: no filter on zero counts", "test-9", (" for c in counts if c > 0", " for c in counts"))
     old = "child = (len(y_left) * impurity(y_left, criterion)\n             + len(y_right) * impurity(y_right, criterion)) / n"
     mut("l2", "screens[9].widget", "l2.s9 test-1: unweighted average", "test-1", (old, "child = (impurity(y_left, criterion) + impurity(y_right, criterion)) / 2"))
-    # the test-4 line of l2 screen 10 (index 9) names the weight of the sides: every weighting mistake tried must reach it, or it is never shown
+    mut("l2", "screens[9].widget", "l2.s9 test-4: len(y_left) used as the weight of both sides", "test-4", ("+ len(y_right) * impurity(y_right, criterion)) / n", "+ len(y_left) * impurity(y_right, criterion)) / n"))
+    # other weighting mistakes on the same widget: recorded to show which test each first fails (none is expected to reach test 4)
     for nm, new in (("swapped weights", "child = (len(y_right) * impurity(y_left, criterion) + len(y_left) * impurity(y_right, criterion)) / n"),
                     ("no division by n", "child = (len(y_left) * impurity(y_left, criterion) + len(y_right) * impurity(y_right, criterion))"),
                     ("sum of the sides", "child = impurity(y_left, criterion) + impurity(y_right, criterion)"),

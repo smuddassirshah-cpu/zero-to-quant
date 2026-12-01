@@ -18,19 +18,19 @@ All of `app/content/courses/ensembles/`: `l1-yes-no-questions` to `l12-trees-on-
 
 ## Ledger and script
 
-- Ledger: `docs/reports/audit-ensembles-1-3-r3-ledger.md`, 3,750 rows: 3,740 correct, **3 wrong**, 7 imprecise, 0 misleading, 0 unverified. One row for every prose, question, key, cell key, accept line, slip value, option, why, hint, feedback line, explain, how line, code solution, test list, mutant, summary line, model answer and rubric line.
-- Script: `docs/reports/ensembles-L1-3-concepts-r3.py`. Every check loads the JSON, pulls the string or value at its path and tests it. 394 checks (Monte Carlo with fixed seeds; 31 wrong programs replayed through the page grader under Pyodide), exit 1 with 10 failing checks. Run: `OMP_NUM_THREADS=1 ZQ_LOCAL_CDN=<pkgs> python docs/reports/ensembles-L1-3-concepts-r3.py` (about 7 minutes; `--level 1|2|3|ptr|code` runs one part, `--no-code` skips the grader replay).
-- The 10 failing checks are the seven findings below (finding 1: one check; 2: one; 3: one; 4: three; 5: one; 6: one; 7: two) and nothing else. Every number check passes.
+- Ledger: `docs/reports/audit-ensembles-1-3-r3-ledger.md`, 3,750 rows: 3,741 correct, **2 wrong**, 7 imprecise, 0 misleading, 0 unverified. (The blind commit `2f50732` had 3 wrong: finding 1 was withdrawn after the overlap read, see below.) One row for every prose, question, key, cell key, accept line, slip value, option, why, hint, feedback line, explain, how line, code solution, test list, mutant, summary line, model answer and rubric line.
+- Script: `docs/reports/ensembles-L1-3-concepts-r3.py`. Every check loads the JSON, pulls the string or value at its path and tests it. 395 checks (Monte Carlo with fixed seeds; 32 wrong programs replayed through the page grader under Pyodide), exit 1 with 9 failing checks. (Blind commit: 394 checks, 10 failing.) Run: `OMP_NUM_THREADS=1 ZQ_LOCAL_CDN=<pkgs> python docs/reports/ensembles-L1-3-concepts-r3.py` (about 7 minutes; `--level 1|2|3|ptr|code` runs one part, `--no-code` skips the grader replay).
+- The 9 failing checks are findings 2 to 7 below (finding 2: one check; 3: one; 4: three; 5: one; 6: one; 7: two) and nothing else. Every number check passes.
 
 ## Verdict
 
 | Severity | serious | minor |
 |---|---|---|
-| wrong | 0 | 3 |
+| wrong | 0 | 2 |
 | imprecise | 0 | 4 |
 | misleading | 0 | 0 |
 
-No definition, theorem, method, convention or graded key is false. No graded answer or slip value is wrong. The three `wrong` are housekeeping lines of code widgets, classed `wrong` by the session 14 rulings (a `test-N` line whose mistake first fails another test; a printed figure false at its printed precision). None teaches a wrong idea. The fix-pass read of the round 2 follow-up fix found no `wrong`.
+No definition, theorem, method, convention or graded key is false. No graded answer or slip value is wrong. The two `wrong` (findings 2 and 3) are `how` lines of code widgets whose printed count is false, classed `wrong` by the session 14 ruling on printed figures. Neither teaches a wrong idea. The blind commit also counted finding 1 as `wrong`; it is withdrawn. The fix-pass read of the round 2 follow-up fix found no `wrong`.
 
 ## What was checked
 
@@ -48,7 +48,7 @@ No definition, theorem, method, convention or graded key is false. No graded ans
   - l11: on 30 fresh noise series the random validation fraction ends below its starting loss on 0.80 and the test loss is worse than the base rate's on 0.93; on 20 fresh credit seeds the right monotone constraint costs $-0.0005$ on average and the wrong one at least 0.069.
   - l12: on 24 fresh seeds of the threshold signal the mean hit rates are 0.50 (logistic), 0.54 (forest) and 0.55 (boosting); the best model is within two standard errors on 0.67 of seeds.
 - **scikit-learn behaviour stated in the text**, each run: a split sends `<=` left and thresholds sit at midpoints; `random_state` breaks ties (30 seeds on a duplicated column); `cross_val_score` with an integer `cv` is stratified and unshuffled; `ccp_alpha` cuts a branch whose break-even is at most alpha; a forest with one `random_state` draws the same resamples for every `max_features`; `max_features` defaults (`sqrt` for the classifier, 1.0 for the regressor, `1/3` of 9 gives 3); the vote share of fully grown trees equals `predict_proba`; rows with no out-of-bag tree raise the quoted warning, get a zero row and are scored as class 0; `validation_score_` starts before the first tree; `TimeSeriesSplit` rows with a gap.
-- **Code widgets, through the page grader under Pyodide 0.27.7** (`app/tools/code-runner.mjs`, the harness of `grade-all --code`): 31 programs in the script, 49 in all during the audit; `grade-all --code` also ran all 44 code widgets (solution passes, starter fails, authored mutants fail their named test). Each of the 12 `byKey.test-N` lines was replayed with the mistake it names. Eleven are reached by that mistake (l1 `screens[7]` test-4; l1 `screens[8]` test-1 and test-4; l2 `screens[8]` test-9, a run-time error inside test 9 that the grader reports as `test-9`; l2 `screens[9]` test-1; l2 `screens[10]` test-3 and test-5; l4 `screens[7]` test-2; homework-1 `items[4]` test-7 and test-8; homework-1 `items[5]` test-4). One is not (finding 1). Look-ahead and method mutants of level 3 fail as they should (a volatility window shifted one day forward, a flip charged as one unit, a standard error built from the hit rate, stumps fitted on validation rows).
+- **Code widgets, through the page grader under Pyodide 0.27.7** (`app/tools/code-runner.mjs`, the harness of `grade-all --code`): 31 programs in the script, 49 in all during the audit; `grade-all --code` also ran all 44 code widgets (solution passes, starter fails, authored mutants fail their named test). Each of the 12 `byKey.test-N` lines was replayed with the mistake it names. All twelve are reached (eleven in the blind pass, and l2 `screens[9]` test-4 after the overlap read) (l1 `screens[7]` test-4; l1 `screens[8]` test-1 and test-4; l2 `screens[8]` test-9, a run-time error inside test 9 that the grader reports as `test-9`; l2 `screens[9]` test-1; l2 `screens[10]` test-3 and test-5; l4 `screens[7]` test-2; homework-1 `items[4]` test-7 and test-8; homework-1 `items[5]` test-4). Look-ahead and method mutants of level 3 fail as they should (a volatility window shifted one day forward, a flip charged as one unit, a standard error built from the hit rate, stumps fitted on validation rows).
 - **Course pointers**: the eleven lesson titles quoted in italics resolve to lessons of the named courses, and stat-learning lessons 2 and 9 teach the U-shape and scaling for ridge.
 
 ## Fix-pass read (round 2 fix)
@@ -67,7 +67,7 @@ No `wrong` in the fix-pass read.
 
 ## Findings
 
-1. `l2-good-split.json` | `screens[9].feedback.byKey.test-4` | wrong, minor | The line reads "Split C should gain only 0.012821: its one pure loan carries a weight of 1 in 40." The mistake it names, not weighting the sides by size, first fails test 1, where `byKey.test-1` already answers it. No learner sees the test-4 line. | Replay through the page grader: the unweighted average, swapped weights, no division by `n`, the plain sum, the larger impurity, the right side only and the bigger side only all first fail test 1; leaving `criterion` out first fails test 2; the left side only first fails test 3. Nothing first fails test 4, because tests 1 to 3 (splits B and A) already separate every weighting rule from the right one. Session 14 ruling: a `test-N` line whose named mistake first fails another test is `wrong`. | Delete `feedback.byKey["test-4"]`. Keep `test-1` as it is: "Split B should gain 0.166667. If you got about 0.2778, the sides were averaged without weights." Basis: the page shows the line of the first failing test only.
+1. **Withdrawn after the overlap read (not counted).** The blind text is kept for the record; the reason is under Overlap. `l2-good-split.json` | `screens[9].feedback.byKey.test-4` | ~~wrong, minor~~ | The line reads "Split C should gain only 0.012821: its one pure loan carries a weight of 1 in 40." The mistake it names, not weighting the sides by size, first fails test 1, where `byKey.test-1` already answers it. No learner sees the test-4 line. | Replay through the page grader: the unweighted average, swapped weights, no division by `n`, the plain sum, the larger impurity, the right side only and the bigger side only all first fail test 1; leaving `criterion` out first fails test 2; the left side only first fails test 3. Nothing first fails test 4, because tests 1 to 3 (splits B and A) already separate every weighting rule from the right one. Session 14 ruling: a `test-N` line whose named mistake first fails another test is `wrong`. | Delete `feedback.byKey["test-4"]`. Keep `test-1` as it is: "Split B should gain 0.166667. If you got about 0.2778, the sides were averaged without weights." Basis: the page shows the line of the first failing test only.
 
 2. `l7-out-of-bag.json` | `screens[7].widget.how` | wrong, minor | "The longest test grows 240 trees and takes about 3 seconds." The longest test grows 300. | The three hidden tests call `rf_oob_vs_cv` with 25, 50 and 40 trees. Each call fits one forest and five more inside `cross_val_score`: 150, 300 and 240 trees. The 300-tree test is also the slowest (0.52 s against 0.36 s in CPython). Ruling: a printed figure false at its printed precision is `wrong`, minor. | Replace the sentence with: "The longest test grows 300 trees and takes about 3 seconds." Basis: $50 + 5 \times 50 = 300$.
 
@@ -92,3 +92,39 @@ No `wrong` in the fix-pass read.
 - l10 `screens[8]`: the depth-2, $\nu = 0.03$ cell is best at 199 of 200 trees, an edge the lesson itself warns about two screens earlier; the cell is not the winner and the explain line discounts the grid.
 - Wrong programs that pass but are equivalent on any data: homework-1 `items[4]` without the pure check, or with a best gain starting at minus infinity but the pure check kept; l2 `screens[10]` with `<` and `>=` on midpoints.
 - l7 `screens[5]` with `>= 0.5` and l12 `screens[1]` with `>= 0` for the label also pass. Exact ties do not occur in the tests' data; the prose rule is clear. Noted with finding 7, not added to it.
+
+## Overlap with earlier reads
+
+Read after commit `2f50732` (ledger, script and findings committed blind): `audit-ensembles-1-3.md` (round 1, with its fix pass), `audit-ensembles-1-3-r2.md` (round 2, its fix pass, fix-pass read and follow-up fix pass), `review-problems-ensembles-1-3.md`, the ensembles lines of `review-2.1.md`, the two earlier ledgers at the rows of my findings, and the ensembles rows of `docs/reports/concept-audit-log.md`.
+
+| This round's finding | Earlier reads |
+|---|---|
+| 1, l2 `screens[9]` `byKey.test-4` (withdrawn) | Round 1 finding 14 raised the old line, which named the unweighted average (it fails test 1). Its fix wrote the present neutral line. Round 2 passed that line with a mistake that reaches it: `len(y_left)` used as the weight of both sides. Replayed here through the page grader: it passes tests 1 to 3 (split B's right side is pure and split A is even) and first fails test 4. My nine weighting mistakes did not include it, so "nothing first fails test 4" was false. The line is reached and names no mistake that fails earlier: `correct`. The script now holds that mutant; the ledger row is `correct`. |
+| 2, l7 `screens[7].widget.how`, "240 trees" | Not named by any earlier read. New `wrong`. |
+| 3, l12 `screens[4].widget.how`, "each test fits 15" | Not named by any earlier read (round 2's ledger passes the same sentence on homework-3, where it is true). New `wrong`. |
+| 4, bagged stumps "near the same point" | Round 2's ledger passes both l5 lines as `correct`, on "every bootstrap stump splits on leverage" and 93% agreement with the plain stump. Round 1 finding 9 and round 2 finding 13 are about the neighbouring `why` line of the same screen ("flat", "no trend"), a different claim. New here. |
+| 5, l4 `screens[5]` "gaps are large, about 7 and 10" | Round 2's ledger passes the line as `correct` with the same fresh-seed evidence (line wins 96%, tree wins 90% of 200 seeds). It read the win rates; I read the size, which is the two panels' only. New here, imprecise. |
+| 6, l6 `screens[8]` "top row" | Round 2's ledger passes the line as `correct`. New here. |
+| 7, boundary rule not pinned by a test | Round 2 finding 12 raised the untested tie rule on the same homework item (fixed with test 8). The rule for a row at a threshold was not raised at either site. New here; same class. |
+
+| Conceptual findings | Count |
+|---|---|
+| Found by this round only (findings 2 to 7) | 6 |
+| Found by earlier reads only (8 before the audits, 20 of round 1, 12 more of round 2, 3 of round 2's fix-pass read; all fixed before `37a54f0` and read as correct here) | 43 |
+| Found by both | 0 |
+
+New `wrong` this round that no earlier read found: **2** (findings 2 and 3, both minor, both `how` lines with a false count). None comes from the fix-pass read. Under the convergence rule (at most one new `wrong` per three levels) the strict count is one over. No definition, method, key, slip or model claim is among them.
+
+None of this round's findings contradicts an earlier fix. The round 2 follow-up fix (three sites) reads as correct.
+
+## Gates
+
+At `37a54f0` content (unchanged by this audit), `OMP_NUM_THREADS=1`:
+
+- Validator: `node tools/validate.mjs`: 0 errors, 6,503 warnings (`content/manifest.json` restored, not committed).
+- Number scripts: `node tools/run-number-scripts.mjs --only ensembles`: 3 of 514 scripts, 3 passed, 0 new failures.
+- This round's concepts script, `ensembles-L1-3-concepts-r3.py`: 395 checks, 9 failing, exit 1. The failing checks are findings 2 to 7.
+- Earlier concepts scripts: `ensembles-L1-3-concepts.py` 248 checks, 0 failing, exit 0; `ensembles-L1-3-concepts-r2.py` 1,111 checks, 0 failing, exit 0.
+- `node tools/grade-all.mjs --local-cdn <pkgs> --code --file <each of l1 to l12, homework-1 to homework-3>`: 137 widgets and 44 Python code widgets, 0 failures, exit 0.
+- No content was edited, so no voice gate and no playthrough were due.
+- Inbox: 2 bullets appended blind under "Raised later (audit ensembles r3)" (a comparison-flip probe for `grade-all --code`; the `feedback-unreachable` check for every strand).
