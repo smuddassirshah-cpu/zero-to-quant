@@ -10,6 +10,7 @@ this script, over 60 seeds per family (--n to change).
 import math
 import os
 import sys
+from decimal import ROUND_HALF_UP, Decimal
 
 import numpy as np
 from scipy.stats import entropy
@@ -21,6 +22,16 @@ from fluency_check import Checker  # noqa: E402
 
 SET = 'fluency-l6-the-extra-bits'
 GAP = 0.003
+
+
+def r3(x):
+    return float(Decimal(repr(float(x))).quantize(Decimal('0.001'), rounding=ROUND_HALF_UP))
+
+
+def shown_route(label, key, terms, tol=0.0015):
+    """The solution prints each term to 3 places; a learner who adds the printed terms must land inside the band."""
+    if abs(sum(r3(t) for t in terms) - key) > tol:
+        ck.fail('%s: printed terms add to %s, key %s' % (label, sum(r3(t) for t in terms), key))
 
 
 def offered(key, named):
@@ -49,12 +60,14 @@ def entropy_fam(V):
     p = np.array([x1, x2, 100 - x1 - x2]) / 100
     key = entropy(p, base=2)
     s = -np.log2(p)
+    shown_route('entropy %s' % p, key, p * s)
     return key, offered(key, [('nats', entropy(p)), ('unweighted', s.mean()), ('summed', s.sum())])
 
 
 def cross(V):
     p, q = tenths(V, 'x1', 'x2'), tenths(V, 'y1', 'y2')
     key = entropy(p, base=2) + entropy(p, q, base=2)
+    shown_route('cross %s %s' % (p, q), key, -p * np.log2(q))
     swapped = entropy(q, base=2) + entropy(q, p, base=2)
     return key, offered(key, [('entropy', entropy(p, base=2)), ('swapped', swapped), ('nats', key * math.log(2))])
 
@@ -62,6 +75,7 @@ def cross(V):
 def kl_three(V):
     p, q = tenths(V, 'x1', 'x2'), tenths(V, 'y1', 'y2')
     key = entropy(p, q, base=2)
+    shown_route('kl-three %s %s' % (p, q), key, p * np.log2(p / q))
     absum = float(np.abs(p * np.log2(p / q)).sum())
     return key, offered(key, [('reversed', entropy(q, p, base=2)), ('nats', entropy(p, q)), ('abs-sum', absum)])
 
@@ -70,6 +84,7 @@ def kl_coins(V):
     a = np.array([int(V['a']), 100 - int(V['a'])]) / 100
     b = np.array([int(V['b']), 100 - int(V['b'])]) / 100
     key = entropy(a, b, base=2)
+    shown_route('kl-coins %s %s' % (a, b), key, a * np.log2(a / b))
     return key, offered(key, [('reversed', entropy(b, a, base=2)), ('nats', entropy(a, b)), ('entropy', entropy(a, base=2))])
 
 

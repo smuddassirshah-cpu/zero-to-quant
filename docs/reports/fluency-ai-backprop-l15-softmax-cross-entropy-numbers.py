@@ -10,6 +10,7 @@ beside this script, over 60 seeds per family (--n to change).
 import os
 import random
 import sys
+from decimal import ROUND_HALF_UP, Decimal
 
 import mpmath as mp
 
@@ -21,6 +22,10 @@ from fluency_check import Checker  # noqa: E402
 mp.mp.dps = 40
 SET = 'fluency-l15-softmax-cross-entropy'
 H = mp.mpf('1e-15')
+
+
+def round4(x):
+    return float(Decimal(mp.nstr(x, 30)).quantize(Decimal('0.0001'), rounding=ROUND_HALF_UP))
 
 
 def softmax(z):
@@ -50,6 +55,10 @@ def softmax_entry(V):
     z = [mp.mpf(int(V['a%d' % i])) / 2 + s for i in range(3)]
     k = int(V['k'])
     key = softmax(z)[k]
+    e = [mp.e ** (x - max(z)) for x in z]       # the solution prints e^(z - max) and its total to 4 places
+    printed = round4(e[k]) / round4(sum(e))
+    if abs(printed - key) > 0.001:
+        ck.fail('softmax-entry %s k=%d: printed route %s, key %s' % (z, k, printed, key))
     w = {}
     scores = z[k] / sum(z)
     if abs(scores - key) > 0.003 and abs(scores - mp.mpf(1) / 3) > 0.003:
