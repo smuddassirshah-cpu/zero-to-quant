@@ -3069,14 +3069,16 @@ Source: `docs/BACKLOG-INBOX.md` bullets raised by AI-strand levels and not yet n
 1303. [Could] `grid` `paths`: `loop: true` drawing a closed cycle arrow. [inbox: ai-safety 1]
 1304. [Could] AUTHORING section 9: state fitted constants at a precision that survives the build; accept a same-runtime identity for searches (L-BFGS-B). [inbox: ai-papers 2]
 
-1305. [Must] `fresh-check.mjs`: hard hit on a choice or multi item (or part) whose option set equals that of any course quiz, screen widget, review, homework or other exam item, and on a stem identical to a course stem after normalisation. [reviews: review-exam-3.6 E1, mock-ml-research, review-exam-2.9]
-1306. [Must] `fresh-check.mjs --exam` and `--bank` run the cross-numbers check by default and print its advisory lines ranked. [same reviews]
-1307. [Must] Validator `[band-margin]`: a numeric key rounded to the asked places (or 4 significant figures) outside its band or within 10% of the edge. [review-ps-papers-safety W1 W2, review-ai-papers-3 W3]
-1308. [Should] `numbers_lib` coverage reads a number written straight after `\sqrt{`. [inbox: exam ai-final]
-1309. [Should] `playthrough.mjs` draw checks open each paper in turn and collect its drawn handles. [inbox: exam mock-ml-research]
-1310. [Could] A strand-level exam kind (`strand: "ai"` on a mock, or `exams/strand-ai.json`) that the AI switches hide, with no role `style` or `models`, counted on the census AI line. Numbered only. [inbox: exam ai-final]
-1311. [Should] Validator advisory `[longest-key]`: per exam, mock or bank file, the key is the longest option in over 70% of at least 5 choice items. [review-mock-ml]
-1312. [Should] `fresh-check.mjs` advisory: a code item's reference solution against lesson and drill solutions after identifier renaming (lexical, 4-shingle Jaccard). [review-mock-ml]
+1305. [Should] `strand` on an exam file: validator accepts only a known strand (`ai`), only on a mock, writes `manifest.examStrand`; `style: "ai"` ("AI strand") and `models` optional for a mock with a strand. [review-exam-ai-final]
+1306. [Should] `C.mocks()`, the Review mocks card, the You exam history and the Prepare mock rows go through `aiShown()` (`C.examHidden`): the AI switch and "Quant path only" hide an AI mock, direct links keep working. [review-exam-ai-final]
+1307. [Should] `census.mjs`: a strand exam is left out of "Exams (non-sample)" and named on the AI line. [review-exam-ai-final]
+1308. [Must] `fresh-check.mjs`: hard hit on a choice or multi item (or part) whose option set equals that of any course quiz, screen widget, review, homework or other exam item, and on a stem identical to a course stem after normalisation. [reviews: review-exam-3.6 E1, mock-ml-research, review-exam-2.9]
+1309. [Must] `fresh-check.mjs --exam` and `--bank` run the cross-numbers check by default and print its advisory lines ranked. [same reviews]
+1310. [Must] Validator `[band-margin]`: a numeric key rounded to the asked places (or 4 significant figures) outside its band or within 10% of the edge. [review-ps-papers-safety W1 W2, review-ai-papers-3 W3]
+1311. [Should] `numbers_lib` coverage reads a number written straight after `\sqrt{`. [inbox: exam ai-final]
+1312. [Should] `playthrough.mjs` draw checks open each paper in turn and collect its drawn handles. [inbox: exam mock-ml-research]
+1313. [Should] Validator advisory `[longest-key]`: per exam, mock or bank file, the key is the longest option in over 70% of at least 5 choice items. [review-mock-ml]
+1314. [Should] `fresh-check.mjs` advisory: a code item's reference solution against lesson and drill solutions after identifier renaming (lexical, 4-shingle Jaccard). [review-mock-ml]
 
 Status block (engine pass AL):
 - 1271: done. `tools/playthrough.mjs` (`runTrainers`), `tools/test-playthrough-trainer.mjs` (CI python leg), AUTHORING "trainer". The 8 trainer lessons pass.
@@ -3088,12 +3090,16 @@ Status block (engine pass AL):
 - 1277: done for the four listed. `graph.js`, `distribution.js`, `matrix.js`, `number-line.js`, README-B and README, `tools/test-canvas-labels.mjs` (CI ui leg), `tools/test-validate-canvas-ai.mjs`. The `plane` log-axis caption was not reproduced (1278).
 - 1278 to 1304: numbered only, not implemented.
 
-Status block (engine pass AM):
-- 1305: done. `tools/fresh-check.mjs` (`option-set` hard hit; `stem-match` advisory until current content is cleared, `--strict-stem` makes it an error), `tools/test-fresh-check-am.mjs` (CI no-browser leg), AUTHORING "Exam freshness". Hits on current content: `docs/reports/engine-am.md`.
-- 1306: done. `tools/fresh-check.mjs` (cross-numbers default for `--exam` and `--bank`, `--no-cross-numbers`), `tools/test-fresh-check.mjs`, `tools/test-fresh-check-am.mjs`.
-- 1307: done as a validator warning `[band-margin]` (`tools/validate.mjs`, `pass8Rules`; the stored key, the asked places and the band are all read there), `tools/test-validate-band-margin.mjs` (CI validate-tests leg), AUTHORING section 5.
-- 1308: done. `tools/numbers_lib.py` (`normalise`), `tools/test-numbers-lib.py`, AUTHORING section 9.
-- 1309: done. `tools/playthrough.mjs` (`drawChecks` opens each paper in turn); checked on the multi-paper draw mocks (`mock-superday-research`, `mock-ml-research-2`, `mock-oa-code`, `mock-sample-draw-prefix`), which CI plays.
-- 1310: numbered only, not implemented.
-- 1311: done (advisory). `tools/validate.mjs` (`longestKeyAdvisory`), `tools/test-validate-longest-key.mjs`.
-- 1312: done (advisory). `tools/fresh-check.mjs` (`scanCodeSimilar`), `tools/test-fresh-check-am.mjs`.
+Status block (engine pass AM; numbered 1308 to 1314 after the merge with pass AN, which took 1305 to 1307; the AI strand exam kind of the inbox is pass AN 1305):
+- 1308: done. `tools/fresh-check.mjs` (`option-set` hard hit; `stem-match` advisory until current content is cleared, `--strict-stem` makes it an error), `tools/test-fresh-check-am.mjs` (CI no-browser leg), AUTHORING "Exam freshness". Hits on current content: `docs/reports/engine-am.md`.
+- 1309: done. `tools/fresh-check.mjs` (cross-numbers default for `--exam` and `--bank`, `--no-cross-numbers`), `tools/test-fresh-check.mjs`, `tools/test-fresh-check-am.mjs`.
+- 1310: done as a validator warning `[band-margin]` (`tools/validate.mjs`, `pass8Rules`; the stored key, the asked places and the band are all read there), `tools/test-validate-band-margin.mjs` (CI validate-tests leg), AUTHORING section 5.
+- 1311: done. `tools/numbers_lib.py` (`normalise`), `tools/test-numbers-lib.py`, AUTHORING section 9.
+- 1312: done. `tools/playthrough.mjs` (`drawChecks` opens each paper in turn); checked on the multi-paper draw mocks (`mock-superday-research`, `mock-ml-research-2`, `mock-oa-code`, `mock-sample-draw-prefix`), which CI plays.
+- 1313: done (advisory). `tools/validate.mjs` (`longestKeyAdvisory`), `tools/test-validate-longest-key.mjs`.
+- 1314: done (advisory). `tools/fresh-check.mjs` (`scanCodeSimilar`), `tools/test-fresh-check-am.mjs`.
+
+Status block (engine pass AN; numbers taken after the highest seen, 1304, so pass AM may have numbered the same range in its branch and the merge renumbers):
+- 1305: done. `tools/validate.mjs` (`EXAM_STRANDS`, `examStrand` in the manifest), `js/engine/mock.js` (style `ai`), AUTHORING section 5, `tools/test-exam-strand.mjs` (CI static job).
+- 1306: done. `js/content.js` (`examStrand`, `examHidden`, `mocks()`), `js/screens/you.js`, `js/screens/prepare.js` (Review reads `mocks()`).
+- 1307: done. `tools/census.mjs`, same test.

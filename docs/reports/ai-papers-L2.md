@@ -100,3 +100,7 @@ Branch `ai-ps-ai-papers`. Four chained problems, 17 parts (13 numeric, 4 choice)
 | `p2-printed-exponent`: band half-width 0.0212, the smallest gap the printed 0.55 allows (0.033), 1.56 half-widths, the next cause to check | 4 | l5, l8 | 4 |
 
 Checks: validator 0 errors (advisory `O2-long-sentence` only); voice scan 0 and 0; `ai-papers-L2-numbers.py` extended (classes by the module and a sign-product rule read from the item's table; the law, residual and Huber by the module and by hand; the allocation by the module's closed form and its bounded search; every `wrong` value from its named slip; `shown_route` on every key worked from printed figures), exit 0 through the CI runner and with `ZQ_NUMBERS_STRICT=1` under the CI pins (333 checks, 0 uncovered); `fresh-check.mjs --file` 0 hits (one advisory: the shared formula $D_{\text{opt}} = C/(6N_{\text{opt}})$, the course's definition); `same-course-reuse.mjs` no error for the course; `grade-all.mjs --strict-feedback` 0 failures (17 widgets); playthrough green desktop and `--mobile`, screenshots read at 440 px (the seed table fits).
+
+## Fix pass (second read, ps-papers-safety)
+
+Problem-set findings applied; see docs/reviews/review-ps-papers-safety.md "Fix pass". Number script updated where keys, tolerances or slips changed; it passes strict.

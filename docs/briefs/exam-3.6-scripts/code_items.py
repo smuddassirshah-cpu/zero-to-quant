@@ -110,6 +110,8 @@ REWARD_MUTANTS = [
      "test": 5, "symptom": "The route leaves out the state the final move enters."},
     {"source": mutate(_RS, "if best is None or q > best[0]:", "if best is None or q >= best[0]:"),
      "test": 6, "symptom": "Ties go to the last action listed, not the first."},
+    {"source": mutate(_RS, "            q = r + (0.0 if done else gamma * V[s2])", "            q = r + (0.0 if done else V[s2])"),
+     "test": 14, "symptom": "The greedy route scores a move without the discount, so a move that only wins undiscounted is taken."},
     {"source": mutate(_RS, "r + gamma * (0.0 if done else phi[s2]) - phi[s]", "r + phi[s] - gamma * (0.0 if done else phi[s2])"),
      "test": 8, "symptom": "The shaping bonus has its sign reversed."},
     {"source": mutate(_RS, "r + gamma * (0.0 if done else phi[s2]) - phi[s]", "r + gamma * phi[s2] - phi[s]"),
@@ -141,6 +143,7 @@ REWARD_TESTS = [
      "solve_values(shaped(corridor(6, 10.0), PHI, 0.95), 0.95, 600)) < 1e-9", "equal", None),
     ("(lambda w: follow_best(w, solve_values(w, 0.95, 600), 0.95, 0, 8)[1])(shaped(corridor(6, 10.0, coin=1), PHI, 0.95))", "equal", None),
     ("(lambda w: follow_best(w, solve_values(w, 0.95, 600), 0.95, 0, 8))(shaped(corridor(6, 10.0), PHI, 0.95))", "equal", None),
+    ("follow_best(tiny(), {'a': 2.0, 'b': 0.0}, 0.2, 'b', 1)", "equal", None),
 ]
 REWARD_EXAMPLES = [
     ("solve_values(tiny(), 0.5, 1)", "isclose", 1e-12),
@@ -170,6 +173,7 @@ B_H = np.array([0.0, 0.0, -0.5])
 X_H = np.array([[0.0, 0.0, 1.0], [1.0, 0.0, 0.0]])
 I_H = np.array([1.0, 0.9, 0.81])
 W_T = np.array([[1.0, 0.0, 0.0], [0.0, 0.6, 0.5]])
+W_U = np.array([[1.0, 0.4, 0.3, 0.0], [0.0, 0.4, 0.3, 0.8]])
 _A = 2 * np.pi * np.arange(5) / 5
 PENTAGON = np.array([np.cos(_A), np.sin(_A)])
 '''
@@ -240,6 +244,14 @@ TOY_MUTANTS = [
      "test": 7, "symptom": "The mean D is taken over every feature, stored or not."},
     {"source": mutate(_TS, "stored = np.linalg.norm(W, axis=0) > threshold", "stored = np.linalg.norm(W, axis=0) > 0.5"),
      "test": 9, "symptom": "figure_table ignores its threshold argument."},
+    {"source": mutate(_TS, "out = np.maximum(x @ W.T @ W + b, 0.0)", "out = np.maximum(x @ W.T @ W, 0.0) + b"),
+     "test": 2, "symptom": "The bias is added after the ReLU instead of before it."},
+    {"source": mutate(_TS, "stored = np.linalg.norm(W, axis=0) > threshold", "stored = np.abs(W).max(axis=0) > threshold"),
+     "test": 10, "symptom": "A feature counts as stored by its largest entry, not its length."},
+    {"source": mutate(_TS, "stored = np.linalg.norm(W, axis=0) > threshold", "stored = np.abs(W).sum(axis=0) > threshold"),
+     "test": 10, "symptom": "A feature counts as stored by the sum of its entries, not its length."},
+    {"source": mutate(_TS, "round(float(dimensionality(W)[stored].mean()), 2)", "round(float(np.median(dimensionality(W)[stored])), 2)"),
+     "test": 11, "symptom": "The table takes the median of the stored D, not the mean."},
 ]
 
 TOY_TESTS = [
@@ -252,6 +264,8 @@ TOY_TESTS = [
     ("figure_table([(0.5, W_T, np.zeros(3))])", "equal", None),
     ("figure_table(MODELS)", "equal", None),
     ("figure_table([(0.5, W_T, np.zeros(3))], 0.7)", "equal", None),
+    ("figure_table([(0.5, W_U, np.zeros(4))])[0][1]", "equal", None),
+    ("figure_table([(0.5, W_U, np.zeros(4))])", "equal", None),
 ]
 TOY_EXAMPLES = [
     ("dimensionality(np.eye(2))", "isclose", 1e-12),

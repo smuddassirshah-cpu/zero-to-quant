@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Scratch cases for [longest-key] (ENGINE-BACKLOG 1311, engine pass AM; docs/AUTHORING.md "Exam freshness"): a bank, exam or mock file whose correct option is the longest or tied for longest
+/* Scratch cases for [longest-key] (ENGINE-BACKLOG 1313, engine pass AM; docs/AUTHORING.md "Exam freshness"): a bank, exam or mock file whose correct option is the longest or tied for longest
    in over 70% of at least 5 choice items gets one warning. Plants three bank files in a copy of tools/fixtures/mini-app (lib/validate-harness.mjs); nothing under app/content is touched.
    Usage: node tools/test-validate-longest-key.mjs. Exit 0 pass, 1 failure. */
 import fs from 'node:fs';

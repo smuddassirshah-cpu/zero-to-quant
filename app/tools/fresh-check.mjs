@@ -13,7 +13,7 @@
 // Cross-content numbers (protocol 6, review-delta-bank-2 findings 1 to 4): --cross-numbers [n] lists, as advisory, any target item sharing n or more (default 3) distinctive numbers
 //   with an item of any other file (course screens, quizzes, sets, exams, the bank), and --cross-numbers-all does it for every item of the content (each pair once). The numbers are those the
 //   item states (its prose, question, options, explanation and right-answer line) and its numeric keys and slip values; standard constants (0.05, 1.96, ...) and any number that more than 1000 items hold are left out; a pair needs n shared numbers of which at least two are held by 300 items or fewer (--cross-df, --cross-weak). A lesson screen or quiz item against another lesson's is not listed; --cross-numbers-all lists the pairs, most shared numbers first.
-// Engine pass AM (1305, 1306, 1312): every target but a lesson is also held by option set (hard: a choice or multi with the same 3+ non-trivial options, order ignored; --option-df, --no-option-set) and by stem (advisory, hard
+// Engine pass AM (1308, 1309, 1314): every target but a lesson is also held by option set (hard: a choice or multi with the same 3+ non-trivial options, order ignored; --option-df, --no-option-set) and by stem (advisory, hard
 //   with --strict-stem: a question of --stem-words (7) or more words, or prose + question, equal after normalisation); --exam and --bank run --cross-numbers by default (--no-cross-numbers off); a code item's solution is
 //   compared with lesson and drill solutions after renaming identifiers (advisory, --code-sim 0.4, --no-code-sim).
 // Exit 1 on any hit. A hit is a shared word n-gram (default 8 tokens, numbers normalised to "#")
@@ -133,7 +133,7 @@ function formulasOf(strings) {
 }
 const sigLen = (f) => (f.match(/\\[a-zA-Z]+|[A-Za-z]|\d+(?:\.\d+)?|[^\s]/g) ?? []).filter((t) => !/^[(){}[\],.]$/.test(t)).length;
 const SHARED_PARAMS = Number(opt('--shared-params', 2)), BOILER_F = Number(opt('--boiler-formula', 3));
-// ENGINE-BACKLOG 1305 (engine pass AM): the option sets and the stems of a unit. An exam item that retells a course item with the same four options, or the same stem, passes the n-gram scan
+// ENGINE-BACKLOG 1308 (engine pass AM): the option sets and the stems of a unit. An exam item that retells a course item with the same four options, or the same stem, passes the n-gram scan
 // because options are read one at a time and a short stem has no run. A choice or multi (anywhere in the unit, parts and screen widgets included) with 3 or more options, 3 of them non-trivial,
 // is held as a set of normalised texts (order ignored); a `question` (alone, or after the `prose` of its node) is held as a normalised string.
 const normOpt = (t) => String(t).toLowerCase().replace(/\\\(|\\\)|\$/g, '').replace(/\\(?:left|right)(?![a-z])/g, '').replace(/\\[,;:! ]|~/g, '').replace(/\\[dt]frac/g, '\\frac').replace(/\\(?:text|mathrm|operatorname)\{([^}]*)\}/g, '$1').replace(/[\s{}\\,;:!?"'`()\u2018\u2019\u201c\u201d]+/g, ' ').replace(/\.(?!\d)/g, ' ').replace(/\s+/g, ' ').trim();
@@ -281,7 +281,7 @@ function scanQuestionRuns(rel, targetUnits, selfId) {
   }
   return hits;
 }
-// ENGINE-BACKLOG 1305: the same option set, or the same stem, as another unit (hard hits). A set or stem held by more than OPT_DF units is boilerplate. Lesson files are not targets (a course repeats its own
+// ENGINE-BACKLOG 1308: the same option set, or the same stem, as another unit (hard hits). A set or stem held by more than OPT_DF units is boilerplate. Lesson files are not targets (a course repeats its own
 // stems on purpose); every other target is held against every unit of every other file, and an exam against the other papers of its own family only through the family id.
 const OPT_DF = Number(opt('--option-df', 4));
 const optIdx = new Map(), stemIdx = new Map();
@@ -390,7 +390,7 @@ function scanCode(rel, abs = join(C, rel)) {
   return hits;
 }
 
-// ENGINE-BACKLOG 1312 (engine pass AM, review-mock-ml): a code item's reference solution against the solutions of every lesson, review, homework and drill code widget, after renaming. A task
+// ENGINE-BACKLOG 1314 (engine pass AM, review-mock-ml): a code item's reference solution against the solutions of every lesson, review, homework and drill code widget, after renaming. A task
 // reimplemented under a new name (returns_to_go for returns_from_episode) passes the name check. Comments, docstrings and string and number values are dropped, every identifier that is not a keyword,
 // a builtin or a method name (after a dot) is renamed by first occurrence, and the token 4-shingles are compared by Jaccard: a lexical stand-in for an AST comparison (the tool has no Python parser).
 // Advisory (exit 0); --code-sim sets the threshold (default 0.4), --no-code-sim switches it off.
@@ -440,7 +440,7 @@ function scanCodeSimilar(rel, abs = join(C, rel)) {
 }
 
 // Cross-content numbers (see the header): an inverted index from number to units, so a number held by many units (a stock figure) is dropped.
-const CROSS = has('--cross-numbers') || has('--cross-numbers-all') || ((has('--exam') || has('--bank')) && !has('--no-cross-numbers'));   // 1306: an exam or a bank is checked for reused numbers by default
+const CROSS = has('--cross-numbers') || has('--cross-numbers-all') || ((has('--exam') || has('--bank')) && !has('--no-cross-numbers'));   // 1309: an exam or a bank is checked for reused numbers by default
 const CROSS_N = Number(opt('--cross-numbers', 3)) || 3, CROSS_DF = Number(opt('--cross-df', 300)), CROSS_WEAK = Number(opt('--cross-weak', 1000));
 const xIdx = new Map();
 if (CROSS) corpus.forEach((x, i) => { for (const n of x.xn ?? []) { let a = xIdx.get(n); if (!a) xIdx.set(n, (a = [])); a.push(i); } });
@@ -500,7 +500,7 @@ for (const t of targets) for (const h of has('--cross-numbers-all') ? scanCross(
 }
 const all = [...best.values()];
 if (CROSS) all.sort((x, y) => (y.kind === 'cross-numbers') - (x.kind === 'cross-numbers') || (y.kind === 'cross-numbers' ? y.count - x.count : 0));   // ranked: the pairs with most shared numbers first
-const STRICT_STEM = has('--strict-stem');   // 1305: a same-stem hit is advisory until the content that has one is cleared (docs/reports/engine-am.md); --strict-stem makes it an error
+const STRICT_STEM = has('--strict-stem');   // 1308: a same-stem hit is advisory until the content that has one is cleared (docs/reports/engine-am.md); --strict-stem makes it an error
 const ADVISORY = new Set(['numbers', 'formula', 'params', 'question-run', 'cross-numbers', 'code-similar', ...(STRICT_STEM ? [] : ['stem-match'])]);   // shared numbers, a shared formula and shared parameters are advisory: a table of critical values is shared on purpose
 // Same-course reuse (972): a problem set by default, any other course file with --same-course.
 const sameLines = [];

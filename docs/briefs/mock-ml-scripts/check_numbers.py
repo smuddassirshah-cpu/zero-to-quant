@@ -150,12 +150,12 @@ X(b, P + '.prose', 1000, 0.4076)
 # ================================================================== ml-2
 b = B['ml-2']
 P = 'items[ml2-head-index]'
-x = np.arange(2 * 10 * 48).reshape(2, 10, 48)
-h = x.reshape(2, 10, 4, 12).transpose(0, 2, 1, 3)
-col = int(h[1, 3, 7, 5] - x[1, 7, 0])
+x = np.arange(2 * 10 * 144).reshape(2, 10, 144)
+h = x.reshape(2, 10, 3, 4, 12).transpose(2, 0, 3, 1, 4)
+col = int(h[1, 0, 3, 7, 5] - x[0, 7, 0])
 key(b, P, col)
-X(b, P, 36, 47, 3 * 12 + 5, 12, 48, 5, 4, 11)
-wr(b, P, 5 * 4 + 3, 3 * 10 + 5)
+X(b, P, 144, 89, 1 * 48 + 3 * 12 + 5, 12, 48, 36, 5, 4, 3, 7)
+wr(b, P, 3 * 12 + 5, 3 * 36 + 1 * 12 + 5)
 
 P = 'items[ml2-separable-saving]'
 std_, sep_ = np.zeros((128, 64, 3, 3)).size, np.zeros((64, 3, 3)).size + np.zeros((128, 64)).size
@@ -203,8 +203,8 @@ P = 'items[ml2-probe-control]'
 X(b, P, 0.91, 0.86)
 b.claim(abs((0.91 - 0.86) - 0.05) < 1e-12, 'selectivity is the gap 0.91 - 0.86 = 0.05', covers=[0.05])
 
-P = 'items[ml2-count-params]'
-X(b, P + '.prose', 15)
+P = 'items[ml2-llama-params]'
+X(b, P + '.prose', 1464)
 
 # ================================================================== ml-3
 b = B['ml-3']
@@ -275,8 +275,8 @@ key(b, P, float(wrate))
 X(b, P, 200, 120, 60, 20, 130, float(wrate), 0.6667, 0.60, 180)
 wr(b, P, float(Fr(120, 200)), r(Fr(120, 180), 4))
 
-P = 'items[ml3-calibration-error]'
-X(b, P + '.prose', 0.15)
+P = 'items[ml3-adaptive-ece]'
+X(b, P + '.prose', 0.25)
 
 # ================================================================== ml-4
 b = B['ml-4']
@@ -343,8 +343,8 @@ X(b, P, 256, 2048, 8, float(lr * 1000))
 b.claim(float(lr) == 2.4e-3 and float(Fr(3, 10000)) == 3e-4, 'the scaled rate 2.4e-3 from 3e-4 and the units of 1e-3', covers=[float(lr), float(Fr(3, 10000)), 1e-3])
 wr(b, P, r(0.3 * math.sqrt(8), 2), 0.3)
 
-P = 'items[ml4-returns-to-go]'
-X(b, P + '.prose', 1.75, 1.5, 1.0)
+P = 'items[ml4-gae]'
+X(b, P + '.prose', 2.3, 0.9, 0.95)
 
 # ================================================================== mock-ml-research
 e = E1
@@ -358,7 +358,7 @@ wr(e, P, 0.9, 1 - 10 * 0.1)
 P = f'{Q}[v1-probe-base-rate]'
 se0 = math.sqrt(0.75 * 0.25 / 600)
 z = 0.08 / se0
-key(e, P, r(z, 3))
+key(e, P, r(z, 2))
 X(e, P, 0.83, 600, r(se0, 4), 0.08, r(z, 2), 0.75)
 e.literal('Three quarters', why='the share of positive sentences is a setup figure of the question (0.75 in the working)')
 wr(e, P, r(0.08 / math.sqrt(0.83 * 0.17 / 600), 2), 0.08 / se0 ** 2)
@@ -447,10 +447,13 @@ e.claim(abs(71.8 - 71.2 - 0.6) < 1e-9 and 0.6 / (sd * math.sqrt(2 / 5)) > 2, 'th
 e = E2
 Q = 'parts[0].items'
 P = f'{Q}[v2-direct-indirect]'
-tot, direct = 2.0, 3.0
-key(e, P, tot - direct)
-X(e, P, tot, direct, tot - direct)
-wr(e, P, tot + direct, direct - tot)
+tot, direct, via_p = 2.0, 3.0, -2.5
+# three paths add up to the total: direct + P + Q; solve for Q, then confirm by adding the paths back
+via_q = tot - direct - via_p
+agree(e, 'the three paths add up to the total', direct + via_p + via_q, tot, 1e-12)
+key(e, P, via_q)
+X(e, P, tot, direct, via_p, tot - direct, via_q)
+wr(e, P, tot - direct, tot - direct - abs(via_p))
 
 P = f'{Q}[v2-all-reduce]'
 Ng, grad_gb = 8, 1e9 * 2 / 1e9
@@ -497,24 +500,36 @@ for i, v in enumerate([round(1 / (1 - 0.99)), n90 - 1]):
     e.expect(P + f'.parts[1].widget.wrong[{i}].value', v)
 e.claim(traj[n90 - 2] < 0.9 <= traj[n90 - 1], f'the average first reaches 0.9 at step {n90}', covers=[0.999])
 
-P = f'{W}[v2-clustered-benchmark]'
-m, rho, n = 5, Fr(3, 10), 1000
-deff = 1 + (m - 1) * rho
-se_naive = math.sqrt(0.7 * 0.3 / n)
-# second route: variance of a mean of 200 equicorrelated groups of 5, from the covariance matrix of one group
-cov = np.full((m, m), float(rho)) + np.eye(m) * (1 - float(rho))
-var_group_mean = cov.sum() / m ** 2
-deff_b = var_group_mean / (1 / m)
-agree(e, 'design effect by formula and by the group covariance matrix', float(deff), deff_b, 1e-12)
-e.expect(P + '.parts[0].widget.answer', float(deff))
-e.expect(P + '.parts[1].widget.answer', r(se_naive * math.sqrt(deff), 4))
-X(e, P, 200, 1000, 0.70, 0.3, float(deff), r(se_naive, 4), r(math.sqrt(deff), 4), r(se_naive * math.sqrt(deff), 4), round(n / float(deff)), r(math.sqrt(deff), 2))
-for i, v in enumerate([float(1 + m * rho), float((m - 1) * rho)]):
+P = f'{W}[v2-prompts-samples]'
+vb, vw, n_pr, n_sm = Fr(5, 100), Fr(20, 100), 40, 25
+icc = vb / (vb + vw)
+var_ps = lambda prompts, samples: vb / prompts + vw / (prompts * samples)  # noqa: E731
+se_ps = math.sqrt(var_ps(n_pr, n_sm))
+# second route: prompt rates from Beta(2, 2) (mean 0.5, variance 0.05, so E[p(1-p)] = 0.20), then binomial answers, simulated
+
+
+def sim_se(prompts, samples, reps, seed):
+    rg = np.random.default_rng(seed)
+    rates = rg.beta(2, 2, (reps, prompts))
+    return float((rg.binomial(samples, rates).sum(axis=1) / (prompts * samples)).std())
+
+
+agree(e, 'Beta(2, 2): variance 0.05 and mean 0.5', float(np.var(np.random.default_rng(5).beta(2, 2, 2000000))), 0.05, 1e-3)
+agree(e, 'standard error of the pass rate by simulation (0.0381)', sim_se(n_pr, n_sm, 200000, 11), se_ps, 6e-4, covers=[0.0381])
+agree(e, 'four times the prompts: simulated standard error against the exact one', sim_se(160, n_sm, 60000, 12), math.sqrt(var_ps(160, n_sm)), 5e-4)
+agree(e, 'four times the samples: simulated standard error against the exact one', sim_se(n_pr, 100, 100000, 13), math.sqrt(var_ps(n_pr, 100)), 5e-4)
+e.claim(float(var_ps(160, n_sm)) == float(var_ps(n_pr, n_sm)) / 4, 'four times the prompts quarters the variance exactly (halves the standard error)')
+e.expect(P + '.parts[0].widget.answer', float(icc))
+e.expect(P + '.parts[1].widget.answer', r(se_ps, 4))
+X(e, P, 40, 25, 1000, 0.5, 0.05, 0.20, 0.25, float(icc), float(vb / n_pr), float(vw / 1000), float(var_ps(40, 25)), r(se_ps, 4),
+  r(math.sqrt(0.25 / 1000), 4), 160, 4000, 100, float(var_ps(160, 25)), r(math.sqrt(var_ps(160, 25)), 4),
+  float(var_ps(40, 100)), r(math.sqrt(var_ps(40, 100)), 4), r(math.sqrt(var_ps(40, 100)), 3))
+for i, v in enumerate([float(vb / vw), float(vw / (vb + vw))]):
     e.expect(P + f'.parts[0].widget.wrong[{i}].value', v)
-for i, v in enumerate([r(se_naive, 4), r(se_naive * float(deff), 4)]):
+for i, v in enumerate([r(math.sqrt(0.25 / 1000), 4), r(math.sqrt(vb / n_pr), 4)]):
     e.expect(P + f'.parts[1].widget.wrong[{i}].value', v)
-e.shown_route(None, P + '.parts[1]', lambda s, d: s * d, (r(se_naive, 4), r(math.sqrt(deff), 4)), exact_inputs=(se_naive, math.sqrt(deff)))
-e.literal('5,000', why='a distractor that multiplies the 1,000 questions by 5, named as the slip in its why line')
+e.shown_route(None, P + '.parts[1]', lambda a1, a2: math.sqrt(a1 + a2), (0.00125, 0.0002), exact_inputs=(float(vb / n_pr), float(vw / 1000)))
+e.literal('1,000', why='the number of graded answers is 40 prompts times 25 samples, a setup figure of the question')
 
 P = f'{W}[v2-lambda-return]'
 rw, Vs = [1, 0, 2], {1: Fr(2), 2: Fr(1)}
@@ -537,8 +552,8 @@ for i, v in enumerate([float(lam), float(1 - lam ** 2)]):
 for i, v in enumerate([r((G1 + G2 + G3) / 3, 4), float(G3)]):
     e.expect(P + f'.parts[1].widget.wrong[{i}].value', v)
 
-P = 'parts[2].items[v2-rank-auc]'
-X(e, P + '.prose', 1.0)
+P = 'parts[2].items[v2-average-precision]'
+X(e, P + '.prose', 0.8333, '2/3')
 
 P = 'parts[3].items[v2-loss-down-score-flat]'
 ov, cl_, n_ov, n_cl = 0.81, 0.64, 300, 700
@@ -606,27 +621,40 @@ def ce_b(logits, target, eps):
     return float(-(q * logp).sum())
 
 
-def params_b(layers):
-    out = 0
-    for L in layers:
-        shapes = {'dense': lambda a, c: [(a, c), (c,)], 'conv': lambda a, c, k: [(c, a, k, k), (c,)],
-                  'norm': lambda d: [(d,), (d,)], 'embed': lambda v, d: [(v, d)]}[L[0]](*L[1:])
-        out += sum(int(np.prod(s)) for s in shapes)
-    return out
+def llama_b(vocab, d, n_layers, n_heads, n_kv_heads, d_ff, tied):
+    hd = d // n_heads
+    shapes = [(vocab, d)] + [(d, d), (d, n_kv_heads * hd), (d, n_kv_heads * hd), (d, d), (d, d_ff), (d, d_ff), (d_ff, d), (d,), (d,)] * n_layers
+    shapes += [(d,)] + ([] if tied else [(d, vocab)])
+    return sum(int(np.prod(sh)) for sh in shapes)
 
 
-def ece_b(conf, correct, nb):
+def adaptive_b(conf, correct, nb):
     conf, correct = np.asarray(conf, float), np.asarray(correct, float)
-    idx = np.clip(np.floor(conf * nb).astype(int), 0, nb - 1)
-    return float(sum((idx == k).mean() * abs(correct[idx == k].mean() - conf[idx == k].mean()) for k in range(nb) if (idx == k).any()))
+    n = len(conf)
+    srt = np.argsort(conf, kind='stable')
+    edges = (np.arange(nb + 1) * n) // nb
+    out = 0.0
+    for lo, hi in zip(edges[:-1], edges[1:]):
+        idx = srt[lo:hi]
+        if len(idx):
+            out += len(idx) / n * abs(correct[idx].mean() - conf[idx].mean())
+    return float(out)
 
 
-def rtg_b(rew, g):
-    T = len(rew)
-    if T == 0:
-        return []
-    M = np.triu(np.array([[g ** (j - i) if j >= i else 0.0 for j in range(T)] for i in range(T)]))
-    return (M @ np.asarray(rew, float)).tolist()
+def gae_b(rew, val, done, last, g, lam):
+    n = len(rew)
+    nxt = list(val[1:]) + [last]
+    delta = [rew[t] + g * nxt[t] * (1 - done[t]) - val[t] for t in range(n)]
+    out = []
+    for t in range(n):
+        acc, coef = 0.0, 1.0
+        for k in range(t, n):
+            acc += coef * delta[k]
+            if done[k]:
+                break
+            coef *= g * lam
+        out.append(acc)
+    return out
 
 
 def topp_b(probs, p):
@@ -644,16 +672,16 @@ def topp_b(probs, p):
 
 
 try:
-    from sklearn.metrics import roc_auc_score
+    from sklearn.metrics import average_precision_score
 except ImportError:  # the CI venv pins scikit-learn 1.6.1
-    roc_auc_score = None
+    average_precision_score = None
 
 
-def auc_b(s, y):
-    return float(roc_auc_score(y, s))
+def ap_b(s, y):
+    return float(average_precision_score(y, s))
 
 
-INDEP = {'smoothed_ce': ce_b, 'count_params': params_b, 'ece': ece_b, 'returns_to_go': rtg_b, 'top_p_keep': topp_b, 'rank_auc': auc_b}
+INDEP = {'smoothed_ce': ce_b, 'llama_params': llama_b, 'adaptive_ece': adaptive_b, 'gae': gae_b, 'top_p_keep': topp_b, 'average_precision': ap_b}
 nw = nm = 0
 for obj in ALL:
     for path, u in code_units(obj):

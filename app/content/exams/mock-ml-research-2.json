@@ -3,8 +3,9 @@
   "versionOf": "mock-ml-research",
   "name": "ML research interview, version 2",
   "style": "research",
+  "strand": "ai",
   "models": "Reported, as of Nov 2026: machine learning interview rounds as Chang's Machine Learning Interviews (O'Reilly, 2023) sets them out: algorithms, model training and evaluation, and coding.",
-  "description": "The format follows one published guide, Susan Shu Chang's Machine Learning Interviews (O'Reilly, 2023), as reported by Nov 2026. It describes technical rounds on machine learning algorithms, on model training and evaluation, and on coding. The research discussion paper is this app's own addition, not a reported round. Real rounds are spoken, so say each answer aloud before you type it. Six of the eight quickfire questions are drawn afresh each time you sit. No calculator and no search engine. The 70% pass mark on each paper is the exit line of the Frontier AI topic, not a published cut-off.",
+  "description": "The format follows one published guide, Susan Shu Chang's Machine Learning Interviews (O'Reilly, 2023), as reported by Nov 2026. It describes technical rounds on machine learning algorithms, on model training and evaluation, and on coding. It is written for machine learning engineering and data science roles; the research slant of these questions is this app's own. The research discussion paper is this app's own addition, not a reported round. Real rounds are spoken, so say each answer aloud before you type it. Six of the eight quickfire questions are drawn afresh each time you sit. A calculator is allowed, since the page marks exact figures; no search engine and no notes. The 70% pass mark on each paper is the exit line of the Frontier AI topic, not a published cut-off.",
   "requires": [
     "ml-int/L3",
     "interp/L2",
@@ -41,10 +42,10 @@
           ],
           "pace": 150,
           "title": "Direct and total effects",
-          "question": "Removing one attention head lowers the logit difference between two answers by 2.0. The head's own direct contribution to that difference, read off the residual stream, is 3.0. If the total effect is the direct effect plus an indirect effect through later layers, what is the indirect effect?",
+          "question": "A head's total contribution to the logit difference between two answers is 2.0, and its direct contribution, read off the residual stream, is 3.0. The rest of its effect runs through two later heads, P and Q. Head P adds -2.5 to the difference. What does head Q add?",
           "widget": {
             "kind": "numeric",
-            "answer": -1.0,
+            "answer": 1.5,
             "tol": {
               "abs": 0.005
             },
@@ -52,15 +53,15 @@
             "label": "Your answer",
             "wrong": [
               {
-                "id": "added",
-                "value": 5.0,
+                "id": "whole-indirect",
+                "value": -1.0,
                 "tol": {
                   "abs": 0.005
                 }
               },
               {
                 "id": "sign",
-                "value": 1.0,
+                "value": -3.5,
                 "tol": {
                   "abs": 0.005
                 }
@@ -68,15 +69,15 @@
             ]
           },
           "feedback": {
-            "correct": "Indirect equals total minus direct: $2.0 - 3.0$.",
-            "generic": "Write total = direct + indirect and solve.",
+            "correct": "The indirect effect is $2.0 - 3.0 = -1.0$, and Q adds $-1.0 - (-2.5)$.",
+            "generic": "Write total = direct + P + Q and solve for Q.",
             "byKey": {
-              "added": "You added the two effects. The total is the sum, so the indirect part is the total minus the direct.",
-              "sign": "You flipped the sign. Later layers made up part of the loss, so the indirect effect is negative."
+              "whole-indirect": "You gave the whole indirect effect. Head P takes -2.5 of it, so Q adds what is left.",
+              "sign": "You took P's share the wrong way round: $-1.0 - 2.5$ instead of $-1.0 - (-2.5)$."
             }
           },
           "explain": {
-            "text": "The indirect effect is $2.0 - 3.0 = -1.0$. Later heads partly made up for the removed head. Direct attribution alone would overstate what removing the head does."
+            "text": "The indirect effect is total minus direct, $2.0 - 3.0 = -1.0$. Head P accounts for $-2.5$ of it, so Q adds $-1.0 - (-2.5) = 1.5$. Q partly repairs what P undid, which direct attribution alone would never show."
           }
         },
         {
@@ -134,7 +135,12 @@
         {
           "from": "bank/ml",
           "tags": [
-            "mi-theory"
+            "ml-quick",
+            "quick-v2"
+          ],
+          "difficulty": [
+            3,
+            4
           ],
           "n": 6
         }
@@ -259,17 +265,17 @@
                   },
                   {
                     "id": "b",
-                    "text": "It becomes slower than plain decoding.",
+                    "text": "It becomes slower than plain decoding, since the drafts are mostly wasted work.",
                     "why": "You expected a loss. A round still yields about 1.94 tokens for 1.4 passes."
                   },
                   {
                     "id": "c",
-                    "text": "Nothing changes, since the pass always yields its own token.",
+                    "text": "Nothing changes, since every pass still yields a token of its own.",
                     "why": "You ignored the drafts. Fewer are accepted, so a round yields less."
                   },
                   {
                     "id": "d",
-                    "text": "The output quality drops, because more drafts are wrong.",
+                    "text": "The output quality drops, because more of the drafts it accepts are wrong.",
                     "why": "You blamed quality. Rejected drafts are discarded; the large model decides every token."
                   }
                 ]
@@ -390,17 +396,17 @@
                   },
                   {
                     "id": "b",
-                    "text": "Use a decay of 0.999, so the average changes less.",
+                    "text": "Use a decay of 0.999, so the average changes less from one step to the next.",
                     "why": "You slowed it further. A higher decay lags more, not less."
                   },
                   {
                     "id": "c",
-                    "text": "Start the average at 1.",
+                    "text": "Start the average at 1, the value the weights should reach in the end.",
                     "why": "You picked the answer you expect. The start should be the first weights, not a guess."
                   },
                   {
                     "id": "d",
-                    "text": "Average only the gradients instead.",
+                    "text": "Average only the gradients instead of the weights themselves.",
                     "why": "You changed the quantity. That is momentum, a different tool."
                   }
                 ]
@@ -416,7 +422,7 @@
           ]
         },
         {
-          "id": "v2-clustered-benchmark",
+          "id": "v2-prompts-samples",
           "difficulty": 5,
           "skills": [
             "mi-theory"
@@ -426,30 +432,30 @@
             "standard-error"
           ],
           "pace": 480,
-          "title": "Questions that come in groups",
-          "prose": "A benchmark has 200 passages with 5 questions each, 1,000 questions in all. A model scores 0.70. Questions on one passage are correlated: the intraclass correlation is 0.3.",
+          "title": "Prompts and samples",
+          "prose": "A benchmark has 40 prompts, and each is sampled 25 times at a nonzero temperature, so there are 1,000 graded answers. The overall pass rate is 0.5. Across prompts the pass rate has variance 0.05. For one prompt, the variance of a single answer around that prompt's rate averages 0.20.",
           "parts": [
             {
-              "question": "What is the design effect, $1 + (m - 1)\\rho$ for groups of $m$?",
+              "question": "What share of the variance of one answer's score comes from which prompt it was? Give two decimals.",
               "widget": {
                 "kind": "numeric",
-                "answer": 2.2,
+                "answer": 0.2,
                 "tol": {
                   "abs": 0.005
                 },
-                "placeholder": "a decimal",
+                "placeholder": "two decimals",
                 "label": "Your answer",
                 "wrong": [
                   {
-                    "id": "m",
-                    "value": 2.5,
+                    "id": "ratio",
+                    "value": 0.25,
                     "tol": {
                       "abs": 0.005
                     }
                   },
                   {
-                    "id": "no-one",
-                    "value": 1.2,
+                    "id": "sampling",
+                    "value": 0.8,
                     "tol": {
                       "abs": 0.005
                     }
@@ -457,22 +463,22 @@
                 ]
               },
               "feedback": {
-                "correct": "$1 + 4 \\times 0.3 = 2.2$.",
-                "generic": "Use $m = 5$ and $\\rho = 0.3$.",
+                "correct": "$0.05/(0.05 + 0.20)$.",
+                "generic": "Add the two variances for the total, then take the prompt's part.",
                 "byKey": {
-                  "m": "You used $m$ for $m - 1$. Within a group of 5, each question has 4 others.",
-                  "no-one": "You left out the 1. The design effect starts at 1 for independent questions."
+                  "ratio": "You divided the prompt variance by the sampling variance. The share is over their sum.",
+                  "sampling": "You gave the sampling share. The prompt's share is the other part."
                 }
               },
               "explain": {
-                "text": "The design effect is $1 + 4 \\times 0.3 = 2.2$: the variance is 2.2 times what 1,000 independent questions give."
+                "text": "One answer's total variance is $0.05 + 0.20 = 0.25$, which is $0.5 \\times 0.5$ as it should be for a pass rate of 0.5. The prompt holds $0.05/0.25 = 0.20$ of it."
               }
             },
             {
-              "question": "What is the standard error of the accuracy, allowing for the groups? Give four decimals.",
+              "question": "What is the standard error of the overall pass rate? Give four decimals.",
               "widget": {
                 "kind": "numeric",
-                "answer": 0.0215,
+                "answer": 0.0381,
                 "tol": {
                   "abs": 0.0005
                 },
@@ -481,14 +487,14 @@
                 "wrong": [
                   {
                     "id": "naive",
-                    "value": 0.0145,
+                    "value": 0.0158,
                     "tol": {
                       "abs": 0.0005
                     }
                   },
                   {
-                    "id": "no-root",
-                    "value": 0.0319,
+                    "id": "prompts-only",
+                    "value": 0.0354,
                     "tol": {
                       "abs": 0.0005
                     }
@@ -496,19 +502,19 @@
                 ]
               },
               "feedback": {
-                "correct": "The naive $\\sqrt{0.21/1000}$ times $\\sqrt{2.2}$.",
-                "generic": "Find the naive standard error first.",
+                "correct": "$\\sqrt{0.05/40 + 0.20/1000}$.",
+                "generic": "Add the prompt variance over 40 and the sampling variance over 1,000.",
                 "byKey": {
-                  "naive": "You treated the 1,000 questions as independent. Multiply by $\\sqrt{2.2}$.",
-                  "no-root": "You multiplied the standard error by 2.2. The design effect scales the variance, so the standard error grows by $\\sqrt{2.2}$."
+                  "naive": "You treated the 1,000 answers as independent: $\\sqrt{0.25/1000}$. Answers on one prompt share its rate.",
+                  "prompts-only": "You left out the sampling term, $0.20/1000$. Each prompt's rate is only estimated from 25 answers."
                 }
               },
               "explain": {
-                "text": "The naive standard error is $\\sqrt{0.7 \\times 0.3/1000} = 0.0145$. Times $\\sqrt{2.2} = 1.4832$ it is 0.0215."
+                "text": "The mean of 40 prompt rates has variance $0.05/40 = 0.00125$, and sampling 1,000 answers adds $0.20/1000 = 0.0002$. Together they are 0.00145, so the standard error is 0.0381. Treating all 1,000 answers as independent gives 0.0158, less than half of it."
               }
             },
             {
-              "question": "What does the clustering mean for comparing two models on this benchmark?",
+              "question": "You can afford 4,000 graded answers instead of 1,000. Which spend halves the standard error?",
               "widget": {
                 "kind": "choice",
                 "layout": "stack",
@@ -517,32 +523,32 @@
                 "options": [
                   {
                     "id": "a",
-                    "text": "It holds about as much information as 455 independent questions, so gaps need to be wider to count.",
+                    "text": "Four times the prompts: 160, with 25 samples each, so both variance terms shrink fourfold.",
                     "correct": true
                   },
                   {
                     "id": "b",
-                    "text": "Nothing, since both models face the same clusters.",
-                    "why": "You assumed clustering cancels. It widens the error bars of each score."
+                    "text": "Four times the samples: 100 each on the same 40 prompts, which only takes the standard error to about 0.036.",
+                    "why": "You spent on samples. They shrink the sampling term, but the prompt term $0.05/40$ stays."
                   },
                   {
                     "id": "c",
-                    "text": "It is worth 5,000 questions, since each passage counts five times.",
-                    "why": "You multiplied where you should divide. Correlated questions add less than independent ones."
+                    "text": "Either one, since both give 4,000 answers and the standard error depends on that count.",
+                    "why": "You assumed only the count of answers matters. Answers on one prompt share its rate, so extra samples add less."
                   },
                   {
                     "id": "d",
-                    "text": "The accuracy itself is biased by the clusters.",
-                    "why": "You confused bias and spread. The mean is fine; its standard error is larger."
+                    "text": "Neither, since the prompt term sets a floor that no spend can lower.",
+                    "why": "You called the prompt term a floor. It is a variance over 40 prompts, so more prompts lower it."
                   }
                 ]
               },
               "feedback": {
-                "correct": "The effective sample size is $1000/2.2$, about 455.",
-                "generic": "Divide the questions by the design effect."
+                "correct": "More prompts shrink both terms; more samples shrink only one.",
+                "generic": "Work out both variances after each spend."
               },
               "explain": {
-                "text": "Dividing 1,000 by 2.2 gives about 455 effective questions. Error bars are $\\sqrt{2.2} = 1.48$ times wider than the naive ones. Report clustered standard errors when questions share a source."
+                "text": "With 160 prompts the variance is $0.05/160 + 0.20/4000 = 0.0003625$, exactly a quarter of 0.00145, so the standard error halves to 0.0190. With 100 samples on 40 prompts it is $0.05/40 + 0.20/4000 = 0.0013$, or 0.0361. Extra samples cannot shrink the prompt term, so more prompts beat more samples."
               }
             }
           ]
@@ -654,12 +660,12 @@
                   },
                   {
                     "id": "b",
-                    "text": "The full return and the one-step target, in that order.",
+                    "text": "The full return and the one-step target, in that order, as the names suggest.",
                     "why": "You swapped them. At $\\lambda = 0$ only the first weight, $1 - \\lambda$, survives."
                   },
                   {
                     "id": "c",
-                    "text": "Both give the plain average of the returns.",
+                    "text": "Both give the plain average of the returns, which is why it is called a blend.",
                     "why": "You assumed equal weights. The weights depend on $\\lambda$."
                   },
                   {
@@ -694,108 +700,108 @@
       "pass": 0.7,
       "items": [
         {
-          "id": "v2-rank-auc",
+          "id": "v2-average-precision",
           "difficulty": 4,
           "skills": [
             "mi-code"
           ],
           "tags": [
             "mi-code",
-            "standard-error"
+            "ranking"
           ],
           "pace": 900,
-          "title": "rank_auc",
-          "prose": "The area under the ROC curve equals the chance that a randomly chosen positive gets a higher score than a randomly chosen negative, counting a tie as half. `rank_auc(scores, labels)` returns that share over every positive-negative pair, as a float. Labels are 0 or 1 and both occur. `rank_auc([0.9, 0.8, 0.3, 0.1], [1, 1, 0, 0])` is 1.0.",
-          "question": "Complete `rank_auc`.",
+          "title": "average_precision",
+          "prose": "Average precision scores a ranking. Take each positive in turn, find the share of the items ranked at or above it that are positive, and average those shares over the positives. `average_precision(scores, labels)` ranks the items by score from the highest, and all scores differ. Labels are 0 or 1, and at least one is 1. `average_precision([0.9, 0.8, 0.7], [1, 0, 1])` is about 0.8333: the positives sit at ranks 1 and 3, with shares 1 and 2/3.",
+          "question": "Complete `average_precision`.",
           "widget": {
             "kind": "code",
             "language": "python",
-            "starter": "def rank_auc(scores, labels):\n    ...\n",
+            "starter": "def average_precision(scores, labels):\n    ...\n",
             "examples": [
               {
-                "call": "rank_auc([0.9, 0.8, 0.3, 0.1], [1, 1, 0, 0])",
+                "call": "average_precision([0.5], [1])",
                 "expect": "1.0",
                 "compare": "isclose"
               },
               {
-                "call": "rank_auc([0.1, 0.4, 0.35, 0.8], [0, 0, 1, 1])",
-                "expect": "0.75",
+                "call": "average_precision([0.9, 0.8, 0.7], [1, 0, 1])",
+                "expect": "0.8333333333333333",
                 "compare": "isclose"
               }
             ],
             "tests": [
               {
-                "call": "rank_auc([0.9, 0.8, 0.3, 0.1], [1, 1, 0, 0])",
+                "call": "average_precision([0.5], [1])",
                 "expect": "1.0",
                 "compare": "isclose"
               },
               {
-                "call": "rank_auc([0.1, 0.4, 0.35, 0.8], [0, 0, 1, 1])",
-                "expect": "0.75",
+                "call": "average_precision([0.9, 0.8, 0.7], [1, 0, 1])",
+                "expect": "0.8333333333333333",
                 "compare": "isclose"
               },
               {
-                "call": "rank_auc([0.5, 0.5], [1, 0])",
-                "expect": "0.5",
+                "call": "average_precision([0.9, 0.8, 0.3, 0.1], [1, 1, 0, 0])",
+                "expect": "1.0",
                 "compare": "isclose"
               },
               {
-                "call": "rank_auc([0.2, 0.6, 0.6, 0.9], [0, 1, 0, 1])",
-                "expect": "0.875",
+                "call": "average_precision([0.1, 0.2, 0.3, 0.4], [1, 1, 0, 0])",
+                "expect": "0.41666666666666663",
                 "compare": "isclose"
               },
               {
-                "call": "rank_auc([3, 1, 2], [0, 1, 0])",
-                "expect": "0.0",
+                "call": "average_precision([0.9, 0.5, 0.3], [0, 0, 1])",
+                "expect": "0.3333333333333333",
                 "compare": "isclose"
               },
               {
-                "call": "rank_auc([0.7, 0.2, 0.9, 0.4, 0.6], [1, 0, 0, 1, 1])",
-                "expect": "0.5",
+                "call": "average_precision([0.2, 0.9, 0.4, 0.7, 0.1], [1, 0, 1, 1, 0])",
+                "expect": "0.6388888888888888",
                 "compare": "isclose"
               },
               {
-                "call": "rank_auc([0.1, 0.2, 0.3, 0.4, 0.5, 0.6], [0, 1, 0, 1, 0, 1])",
-                "expect": "0.6666666666666666",
+                "call": "average_precision([0.3, 0.1, 0.2], [1, 1, 1])",
+                "expect": "1.0",
                 "compare": "isclose"
               },
               {
-                "call": "rank_auc([1, 1, 1, 0], [1, 0, 0, 1])",
-                "expect": "0.25",
+                "call": "average_precision([0.31, 0.62, 0.55, 0.18, 0.99, 0.07, 0.44, 0.83], [0, 1, 0, 0, 1, 0, 1, 1])",
+                "expect": "0.95",
                 "compare": "isclose"
               }
             ],
             "how": "Submit runs 8 hidden tests. Each result must equal the expected value, to a relative 1e-9.",
-            "solution": "def rank_auc(scores, labels):\n    pos = [s for s, y in zip(scores, labels) if y == 1]\n    neg = [s for s, y in zip(scores, labels) if y == 0]\n    wins = 0.0\n    for a in pos:\n        for b in neg:\n            if a > b:\n                wins += 1\n            elif a == b:\n                wins += 0.5\n    return wins / (len(pos) * len(neg))\n",
+            "solution": "def average_precision(scores, labels):\n    order = sorted(range(len(scores)), key=lambda i: -scores[i])\n    hits, total = 0, 0.0\n    for rank, i in enumerate(order, start=1):\n        if labels[i] == 1:\n            hits += 1\n            total += hits / rank\n    return total / hits\n",
             "mutants": [
               {
-                "source": "def rank_auc(scores, labels):\n    pos = [s for s, y in zip(scores, labels) if y == 0]\n    neg = [s for s, y in zip(scores, labels) if y == 1]\n    wins = 0.0\n    for a in pos:\n        for b in neg:\n            if a > b:\n                wins += 1\n            elif a == b:\n                wins += 0.5\n    return wins / (len(pos) * len(neg))\n",
+                "source": "def average_precision(scores, labels):\n    order = sorted(range(len(scores)), key=lambda i: -scores[i])\n    hits, total = 0, 0.0\n    for rank, i in enumerate(order, start=1):\n        if labels[i] == 1:\n            total += hits / rank\n            hits += 1\n    return total / sum(labels)\n",
                 "test": 1,
-                "symptom": "Swaps the classes, so it measures negatives outranking positives."
+                "symptom": "Counts the hits before the positive itself, so a lone positive scores 0."
               },
               {
-                "source": "def rank_auc(scores, labels):\n    pos = [s for s, y in zip(scores, labels) if y == 1]\n    neg = [s for s, y in zip(scores, labels) if y == 0]\n    wins = 0.0\n    for a in pos:\n        for b in neg:\n            if a > b:\n                wins += 1\n    return wins / (len(pos) * len(neg))\n",
+                "source": "def average_precision(scores, labels):\n    order = sorted(range(len(scores)), key=lambda i: -scores[i])\n    hits, total = 0, 0.0\n    for rank, i in enumerate(order, start=1):\n        if labels[i] == 1:\n            hits += 1\n            total += hits / rank\n    return total / len(scores)\n",
+                "test": 2,
+                "symptom": "Divides by the number of items instead of the number of positives."
+              },
+              {
+                "source": "def average_precision(scores, labels):\n    order = sorted(range(len(scores)), key=lambda i: scores[i])\n    hits, total = 0, 0.0\n    for rank, i in enumerate(order, start=1):\n        if labels[i] == 1:\n            hits += 1\n            total += hits / rank\n    return total / hits\n",
                 "test": 3,
-                "symptom": "Counts a tie as a loss instead of half a win."
-              },
-              {
-                "source": "def rank_auc(scores, labels):\n    pos = [s for s, y in zip(scores, labels) if y == 1]\n    neg = [s for s, y in zip(scores, labels) if y == 0]\n    wins = 0.0\n    for a in pos:\n        for b in neg:\n            if a > b:\n                wins += 1\n            elif a == b:\n                wins += 0.5\n    return wins / (len(pos) * len(pos))\n",
-                "test": 6,
-                "symptom": "Divides by the positives squared instead of positives times negatives."
+                "symptom": "Ranks from the lowest score instead of the highest."
               }
             ]
           },
           "feedback": {
             "correct": "Every hidden test passed.",
-            "generic": "Not all tests pass yet. Try two equal scores, one from each class.",
+            "generic": "Not all tests pass yet. Try a single positive, then positives at ranks 1 and 3 of three.",
             "byKey": {
-              "test-1": "Count pairs where the positive outranks the negative, not the reverse.",
-              "test-3": "A tie between a positive and a negative counts as half a pair.",
-              "test-6": "Divide by the number of positive-negative pairs: positives times negatives."
+              "test-1": "Count the positive itself: the hits so far include the one you are standing on.",
+              "test-2": "Divide by the number of positives, not the number of items.",
+              "test-3": "Rank from the highest score down, so the best score is rank 1."
             }
           },
           "explain": {
-            "text": "Split the scores by label, then compare every positive with every negative: 1 for a win, 0.5 for a tie. Divide by the number of pairs. Sorting gives the same answer faster for long lists."
+            "text": "Sort the indices by falling score. Walk down the ranks, counting the positives met so far, and at each positive add hits divided by rank. Divide the total by the number of positives."
           }
         }
       ]
@@ -821,11 +827,11 @@
           "tags": [
             "contamination"
           ],
-          "pace": 1200,
+          "pace": 900,
           "title": "Loss down, score flat",
           "kind": "longform",
-          "prompt": "Say your answer aloud first, then type it in at most 250 words.\n\nYour new pretraining mix lowers held-out loss, yet a reasoning benchmark is flat. A teammate then finds that 300 of its 1,000 questions overlap the training data, and the old model scored 0.81 on those against 0.64 on the rest. What do you conclude, and what do you check next?",
-          "model": "*An example answer. Your own words are the real answer.*\n\nFirst, the headline score mixes two populations. The old model scored $0.3 \\times 0.81 + 0.7 \\times 0.64 = 0.691$ overall, and the overlapping items lift it. The gap of 0.17 between the two parts is about $0.17/0.029 = 5.9$ standard errors, using $\\sqrt{0.81 \\times 0.19/300 + 0.64 \\times 0.36/700} = 0.029$. That is no accident: the overlap probably reflects memorised items.\n\nSo I would report the clean 700 separately for both models, with standard errors. A flat headline can hide a real gain on clean items, or a loss masked by memorisation.\n\nNext I would check how the overlap was found, for example a 13-gram match, and test a looser threshold. I would also ask whether held-out loss is measured on text like the benchmark. Lower loss on web text need not mean better reasoning. Finally I would deduplicate the new mix against the benchmark before the next run.",
+          "prompt": "Say your answer aloud first, then type it in at most 250 words.\n\nYour new pretraining mix lowers held-out loss, yet a reasoning benchmark is flat. A teammate then finds that 300 of its 1,000 questions overlap your old training mix, and the old model scored 0.81 on those against 0.64 on the rest. What do you conclude, and what do you check next?",
+          "model": "*An example answer. Your own words are the real answer.*\n\nFirst, the headline score mixes two populations. The old model scored $0.3 \\times 0.81 + 0.7 \\times 0.64 = 0.691$ overall, and the overlapping items lift it. The gap of 0.17 between the two parts is about $0.17/0.029 = 5.9$ standard errors, using $\\sqrt{0.81 \\times 0.19/300 + 0.64 \\times 0.36/700} = 0.029$. That is hard to put down to chance. Memorised items would explain it, but the overlapping questions may also be easier or more common, so I would compare with a model that never saw them.\n\nSo I would report the clean 700 separately for both models, with standard errors. A flat headline can hide a real gain on clean items, or a loss masked by memorisation.\n\nNext I would check how the overlap was found, for example a 13-gram match, and test a looser threshold. I would also ask whether held-out loss is measured on text like the benchmark. Lower loss on web text need not mean better reasoning. Finally I would deduplicate the new mix against the benchmark before the next run.",
           "rubric": [
             {
               "points": 2,
@@ -840,8 +846,12 @@
               "text": "Reports both models on the clean 700 with error bars"
             },
             {
-              "points": 2,
+              "points": 1,
               "text": "Questions how overlap was detected and tests another threshold"
+            },
+            {
+              "points": 1,
+              "text": "Notes the overlapping questions may simply be easier; compares with a model that did not see them"
             },
             {
               "points": 1,
@@ -864,8 +874,8 @@
     {
       "kind": "check",
       "id": "no-lookup",
-      "name": "I used no search engine, no notes and no calculator",
-      "detail": "Tick this only if you sat all four papers without them."
+      "name": "I used no search engine and no notes",
+      "detail": "Tick this only if you sat all four papers without them. A calculator is allowed."
     }
   ]
 }

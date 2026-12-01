@@ -45,3 +45,23 @@ Also checked and clean: all tolerances against the printed route and the nearest
 ## Graded keys I believe are wrong
 
 None. Every key, `wrong` value and tolerance recomputes. W1 and W2 are band-placement problems, not wrong keys.
+
+## Fix pass
+
+Every changed number was recomputed before writing it (Python: `log10` to 4 and 5 places, the allocation to 4, 5 and 6 places of a, grid seconds by a run-by-run sum). The number scripts carry the new `shown_route` lines and slips; all four pass, strict. Status: fixed 13, disputed 0, deferred 0. Where a fix differs from the proposal, the line says why.
+
+W1. fixed. p1-compute-axis-law part 2: key -0.117 tol 5e-5 becomes -0.11705 tol 1e-4 (centred on the 4-place route; -0.1170, -0.1171, -0.11704 and the exact -0.117042 all sit inside with margin, slips -0.0382 and -0.2341 stay outside). Part 3: key -0.2341 kept, tol 1e-4 becomes 2e-4 (carrying -0.1170, -0.1171 or -0.11705 all land inside). Part 4: key 2.3083 kept, tol 1e-4 becomes 2e-4 (carrying -0.2340 gives 2.30841, -0.2341 gives 2.30832). New `shown_route` lines for each route, including the 4-place logs.
+W2. fixed. p2-allocation-claim part 3: tol 0.01 becomes 0.03 (exact a 31.356, a to five places 31.352, a = 0.4559 gives 31.384, all accepted; slips 17.66 and 70.97 far away). I widened the band rather than add a printed a, so every route a learner takes is accepted. `shown_route` for 0.4559 and 0.45588 added.
+W3. fixed. p1-drone-shaping part 5 now states "9.474 for looping without the bonus" in its own stem (the part where the figure is needed), so the answer follows from figures shown. No key changed.
+W4. fixed. p2-phase-rerun: the stem now gives the other cells' counts (3, 3 and 2 of 6 agreeing, the other 14 at 4 or more) and defines classes 1 and 2. A new part 3 asks how many cells qualify under "at most half" (key 4, slips 2 for "fewer than half" and 3 for leaving this cell out); the grid-seconds part becomes part 4 and starts from those 4 cells (key 118.4 unchanged; new slip 110.4 for carrying 3). Five parts now. I also reworded the first prose sentence because the longer item tripped same-course-reuse against l6.
+N1. fixed. p1-gain-shrinks part 3: key 0.054 becomes 0.0544; tol 0.0005 becomes 0.0008 (rather than the proposed 0.0005), so a learner who rounds A's slope to -0.068 and gets 0.0549 is accepted. Slips 0.04 and 0.084 stay far outside.
+N2. fixed, text as proposed.
+N3. fixed: "from one run each" in the correct option and "with one run a cell" in the explanation.
+N4. fixed: prose now says the paper shows the curve as straight on these axes.
+N5. fixed: "importance 0.6 and sparsity 0.7", and classes 1 and 2 defined in the stem.
+N6. fixed: wrong entry 97.5 ("unrounded") with its line; slip added to the script.
+N7. fixed, text as proposed.
+N8. fixed: the explanation gains the sentence on confidence levels (three sentences).
+N9. fixed: scan-loop sentence split, trader question split ("Take ... parts 1 and 2. What does ..."), KiteNorm quotation closed before the full stop.
+
+Graded keys changed: p1-compute-axis-law part 2 -0.117 to -0.11705, tol 5e-5 to 1e-4; part 3 tol 1e-4 to 2e-4; part 4 tol 1e-4 to 2e-4; p2-allocation part 3 tol 0.01 to 0.03; p1-gain-shrinks part 3 0.054 to 0.0544, tol 0.0005 to 0.0008; p2-phase-rerun: new part 3 (key 4); the seconds part keeps 118.4 and gains slip 110.4; p2-plan-tasks part 2 gains slip 97.5.

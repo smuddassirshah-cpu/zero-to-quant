@@ -120,7 +120,7 @@ def normalise(s):
     s = s.replace('−', '-').replace('–', '-').replace('£', '').replace('\\pounds', '')
     s = re.sub(r'\\[,;:! ]|\\text\{[^}]*\}|\\mathrm\{[^}]*\}', '', s)
     s = re.sub(r'\{,\}', ',', s)
-    s = re.sub(r'\\sqrt\s*\{', r'\\sqrt ', s)          # ENGINE-BACKLOG 1308: a number straight after \sqrt{ is read like any other (the brace strip left it glued to the command)
+    s = re.sub(r'\\sqrt\s*\{', r'\\sqrt ', s)          # ENGINE-BACKLOG 1311: a number straight after \sqrt{ is read like any other (the brace strip left it glued to the command)
     s = s.replace('{', '').replace('}', '').replace('$', '')
     while True:                                   # thousands separators
         t = re.sub(r'(?<=\d),(?=\d{3}(?!\d))', '', s)

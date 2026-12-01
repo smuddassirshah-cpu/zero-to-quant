@@ -70,3 +70,7 @@ Numbers: `docs/reports/ai-safety-L1-numbers.py`, section "problems-1". Route A c
 
 Checks: validator 0 errors (no warning on the file but advisory sentence length); voice scan 0 and 0; `run-number-scripts.mjs --only ai-safety-L1` with `ZQ_NUMBERS_STRICT=1` passed; `grade-all.mjs --file ... --code --strict-feedback` 0 failures (18 widgets); `fresh-check.mjs --file` 0 hits; `same-course-reuse.mjs` 0 errors and 0 warnings; playthrough `--problems ai-safety/problems-1` green with and without `--mobile` (shots at 440 px read: no overflow).
 
+
+## Fix pass (second read, ps-papers-safety)
+
+Problem-set findings applied; see docs/reviews/review-ps-papers-safety.md "Fix pass". Number script updated where keys, tolerances or slips changed; it passes strict.

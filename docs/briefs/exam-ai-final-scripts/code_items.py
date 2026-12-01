@@ -47,95 +47,133 @@ def _tests(prelude, solution, rows):
     return out
 
 
-# ------------------------------------------------------------------ A8: cross-entropy in bits and its gradient
-CE_PRELUDE = 'import numpy as np\n'
-CE_STARTER = '''import numpy as np
+# ------------------------------------------------------------------ A8: the entropy of a softmax policy in bits, and its gradient
+ENT_PRELUDE = 'import numpy as np\n'
+ENT_STARTER = '''import numpy as np
 
 
-def ce_bits(logits, target):
-    # the cross-entropy, in bits, of softmax(logits) at index target; stable for logits in the thousands
+def entropy_from_logits(logits):
+    # the entropy, in bits, of softmax(logits); stable for logits in the thousands
     ...
 
 
-def ce_bits_grad(logits, target):
-    # the gradient of ce_bits(logits, target) with respect to the logits, as an array
+def entropy_from_logits_grad(logits):
+    # the gradient of entropy_from_logits(logits) with respect to the logits, as an array
     ...
 '''
-CE_SOLUTION = '''import numpy as np
+ENT_SOLUTION = '''import numpy as np
 
 
-def ce_bits(logits, target):
+def _log2_chances(logits):
     z = np.asarray(logits, dtype=float)
     m = z.max()
-    lse = m + np.log(np.exp(z - m).sum())
-    return float((lse - z[target]) / np.log(2))
+    return (z - m - np.log(np.exp(z - m).sum())) / np.log(2)
 
 
-def ce_bits_grad(logits, target):
+def entropy_from_logits(logits):
+    lp = _log2_chances(logits)
+    return float(-(np.exp2(lp) * lp).sum())
+
+
+def entropy_from_logits_grad(logits):
+    lp = _log2_chances(logits)
+    p = np.exp2(lp)
+    h = -(p * lp).sum()
+    return -p * (lp + h)
+'''
+_ENT_NAIVE = '''def entropy_from_logits(logits):
     z = np.asarray(logits, dtype=float)
     p = np.exp(z - z.max())
     p = p / p.sum()
-    p[target] -= 1.0
-    return p / np.log(2)
+    return float(-(p * np.log2(p)).sum())
 '''
-CE_MUTANTS = [
-    ('nats', 1, 'Returns the loss in nats: the log-sum-exp minus the target logit, never divided by ln 2.',
-     CE_SOLUTION.replace('return float((lse - z[target]) / np.log(2))', 'return float(lse - z[target])')),
-    ('unstable', 3, 'Takes the log of the sum of exp(z) without subtracting the largest logit, so a logit of 1000 overflows to inf.',
-     CE_SOLUTION.replace('    m = z.max()\n    lse = m + np.log(np.exp(z - m).sum())', '    lse = np.log(np.exp(z).sum())')),
-    ('sign', 4, 'Returns the one-hot vector minus the softmax, the gradient with its sign flipped.',
-     CE_SOLUTION.replace('    p[target] -= 1.0\n    return p / np.log(2)', '    p = -p\n    p[target] += 1.0\n    return p / np.log(2)')),
-    ('gradnats', 5, 'Returns softmax minus one-hot, the gradient of the loss in nats, so every entry is ln 2 times too small.',
-     CE_SOLUTION.replace('    return p / np.log(2)', '    return p')),
-    ('gradunstable', 7, 'Computes the softmax in the gradient as exp(z) over its sum, which is nan once a logit reaches 1000.',
-     CE_SOLUTION.replace('    p = np.exp(z - z.max())', '    p = np.exp(z)')),
+_ENT_NAIVE_GRAD = '''def entropy_from_logits_grad(logits):
+    z = np.asarray(logits, dtype=float)
+    p = np.exp(z - z.max())
+    p = p / p.sum()
+    lp = np.log2(p)
+    h = -(p * lp).sum()
+    return -p * (lp + h)
+'''
+_ENT_H = '''def entropy_from_logits(logits):
+    lp = _log2_chances(logits)
+    return float(-(np.exp2(lp) * lp).sum())
+'''
+_ENT_G = '''def entropy_from_logits_grad(logits):
+    lp = _log2_chances(logits)
+    p = np.exp2(lp)
+    h = -(p * lp).sum()
+    return -p * (lp + h)
+'''
+ENT_MUTANTS = [
+    ('nats', 1, 'Returns the entropy in nats: the bits are multiplied back by ln 2.',
+     ENT_SOLUTION.replace('    return float(-(np.exp2(lp) * lp).sum())', '    return float(-(np.exp2(lp) * lp).sum() * np.log(2))')),
+    ('logp', 3, 'Takes log2 of the softmax itself, so a chance that underflows to 0 gives 0 times -inf, which is nan.',
+     ENT_SOLUTION.replace(_ENT_H, _ENT_NAIVE)),
+    ('noH', 4, 'Returns -p log2 p as the gradient, leaving out the + H term.',
+     ENT_SOLUTION.replace('    return -p * (lp + h)', '    return -p * lp')),
+    ('sign', 5, 'Returns p (log2 p + H), the gradient with its sign flipped.',
+     ENT_SOLUTION.replace('    return -p * (lp + h)', '    return p * (lp + h)')),
+    ('gradnats', 5, 'Uses natural logs inside the gradient, so every entry is ln 2 times too large.',
+     ENT_SOLUTION.replace('    return -p * (lp + h)', '    return -p * (lp + h) * np.log(2)')),
+    ('gradlogp', 7, 'Takes log2 of the softmax inside the gradient, which is nan once a chance underflows to 0.',
+     ENT_SOLUTION.replace(_ENT_G, _ENT_NAIVE_GRAD)),
 ]
 
 
-def ce_item():
-    rows = [
-        (None, 'ce_bits([2.0, 0.0, -1.0], 1)', 'isclose', None, None),
-        (None, 'ce_bits([0.0, 0.0, 0.0, 0.0], 2)', 'isclose', None, None),
-        (None, '[ce_bits([1000.0, 0.0], 0), ce_bits([0.0, 1000.0], 0)]', 'isclose', None, None),
-        (None, 'list(np.sign(ce_bits_grad([2.0, 0.0, -1.0], 0)))', 'equal', None, '[-1.0, 1.0, 1.0]'),
-        (None, 'ce_bits_grad([2.0, 0.0, -1.0], 0)', 'isclose', None, None),
-        ('z = np.array([0.3, -1.2, 2.0, 0.5]); h = 1e-5; num = np.array([(ce_bits(z + h * e, 1) - ce_bits(z - h * e, 1)) / (2 * h) for e in np.eye(4)]); g = ce_bits_grad(z, 1)',
+def ent_rows():
+    return [
+        (None, 'entropy_from_logits([0.0, 0.0, 0.0, 0.0])', 'isclose', None, None),
+        (None, 'entropy_from_logits([2.0, 0.0, -1.0])', 'isclose', None, None),
+        (None, '[entropy_from_logits([1000.0, 0.0]), entropy_from_logits([1000.0, 1000.0, 0.0])]', 'isclose', None, '[0.0, 1.0]'),
+        (None, 'entropy_from_logits_grad([0.5, 0.5, 0.5])', 'isclose', None, '[0.0, 0.0, 0.0]'),
+        (None, 'entropy_from_logits_grad([2.0, 0.0, -1.0])', 'isclose', None, None),
+        ('z = np.array([0.3, -1.2, 2.0, 0.5]); h = 1e-5; num = np.array([(entropy_from_logits(z + h * e) - entropy_from_logits(z - h * e)) / (2 * h) for e in np.eye(4)]); g = entropy_from_logits_grad(z)',
          'bool(np.max(np.abs(g - num)) <= 1e-6 * np.max(np.abs(g)))', 'equal', None, 'True'),
-        (None, 'ce_bits_grad([0.0, 1000.0], 0)', 'isclose', None, None),
+        (None, 'entropy_from_logits_grad([1000.0, 1000.0, 0.0])', 'isclose', None, '[0.0, 0.0, 0.0]'),
     ]
-    tests = _tests(CE_PRELUDE, CE_SOLUTION, rows)
+
+
+def ent_item():
+    tests = _tests(ENT_PRELUDE, ENT_SOLUTION, ent_rows())
     w = {
-        'kind': 'code', 'language': 'python', 'starter': CE_STARTER, 'solution': CE_SOLUTION, 'prelude': CE_PRELUDE,
-        'examples': _tests(CE_PRELUDE, CE_SOLUTION, [(None, 'ce_bits([0.0, 0.0], 0)', 'isclose', None, None)]),
+        'kind': 'code', 'language': 'python', 'starter': ENT_STARTER, 'solution': ENT_SOLUTION, 'prelude': ENT_PRELUDE,
+        'examples': _tests(ENT_PRELUDE, ENT_SOLUTION, [(None, 'entropy_from_logits([0.0, 0.0])', 'isclose', None, None)]),
         'tests': tests,
-        'how': f'Submit runs {len(tests)} hidden tests. Four check the loss and the gradient on small logits, one by central differences. '
-               'Two use a logit of 1000. Numbers are accepted to a relative tolerance of 1e-9.',
-        'mutants': [{'source': src, 'test': t, 'symptom': s} for _, t, s, src in CE_MUTANTS],
+        'how': f'Submit runs {len(tests)} hidden tests. Three check the entropy: two on small logits, one with logits of 1000. '
+               'Four check the gradient: three on small logits, one of them by central differences, and one with logits of 1000. '
+               'Numbers are accepted to a relative tolerance of 1e-9, or within 1e-12 of 0.',
+        'mutants': [{'source': src, 'test': t, 'symptom': s} for _, t, s, src in ENT_MUTANTS],
     }
     return {
-        'id': 'f-ce-bits', 'difficulty': 5, 'skills': ['if-cross', 'bp-arrays', 'mi-code'], 'pace': 600,
-        'title': 'A loss in bits, and its gradient',
-        'prose': 'A classifier gives logits $z$ for its classes. Its loss on the true class $t$ is the cross-entropy of $\\mathrm{softmax}(z)$ at $t$, measured in bits.',
-        'question': 'Write `ce_bits(logits, target)`, returning that loss as a float, and `ce_bits_grad(logits, target)`, returning its gradient with respect to the logits as an array. '
-                    'Both must work for logits in the thousands.',
+        'id': 'f-entropy-bonus', 'difficulty': 5, 'skills': ['if-surprise', 'rl-pg', 'bp-arrays', 'mi-code'], 'pace': 600,
+        'title': 'An entropy bonus, in bits',
+        'prose': 'RL fine-tuning often adds an entropy bonus to the reward, so the policy keeps trying different tokens. '
+                 'The policy gives logits $z$ and chances $p = \\mathrm{softmax}(z)$. Its entropy in bits is $H = -\\sum_j p_j \\log_2 p_j$, '
+                 'and $\\partial H/\\partial z_j = -p_j(\\log_2 p_j + H)$.',
+        'question': 'Write `entropy_from_logits(logits)`, returning $H$ as a float, and `entropy_from_logits_grad(logits)`, returning the gradient as an array from the formula. '
+                    'Both must work for logits in the thousands, where some chances underflow to 0.',
         'widget': w,
         'feedback': {
-            'correct': 'The loss is the log-sum-exp minus the target logit, over $\\ln 2$. Its gradient is softmax minus one-hot, over $\\ln 2$ again, and both subtract the largest logit first.',
+            'correct': 'Both functions take $\\log_2 p$ from the log-sum-exp, so a class whose chance underflows adds 0 times a finite number. '
+                       'The gradient is 0 when all logits are equal, where the entropy is largest.',
             'generic': 'Read the first failing test.',
             'byKey': {
-                'test-1': 'The loss is in bits: divide the natural-log loss by $\\ln 2$.',
-                'test-3': 'Subtract the largest logit before you exponentiate: $\\log\\sum e^{z} = m + \\log\\sum e^{z - m}$ with $m = \\max z$.',
-                'test-4': 'The gradient is softmax minus one-hot: negative at the target, positive elsewhere.',
-                'test-5': 'The loss is in bits, so its gradient carries the same $1/\\ln 2$ factor as the loss.',
-                'test-7': 'The gradient needs a stable softmax too: subtract the largest logit before you exponentiate.',
+                'test-1': 'The entropy is in bits: use $\\log_2$, or divide the natural-log entropy by $\\ln 2$.',
+                'test-3': 'A chance that underflows to 0 has no log: take $\\log p = z - \\log\\sum e^{z}$ from the log-sum-exp, never the log of the softmax.',
+                'test-4': 'The gradient is $-p_j(\\log_2 p_j + H)$: keep the $+H$, which makes it 0 when every logit is equal.',
+                'test-5': 'Check the sign and the units: $\\partial H/\\partial z_j = -p_j(\\log_2 p_j + H)$, with both logs in bits.',
+                'test-7': 'The gradient needs $\\log_2 p$ too: take it from the log-sum-exp, so a class with chance 0 adds 0, not nan.',
             },
         },
-        'explain': {'text': 'Bits and nats differ by the factor $\\ln 2$, and the gradient inherits it. Subtracting the largest logit changes nothing in exact arithmetic and keeps every exponent at or below 0.'},
+        'explain': {'text': 'A class with chance 0 adds nothing to the entropy, but $\\log_2 0$ turns that nothing into nan. '
+                            'Working in log-chances keeps every term finite, the same trick that keeps a cross-entropy stable.'},
     }
 
 
-# ------------------------------------------------------------------ C7: a paired, clustered evaluation report
-REP_PRELUDE = '''import math
+# ------------------------------------------------------------------ C7: a league of models against one base, with a Bonferroni line
+LG_PRELUDE = '''import math
+from statistics import NormalDist
 
 
 def bits(s):
@@ -143,146 +181,158 @@ def bits(s):
     return [int(c) for c in s]
 
 
-def blocks(n, k):
-    """Cluster ids for n questions in runs of k: blocks(6, 3) -> [0, 0, 0, 1, 1, 1]."""
-    return [i // k for i in range(n)]
-'''
-REP_STARTER = '''import math
-
-
-def gap_report(a, b, clusters):
-    # (gap, se_paired, se_cluster, low, high) for the gap A - B on the same questions
-    ...
-
-
-def interval_call(report):
-    # 'A', 'B' or 'unclear' from the 95% interval in the report
-    ...
-'''
-REP_SOLUTION = '''import math
-
-
-def gap_report(a, b, clusters):
-    n = len(a)
-    d = [x - y for x, y in zip(a, b)]
-    gap = sum(d) / n
-    var = sum((x - gap) ** 2 for x in d) / (n - 1)
-    se_paired = math.sqrt(var / n)
+def se_cluster(d, clusters):
+    """The clustered standard error of the mean of d: within each cluster add up d[i] minus the mean,
+    square each cluster's sum, add the squares, take the root and divide by len(d)."""
+    n = len(d)
+    m = sum(d) / n
     sums = {}
     for x, g in zip(d, clusters):
-        sums[g] = sums.get(g, 0.0) + (x - gap)
-    se_cluster = math.sqrt(sum(s * s for s in sums.values())) / n
-    return gap, se_paired, se_cluster, gap - 1.96 * se_cluster, gap + 1.96 * se_cluster
-
-
-def interval_call(report):
-    gap, se_paired, se_cluster, low, high = report
-    if low > 0:
-        return 'A'
-    if high < 0:
-        return 'B'
-    return 'unclear'
+        sums[g] = sums.get(g, 0.0) + (x - m)
+    return math.sqrt(sum(s * s for s in sums.values())) / n
 '''
-REP_MUTANTS = [
-    ('sign', 1, 'Takes the differences as b minus a, so the gap has the wrong sign.',
-     REP_SOLUTION.replace('d = [x - y for x, y in zip(a, b)]', 'd = [y - x for x, y in zip(a, b)]')),
-    ('unpaired', 2, "Combines the two scores' own standard errors as if the models answered different questions.",
-     REP_SOLUTION.replace('    var = sum((x - gap) ** 2 for x in d) / (n - 1)\n    se_paired = math.sqrt(var / n)',
-                          '    pa, pb = sum(a) / n, sum(b) / n\n    se_paired = math.sqrt(pa * (1 - pa) / n + pb * (1 - pb) / n)')),
-    ('ddof0', 2, 'Divides the variance of the differences by n instead of n - 1.',
-     REP_SOLUTION.replace('/ (n - 1)', '/ n')),
-    ('noclusters', 3, 'Ignores the clusters and reports the paired standard error twice.',
-     REP_SOLUTION.replace('    se_cluster = math.sqrt(sum(s * s for s in sums.values())) / n', '    se_cluster = se_paired')),
-    ('uncentred', 4, 'Adds up the raw differences in each cluster without subtracting the gap first.',
-     REP_SOLUTION.replace('sums[g] = sums.get(g, 0.0) + (x - gap)', 'sums[g] = sums.get(g, 0.0) + x')),
-    ('naiveci', 5, 'Builds the 95% interval from the paired standard error, not the clustered one.',
-     REP_SOLUTION.replace('gap - 1.96 * se_cluster, gap + 1.96 * se_cluster', 'gap - 1.96 * se_paired, gap + 1.96 * se_paired')),
-    ('bygap', 6, 'Calls the winner from the sign of the gap alone, so a gap inside its interval still names A.',
-     REP_SOLUTION.replace("    if low > 0:\n        return 'A'\n    if high < 0:\n        return 'B'", "    if gap > 0:\n        return 'A'\n    if gap < 0:\n        return 'B'")),
-    ('flipped', 7, 'Reads the interval the wrong way round: an interval above 0 returns B.',
-     REP_SOLUTION.replace("    if low > 0:\n        return 'A'\n    if high < 0:\n        return 'B'", "    if low > 0:\n        return 'B'\n    if high < 0:\n        return 'A'")),
+LG_STARTER = '''import math
+from statistics import NormalDist
+
+
+def z_line(m):
+    # the two-sided z line for m comparisons that keeps the chance of any false call at 5%
+    ...
+
+
+def league(base, models, clusters):
+    # {name: (gap, low, high, verdict)} for each model in models against base, on the same questions
+    ...
+'''
+LG_SOLUTION = '''import math
+from statistics import NormalDist
+
+
+def z_line(m):
+    return NormalDist().inv_cdf(1 - 0.05 / (2 * m))
+
+
+def league(base, models, clusters):
+    z = z_line(len(models))
+    out = {}
+    for name, a in models.items():
+        d = [x - y for x, y in zip(a, base)]
+        gap = sum(d) / len(d)
+        half = z * se_cluster(d, clusters)
+        low, high = gap - half, gap + half
+        if low > 0:
+            verdict = 'better'
+        elif high < 0:
+            verdict = 'worse'
+        else:
+            verdict = 'unclear'
+        out[name] = (gap, low, high, verdict)
+    return out
+'''
+_LG_VERDICT = """        if low > 0:
+            verdict = 'better'
+        elif high < 0:
+            verdict = 'worse'
+        else:
+            verdict = 'unclear'"""
+LG_MUTANTS = [
+    ('onesided', 1, 'Puts the whole 5% over m in one tail, so the line is too low.',
+     LG_SOLUTION.replace('inv_cdf(1 - 0.05 / (2 * m))', 'inv_cdf(1 - 0.05 / m)')),
+    ('nobonf', 2, 'Returns the single-test line 1.96 whatever the number of comparisons.',
+     LG_SOLUTION.replace('inv_cdf(1 - 0.05 / (2 * m))', 'inv_cdf(0.975)')),
+    ('sign', 3, 'Takes each difference as base minus model, so every gap has the wrong sign.',
+     LG_SOLUTION.replace('d = [x - y for x, y in zip(a, base)]', 'd = [y - x for x, y in zip(a, base)]')),
+    ('paired', 4, 'Builds the bar from the plain paired standard error, ignoring the passages.',
+     LG_SOLUTION.replace('half = z * se_cluster(d, clusters)', 'half = z * math.sqrt(sum((x - gap) ** 2 for x in d) / (len(d) - 1) / len(d))')),
+    ('withbase', 4, 'Counts the base as one of the comparisons, so the line is for m + 1.',
+     LG_SOLUTION.replace('z = z_line(len(models))', 'z = z_line(len(models) + 1)')),
+    ('flat', 4, 'Uses 1.96 for the bar inside league instead of the line for m comparisons.',
+     LG_SOLUTION.replace('z = z_line(len(models))', 'z = 1.96')),
+    ('flipped', 5, 'Reads the interval the wrong way round: an interval above 0 returns worse.',
+     LG_SOLUTION.replace(_LG_VERDICT, _LG_VERDICT.replace("'better'", "'TMP'").replace("'worse'", "'better'").replace("'TMP'", "'worse'"))),
+    ('bysign', 6, 'Calls the verdict from the sign of the gap alone, so a positive gap inside its interval still says better.',
+     LG_SOLUTION.replace(_LG_VERDICT, _LG_VERDICT.replace('if low > 0', 'if gap > 0').replace('elif high < 0', 'elif gap < 0'))),
+    ('gapworse', 7, 'Calls worse whenever the gap is negative, even when its interval reaches above 0.',
+     LG_SOLUTION.replace(_LG_VERDICT, _LG_VERDICT.replace('elif high < 0', 'elif gap < 0'))),
+    ('twocase', 8, 'Returns only better or unclear, so a model clearly worse than the base is never called.',
+     LG_SOLUTION.replace(_LG_VERDICT, "        if low > 0:\n            verdict = 'better'\n        else:\n            verdict = 'unclear'")),
 ]
 
-# Data, chosen by search_report_data() below and frozen here. 24 questions in 6 passages of 4.
-R1 = ('111011101100111111010110', '110010001100011011000100')   # gap > 0, clusters matter
-R2 = ('111100001111000011110000', '111000011110000111100001')   # gap exactly 0, clusters matter
-R3 = ('101101100111010011011010', '100101101011010011010010')   # gap > 0, interval spans 0
-R4 = ('111111111111111111111011', '000100000010000001000000')   # A clearly
-R5 = ('010000100000000100000000', '111111011111111111111111')   # B clearly
+# Data, chosen by a seeded search (scratch) and frozen here: 24 questions in 6 passages of 5, 3, 4, 2, 6 and 4,
+# with ids that are neither in order nor consecutive. P clearly better, Q clears 1.96 but not the line for 4,
+# R a negative gap inside its interval, S clearly worse.
+LG_CL = [11, 11, 11, 11, 11, 4, 4, 4, 8, 8, 8, 8, 1, 1, 15, 15, 15, 15, 15, 15, 6, 6, 6, 6]
+LG_BASE = '100001100010110010001111'
+LG_P = '101111111111111111111111'
+LG_Q = '001110111111111011111101'
+LG_R = '110100001110101000001000'
+LG_S = '000000010000010000000000'
+LG_CL2 = [2, 2, 2, 0, 0, 0, 0, 5, 5, 5, 3, 3, 3, 3, 3, 1, 1, 1]
+LG_BASE2 = '110100110011101001'
+LG_A2 = '111110111011111101'
+LG_B2 = '100100010001100001'
 
 
-def rep_rows():
-    def call(i, data):
-        return f"a, b = bits('{data[0]}'), bits('{data[1]}')", f'gap_report(a, b, blocks(24, 4))[{i}]'
-    s1, c1 = call(0, R1)
-    s2, c2 = call(1, R1)
-    s3, c3 = call(2, R2)
-    s4, c4 = call(2, R1)
-    s5 = f"a, b = bits('{R1[0]}'), bits('{R1[1]}')"
+def lg_rows():
+    s = (f"base = bits('{LG_BASE}'); models = {{'P': bits('{LG_P}'), 'Q': bits('{LG_Q}'), 'R': bits('{LG_R}'), 'S': bits('{LG_S}')}}; "
+         f'cl = {LG_CL}')
+    s2 = f"base = bits('{LG_BASE2}'); models = {{'A': bits('{LG_A2}'), 'B': bits('{LG_B2}')}}; cl = {LG_CL2}"
     return [
-        (s1, c1, 'isclose', None, None),
-        (s2, c2, 'isclose', None, None),
-        (s3, c3, 'isclose', None, None),
-        (s4, c4, 'isclose', None, None),
-        (s5, 'list(gap_report(a, b, blocks(24, 4))[3:])', 'isclose', None, None),
-        (f"a, b = bits('{R3[0]}'), bits('{R3[1]}')", 'interval_call(gap_report(a, b, blocks(24, 4)))', 'equal', None, None),
-        (f"a, b = bits('{R4[0]}'), bits('{R4[1]}')", 'interval_call(gap_report(a, b, blocks(24, 4)))', 'equal', None, None),
-        (f"a, b = bits('{R5[0]}'), bits('{R5[1]}')", 'interval_call(gap_report(a, b, blocks(24, 4)))', 'equal', None, None),
+        (None, 'z_line(1)', 'isclose', None, None),
+        (None, 'z_line(4)', 'isclose', None, None),
+        (s, "league(base, models, cl)['P'][0]", 'isclose', None, None),
+        (s, "list(league(base, models, cl)['Q'][1:3])", 'isclose', None, None),
+        (s, "league(base, models, cl)['P'][3]", 'equal', None, None),
+        (s, "league(base, models, cl)['Q'][3]", 'equal', None, None),
+        (s, "league(base, models, cl)['R'][3]", 'equal', None, None),
+        (s, "league(base, models, cl)['S'][3]", 'equal', None, None),
+        (s2, 'league(base, models, cl)', 'isclose', None, None),
     ]
 
 
-def report_item():
-    tests = _tests(REP_PRELUDE, REP_SOLUTION, rep_rows())
-    ex = _tests(REP_PRELUDE, REP_SOLUTION, [("a, b = bits('1110'), bits('1000')", 'gap_report(a, b, [0, 0, 1, 1])[0]', 'isclose', None, None)])
+def league_item():
+    tests = _tests(LG_PRELUDE, LG_SOLUTION, lg_rows())
+    ex = _tests(LG_PRELUDE, LG_SOLUTION, [(None, 'z_line(2)', 'isclose', None, None)])
     w = {
-        'kind': 'code', 'language': 'python', 'starter': REP_STARTER, 'solution': REP_SOLUTION, 'prelude': REP_PRELUDE,
+        'kind': 'code', 'language': 'python', 'starter': LG_STARTER, 'solution': LG_SOLUTION, 'prelude': LG_PRELUDE,
         'examples': ex, 'tests': tests,
-        'how': f'Submit runs {len(tests)} hidden tests on 24 questions in 6 passages of 4. Five read the report, one number at a time, then the interval. '
-               'Three read the verdict: a gap inside its interval, A clearly better and B clearly better. Numbers are accepted to a relative tolerance of 1e-9.',
-        'mutants': [{'source': src, 'test': t, 'symptom': s} for _, t, s, src in REP_MUTANTS],
+        'how': f'Submit runs {len(tests)} hidden tests. Two check `z_line`. Six read one league of four models on 24 questions in 6 passages of unequal size: '
+               'a gap, an interval, then the four verdicts. The last reads a whole league of two models on other questions. '
+               'Numbers are accepted to a relative tolerance of 1e-9.',
+        'mutants': [{'source': src, 'test': t, 'symptom': s} for _, t, s, src in LG_MUTANTS],
     }
     return {
-        'id': 'f-gap-report', 'difficulty': 5, 'skills': ['post-eval', 'ap-critique'], 'pace': 720,
-        'title': 'A gap with an honest error bar',
-        'prose': 'Two models, A and B, are scored on one set of $n$ questions, which come in passages: questions on one passage share a cluster id. '
-                 '`a` and `b` hold 1 for right and 0 for wrong. The prelude gives `bits` and `blocks` to build them.',
-        'question': 'Write `gap_report(a, b, clusters)`, returning `(gap, se_paired, se_cluster, low, high)` for the gap A minus B. '
-                    '`se_paired` is the sd of the per-question differences, with $n - 1$, over $\\sqrt n$. '
-                    'For `se_cluster`, add up each difference minus the gap within each cluster, square the sums, add them, take the root and divide by $n$. '
-                    '`low` and `high` are the gap minus and plus 1.96 times `se_cluster`. '
-                    "Then write `interval_call(report)`, returning `'A'` when the interval is above 0, `'B'` when it is below 0 and `'unclear'` otherwise.",
+        'id': 'f-league-table', 'difficulty': 5, 'skills': ['post-eval', 'ap-critique', 'nt-experiment'], 'pace': 720,
+        'title': 'Four challengers, one base',
+        'prose': 'A lab compares several new models with its current one, `base`, on the same questions. The questions come in passages, and questions on one passage share a cluster id. '
+                 'Each list holds 1 for right and 0 for wrong. The prelude gives `bits`, which builds a list from a string, and `se_cluster(d, clusters)`, '
+                 'the clustered standard error of the mean of `d`. `NormalDist().inv_cdf` gives normal quantiles.',
+        'question': 'Write `z_line(m)`: the line a two-sided test at level $0.05/m$ uses, which keeps the chance of any false call across $m$ comparisons at 5% (Bonferroni). '
+                    'Then write `league(base, models, clusters)`, where `models` maps each name to its list. For each model return `(gap, low, high, verdict)`: '
+                    'the mean of its per-question difference from `base`, then the gap minus and plus `z_line(m)` times `se_cluster` of those differences, with $m$ the number of models. '
+                    "The verdict is `'better'` when the interval is above 0, `'worse'` when it is below 0 and `'unclear'` otherwise.",
         'widget': w,
         'feedback': {
-            'correct': 'The gap reads the differences question by question, and the clustered error bar lets questions on one passage move together. The verdict reads the interval, never the sign of the gap alone.',
+            'correct': 'Each gap is read question by question with a bar that respects the passages, and the bar widens with the number of models, '
+                       'so one lucky comparison among four does not become a false win.',
             'generic': 'Read the first failing test.',
             'byKey': {
-                'test-1': 'The gap is A minus B: take each difference as `a[i] - b[i]`.',
-                'test-2': "Pair the questions: `se_paired` is the sd of the differences `a[i] - b[i]`, dividing by $n - 1$, over $\\sqrt n$. Do not combine the two scores' own errors.",
-                'test-3': 'Group the differences by cluster: questions on one passage move together, so `se_cluster` differs from `se_paired`.',
-                'test-4': 'Subtract the gap from each difference before you add them up within a cluster.',
-                'test-5': 'Build the interval from `se_cluster`, the error bar that respects the passages.',
-                'test-6': "A positive gap inside its interval is `'unclear'`: name a winner only when the whole interval is on one side of 0.",
-                'test-7': "An interval above 0 means A is better: return `'A'`.",
+                'test-1': 'A two-sided test puts half its level in each tail: take the quantile at $1 - 0.05/(2m)$, not $1 - 0.05/m$.',
+                'test-2': 'Divide the 5% by the number of comparisons $m$ before you take the quantile: the line must rise as more models are compared.',
+                'test-3': 'The gap is the model minus the base: take each difference as `a[i] - base[i]`.',
+                'test-4': 'Build the bar from `se_cluster` of the differences, times `z_line(m)` with $m$ the number of models compared; the base is not one of them.',
+                'test-5': "An interval above 0 means the model beats the base: return `'better'`.",
+                'test-6': "A positive gap whose interval reaches below 0 is `'unclear'`: with four models the wider line decides, not the sign of the gap.",
+                'test-7': "A negative gap inside its interval is `'unclear'` too: call `'worse'` only when the whole interval is below 0.",
+                'test-8': "An interval wholly below 0 means the model is worse than the base: return `'worse'`.",
             },
         },
-        'explain': {'text': 'Pairing removes the noise of which questions were drawn; clustering puts back the fact that questions on one passage are not independent. Report the gap with the error bar that respects both.'},
+        'explain': {'text': 'Each extra model is one more chance of a lucky gap, so a league needs a wider line than a single comparison. '
+                            'Here Q clears 1.96 but not the line for four models, so it stays unclear.'},
     }
 
 
-def search_report_data(seed=0):
-    """How R1 to R5 were chosen (kept for the record; make_exam.py does not call it)."""
-    rng = np.random.default_rng(seed)
-    ns = _run(REP_PRELUDE, REP_SOLUTION)
-    cl = ns['blocks'](24, 4)
-    while True:
-        a = ''.join(str(int(x)) for x in rng.random(24) < 0.7)
-        b = ''.join(str(int(x)) for x in rng.random(24) < 0.4)
-        r = ns['gap_report'](ns['bits'](a), ns['bits'](b), cl)
-        if r[0] > 0 and abs(r[1] - r[2]) > 0.01:
-            return a, b, r
-
-
-# ------------------------------------------------------------------ D3: activation patching against two baselines
+# ------------------------------------------------------------------ D3: two paths from one head (path patching)
 PATCH_PRELUDE = '''import numpy as np
 
 EMB = {"Ann": [1.0, 0.0, 0.5, 0.0], "Bo": [0.0, 1.0, 0.0, 0.5], "Cy": [0.5, 0.0, 0.0, 1.0],
@@ -310,101 +360,94 @@ def run(tokens, patch=None):
 CLEAN = ["Ann", "met", "Bo", "then", "thanked"]
 CORRUPT = ["Cy", "met", "Bo", "then", "thanked"]
 '''
-PATCH_STARTER = '''def logit_diff(logits, good, bad):
-    # good's logit minus bad's
-    ...
 
 
-def share(ld_patched, ld_clean, ld_corrupt):
-    # the share of the clean-minus-corrupt difference that the patch restores
-    ...
+PATHS_PRELUDE = PATCH_PRELUDE + '''
 
-
-def recovered(clean, corrupt, good, bad):
-    # {head: share} for each head in HEADS, pasting that head's clean output into the corrupted run
-    ...
-'''
-PATCH_SOLUTION = '''def logit_diff(logits, good, bad):
+def logit_diff(logits, good, bad):
     return logits[good] - logits[bad]
 
 
 def share(ld_patched, ld_clean, ld_corrupt):
+    """The share of the clean-minus-corrupt difference that a patched run restores."""
     return (ld_patched - ld_corrupt) / (ld_clean - ld_corrupt)
-
-
-def recovered(clean, corrupt, good, bad):
+'''
+PATHS_STARTER = '''def h1_paths(clean, corrupt, good, bad):
+    # (total, direct, via) shares that h1's clean output restores, each from one rerun of the corrupted prompt
+    ...
+'''
+PATHS_SOLUTION = '''def h1_paths(clean, corrupt, good, bad):
     clean_logits, clean_acts = run(clean)
-    corrupt_logits, _ = run(corrupt)
+    corrupt_logits, corrupt_acts = run(corrupt)
     ld_clean = logit_diff(clean_logits, good, bad)
     ld_corrupt = logit_diff(corrupt_logits, good, bad)
-    out = {}
-    for h in HEADS:
-        patched, _ = run(corrupt, patch={h: clean_acts[h]})
-        out[h] = share(logit_diff(patched, good, bad), ld_clean, ld_corrupt)
-    return out
+    total_logits, total_acts = run(corrupt, patch={"h1": clean_acts["h1"]})
+    direct_logits, _ = run(corrupt, patch={"h1": clean_acts["h1"], "h2": corrupt_acts["h2"]})
+    via_logits, _ = run(corrupt, patch={"h2": total_acts["h2"]})
+    return tuple(share(logit_diff(lg, good, bad), ld_clean, ld_corrupt) for lg in (total_logits, direct_logits, via_logits))
 '''
-PATCH_MUTANTS = [
-    ('reversed', 1, "Returns bad's logit minus good's.",
-     PATCH_SOLUTION.replace('    return logits[good] - logits[bad]', '    return logits[bad] - logits[good]')),
-    ('nobase', 2, 'Divides the patched difference by the clean one, with no corrupted baseline.',
-     PATCH_SOLUTION.replace('    return (ld_patched - ld_corrupt) / (ld_clean - ld_corrupt)', '    return ld_patched / ld_clean')),
-    ('direction', 3, "Pastes the head's corrupted output into the clean run, the other direction of patching.",
-     PATCH_SOLUTION.replace('    clean_logits, clean_acts = run(clean)\n    corrupt_logits, _ = run(corrupt)',
-                            '    clean_logits, _ = run(clean)\n    corrupt_logits, corrupt_acts = run(corrupt)')
-     .replace('        patched, _ = run(corrupt, patch={h: clean_acts[h]})', '        patched, _ = run(clean, patch={h: corrupt_acts[h]})')),
-    ('cumulative', 4, 'Keeps one patch dictionary across the loop, so each head is patched together with the heads before it.',
-     PATCH_SOLUTION.replace('    out = {}\n    for h in HEADS:\n        patched, _ = run(corrupt, patch={h: clean_acts[h]})',
-                            '    out = {}\n    patch = {}\n    for h in HEADS:\n        patch[h] = clean_acts[h]\n        patched, _ = run(corrupt, patch=patch)')),
-    ('direct', 5, "Adds the head's direct effect on the logit difference without rerunning the model, so a head read by a later head loses its indirect effect.",
-     PATCH_SOLUTION.replace('    corrupt_logits, _ = run(corrupt)', '    corrupt_logits, corrupt_acts = run(corrupt)')
-     .replace('        patched, _ = run(corrupt, patch={h: clean_acts[h]})\n        out[h] = share(logit_diff(patched, good, bad), ld_clean, ld_corrupt)',
-              '        direct = float((U[good] - U[bad]) @ (clean_acts[h] - corrupt_acts[h]))\n        out[h] = share(ld_corrupt + direct, ld_clean, ld_corrupt)')),
+PATHS_MUTANTS = [
+    ('direction', 1, "Pastes h1's corrupted output into the clean run for the total, the other direction of patching.",
+     PATHS_SOLUTION.replace('    total_logits, total_acts = run(corrupt, patch={"h1": clean_acts["h1"]})',
+                            '    total_logits, total_acts = run(clean, patch={"h1": corrupt_acts["h1"]})')),
+    ('nofreeze', 2, "Patches h1 for the direct path without holding h2, so h2 rereads the patch and direct equals total.",
+     PATHS_SOLUTION.replace('patch={"h1": clean_acts["h1"], "h2": corrupt_acts["h2"]}', 'patch={"h1": clean_acts["h1"]}')),
+    ('freezeclean', 2, "Holds h2 at its output on the clean prompt for the direct path, not at its corrupted output.",
+     PATHS_SOLUTION.replace('patch={"h1": clean_acts["h1"], "h2": corrupt_acts["h2"]}', 'patch={"h1": clean_acts["h1"], "h2": clean_acts["h2"]}')),
+    ('viaclean', 3, "Gives h2 its output from the clean prompt for the via path, which also carries the clean prompt's other changes.",
+     PATHS_SOLUTION.replace('patch={"h2": total_acts["h2"]}', 'patch={"h2": clean_acts["h2"]}')),
+    ('globals', 5, 'Runs the global CLEAN and CORRUPT prompts instead of the arguments.',
+     PATHS_SOLUTION.replace('run(clean)', 'run(CLEAN)').replace('run(corrupt', 'run(CORRUPT')),
+    ('tokens', 5, "Hard-codes 'Ann' and 'Cy' as the good and bad tokens.",
+     PATHS_SOLUTION.replace('_logits, good, bad)', "_logits, 'Ann', 'Cy')").replace('logit_diff(lg, good, bad)', "logit_diff(lg, 'Ann', 'Cy')")),
 ]
 
 
-def patch_rows():
+def paths_rows():
     return [
-        (None, "logit_diff({'Ann': 2.5, 'Bo': -1.0, 'Cy': 0.3}, 'Ann', 'Bo')", 'isclose', None, '3.5'),
-        (None, 'share(1.0, 4.0, -2.0)', 'isclose', None, '0.5'),
-        (None, "recovered(CLEAN, CORRUPT, 'Ann', 'Cy')['h0']", 'isclose', None, None),
-        (None, "recovered(CLEAN, CORRUPT, 'Ann', 'Cy')['h2']", 'isclose', None, None),
-        (None, "recovered(CLEAN, CORRUPT, 'Ann', 'Cy')['h1']", 'isclose', None, None),
-        (None, "recovered(['Bo', 'then', 'Ann', 'met'], ['Bo', 'then', 'Cy', 'met'], 'Ann', 'Cy')", 'isclose', None, None),
+        (None, "h1_paths(CLEAN, CORRUPT, 'Ann', 'Cy')[0]", 'isclose', None, None),
+        (None, "h1_paths(CLEAN, CORRUPT, 'Ann', 'Cy')[1]", 'isclose', None, None),
+        (None, "h1_paths(CLEAN, CORRUPT, 'Ann', 'Cy')[2]", 'isclose', None, None),
+        ("t, d, v = h1_paths(CLEAN, CORRUPT, 'Ann', 'Cy')", 'abs(t - d - v) < 1e-12', 'equal', None, 'True'),
+        (None, "h1_paths(['Bo', 'met', 'Ann', 'then', 'thanked'], ['Bo', 'met', 'Cy', 'then', 'thanked'], 'Bo', 'Cy')", 'isclose', None, None),
+        (None, "h1_paths(['Cy', 'met', 'Ann'], ['Cy', 'met', 'Bo'], 'Ann', 'Bo')", 'isclose', None, None),
     ]
 
 
-def patch_item():
-    tests = _tests(PATCH_PRELUDE, PATCH_SOLUTION, patch_rows())
+def paths_item():
+    tests = _tests(PATHS_PRELUDE, PATHS_SOLUTION, paths_rows())
     w = {
-        'kind': 'code', 'language': 'python', 'starter': PATCH_STARTER, 'solution': PATCH_SOLUTION, 'prelude': PATCH_PRELUDE,
-        'examples': [{'call': "logit_diff({'Ann': 1.0, 'Cy': 0.25}, 'Ann', 'Cy')", 'compare': 'isclose', 'expect': '0.75'}],
+        'kind': 'code', 'language': 'python', 'starter': PATHS_STARTER, 'solution': PATHS_SOLUTION, 'prelude': PATHS_PRELUDE,
+        'examples': [{'call': "share(1.0, 5.0, -1.0)", 'compare': 'isclose', 'expect': '0.3333333333333333'}],
         'tests': tests,
-        'how': f'Submit runs {len(tests)} hidden tests. One checks the logit difference and one the share on given numbers. '
-               'Three patch each head of the model on the clean and corrupted prompts, one test a head, and one patches a second pair of prompts. '
+        'how': f'Submit runs {len(tests)} hidden tests. Three read the total, direct and via shares on `CLEAN` and `CORRUPT`, one test each, '
+               'and one checks that direct and via add up to the total. Two run other prompt pairs with other good and bad tokens. '
                'Numbers are accepted to a relative tolerance of 1e-9.',
-        'mutants': [{'source': src, 'test': t, 'symptom': s} for _, t, s, src in PATCH_MUTANTS],
+        'mutants': [{'source': src, 'test': t, 'symptom': s} for _, t, s, src in PATHS_MUTANTS],
     }
     return {
-        'id': 'f-patch-heads', 'difficulty': 5, 'skills': ['ip-causal', 'ip-stream', 'ap-read'], 'pace': 720,
-        'title': 'Patching, measured from both ends',
-        'prose': 'The prelude holds a small model with three heads. `run(tokens, patch)` returns the logits at the last position and each head\'s output, '
-                 'and `patch` replaces a head\'s output with a given vector. Head `h2` reads `h1`\'s output, so a patch to `h1` reaches the logits two ways. '
-                 '`CORRUPT` is `CLEAN` with `Cy` in place of `Ann`. The logit difference `Ann` minus `Cy` is 1.6526 on `CLEAN` and 0.4010 on `CORRUPT`.',
-        'question': 'Write `logit_diff(logits, good, bad)`, then `share(ld_patched, ld_clean, ld_corrupt)`, the share of the clean-minus-corrupt difference a patch restores. '
-                    'Then write `recovered(clean, corrupt, good, bad)`, returning `{head: share}` for each head in `HEADS`. '
-                    "For each head, rerun the corrupted prompt with only that head's clean output pasted in.",
+        'id': 'f-two-paths', 'difficulty': 5, 'skills': ['ip-causal', 'ip-stream', 'ap-read'], 'pace': 720,
+        'title': 'Two paths from one head',
+        'prose': "The prelude holds a small model with three heads. `run(tokens, patch)` returns the logits at the last position and each head's output there. "
+                 "`patch` maps a head to a vector that replaces its output, and a head that reads it sees the patched vector. "
+                 "Head `h2` reads `h1`'s output, so `h1` reaches the logits two ways: through the stream and through `h2`. "
+                 'The prelude also gives `logit_diff` and `share`. `CORRUPT` is `CLEAN` with `Cy` in place of `Ann`, '
+                 'and the logit difference `Ann` minus `Cy` is 1.6526 on `CLEAN` and 0.4010 on `CORRUPT`.',
+        'question': "Write `h1_paths(clean, corrupt, good, bad)`, returning the shares `(total, direct, via)` that `h1`'s clean output restores, each from one rerun of the corrupted prompt. "
+                    "Total: paste in `h1`'s clean output. Direct: paste it in, but hold `h2` at its output from the plain corrupted run. "
+                    "Via: leave `h1` corrupted, and give `h2` the output it had in the total run.",
         'widget': w,
         'feedback': {
-            'correct': 'Each share is measured from the corrupted run and scaled by the whole difference, one head at a time, with the model rerun so later heads see the patch.',
+            'correct': 'Holding `h2` fixed leaves only the path through the stream, and feeding `h2` its total-run output leaves only the path through it. '
+                       'The logits are linear in the stream, so the two shares add up to the total.',
             'generic': 'Read the first failing test.',
             'byKey': {
-                'test-1': "The logit difference is good's logit minus bad's.",
-                'test-2': 'Measure both differences from the corrupted run: (patched minus corrupt) over (clean minus corrupt).',
-                'test-3': "Paste the head's clean output into the corrupted run, not the corrupted output into the clean run.",
-                'test-4': 'Patch one head at a time: start each run with a fresh patch holding only that head.',
-                'test-5': "Rerun the model with the patch. `h2` reads `h1`, so `h1`'s effect on the logits is more than its own dot product with the unembedding.",
+                'test-1': "Paste `h1`'s clean output into the corrupted run, not the corrupted output into the clean run.",
+                'test-2': 'For the direct path hold `h2` at its output from the plain corrupted run, so only the stream sees the clean `h1`.',
+                'test-3': 'For the via path give `h2` the output it computed in the total run, on the corrupted prompt with `h1` clean, not its output on the clean prompt.',
+                'test-5': 'Use the prompts and the good and bad tokens passed in, not `CLEAN`, `CORRUPT`, `Ann` or `Cy`.',
             },
         },
-        'explain': {'text': 'A share means something only between its two anchors, the corrupted run at 0 and the clean run at 1. '
-                            'Patching reruns the model, so it counts a head\'s effect through later heads, which direct attribution misses.'},
+        'explain': {'text': "Path patching splits one head's effect by the route it takes. On these prompts about half of `h1`'s share flows through `h2`, "
+                            "which a reading of `h1`'s own output alone would miss."},
     }

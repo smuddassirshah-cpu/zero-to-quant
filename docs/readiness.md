@@ -38,10 +38,10 @@ Plan: probability, numeracy, uncertainty, communication and games first. Machine
 
 | Course | Stage | Status | Reason |
 | --- | --- | --- | --- |
-| `ai-basics` | 0 | optional | AI strand: What AI is. Outside role readiness and never counted; see the `interview-ml` prep path. |
-| `ai-papers` | 3 | optional | AI strand: Reading and Replicating ML Papers. Outside role readiness and never counted; see the `interview-ml` prep path. |
-| `ai-safety` | 3 | optional | AI strand: Alignment and Safety. Outside role readiness and never counted; see the `interview-ml` prep path. |
-| `ai-use` | 0 | optional | AI strand: Using AI well. Outside role readiness and never counted; see the `interview-ml` prep path. |
+| `ai-basics` | 0 | optional | AI strand: What AI is. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
+| `ai-papers` | 3 | optional | AI strand: Reading and Replicating ML Papers. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
+| `ai-safety` | 3 | optional | AI strand: Alignment and Safety. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
+| `ai-use` | 0 | optional | AI strand: Using AI well. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
 | `algebra` | 3 | optional | Abstract algebra. Not asked in trader screens; can wait. |
 | `algo-think` | 1 | recommended | Complexity, recursion and sorting. User decision: recommended. |
 | `alpha` | 2 | optional | Alpha research project. Not asked in trader screens; can wait. |
@@ -84,8 +84,8 @@ Plan: probability, numeracy, uncertainty, communication and games first. Machine
 | `limits` | 1 | required | Limits and derivatives. Core trader screen content. |
 | `limits-thm` | 1 | required | Named distributions, LLN and CLT. Core trader screen content. |
 | `linear-maps` | 1 | optional | Proof-based linear algebra. Not asked in trader screens; can wait. |
-| `llm-apps` | 2 | optional | AI strand: Language Models at Work. Outside role readiness and never counted; see the `interview-ml` prep path. |
-| `makemore` | 1 | optional | AI strand: First language models. Outside role readiness and never counted; see the `interview-ml` prep path. |
+| `llm-apps` | 2 | optional | AI strand: Language Models at Work. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
+| `makemore` | 1 | optional | AI strand: First language models. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
 | `markets` | 1 | recommended | How markets and orders work. Finance basics: recommended for traders. |
 | `markov` | 1 | required | Markov chains, random walks and martingales. Ruin, walks and martingale questions. |
 | `measure-prob` | 3 | optional | Measure-theoretic probability. Not asked in trader screens; can wait. |
@@ -116,7 +116,7 @@ Plan: probability, numeracy, uncertainty, communication and games first. Machine
 | `ratio` | 0 | required | Ratio, percentages and rates. Core trader screen content. |
 | `recruiting` | 0 | required | Roles, firms and the hiring calendar. Core trader screen content. |
 | `regression` | 1 | recommended | Linear regression and its failures. Helps a trader screen; not a first gate. |
-| `representations` | 2 | optional | AI strand: Embeddings and Generative Models. Outside role readiness and never counted; see the `interview-ml` prep path. |
+| `representations` | 2 | optional | AI strand: Embeddings and Generative Models. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
 | `research-int` | 3 | optional | Research interview cases and take-homes. Not asked in trader screens; can wait. |
 | `rl` | 2 | optional | AI strand: Reinforcement Learning. Outside role readiness and never counted; see the `interview-ml` prep path. |
 | `sequence` | 2 | optional | AI strand: Sequences and Attention. Outside role readiness and never counted; see the `interview-ml` prep path. |
@@ -190,10 +190,10 @@ Plan: probability, statistics, linear algebra, Python, validation and independen
 
 | Course | Stage | Status | Reason |
 | --- | --- | --- | --- |
-| `ai-basics` | 0 | optional | AI strand: What AI is. Outside role readiness and never counted; see the `interview-ml` prep path. |
-| `ai-papers` | 3 | optional | AI strand: Reading and Replicating ML Papers. Outside role readiness and never counted; see the `interview-ml` prep path. |
-| `ai-safety` | 3 | optional | AI strand: Alignment and Safety. Outside role readiness and never counted; see the `interview-ml` prep path. |
-| `ai-use` | 0 | optional | AI strand: Using AI well. Outside role readiness and never counted; see the `interview-ml` prep path. |
+| `ai-basics` | 0 | optional | AI strand: What AI is. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
+| `ai-papers` | 3 | optional | AI strand: Reading and Replicating ML Papers. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
+| `ai-safety` | 3 | optional | AI strand: Alignment and Safety. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
+| `ai-use` | 0 | optional | AI strand: Using AI well. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
 | `algebra` | 3 | optional | Abstract algebra. Not needed for research screens; can wait. |
 | `algo-think` | 1 | recommended | Complexity, recursion and sorting. Strengthens a research profile; not a first gate. |
 | `alpha` | 2 | recommended | Alpha research project. Strengthens a research profile; not a first gate. |
@@ -236,8 +236,8 @@ Plan: probability, statistics, linear algebra, Python, validation and independen
 | `limits` | 1 | required | Limits and derivatives. Core researcher content. |
 | `limits-thm` | 1 | required | Named distributions, LLN and CLT. Core researcher content. |
 | `linear-maps` | 1 | optional | Proof-based linear algebra. Not needed for research screens; can wait. |
-| `llm-apps` | 2 | optional | AI strand: Language Models at Work. Outside role readiness and never counted; see the `interview-ml` prep path. |
-| `makemore` | 1 | optional | AI strand: First language models. Outside role readiness and never counted; see the `interview-ml` prep path. |
+| `llm-apps` | 2 | optional | AI strand: Language Models at Work. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
+| `makemore` | 1 | optional | AI strand: First language models. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
 | `markets` | 1 | recommended | How markets and orders work. Finance basics: recommended for researchers. |
 | `markov` | 1 | required | Markov chains, random walks and martingales. Core researcher content. |
 | `measure-prob` | 3 | optional | Measure-theoretic probability. Not needed for research screens; can wait. |
@@ -268,7 +268,7 @@ Plan: probability, statistics, linear algebra, Python, validation and independen
 | `ratio` | 0 | required | Ratio, percentages and rates. Core researcher content. |
 | `recruiting` | 0 | recommended | Roles, firms and the hiring calendar. Strengthens a research profile; not a first gate. |
 | `regression` | 1 | required | Linear regression and its failures. Core researcher content. |
-| `representations` | 2 | optional | AI strand: Embeddings and Generative Models. Outside role readiness and never counted; see the `interview-ml` prep path. |
+| `representations` | 2 | optional | AI strand: Embeddings and Generative Models. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
 | `research-int` | 3 | required | Research interview cases and take-homes. Open cases, data tasks and take-homes. |
 | `rl` | 2 | optional | AI strand: Reinforcement Learning. Outside role readiness and never counted; see the `interview-ml` prep path. |
 | `sequence` | 2 | optional | AI strand: Sequences and Attention. Outside role readiness and never counted; see the `interview-ml` prep path. |
@@ -339,10 +339,10 @@ Plan: programming, algorithms, C++, systems and debugging. Broad stochastic calc
 
 | Course | Stage | Status | Reason |
 | --- | --- | --- | --- |
-| `ai-basics` | 0 | optional | AI strand: What AI is. Outside role readiness and never counted; see the `interview-ml` prep path. |
-| `ai-papers` | 3 | optional | AI strand: Reading and Replicating ML Papers. Outside role readiness and never counted; see the `interview-ml` prep path. |
-| `ai-safety` | 3 | optional | AI strand: Alignment and Safety. Outside role readiness and never counted; see the `interview-ml` prep path. |
-| `ai-use` | 0 | optional | AI strand: Using AI well. Outside role readiness and never counted; see the `interview-ml` prep path. |
+| `ai-basics` | 0 | optional | AI strand: What AI is. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
+| `ai-papers` | 3 | optional | AI strand: Reading and Replicating ML Papers. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
+| `ai-safety` | 3 | optional | AI strand: Alignment and Safety. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
+| `ai-use` | 0 | optional | AI strand: Using AI well. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
 | `algebra` | 3 | optional | Abstract algebra. Not needed for developer rounds; can wait. |
 | `algo-think` | 1 | required | Complexity, recursion and sorting. Core developer content. |
 | `alpha` | 2 | optional | Alpha research project. Not needed for developer rounds; can wait. |
@@ -385,8 +385,8 @@ Plan: programming, algorithms, C++, systems and debugging. Broad stochastic calc
 | `limits` | 1 | optional | Limits and derivatives. Not needed for developer rounds; can wait. |
 | `limits-thm` | 1 | optional | Named distributions, LLN and CLT. Not needed for developer rounds; can wait. |
 | `linear-maps` | 1 | optional | Proof-based linear algebra. Not needed for developer rounds; can wait. |
-| `llm-apps` | 2 | optional | AI strand: Language Models at Work. Outside role readiness and never counted; see the `interview-ml` prep path. |
-| `makemore` | 1 | optional | AI strand: First language models. Outside role readiness and never counted; see the `interview-ml` prep path. |
+| `llm-apps` | 2 | optional | AI strand: Language Models at Work. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
+| `makemore` | 1 | optional | AI strand: First language models. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
 | `markets` | 1 | recommended | How markets and orders work. Supports developer rounds; not a first gate. |
 | `markov` | 1 | optional | Markov chains, random walks and martingales. Not needed for developer rounds; can wait. |
 | `measure-prob` | 3 | optional | Measure-theoretic probability. Not needed for developer rounds; can wait. |
@@ -417,7 +417,7 @@ Plan: programming, algorithms, C++, systems and debugging. Broad stochastic calc
 | `ratio` | 0 | required | Ratio, percentages and rates. Core developer content. |
 | `recruiting` | 0 | required | Roles, firms and the hiring calendar. Core developer content. |
 | `regression` | 1 | optional | Linear regression and its failures. Not needed for developer rounds; can wait. |
-| `representations` | 2 | optional | AI strand: Embeddings and Generative Models. Outside role readiness and never counted; see the `interview-ml` prep path. |
+| `representations` | 2 | optional | AI strand: Embeddings and Generative Models. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
 | `research-int` | 3 | optional | Research interview cases and take-homes. Not needed for developer rounds; can wait. |
 | `rl` | 2 | optional | AI strand: Reinforcement Learning. Outside role readiness and never counted; see the `interview-ml` prep path. |
 | `sequence` | 2 | optional | AI strand: Sequences and Attention. Outside role readiness and never counted; see the `interview-ml` prep path. |
@@ -488,10 +488,10 @@ Plan: calculus, linear algebra, probability, options and pricing, with solid Pyt
 
 | Course | Stage | Status | Reason |
 | --- | --- | --- | --- |
-| `ai-basics` | 0 | optional | AI strand: What AI is. Outside role readiness and never counted; see the `interview-ml` prep path. |
-| `ai-papers` | 3 | optional | AI strand: Reading and Replicating ML Papers. Outside role readiness and never counted; see the `interview-ml` prep path. |
-| `ai-safety` | 3 | optional | AI strand: Alignment and Safety. Outside role readiness and never counted; see the `interview-ml` prep path. |
-| `ai-use` | 0 | optional | AI strand: Using AI well. Outside role readiness and never counted; see the `interview-ml` prep path. |
+| `ai-basics` | 0 | optional | AI strand: What AI is. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
+| `ai-papers` | 3 | optional | AI strand: Reading and Replicating ML Papers. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
+| `ai-safety` | 3 | optional | AI strand: Alignment and Safety. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
+| `ai-use` | 0 | optional | AI strand: Using AI well. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
 | `algebra` | 3 | optional | Abstract algebra. Not needed for strats screens; can wait. |
 | `algo-think` | 1 | required | Complexity, recursion and sorting. Core strats content. |
 | `alpha` | 2 | optional | Alpha research project. Not needed for strats screens; can wait. |
@@ -534,8 +534,8 @@ Plan: calculus, linear algebra, probability, options and pricing, with solid Pyt
 | `limits` | 1 | required | Limits and derivatives. Core strats content. |
 | `limits-thm` | 1 | required | Named distributions, LLN and CLT. Core strats content. |
 | `linear-maps` | 1 | optional | Proof-based linear algebra. Not needed for strats screens; can wait. |
-| `llm-apps` | 2 | optional | AI strand: Language Models at Work. Outside role readiness and never counted; see the `interview-ml` prep path. |
-| `makemore` | 1 | optional | AI strand: First language models. Outside role readiness and never counted; see the `interview-ml` prep path. |
+| `llm-apps` | 2 | optional | AI strand: Language Models at Work. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
+| `makemore` | 1 | optional | AI strand: First language models. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
 | `markets` | 1 | required | How markets and orders work. Finance basics: required for strats. |
 | `markov` | 1 | required | Markov chains, random walks and martingales. Core strats content. |
 | `measure-prob` | 3 | optional | Measure-theoretic probability. Not needed for strats screens; can wait. |
@@ -566,7 +566,7 @@ Plan: calculus, linear algebra, probability, options and pricing, with solid Pyt
 | `ratio` | 0 | required | Ratio, percentages and rates. Core strats content. |
 | `recruiting` | 0 | required | Roles, firms and the hiring calendar. Core strats content. |
 | `regression` | 1 | required | Linear regression and its failures. Core strats content. |
-| `representations` | 2 | optional | AI strand: Embeddings and Generative Models. Outside role readiness and never counted; see the `interview-ml` prep path. |
+| `representations` | 2 | optional | AI strand: Embeddings and Generative Models. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
 | `research-int` | 3 | optional | Research interview cases and take-homes. Not needed for strats screens; can wait. |
 | `rl` | 2 | optional | AI strand: Reinforcement Learning. Outside role readiness and never counted; see the `interview-ml` prep path. |
 | `sequence` | 2 | optional | AI strand: Sequences and Attention. Outside role readiness and never counted; see the `interview-ml` prep path. |
@@ -632,10 +632,10 @@ Same learner as Strats, plus the pricing mathematics.
 
 | Course | Stage | Status | Reason |
 | --- | --- | --- | --- |
-| `ai-basics` | 0 | optional | AI strand: What AI is. Outside role readiness and never counted; see the `interview-ml` prep path. |
-| `ai-papers` | 3 | optional | AI strand: Reading and Replicating ML Papers. Outside role readiness and never counted; see the `interview-ml` prep path. |
-| `ai-safety` | 3 | optional | AI strand: Alignment and Safety. Outside role readiness and never counted; see the `interview-ml` prep path. |
-| `ai-use` | 0 | optional | AI strand: Using AI well. Outside role readiness and never counted; see the `interview-ml` prep path. |
+| `ai-basics` | 0 | optional | AI strand: What AI is. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
+| `ai-papers` | 3 | optional | AI strand: Reading and Replicating ML Papers. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
+| `ai-safety` | 3 | optional | AI strand: Alignment and Safety. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
+| `ai-use` | 0 | optional | AI strand: Using AI well. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
 | `algebra` | 3 | optional | Abstract algebra. Not needed for derivatives roles; can wait. |
 | `algo-think` | 1 | required | Complexity, recursion and sorting. Core desk quant content. |
 | `alpha` | 2 | optional | Alpha research project. Not needed for derivatives roles; can wait. |
@@ -678,8 +678,8 @@ Same learner as Strats, plus the pricing mathematics.
 | `limits` | 1 | required | Limits and derivatives. Core desk quant content. |
 | `limits-thm` | 1 | required | Named distributions, LLN and CLT. Core desk quant content. |
 | `linear-maps` | 1 | optional | Proof-based linear algebra. Not needed for derivatives roles; can wait. |
-| `llm-apps` | 2 | optional | AI strand: Language Models at Work. Outside role readiness and never counted; see the `interview-ml` prep path. |
-| `makemore` | 1 | optional | AI strand: First language models. Outside role readiness and never counted; see the `interview-ml` prep path. |
+| `llm-apps` | 2 | optional | AI strand: Language Models at Work. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
+| `makemore` | 1 | optional | AI strand: First language models. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
 | `markets` | 1 | required | How markets and orders work. Core desk quant content. |
 | `markov` | 1 | required | Markov chains, random walks and martingales. Core desk quant content. |
 | `measure-prob` | 3 | recommended | Measure-theoretic probability. Change of measure and martingale pricing. |
@@ -710,7 +710,7 @@ Same learner as Strats, plus the pricing mathematics.
 | `ratio` | 0 | required | Ratio, percentages and rates. Core desk quant content. |
 | `recruiting` | 0 | required | Roles, firms and the hiring calendar. Core desk quant content. |
 | `regression` | 1 | required | Linear regression and its failures. Core desk quant content. |
-| `representations` | 2 | optional | AI strand: Embeddings and Generative Models. Outside role readiness and never counted; see the `interview-ml` prep path. |
+| `representations` | 2 | optional | AI strand: Embeddings and Generative Models. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
 | `research-int` | 3 | optional | Research interview cases and take-homes. Not needed for derivatives roles; can wait. |
 | `rl` | 2 | optional | AI strand: Reinforcement Learning. Outside role readiness and never counted; see the `interview-ml` prep path. |
 | `sequence` | 2 | optional | AI strand: Sequences and Attention. Outside role readiness and never counted; see the `interview-ml` prep path. |
@@ -778,10 +778,10 @@ Plan: build the shared foundation, then choose a role. The app prompts the choic
 
 | Course | Stage | Status | Reason |
 | --- | --- | --- | --- |
-| `ai-basics` | 0 | optional | AI strand: What AI is. Outside role readiness and never counted; see the `interview-ml` prep path. |
-| `ai-papers` | 3 | optional | AI strand: Reading and Replicating ML Papers. Outside role readiness and never counted; see the `interview-ml` prep path. |
-| `ai-safety` | 3 | optional | AI strand: Alignment and Safety. Outside role readiness and never counted; see the `interview-ml` prep path. |
-| `ai-use` | 0 | optional | AI strand: Using AI well. Outside role readiness and never counted; see the `interview-ml` prep path. |
+| `ai-basics` | 0 | optional | AI strand: What AI is. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
+| `ai-papers` | 3 | optional | AI strand: Reading and Replicating ML Papers. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
+| `ai-safety` | 3 | optional | AI strand: Alignment and Safety. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
+| `ai-use` | 0 | optional | AI strand: Using AI well. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
 | `algebra` | 3 | optional | Abstract algebra. Wait until a role is chosen. |
 | `algo-think` | 1 | optional | Complexity, recursion and sorting. Wait until a role is chosen. |
 | `alpha` | 2 | optional | Alpha research project. Wait until a role is chosen. |
@@ -824,8 +824,8 @@ Plan: build the shared foundation, then choose a role. The app prompts the choic
 | `limits` | 1 | optional | Limits and derivatives. Wait until a role is chosen. |
 | `limits-thm` | 1 | optional | Named distributions, LLN and CLT. Wait until a role is chosen. |
 | `linear-maps` | 1 | optional | Proof-based linear algebra. Wait until a role is chosen. |
-| `llm-apps` | 2 | optional | AI strand: Language Models at Work. Outside role readiness and never counted; see the `interview-ml` prep path. |
-| `makemore` | 1 | optional | AI strand: First language models. Outside role readiness and never counted; see the `interview-ml` prep path. |
+| `llm-apps` | 2 | optional | AI strand: Language Models at Work. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
+| `makemore` | 1 | optional | AI strand: First language models. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
 | `markets` | 1 | optional | How markets and orders work. Wait until a role is chosen. |
 | `markov` | 1 | optional | Markov chains, random walks and martingales. Wait until a role is chosen. |
 | `measure-prob` | 3 | optional | Measure-theoretic probability. Wait until a role is chosen. |
@@ -856,7 +856,7 @@ Plan: build the shared foundation, then choose a role. The app prompts the choic
 | `ratio` | 0 | required | Ratio, percentages and rates. Shared foundation before a role choice. |
 | `recruiting` | 0 | required | Roles, firms and the hiring calendar. Shows the roles before the choice. |
 | `regression` | 1 | optional | Linear regression and its failures. Wait until a role is chosen. |
-| `representations` | 2 | optional | AI strand: Embeddings and Generative Models. Outside role readiness and never counted; see the `interview-ml` prep path. |
+| `representations` | 2 | optional | AI strand: Embeddings and Generative Models. Outside role readiness and never counted; not a step of the `interview-ml` prep path. |
 | `research-int` | 3 | optional | Research interview cases and take-homes. Wait until a role is chosen. |
 | `rl` | 2 | optional | AI strand: Reinforcement Learning. Outside role readiness and never counted; see the `interview-ml` prep path. |
 | `sequence` | 2 | optional | AI strand: Sequences and Attention. Outside role readiness and never counted; see the `interview-ml` prep path. |

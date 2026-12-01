@@ -1520,7 +1520,7 @@ const main = async () => {
           await page.evaluate(() => ZQ.test.continue());
           await page.waitForFunction(() => window.ZQExam && ZQExam.handles().length, null, { timeout: opt.timeout });
           const read = () => page.evaluate(() => ZQExam.handles().map(h => (h && h.item && h.item.drawn ? h.item.drawn.uid : null)).filter(Boolean));
-          /* ENGINE-BACKLOG 1309: every paper in turn (hand one in, begin the next), not the first paper only, so a later paper's draw entries are counted against its own handles */
+          /* ENGINE-BACKLOG 1312: every paper in turn (hand one in, begin the next), not the first paper only, so a later paper's draw entries are counted against its own handles */
           const uids = await read();
           for (let k = 1; k < papers.length; k++) {
             await page.evaluate(() => ZQExam.submit());

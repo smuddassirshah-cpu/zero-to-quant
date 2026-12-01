@@ -526,6 +526,7 @@ lv.claim(n3 == math.ceil(0.2304 / semax ** 2) == 98 and need(0.0486) == 98 and c
 two('Q3 the printed working 0.2304/0.0486^2 is 97.5 to 1 place', round(0.2304 / 0.0486 ** 2, 1), 97.5, 1e-12, covers=[97.5])
 key(PR, 'items.2.parts.1.widget', n3)
 slip(PR, 'items.2.parts.1.widget', 'down', math.floor(0.2304 / 0.0486 ** 2))
+slip(PR, 'items.2.parts.1.widget', 'unrounded', round(0.2304 / 0.0486 ** 2, 1))
 slip(PR, 'items.2.parts.1.widget', 'two', need(0.08 / Z975))
 slip(PR, 'items.2.parts.1.widget', 'nomargin', need(0.14 / Z95))
 lv.claim(close(0.36 + Z95 * math.sqrt(0.2304 / 98) + 0.06, 0.4998, 1e-3) and 0.36 + Z95 * math.sqrt(0.2304 / 98) + 0.06 < 0.5, 'Q3: at exactly 36% the planned 98 tasks give below')

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Scratch cases for [band-margin] (ENGINE-BACKLOG 1305, engine pass AM; docs/AUTHORING.md section 5), pattern of test-validate-pass9b.mjs.
+/* Scratch cases for [band-margin] (ENGINE-BACKLOG 1310, engine pass AM; docs/AUTHORING.md section 5), pattern of test-validate-pass9b.mjs.
    A numeric key rounded to the asked places (4 significant figures when none are asked, for a key stored at 7 or more) lies outside its band or within 10% of the edge.
    Usage: node tools/test-validate-band-margin.mjs. Exit 0 pass, 1 failure. */
 import fs from 'node:fs';

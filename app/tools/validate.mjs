@@ -602,7 +602,7 @@ const pass8Rules = (file, where, it, p) => {
     const r0 = Math.round(ans / step) * step, nb = r0 + (ans >= r0 ? 1 : -1) * step, dist = Math.abs(nb - ans), fr = Math.abs(ans) / step - Math.floor(Math.abs(ans) / step);
     if (Math.abs(fr - 0.5) > 0.07 && dist <= hw + 1e-12 && hw - dist <= 0.01 * step + 2e-9) warn(file, where, `[band-edge] the key ${+ans.toPrecision(10)} rounds to ${+r0.toPrecision(10)} at the ${d} decimal place${d === 1 ? '' : 's'} asked, but its band +-${+hw.toPrecision(3)} reaches ${+nb.toPrecision(10)}, the next rounding, by a float margin: narrow the band to take the key's rounding only, or widen it on purpose to a full step`);
   }
-  /* [band-margin] (ENGINE-BACKLOG 1305, engine pass AM): the key rounded to the places the question asks (4 significant figures when it asks for none, for a key stored at 7 or more significant figures: a shorter one is an exact decimal) lies
+  /* [band-margin] (ENGINE-BACKLOG 1310, engine pass AM): the key rounded to the places the question asks (4 significant figures when it asks for none, for a key stored at 7 or more significant figures: a shorter one is an exact decimal) lies
      outside its own band, or within 10% of the band's edge: a learner who rounds as asked is refused, or accepted only because a float falls just under the tolerance (review-ps-papers-safety W1, W2;
      review-ai-papers-3 W3). Widen the band, or store the key at the asked places. */
   if (!scaled && Number.isFinite(ans) && ans !== 0) {
@@ -2282,7 +2282,9 @@ const checkRamp = (file, where, items) => {
   if (off) err(file, where, `${off} item(s) outside difficulty 2 to 5`);
 };
 /* Paper fields shared by topic, stage and mock exams: scoring, passNet, navigation, skip (ENGINE-BACKLOG 450, 451) */
-const MOCK_STYLES = ['trader', 'research', 'developer', 'strats'];
+const MOCK_STYLES = ['trader', 'research', 'developer', 'strats', 'ai'];
+const EXAM_STRANDS = ['ai'];   // an exam file's optional `strand` (ENGINE-BACKLOG 1305): a known strand only, today the AI strand
+const examStrandManifest = {};
 /* Session V: role ids a mock paper's tracks may name: the prep.json tracks and the capstones.json roles */
 const roleIds = () => {
   const ids = new Set(['trader', 'research', 'strats', 'developer']);
@@ -2364,7 +2366,8 @@ const checkPaperItems = (file, where, items, ctx) => {
 /* A mock exam (ENGINE-BACKLOG 453): exams/mock-<id>.json, papers and optional checks, exempt from the topic skill-coverage rule */
 const checkMock = (file, id, doc, cur) => {
   const parted = Array.isArray(doc.parts);
-  req(file, '', doc, parted ? ['id', 'name', 'style', 'models', 'parts'] : ['id', 'name', 'style', 'models', 'minutes', 'items']);
+  req(file, '', doc, parted ? ['id', 'name', 'parts'] : ['id', 'name', 'minutes', 'items']);
+  if (doc.style == null && doc.strand == null) err(file, 'style', 'a mock needs a style (or a strand, which supplies one)');
   if (!KEBAB.test(id.slice(5))) err(file, 'id', 'a mock id is mock- then kebab-case words');
   if (doc.style != null && !MOCK_STYLES.includes(doc.style)) err(file, 'style', `style is one of ${MOCK_STYLES.join(', ')}`);
   checkText(file, 'name', doc.name);
@@ -2399,7 +2402,7 @@ const checkMock = (file, id, doc, cur) => {
     });
   } else paperOf(doc, '');
 };
-/* [longest-key] (ENGINE-BACKLOG 1311, engine pass AM; review-mock-ml): in an exam, mock or bank file, the correct option is the longest (or tied for longest) of its choice item in over 70% of at least 5
+/* [longest-key] (ENGINE-BACKLOG 1313, engine pass AM; review-mock-ml): in an exam, mock or bank file, the correct option is the longest (or tied for longest) of its choice item in over 70% of at least 5
    choice items: the key carries the full reason, so a learner can pick it unread. One warning per file; give every option a reason of like length. */
 const longestKeyAdvisory = (file, doc) => {
   let n = 0, longest = 0;
@@ -2854,6 +2857,11 @@ listJSON(examDir).forEach(f => {
   if (holdsSelf(r.data)) selfExams.push(id);
   /* ENGINE-BACKLOG 621: the minutes the exam screen runs (a paper's minutes or 60, summed over the papers), for the Learn chip */
   { const d = r.data, ps = Array.isArray(d.parts) ? d.parts.filter(p => p && p.kind === 'paper') : [d]; examMinutesManifest[id] = ps.reduce((a, p) => a + (+p.minutes || 60), 0); }
+  if (r.data && r.data.strand != null) {
+    if (!EXAM_STRANDS.includes(r.data.strand)) err(file, 'strand', `strand is one of ${EXAM_STRANDS.join(', ')} (omit it for the quant path)`);
+    else if (!id.startsWith('mock-')) err(file, 'strand', 'only a mock exam carries a strand: topic and stage exams belong to the quant path');
+    else examStrandManifest[id] = r.data.strand;
+  }
   examDocs.set(id, { file, versionOf: r.data && r.data.versionOf });
   guard(file, () => checkExam(file, id, r.data, cur));
   guard(file, () => longestKeyAdvisory(file, r.data));
@@ -3266,7 +3274,7 @@ if (SUMMARY) {
 
 if (!errors.length && WRITE_MANIFEST) {
   const mf = path.join(CONTENT, 'manifest.json');
-  const body = JSON.stringify({ note: 'Written by tools/validate.mjs: every authored lesson, review, homework, exam, bank and drill file. js/content.js reads it so it never requests a file that does not exist. Run the validator after adding content. selfExams lists the exams that hold a self-marked item or a check part. examMinutes gives the minutes each exam runs. sessions lists the workshop and project lessons with their true minutes. lessonMinutes gives the authored minutes of every lesson and setMinutes the minutes a review or homework file states (the in-app hours). perf lists the levels that carry a performance task. samples lists the engine sample files (sample: true), which every learner-facing list leaves out.', files: manifest.sort(), samples: samples.slice().sort(), selfExams: selfExams.slice().sort(), examMinutes: Object.fromEntries(Object.keys(examMinutesManifest).sort().map(k => [k, examMinutesManifest[k]])), sessions: Object.fromEntries(Object.keys(sessionManifest).sort().map(k => [k, sessionManifest[k]])), lessonMinutes: Object.fromEntries(Object.keys(lessonMinutesManifest).sort().map(k => [k, lessonMinutesManifest[k]])), setMinutes: Object.fromEntries(Object.keys(setMinutesManifest).sort().map(k => [k, setMinutesManifest[k]])), perf: Object.fromEntries(Object.keys(perfManifest).sort().map(k => [k, perfManifest[k]])), drills: Object.fromEntries(Object.keys(drillMeta).sort().map(k => [k, drillMeta[k]])), ...(Object.keys(fluencyManifest).length ? { fluency: Object.fromEntries(Object.keys(fluencyManifest).sort().map(k => [k, fluencyManifest[k]])) } : {}), ...(Object.keys(problemsManifest).length ? { problems: Object.fromEntries(Object.keys(problemsManifest).sort().map(k => [k, problemsManifest[k]])) } : {}) }, null, 2) + '\n';
+  const body = JSON.stringify({ note: 'Written by tools/validate.mjs: every authored lesson, review, homework, exam, bank and drill file. js/content.js reads it so it never requests a file that does not exist. Run the validator after adding content. selfExams lists the exams that hold a self-marked item or a check part. examMinutes gives the minutes each exam runs. sessions lists the workshop and project lessons with their true minutes. lessonMinutes gives the authored minutes of every lesson and setMinutes the minutes a review or homework file states (the in-app hours). perf lists the levels that carry a performance task. samples lists the engine sample files (sample: true), which every learner-facing list leaves out.', files: manifest.sort(), samples: samples.slice().sort(), selfExams: selfExams.slice().sort(), examMinutes: Object.fromEntries(Object.keys(examMinutesManifest).sort().map(k => [k, examMinutesManifest[k]])), sessions: Object.fromEntries(Object.keys(sessionManifest).sort().map(k => [k, sessionManifest[k]])), lessonMinutes: Object.fromEntries(Object.keys(lessonMinutesManifest).sort().map(k => [k, lessonMinutesManifest[k]])), setMinutes: Object.fromEntries(Object.keys(setMinutesManifest).sort().map(k => [k, setMinutesManifest[k]])), perf: Object.fromEntries(Object.keys(perfManifest).sort().map(k => [k, perfManifest[k]])), drills: Object.fromEntries(Object.keys(drillMeta).sort().map(k => [k, drillMeta[k]])), ...(Object.keys(examStrandManifest).length ? { examStrand: Object.fromEntries(Object.keys(examStrandManifest).sort().map(k => [k, examStrandManifest[k]])) } : {}), ...(Object.keys(fluencyManifest).length ? { fluency: Object.fromEntries(Object.keys(fluencyManifest).sort().map(k => [k, fluencyManifest[k]])) } : {}), ...(Object.keys(problemsManifest).length ? { problems: Object.fromEntries(Object.keys(problemsManifest).sort().map(k => [k, problemsManifest[k]])) } : {}) }, null, 2) + '\n';
   let old = ''; try { old = fs.readFileSync(mf, 'utf8'); } catch { /* first run */ }
   if (old !== body) { fs.writeFileSync(mf, body); console.log(`manifest: wrote content/manifest.json (${manifest.length} files)`); }
 }

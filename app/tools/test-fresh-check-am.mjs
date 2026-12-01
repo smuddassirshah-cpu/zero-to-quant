@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Test for engine pass AM (ENGINE-BACKLOG 1305, 1306, 1312): fresh-check.mjs holds an exam item against the course by option set and by stem (hard hit for an option set,
+// Test for engine pass AM (ENGINE-BACKLOG 1308, 1309, 1314): fresh-check.mjs holds an exam item against the course by option set and by stem (hard hit for an option set,
 // advisory for a stem until current content is cleared), runs the cross-numbers check by default for --exam and --bank, and lists a code solution that matches a lesson's after renaming.
 // Synthetic trees in a temporary content folder. Run from app/: node tools/test-fresh-check-am.mjs
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -25,7 +25,7 @@ put('courses/c1/l1.json', { id: 'l1', screens: [
   { type: 'ladder', title: 'Trio', prose: 'A quick check.', question: 'Which is it?', widget: choice(['Yes', 'No', 'Maybe']) },
   { type: 'ladder', title: 'Fractions', prose: 'A quick check.', question: 'Which is the chance?', widget: choice(['1/2', '1/3', '1/4', '1/6']) }] });
 
-// 1305: the same four options, shuffled and with other markup, under a different stem
+// 1308: the same four options, shuffled and with other markup, under a different stem
 put('exams/a.json', { id: 'a', items: [{ id: 'x', prose: 'A different story about ablating a head in a small model.', question: 'Which reason favours the mean?', widget: choice([OPTS[2], OPTS[0].toUpperCase(), OPTS[3] + ' ', OPTS[1]]) }] });
 let r = run(['--exam', 'a']);
 check('an option set shared with a lesson item, order and case ignored, is a hard hit (exit 1)', r.status === 1 && /same option set/.test(r.stdout), r.stdout);
@@ -40,7 +40,7 @@ check('a set with one option changed is clean', run(['--exam', 'c']).status === 
 put('exams/d.json', { id: 'd', items: [{ id: 'w', prose: 'A story with parts.', parts: [{ question: 'Which reason favours the mean?', widget: choice(OPTS) }] }] });
 check('a part holding the same option set is a hard hit', run(['--exam', 'd']).status === 1);
 
-// 1305: the same long stem is advisory by default, an error with --strict-stem; a short stem never counts
+// 1308: the same long stem is advisory by default, an error with --strict-stem; a short stem never counts
 put('exams/e.json', { id: 'e', items: [{ id: 'e1', prose: 'An unrelated setting about a fresh model.', question: 'Why do many studies prefer mean ablation to zero ablation?', widget: choice(['It is cheaper to run.', 'It hides the writes.', 'It is exact.']) }, { id: 'e2', prose: 'Short.', question: 'Which is it?', widget: choice(['Cheaper', 'Faster', 'Lighter']) }] });
 r = run(['--exam', 'e', '--no-cross-numbers']);
 check('the same stem lists as advisory and exits 0', r.status === 0 && /same stem after normalisation/.test(r.stdout) && /e1|items\[0\]/.test(r.stdout), r.stdout);
@@ -49,7 +49,7 @@ check('--strict-stem makes the same stem an error', run(['--exam', 'e', '--no-cr
 put('exams/e2.json', { id: 'e2', items: [{ id: 'e1', prose: 'An unrelated setting about a fresh model.', question: 'WHY do many studies prefer $mean$ ablation to zero ablation?!', widget: choice(['It is cheaper to run.', 'It hides the writes.', 'It is exact.']) }] });
 check('the stem is compared after case, punctuation and maths delimiters are dropped', /same stem/.test(run(['--exam', 'e2', '--no-cross-numbers']).stdout));
 
-// 1306: cross-numbers by default for --exam and --bank
+// 1309: cross-numbers by default for --exam and --bank
 const story = (a, b, c) => `A book holds ${a} lots at ${b} each with a fee of ${c}.`;
 put('courses/c1/l2.json', { id: 'l2', screens: [{ type: 'ladder', title: 'Book', prose: story('17.35', '4.82', '91.6'), question: 'What is the total?', widget: num(1) }] });
 put('exams/f.json', { id: 'f', items: [{ id: 'f1', prose: 'Some desk sells stock in a new venue with prices 17.35, 4.82 and 91.6 in play.', question: 'Name the figure?', widget: num(2) }] });
@@ -59,7 +59,7 @@ check('--exam lists shared distinctive numbers without a flag', /3 shared number
 check('--bank does too', /3 shared numbers/.test(run(['--bank', 'f']).stdout));
 check('--no-cross-numbers switches it off', !/\d shared numbers \(/.test(run(['--exam', 'f', '--no-cross-numbers']).stdout));
 
-// 1312: a code solution under new names
+// 1314: a code solution under new names
 const sol = (f, a, b, c) => `def ${f}(${a}, ${b}):\n    """Docstring."""\n    ${c} = 0.0\n    out = []\n    for x in reversed(${a}):\n        ${c} = x + ${b} * ${c}\n        out.append(${c})\n    out.reverse()\n    return out\n`;
 const codeW = (f, a, b, c) => ({ kind: 'code', language: 'python', starter: `def ${f}(${a}, ${b}):\n    pass\n`, solution: sol(f, a, b, c), tests: [{ call: `${f}([1, 2], 0.5)`, expect: '[2.0, 2.0]' }] });
 put('courses/c1/l3.json', { id: 'l3', screens: [{ type: 'code', title: 'Returns', prose: 'Write it.', widget: codeW('returns_from_episode', 'rewards', 'gamma', 'g') }] });
