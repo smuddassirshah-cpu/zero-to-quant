@@ -1,0 +1,93 @@
+# Concept audit, round 2 (blind): least-squares levels 1 to 3
+
+- Commit read: `12e5036` (round 1 and its fix pass are in the base). Branch `audit14-least-squares-1-3-r2`.
+- Scope: topic 1.4, Stage 1, full ledger. Lessons `l1` to `l12`, `review-1` to `-3`, `homework-1` to `-3`, `problems-1` to `-3`, `fluency-l11-fitting-a-line` (the only fluency set of the course). 23 files.
+- Blind: no `docs/reviews/` file naming `least-squares` or `1.4`, no earlier ledger or concepts script and no author report was opened before the commit that holds the ledger and the findings below. The overlap table and the fix-pass read were added afterwards. One slip, stated plainly: after this file and the ledger were written, and before the commit, a `tail -5` of `docs/BACKLOG-INBOX.md` (to find where to append) showed five round 1 inbox bullets. No finding, verdict or fix was changed after that.
+- Sources: Strang, *Introduction to Linear Algebra* 5e, chapter 4 (4.1 orthogonality of the four subspaces, 4.2 projections, 4.3 least squares, 4.4 Gram-Schmidt and QR); Trefethen and Bau, *Numerical Linear Algebra*, lectures 11, 12, 18, 19 (conditioning of least squares); Golub and Van Loan, *Matrix Computations*, 5.3 (operation counts); Casella and Berger, 11.3 (simple linear regression); Hull, *Options, Futures and Other Derivatives*, 3.4 (minimum-variance hedge ratio); Nelson and Kang (1984) on trend regressions of random walks; NumPy 2.0 documentation for `linalg.qr`, `linalg.solve`, `linalg.lstsq`, `cov`, `var`.
+- Ledger: `docs/reports/audit-least-squares-1-3-r2-ledger.md`, 1217 rows. Script: `docs/reports/least-squares-L1-3-concepts-r2.py`, 185 checks. Own programs for the code widgets: `docs/reports/least-squares-L1-3-concepts-r2-progs.mjs`.
+
+## Verdict
+
+No false definition, theorem, method, convention or graded key was found. Every key, accept figure, printed figure and numeric slip recomputes. The one empirical claim (the trend R^2 of a random walk) holds under simulation. The two `wrong` findings are both feedback lines of code widgets that name a mistake which the page grader routes to another key, the class the watch list asks for. All eight findings are minor.
+
+Ledger: 1217 rows. `correct` 1203, `wrong` 8 (two findings: one class of seven `byKey.error` lines, one `byKey.test-7` line), `imprecise` 6, `misleading` 0, `unverified` 0.
+
+| severity | serious | minor | findings |
+|---|---|---|---|
+| wrong | 0 | 2 | 6, 8 |
+| imprecise | 0 | 6 | 1, 2, 3, 4, 5, 7 |
+| misleading | 0 | 0 | |
+
+## Findings
+
+1. `l3-orthonormal.json` | `screens[7].widget.options[2].why` (id `qb`) | imprecise, minor | The line says "Multiplying by Q again rotates further". The screen is about any 3 by 3 orthogonal matrix. A reflection, or any symmetric orthogonal matrix, has QQ = I, so for those `x = Qb` is right. Screen 4 of the same lesson lists reflections and permutations as orthogonal. | Basis: Q = I - 2uu^T with |u| = 1 is orthogonal and symmetric, so Q^2 = I (script `F1 reflection`). The option is still the wrong general answer; only its reason overreaches. | Fix, paste-ready:
+   `"why": "Multiplying by $\\mathbf{Q}$ again applies $\\mathbf{Q}$ twice. That undoes it only when $\\mathbf{Q}$ is its own transpose, as a reflection is. In general you need $\\mathbf{Q}^T$."`
+
+2. `l5-dropping-a-perpendicular.json` | `summary.ideas[2]` | imprecise, minor | "A stock's beta is the projection multiple of its returns onto the market's." Screen 8 and quiz 3 both say "ignoring average returns"; the summary, the line a learner keeps, drops the condition. The usual beta is Cov/Var, the slope with an intercept (lesson 12). The two agree only when the means are removed or zero, as they happen to be in screen 8's data. | Basis: Hull 3.4; lesson 12 screen 4 shows the two slopes differ on raw returns (1.345 against 1.275). | Fix:
+   `"Ignoring average returns, a stock's beta is the projection multiple of its returns onto the market's. The error is its idiosyncratic part."`
+
+3. `l6-projection-matrix.json` | `summary.ideas[1]` and `summary.formula.note` | imprecise, minor | The summary and the formula card state P = A(A^T A)^-1 A^T for "the column space of A" with no condition. The inverse exists only when the columns of A are independent. The condition appears once, on screen 9, inside the derivation. | Basis: Strang 4.2; with columns (1,1,1) and (2,2,2) the matrix A^T A is singular (script `F3 dependent`; lesson 10 screen 6 makes the same point later). | Fix:
+   `summary.ideas[1]`: `"Onto the column space of $\\mathbf{A}$, when its columns are independent, $\\mathbf{P} = \\mathbf{A}(\\mathbf{A}^T\\mathbf{A})^{-1}\\mathbf{A}^T$, with the inverse in the middle."`
+   `summary.formula.note`: `"Needs independent columns. With orthonormal columns $\\mathbf{Q}^T\\mathbf{Q} = \\mathbf{I}$, so $\\mathbf{P} = \\mathbf{Q}\\mathbf{Q}^T$."`
+
+4. `l7-error-perpendicular.json` | `screens[0].widget.options[3].why` (id `ten`) | imprecise, minor | "10 is |b - P|^2 at P = (0, 0) alone." Read as written, 10 occurs only at the origin. The neighbouring option's line says P = (4, 2) also reads 10, and the canvas confirms it. The intended sense is "10 is the first number alone". | Basis: |b - P|^2 = 10 at both snapped points x = 0 and x = 4 (script `F4 ten at two places`). | Fix:
+   `"why": "10 is only the first number, $|\\mathbf{b} - P|^2$, at P = (0, 0). Subtract $|P - \\mathbf{p}|^2 = 5$ there."`
+
+5. `l8-qr.json` | `screens[3].feedback.byKey.upper` | imprecise, minor | "There q_i comes before a_j, which contains it, so they are not 0." Entries above the diagonal of R are not forced to be 0, but they can be 0: orthogonal columns give a diagonal R. The lesson's own code screen has that case (A = [1 m] with m = (-1, 0, 1)), and quiz 1 words it correctly ("need not be 0"). | Basis: r_ij = q_i . a_j for i < j is zero whenever a_j is orthogonal to q_i (script `F5 zero above diagonal`). | Fix:
+   `"upper": "You tapped the entries above the diagonal. There $\\mathbf{q}_i$ comes before $\\mathbf{a}_j$, which may contain it, so nothing forces them to be 0."`
+
+6. Seven `feedback.byKey.error` lines | wrong, minor | Each line names a mistake that does not produce the key `error`. The page grader sets `error` only when the code fails to load (`app/js/engine/widgets/code.js`, the `key:` line of `grade`). An unfilled `...`, a missing float conversion, a wrong `A` or a return of the wrong shape all load, then fail a numbered test. So the named mistake is shown the `test-1` line, and this line is shown only for a load failure such as a syntax slip, where its advice does not apply. | Evidence: for every widget the untouched starter is routed to `test-1`, and a syntax error to `error` (own runs, table below). `l12-beta-by-hand.json screens[2]` already carries the right wording. | Fix, paste-ready, same pattern as `l12 screens[2]`:
+   - `l8-qr.json screens[9].feedback.byKey.error`: `"Your code did not load, so no test ran. Look for a syntax slip, such as an unclosed bracket, in the two lines you filled in."`
+   - `l12-beta-by-hand.json screens[1].feedback.byKey.error`: `"Your code did not load, so no test ran. Look for a syntax slip, such as an unclosed bracket, in the line you filled in."`
+   - `l12-beta-by-hand.json screens[3].feedback.byKey.error` and `screens[5].feedback.byKey.error`: `"Your code did not load, so no test ran. Look for a syntax slip, such as an unclosed bracket, in the two lines you filled in."`
+   - `l12-beta-by-hand.json screens[9].feedback.byKey.error`: `"Your code did not load, so no test ran. Look for a syntax slip, such as an unclosed bracket, in the code you added."`
+   - `homework-2.json items[9].feedback.byKey.error` and `homework-3.json items[3].feedback.byKey.error`: `"Your code did not load, so no test ran. Look for a syntax slip, such as an unclosed bracket or a missing colon."`
+
+7. `l12-beta-by-hand.json` | `screens[4].widget.options[1].why` (id `accuracy`) | imprecise, minor | "these differ in the second decimal". The two betas are 1.3449 and 1.2755. Their first decimal digits already differ (3 against 2). The sentence is true only in the sense that the gap, 0.07, sits in the second decimal place. The `byKey.accuracy` line beside it states the gap plainly. | Basis: script `C12.1` and `F7 rounding`. | Fix:
+   `"why": "You blamed rounding. `solve` is accurate to about 15 digits; these differ by 0.07, so the model changed."`
+
+8. `homework-2.json` | `items[9].feedback.byKey.test-7` | wrong, minor | "Build it from all three columns of `F`, not only the first two." Test 7 asks only that `P` is 6 by 6, idempotent and symmetric. A projection built from the first two columns has all three properties, so that mistake passes test 7. It first fails test 8, whose line then says "A transpose may be missing". The learner who makes the named mistake never sees this line, and is sent after a transpose instead. | Evidence: own program "P from the first two columns only, fitted and neutral from all" first fails test 8; script check `F8` (the one failing check) shows that such a P meets `[[6, 6], True, True]`. Mistakes that do first fail test 7 are a `P` that is not idempotent or not symmetric with tests 1 to 6 passing. | Fix, two lines:
+   - `byKey.test-7`: `"`P` should be 6 by 6, with $\\mathbf{P}^2 = \\mathbf{P}$ and $\\mathbf{P}^T = \\mathbf{P}$. Check its shape, then compare `P @ P` and `P.T` with `P`."`
+   - `byKey.test-8`: `"Three independent factors on three stocks span every direction, so `P` is $\\mathbf{I}$ and the neutral signal is $\\mathbf{0}$. Check that `P` uses every column of `F` and that no transpose is missing."`
+   A content option for the author, not a finding: a hidden test that compares `P` entry by entry on the six-stock, three-factor set would catch the two-column `P` at its own line.
+
+## Watch list
+
+- Numeric slips: every `wrong[]` value in the 23 files was recomputed from the mistake its `byKey` line names (101 numeric widgets and the numeric cells of 49 tables in `grade-all`; values in the ledger rows and the script). None gives another value. Expression slips (39 widgets) were recomputed the same way.
+- Keys, accept figures and printed figures: all recompute at their printed precision. Accept lines sit inside their own tolerance (for example `l3 screens[5]` 5/9 against 0.5556 with 0.001; `problems-2 items[1].parts[3]` 0.7082 with 0.005 for an answer asked to 2 decimal places; `problems-3 items[2].parts[4]` 0.3333 with 0.0005 for 3 decimal places). The validator gives no `[shown-arithmetic]` warning on these files.
+- Canvas labels and positions: the `vectors` canvas snaps a dragged head to `params.snap` (line 216 of `vectors.js`) and the `plane` canvas snaps a point on a curve to `snapX` (line 1464 of `plane.js`). Every position a hint, option or feedback line quotes is a snapped position inside the domain: `l1 screens[1]` (-2,-1), (2,1), (-1,2); `l1 screens[2]` (-2,4) and the two wrong regions; `l2 screens[0]` (2,-1), (-2,1); `l2 screens[5]` (-2,1), and the `row-null` region holds the snapped point (-2, 0.5), which the target tolerance does not; `l3 screens[0]` (3,-2); `l4 screens[2]` (-1.6,1.2) on the 0.2 grid; `l5 screens[0]` x = 6.6 on the 0.1 grid with the three wrong regions clear of the target; `l6 screens[0]` (2,1), (4,2); `l7 screens[0]` (5,2.5), (0,0), (4,2), (6,3) on the 0.5 grid. Slider answers (`l4 screens[0]` 1.2, `l9 screens[1]` 1.5) are slider steps.
+- Code widgets: eight widgets, 74 own wrong or alternative programs, plus the starter and a syntax error on each, run under the page grader (Pyodide 0.27.7 through `tools/code-runner.mjs`). Results:
+
+| widget | tests | `test-N` lines checked with own wrong programs | wrong program passing all tests | correct alternative failing a test |
+|---|---|---|---|---|
+| `l8 screens[9]` `ls_qr` | 9 | `test-1`: `Q @ b` and `R @ rhs` first fail test 1 | none found (4 tried; 2 first fail test 2) | none (normal equations, `lstsq`, hand back-substitution, `inv`, list return all pass) |
+| `l12 screens[1]` `design` | 5 | `test-1`: swapped columns, `vstack`, no ones column first fail test 1 | none found (4 tried) | none (3 pass) |
+| `l12 screens[2]` `fit` | 6 | `test-1`: no ones column, `[beta, alpha]`, `solve(A.T @ A, y)`, x on y first fail test 1; authored mutants agree | none found | none (`inv`, `lstsq`, `polyfit`, centred formula pass) |
+| `l12 screens[3]` `beta_cov` | 5 | `test-1`: uncentred, divided by `dy @ dy`, `cov`/`var` mix, half-centred first fail test 1 | none found | none (matching `ddof`, `dx @ y`, `np.sum` form pass) |
+| `l12 screens[5]` `r_squared` | 5 | `test-1`: ratio not subtracted, `resid = A @ xhat`, uncentred total, alpha left out first fail test 1 | none found | none (squared correlation, explained over total pass) |
+| `l12 screens[9]` `two_betas` | 5 | `test-1`: intercepts returned, wrong axis, stock 2 first, no ones column first fail test 1 | none found | none (two fits, centred formula as a tuple pass) |
+| `homework-3 items[3]` `ols` | 7 | `test-1`: no ones column, ones last, rows for columns; `test-3`: first factor only, one fit per factor | none found | none (`lstsq`, QR pass) |
+| `homework-2 items[9]` `project_out` | 14 | `test-1` to `test-5`, `test-8` to `test-14`: the named mistake first fails its own test. `test-6`: reached only by a neutral signal right to 5e-10 but not exact. `test-7`: the named mistake first fails test 8 (finding 8) | none found (18 tried) | none (taught formula with `inv` and with `solve`, `pinv`, `lstsq`, hand Gram-Schmidt, rank from diag(R), list return all pass, including the two nearly collinear sets at 1e-9) |
+
+  `byKey.error`: on all eight widgets the starter is keyed `test-1` and a syntax error is keyed `error`. Seven of the eight `error` lines describe a runtime mistake (finding 6); `l12 screens[2]` is right.
+- Lesson pointers against the level map: `l3 screens[5]` and `l4 screens[1]` "Level 2" (projections, correct); `l4 screens[3]` "the last lesson" (l3 basis, correct); `l6 screens[2]` and `l7 screens[2]` "last lesson" (l5 and l6 data, correct); `l9 screens[8]` "the next lesson" (l10, correct); `l12 screens[3]` "the last lesson" (l11 slope formula, correct); `l12 quiz[3]` and `homework-3 items[3]` "the lesson" figures 1.275, 1.345 and `fit` (correct).
+- Hypotheses and conventions: independent columns are stated where the inverse is first derived (`l6 screens[9]`), in `l7 screens[6]`, `l8 screens[7]`, `l10 screens[7]` and `homework-3`; the summary of l6 drops it (finding 3). "Ignoring average returns" is stated for every no-intercept beta except the l5 summary (finding 2). Residual = observed minus fitted is stated at first use (`l9 screens[0]`). Returns are in per cent throughout, and `l12 screens[8]` guards the decimal form with its own slip. `np.cov` over n - 1 against `np.var` over n is stated in `l12 screens[3]` and tested in `review-3 items[7]`. Alpha as an excess-return intercept is noted once (`l12 screens[2]`). R^2 is only used with an intercept. The condition-number rule of thumb is flagged "roughly".
+
+## Empirical claims
+
+- `l11 quiz[3].explain`: "A trendless random walk gives a trend R^2 near 0.44 on average, above 0.8 about one time in seven." Monte Carlo, 200,000 Gaussian random walks of 252 steps regressed on time with an intercept: mean R^2 0.435 (standard error 0.0007), P(R^2 > 0.8) = 0.146 (standard error 0.0008), against 1/7 = 0.143. Both parts hold. Verdict `correct`.
+- `l8 screens[8]` and `homework-2 items[6]`: condition numbers 245 and 60,000, and 2,449 and 6.0e6, computed from the singular values. `correct`.
+
+## Overlap with earlier reads
+
+Filled after the blind commit; see the end of this file.
+
+## Gates
+
+- `node tools/validate.mjs`: 0 errors, 6442 warnings (14 on this course: 8 `key-length`, 5 `O2-explain-answer`, 1 `float-example`; none is `shown-arithmetic`). `content/manifest.json` unchanged.
+- `node tools/run-number-scripts.mjs --only least-squares`: 4 of 507 scripts, 4 passed, 0 new failures.
+- `node tools/grade-all.mjs --file <each of the 22 content files> --local-cdn <pkgs>`: 274 widgets, 0 failures.
+- `node tools/grade-all.mjs --file <path> --code --local-cdn <pkgs>` for `l8-qr.json`, `l12-beta-by-hand.json`, `homework-2.json`, `homework-3.json`: 8 Python code widgets run, 0 failures.
+- `docs/reports/least-squares-L1-3-concepts-r2.py`: 185 checks, 1 failing (`F8`, finding 8), exit 1. It exits 0 once finding 8 is fixed and the `F8` check is retired or inverted.
+- `node docs/reports/least-squares-L1-3-concepts-r2-progs.mjs app <pkgs>`: prints the key each own program receives; results are in the table above.
+- No playthrough: content is unchanged.
