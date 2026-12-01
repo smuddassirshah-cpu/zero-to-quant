@@ -27,7 +27,7 @@ sys.path.insert(0, AI)
 from autograd import Tensor, grad_check  # noqa: E402
 import cnn_ops_l2 as ops  # noqa: E402
 
-lv = Level('cnn', 2)
+lv = Level('cnn', 2, coverage='strict')
 E = lv.expect
 CANON = open(os.path.join(AI, 'autograd.py'), encoding='utf8').read()
 lv.claim(hashlib.sha256(CANON.encode()).hexdigest().startswith('5917d4ec91f7'), 'autograd.py is the frozen v1.0')
@@ -277,5 +277,87 @@ with np.errstate(all='ignore'):
                 got = first_fail(w, m['source'])
                 lv.claim(got == m['test'], f'{lab} mutant "{m["symptom"][:40]}" first fails test {m["test"]} (got {got})')
 print(f'code widgets {nw}, mutants {nm}')
+
+
+# =================== 8. strict coverage (session AO backlog): the floor working, inputs and counts at their paths ===================
+def fl(ref, path, n, k, p, s):
+    """The working (n + 2p - k)/s that the text floors, as the screen writes it."""
+    E(ref, path, f'{n + 2 * p - k}/{s}')
+
+
+# l5
+lv.claim(osz(8, 3, 1, 2) == 4 and starts(8, 3, 1, 2)[-1] + 2 + 3 > 8 + 2 and osz(10, 3, 0, 2) == 4, 'l5: four windows fit; a fifth would start at 8 and run past the edge')
+lv.literal('A fifth stop', why='l5 screens[0] and [6] byKey: "a fifth" is the ordinal of the window one past the four that fit (checked), not one fifth')
+E('l5', 'screens[1].hints[1].text', 32 + 2 * 2); E('l5', 'screens[1].hints[1].text', 32 + 2 * 2 - 5)
+fl('l5', 'screens[1].hints[2].text', 32, 5, 2, 2); E('l5', 'screens[1].explain.text', starts(32, 5, 2, 2)[-1])
+E('l5', 'screens[2].hints[0].text', 28); E('l5', 'screens[2].hints[0].text', 28 + 2 - 3)
+fl('l5', 'screens[2].hints[1].text', 28, 3, 1, 2); E('l5', 'screens[2].hints[1].text', (28 + 2 - 3) / 2); E('l5', 'screens[2].hints[1].text', (28 + 2 - 3) // 2)
+lv.claim(osz(64, 2, 0, 2) ** 2 / 64 ** 2 == 0.25, 'l5 stride 2 keeps a quarter of the values', covers=[osz(64, 2, 0, 2) ** 2 / 64 ** 2])
+E('l5', 'screens[5].hints[0].text', 64 + 0 - 2); fl('l5', 'screens[5].feedback.correct', 64, 2, 0, 2)
+fl('l5', 'screens[7].explain.text', 9, 2, 0, 3)
+fl('l5', 'quiz[0].feedback.correct', 20, 3, 1, 2); E('l5', 'quiz[0].explain.text', 20 + 2 - 3)
+fl('l5', 'quiz[2].explain.text', 12, 3, 0, 4)
+# l6
+E('l6', 'screens[5].widget.options[3].why', pool_loop(Ms[None, None], 'avg')[0, 0, 0, 0]); E('l6', 'screens[5].widget.options[3].why', A1[0, 0])
+for v in PNL[5:]:
+    E('l6', 'screens[11].hints[1].text', -v)
+E('l6', 'quiz[0].question', 28); E('l6', 'quiz[0].explain.text', (28 // 2) ** 2); E('l6', 'quiz[0].explain.text', 28 * 28)
+E('l6', 'quiz[2].feedback.generic', 1 / 9)
+# l7
+ratio = params(('dense', 64, 1024)) / params(('conv', 1, 16, 3))
+E('l7', 'screens[0].feedback.correct', ratio)
+opts = [40, 400, 4000]
+lv.claim([o for o in opts if 0.8 < ratio / o < 1.25] == [400], f'l7 hook: of the options only "about 400" is near the ratio {ratio:.0f}', covers=opts)
+lv.claim(params(('dense', 64, 1024)) - 1024 > 65000, 'l7 hook: the dense weights alone, 64 x 1,024, are over 65,000', covers=[65000])
+E('l7', 'screens[1].hints[2].text', params(('conv', 8, 1, 3))); E('l7', 'screens[1].explain.text', 8 * 9)
+E('l7', 'screens[4].widget.rows[2][0]', NET3[2][1])
+E('l7', 'screens[6].hints[1].text', params(('conv', 3, 1, 5)) - 1)
+lv.literal('Parameters double', why='l7 screens[7] wrong option: the claim it makes is false; the 160 parameters stay (checked) and the multiply-adds grow four times')
+m4 = macs(16, 1, 16, 3, 1, 1) / macs(8, 1, 16, 3, 1, 1)
+lv.claim(m4 == 4 and params(('conv', 1, 16, 3)) == 160, 'l7 the 16 by 16 map: four times the multiply-adds, the same 160 parameters', covers=[m4])
+E('l7', 'screens[7].explain.text', osz(16, 3, 1, 1) ** 2); E('l7', 'screens[7].explain.text', osz(8, 3, 1, 1) ** 2)
+mlp = lv.files['l7-counting-parameters']['screens'][9]['widget']['tests'][1]
+lv.claim('40' in mlp['call'] and int(mlp['expect']) == params(('dense', 64, 40)) + params(('dense', 40, 10)), 'l7 count widget: the 64-40-10 MLP test')
+E('l7', 'screens[9].widget.how', 40)
+E('l7', 'screens[11].prose', lv.files['l7-counting-parameters']['screens'][11]['widget']['answer'] // macs(8, 1, 16, 3, 1, 1))
+E('l7', 'quiz[2].feedback.correct', osz(16, 3, 1, 1) ** 2); E('l7', 'quiz[2].explain.text', 9 * 8)
+# l8
+lv.literal('five times, and checks they agree. In Pyodide under Node we measured about 23 ms for the loop and 0.5 ms',
+           why='l8 screens[6]: a repeat count and wall-clock timings measured once, which differ by device (the screen says so)')
+ROWS = 390 * 500
+E('l8', 'screens[11].prose', 390); E('l8', 'screens[11].prose', 500); E('l8', 'screens[11].question', '10^6')
+E('l8', 'screens[11].hints[0].text', f'{ROWS:,}')
+E('l8', 'screens[11].feedback.correct', ROWS * 9 * 8)
+fl('l8', 'quiz[1].explain.text', 8, 3, 1, 2)
+# review
+fl('review', 'items[0].feedback.correct', 16, 3, 1, 2); E('review', 'items[4].feedback.generic', 1 / 4)
+E('review', 'items[8].widget.options[3].text', round((10 - 3) / 3 + 1, 2)); fl('review', 'items[8].widget.options[3].why', 10, 3, 0, 3)
+lv.claim(osz(10, 3, 0, 3) == 3 and (10 - 3) / 3 + 1 > 3, 'review stride skip: 3 outputs; the unfloored formula gives 3.33')
+# homework: a value used twice, the design's counts
+tw = Tensor(np.array(1.5)); (tw * 1.0 + tw).backward()
+lv.claim(float(tw.grad) == 2.0, 'homework im2col: a value used twice collects two gradients (autograd)', covers=[float(tw.grad)])
+wide = [('conv', 1, 8, 3), ('conv', 8, 16, 3), ('conv', 16, 32, 3), ('dense', 32 * 4 * 4, 10)]
+dm = [macs(32, 1, 8, 3, 1, 1), macs(16, 8, 16, 3, 1, 1), macs(8, 16, 16, 3, 1, 1), 256 * 10]
+E('homework', 'items[3].model', params(('conv', 16, 16, 3))); E('homework', 'items[3].model', design[3][1])
+E('homework', 'items[3].model', 16 * 32 * 32); E('homework', 'items[3].model', params(wide[3]))
+E('homework', 'items[3].model', params(wide[2]) - params(design[2]))
+lv.claim(abs(params(wide[3]) / params(design[3]) - 2) < 0.01, 'homework design: the head doubles from 2,570 to 5,130', covers=[round(params(wide[3]) / params(design[3]))])
+lv.claim(abs(sum(map(params, wide)) - 11000) < 100, f'homework design: widened total {sum(map(params, wide)):,} is about 11,000', covers=[11000])
+E('homework', 'items[3].model', dm[1]); E('homework', 'items[3].model', sum(dm)); lv.claim(max(dm) == dm[1], 'multiply-adds peak in the second conv')
+E('homework', 'items[3].model', round(100 * params(design[3]) / sum(map(params, design))))
+lv.claim(macs(32, 3, 16, 3, 1, 2) / macs(32, 3, 16, 3, 1, 1) == 0.25, 'homework stride 2: a quarter of stride 1', covers=[0.25])
+fl('homework', 'items[4].explain.text', 32, 3, 1, 2); E('homework', 'items[4].explain.text', osz(32, 3, 1, 2) ** 2); E('homework', 'items[4].explain.text', 27 * 16)
+E('homework', 'items[5].prose', 28); fl('homework', 'items[5].explain.text', osz(28, 5, 0, 1) // 2, 3, 1, 2)
+# problems
+E('problems', 'items[0].parts[0].explain.text', net[2][1]); E('problems', 'items[0].parts[0].explain.text', 16 * 4 * 4)
+E('problems', 'items[0].parts[1].feedback.correct', params(net[0])); E('problems', 'items[0].parts[1].explain.text', params(('conv', 8, 1, 3)))
+E('problems', 'items[0].parts[2].feedback.correct', 9 * 8)
+per_h = params(('dense', 144, 1)) + params(('dense', 1, 10)) - 10        # parameters added per hidden unit
+E('problems', 'items[0].parts[3].feedback.correct', per_h); E('problems', 'items[0].parts[3].feedback.correct', per_h * Hbest + 10)
+E('problems', 'items[0].parts[3].feedback.byKey.rounded', f'{3818 - 10:,}'.replace(',', '{,}') + f'/{per_h}')
+E('problems', 'items[0].parts[3].feedback.byKey.rounded', round((3818 - 10) / per_h, 1))
+E('problems', 'items[0].parts[3].feedback.byKey.one-layer', params(('dense', 144, 1)))
+E('problems', 'items[1].parts[0].feedback.byKey.pad-once', 50 + 2 * 1 - 4)
+fl('problems', 'items[1].parts[2].feedback.correct', 50, 7, 3, 2); fl('problems', 'items[2].parts[0].feedback.correct', 5, 3, 1, 2)
 lv.check_wrongs()
 lv.report()
