@@ -133,3 +133,18 @@ Verdict: 0 wrong, 6 imprecise (rows 1, 2, 6, 7, 13, 14), 0 misleading.
 5. Row 14, last sentence: "Four rows mean `dropna()` without `subset`."
 
 Outside the diff: `h-risk-summary` has no test with a missing latest close, so `last` never separates a filled from an unfilled `close`; the prose does not say which is wanted, so this is a prose gap, not a test gap.
+
+## Follow-up fix
+
+Opus fixer, branch `fix14b-numpy-pandas-1-3` from `c8adec1`. Input: the six `imprecise` rows of the fix-pass read. Bases are my own runs of every hidden test on 15 codings per task, pandas 2.2.3 natively and under Pyodide 0.27.7, plus `grade-all --code`.
+
+- Row 1. fixed | `h-worst-returns` test 7 setup now reads a `date,close` file with the same closes, so `ffill` on `close` then frame-wide `df.pct_change()["close"]` passes all 7 tests. No-`ffill` codings, Series and frame-wide, still first fail test 7 on the pad-default warning; expected value unchanged. This test was added in this session's round 2 fix and is not merged.
+- Row 2. fixed | Same change to `h-risk-summary` test 10: the frame-wide coding passes 10 of 10, both no-`ffill` codings first fail test 10; −0.0176 = 95.10 / 96.80 − 1 unchanged. Model passes and starter fails on both tasks.
+- Row 6. fixed differently | `test-7` and `test-10` now read "expects no `fill_method` warning from `pct_change`. Call `ffill` on the closes first, and leave `fill_method` out or set it to `None`. The gap filling inside `pct_change` is deprecated, and pandas will remove it." It covers the pad default and `fill_method="ffill"`, which raise the two 2.2.3 `FutureWarning` texts ("The default fill_method='pad' ..." and "The 'fill_method' keyword being not None ..."). It no longer tells a coding that did call `ffill` that it did not.
+- Row 7. fixed differently | Explain now scopes both clauses: "on these whole-number labels a slice in `.iloc` or plain brackets counts positions, but one whole number in plain brackets, as in `s[3]`, is a label." On index `[4, 3, 6, 2]`, `s[3]` is 20.0 (label 3), `s[1:3]` and `s.iloc[1:3]` give `[20.0, 30.0]`, `s[1]` raises `KeyError`, with no warning (pandas "Indexing and selecting data", the `[]` rules).
+- Row 13. fixed | Symptoms now name the 6 March gap. `bfill` gives `[12.55, 12.31, 12.62, 12.62, 12.44]` (11 March has no later close, stays NaN and is dropped); `interpolate` gives 12.465 on 6 March and pads 11 March with 12.44.
+- Row 14. fixed | "Four rows mean `dropna()` without `subset`." `dropna()` returns `[12.55, 12.31, 12.62, 12.44]`, four rows; `bfill` returns five, so "missing rows" did not single it out.
+
+No key, slip, tolerance or pre-existing test changed; only the setups of the two tests added in round 2. Concepts script unchanged (its `h2.fills.explain` pin still holds).
+
+Gates: validator 0 errors (6,443 warnings, unchanged; no `shown-arithmetic` or `float-example` on the two files); voice scan 35: 0 and 0; `numpy-pandas-L1-3-concepts-r2.py` 1,052 checks, 0 failing; `run-number-scripts --only numpy-pandas` 5 of 5 passed; `grade-all --code --file` on `homework-2` and `l7-gaps`: 0 failures; playthrough of both files desktop and `--mobile`: all passed.

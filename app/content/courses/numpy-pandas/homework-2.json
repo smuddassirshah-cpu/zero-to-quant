@@ -114,7 +114,7 @@
             "compare": "equal"
           },
           {
-            "setup": "text = \"date,close,volume\\n2024-04-12,96.40,2950\\n2024-04-11,,\\n2024-04-10,95.10,3300\\n2024-04-09,96.80,2700\\n2024-04-08,95.10,3100\\n2024-04-05,94.00,2800\\n\"\nimport warnings\nwith warnings.catch_warnings(record=True) as caught:\n    warnings.simplefilter(\"always\")\n    out = worst_returns(text)\npadded = [str(m.message)[:50] for m in caught if \"fill_method\" in str(m.message)]",
+            "setup": "text = \"date,close\\n2024-04-12,96.40\\n2024-04-11,\\n2024-04-10,95.10\\n2024-04-09,96.80\\n2024-04-08,95.10\\n2024-04-05,94.00\\n\"\nimport warnings\nwith warnings.catch_warnings(record=True) as caught:\n    warnings.simplefilter(\"always\")\n    out = worst_returns(text)\npadded = [str(m.message)[:50] for m in caught if \"fill_method\" in str(m.message)]",
             "call": "(padded, [str(x)[:10] for x in out])",
             "expect": "([], ['2024-04-10', '2024-04-11', '2024-04-08'])",
             "compare": "equal"
@@ -142,7 +142,7 @@
         "byKey": {
           "test-1": "Test 1 expects 10 April, 11 April, then 8 April. If 11 April is missing, fill the gap before computing returns; if it leads, you filled with 0.",
           "test-5": "Test 5 starts with a missing close. Forward-fill cannot fill it, so that day has no return and must not appear.",
-          "test-7": "Test 7 expects no warning from `pct_change`. Without `ffill` first, it fills the gap by itself, a default pandas has deprecated and will remove.",
+          "test-7": "Test 7 expects no `fill_method` warning from `pct_change`. Call `ffill` on the closes first, and leave `fill_method` out or set it to `None`. The gap filling inside `pct_change` is deprecated, and pandas will remove it.",
           "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
@@ -237,7 +237,7 @@
             "compare": "equal"
           },
           {
-            "setup": "text = \"date,close,volume\\n2024-04-12,96.40,2950\\n2024-04-11,,\\n2024-04-10,95.10,3300\\n2024-04-09,96.80,2700\\n2024-04-08,95.10,3100\\n2024-04-05,94.00,2800\\n\"\nimport warnings\nwith warnings.catch_warnings(record=True) as caught:\n    warnings.simplefilter(\"always\")\n    out = risk_summary(text)\npadded = [str(m.message)[:50] for m in caught if \"fill_method\" in str(m.message)]",
+            "setup": "text = \"date,close\\n2024-04-12,96.40\\n2024-04-11,\\n2024-04-10,95.10\\n2024-04-09,96.80\\n2024-04-08,95.10\\n2024-04-05,94.00\\n\"\nimport warnings\nwith warnings.catch_warnings(record=True) as caught:\n    warnings.simplefilter(\"always\")\n    out = risk_summary(text)\npadded = [str(m.message)[:50] for m in caught if \"fill_method\" in str(m.message)]",
             "call": "(padded, out[\"worst\"])",
             "expect": "([], -0.0176)",
             "compare": "equal"
@@ -268,7 +268,7 @@
           "test-3": "Test 3 expects 10 April as the worst day. 11 April means a gap became a £0.00 price, a fake −1.0.",
           "test-4": "Test 4 expects −0.0176, the return on 10 April, as a decimal rounded to 4 places.",
           "test-5": "Test 5 expects 0.2273. Check `ddof`: pandas `std` divides by n − 1, and the annual factor is the square root of 252.",
-          "test-10": "Test 10 expects no warning from `pct_change`. Without `ffill` first, it fills the gap by itself, a default pandas has deprecated and will remove.",
+          "test-10": "Test 10 expects no `fill_method` warning from `pct_change`. Call `ffill` on the closes first, and leave `fill_method` out or set it to `None`. The gap filling inside `pct_change` is deprecated, and pandas will remove it.",
           "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
@@ -1041,7 +1041,7 @@
         }
       },
       "explain": {
-        "text": "Index the frame by trade id and sign `qty` with one `.loc` call, which writes into the frame. `.loc[a:b]` slices by label and keeps both ends; a slice in `.iloc` or plain brackets counts positions, but one whole number in plain brackets, as in `s[3]`, is a label. `dropna` keeps the confirmed fills, and `.index[-1]` takes the last of them by position."
+        "text": "Index the frame by trade id and sign `qty` with one `.loc` call, which writes into the frame. `.loc[a:b]` slices by label and keeps both ends; on these whole-number labels a slice in `.iloc` or plain brackets counts positions, but one whole number in plain brackets, as in `s[3]`, is a label. `dropna` keeps the confirmed fills, and `.index[-1]` takes the last of them by position."
       }
     }
   ]
