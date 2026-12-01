@@ -120,8 +120,9 @@ lv.claim_text('l10', 'screens[0].hints[1].text', 'only moves a third as far as t
 lv.claim_text('l10', 'screens[0].widget.options[2].why', 'the mean moves by a third of it', abs(dm.loc['2024-04-10'] - dp.loc['2024-04-10'] / 3) < 0.005,
               f'l10 screens[0] same why: on 10 April the price jumps {dp.loc["2024-04-10"]:.2f}, the mean {dm.loc["2024-04-10"]:.4f}, not a third ({dp.loc["2024-04-10"] / 3:.4f})')
 E('l10', 'screens[0].hints[1].text', '(new close − dropped close) / 3')
-C(abs(dm.loc['2024-04-10'] - (12.70 - 12.48) / 3) < 1e-9 and round(float(dm.loc['2024-04-10']), 2) == 0.07 and round(float(dp.loc['2024-04-10']), 2) == 0.26, 'l10 screens[0] why: on 10 April the price jumps 0.26 and the mean moves 0.07')
-E('l10', 'screens[0].widget.options[2].why', 'the price jumps 0.26, but the mean moves only 0.07')
+# audit 14 finding 14: the caption shows the mean to 2 places, so the move is quoted as the caption shows it
+C(abs(dm.loc['2024-04-10'] - (12.70 - 12.48) / 3) < 1e-9 and round(float(ma3.loc['2024-04-09']), 2) == 12.51 and round(float(ma3.loc['2024-04-10']), 2) == 12.59 and round(float(dp.loc['2024-04-10']), 2) == 0.26, 'l10 screens[0] why: on 10 April the price jumps 0.26 and the captioned mean moves from 12.51 to 12.59')
+E('l10', 'screens[0].widget.options[2].why', 'the price jumps £0.26, but the mean moves only from £12.51 to £12.59')
 ma5 = c12.rolling(5).mean()
 E('l10', 'screens[2].widget.answer', int(ma5.isna().sum()))
 can5 = lv.files['l10-rolling']['screens'][2]['canvas']['params']['series'][1]['values']

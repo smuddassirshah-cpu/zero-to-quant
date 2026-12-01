@@ -1054,7 +1054,7 @@
           "test-1": "Test 1 expects `[12.05, 12.25, 12.66]`. 12.135 or 12.285 means `mean`; 12.22 means `first`.",
           "test-2": "Test 2 expects labels such as 2024-01-31. Month-start labels come from `\"MS\"`; use `\"ME\"`.",
           "test-6": "Test 6 has no June rows. The answer still has a June row, holding NaN, so the length is 3.",
-          "error": "Your code stopped with an error. Check the frequency string: `\"ME\"`."
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
@@ -1171,6 +1171,18 @@
         "language": "python",
         "starter": "import pandas as pd\n\ndef monthly_bars(df):\n    rules = {\"open\": ..., \"high\": ..., \"low\": ...,\n             \"close\": ..., \"volume\": ...}\n    bars = df.resample(\"ME\").agg(rules)\n    return bars.round(2)\n",
         "solution": "import pandas as pd\n\ndef monthly_bars(df):\n    rules = {\"open\": \"first\", \"high\": \"max\", \"low\": \"min\",\n             \"close\": \"last\", \"volume\": \"sum\"}\n    bars = df.resample(\"ME\").agg(rules)\n    return bars.round(2)\n",
+        "mutants": [
+          {
+            "source": "import pandas as pd\n\ndef monthly_bars(df):\n    rules = {\"volume\": \"sum\", \"open\": \"first\", \"high\": \"max\", \"low\": \"min\",\n             \"close\": \"last\"}\n    bars = df.resample(\"ME\").agg(rules)\n    return bars.round(2)\n",
+            "test": 1,
+            "symptom": "keys of `rules` in another order"
+          },
+          {
+            "source": "import pandas as pd\n\ndef monthly_bars(df):\n    rules = {\"open\": first, \"high\": \"max\", \"low\": \"min\",\n             \"close\": last, \"volume\": \"sum\"}\n    bars = df.resample(\"ME\").agg(rules)\n    return bars.round(2)\n",
+            "test": 1,
+            "symptom": "rules without quotes: `first` is not a name"
+          }
+        ],
         "tests": [
           {
             "setup": "df = pd.DataFrame({\"open\": [12.30, 12.20, 12.07, 12.20, 12.33, 12.41, 12.27, 12.60, 12.70], \"high\": [12.35, 12.24, 12.25, 12.36, 12.45, 12.43, 12.44, 12.75, 12.74], \"low\": [12.18, 12.01, 12.04, 12.15, 12.30, 12.20, 12.25, 12.58, 12.62], \"close\": [12.22, 12.05, 12.18, 12.31, 12.40, 12.25, 12.40, 12.71, 12.66], \"volume\": [16100, 18300, 14900, 15600, 17300, 15200, 16900, 14200, 19800]}, index=pd.to_datetime([\"2024-01-30\", \"2024-01-31\", \"2024-02-01\", \"2024-02-02\", \"2024-02-28\", \"2024-02-29\", \"2024-03-01\", \"2024-03-27\", \"2024-03-28\"]))",
@@ -1235,9 +1247,9 @@
         "correct": "A monthly bar from daily bars.",
         "generic": "Some tests failed. Check the rule for each column.",
         "byKey": {
-          "test-1": "Test 1 expects January as `[12.3, 12.35, 12.01, 12.05, 34400.0]`. Compare your row with it column by column.",
-          "test-2": "Test 2 checks the column order: open, high, low, close, volume. Keep the keys of `rules` in that order.",
-          "error": "Your code stopped with an error. Each rule is a string in quotes, such as `\"max\"`."
+          "test-1": "Test 1 expects January as `[12.3, 12.35, 12.01, 12.05, 34400.0]`: open, high, low, close, volume. Keep the keys of `rules` in that order, then compare column by column. A `NameError` means a rule lost its quotes: `\"first\"`, not `first`.",
+          "test-2": "Test 2 checks the column names: open, high, low, close, volume.",
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
@@ -1304,6 +1316,18 @@
         "language": "python",
         "starter": "import pandas as pd\n\ndef monthly_returns(close):\n    me = ...\n    ret = ...\n    return ret.dropna().round(6)\n",
         "solution": "import pandas as pd\n\ndef monthly_returns(close):\n    me = close.resample(\"ME\").last()\n    ret = me.pct_change()\n    return ret.dropna().round(6)\n",
+        "mutants": [
+          {
+            "source": "import pandas as pd\n\ndef monthly_returns(close):\n    me = close.sort_index().pct_change()\n    ret = me.resample(\"ME\").sum()\n    return ret.dropna().round(6)\n",
+            "test": 1,
+            "symptom": "daily returns summed by month"
+          },
+          {
+            "source": "import pandas as pd\n\ndef monthly_returns(close):\n    me = close.sort_index().pct_change()\n    ret = me.resample(\"ME\").mean()\n    return ret.dropna().round(6)\n",
+            "test": 1,
+            "symptom": "daily returns averaged by month"
+          }
+        ],
         "tests": [
           {
             "setup": "close = pd.Series([24.80, 24.39, 24.58, 25.00, 24.85, 24.41, 24.43, 24.66, 25.11, 24.71, 24.28, 24.58, 24.81, 25.43, 25.85, 25.86, 25.81, 26.86, 26.79, 26.53, 26.13, 26.22, 26.33, 26.25, 26.27, 26.44, 26.76, 27.26, 27.40], index=pd.bdate_range(\"2024-01-02\", \"2024-04-30\")[::3])",
@@ -1367,9 +1391,9 @@
         "correct": "Month-end closes, then their returns.",
         "generic": "Some tests failed. Check the bucket rule and when you take returns.",
         "byKey": {
-          "test-1": "Test 1 has four months, so three returns. If the numbers are close but not equal, check you used `last`, not `mean`.",
-          "test-3": "Test 3 expects `[0.016598, 0.033469]`. Daily returns resampled with `sum` or `mean` give other numbers: resample the closes first.",
-          "error": "Your code stopped with an error. `me` should come from `close.resample(\"ME\")`."
+          "test-1": "Test 1 has four months, so three returns. Four numbers mean you resampled daily returns: resample the closes first. Numbers close but not equal mean `mean`, not `last`.",
+          "test-3": "Test 3 expects `[0.016598, 0.033469]`, from the month-end closes 12.05, 12.25 and 12.66.",
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {

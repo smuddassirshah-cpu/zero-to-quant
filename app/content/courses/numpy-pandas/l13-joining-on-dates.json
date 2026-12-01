@@ -750,7 +750,7 @@
         "generic": "Not quite right. One row per distinct date, one column per ticker."
       },
       "explain": {
-        "text": "`pivot` makes the dates the index and the tickers the columns. Each row compares the two stocks on one day. The wide frame is aligned by construction, ready for `pct_change` and `corr`."
+        "text": "`pivot` makes the dates the index and the tickers the columns. Each row compares the two stocks on one day. Each row is aligned by construction; drop the gap rows with `dropna()` before `pct_change` and `corr`."
       }
     },
     {
@@ -1194,7 +1194,7 @@
         "byKey": {
           "test-1": "Test 1 expects `[6350.0, -2532.0, 11775.0]`. Joining on the date alone pairs trades with the other stock's price too.",
           "test-2": "Test 2 expects `[3870.0, 5080.0, None]`. A shorter list means an inner join dropped the unpriced trade; use `how=\"left\"`.",
-          "error": "Your code stopped with an error. `m` should come from `pd.merge(trades, prices, ...)`."
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
@@ -1301,6 +1301,13 @@
         "language": "python",
         "starter": "import pandas as pd\n\ndef aligned_closes(long):\n    wide = ...\n    return wide.sort_index().dropna()\n",
         "solution": "import pandas as pd\n\ndef aligned_closes(long):\n    wide = long.pivot(index=\"date\", columns=\"ticker\", values=\"close\")\n    return wide.sort_index().dropna()\n",
+        "mutants": [
+          {
+            "source": "import pandas as pd\n\ndef aligned_closes(long):\n    wide = long.pivot(\"date\", \"ticker\", \"close\")\n    return wide.sort_index().dropna()\n",
+            "test": 1,
+            "symptom": "`pivot` arguments by position"
+          }
+        ],
         "tests": [
           {
             "setup": "long = pd.DataFrame({\"date\": pd.to_datetime([\"2024-03-26\", \"2024-03-27\", \"2024-03-28\", \"2024-04-01\", \"2024-04-02\", \"2024-04-03\", \"2024-03-26\", \"2024-03-27\", \"2024-03-28\", \"2024-04-02\", \"2024-04-03\"]), \"ticker\": [\"NY\"] * 6 + [\"LON\"] * 5, \"close\": [38.40, 38.95, 39.10, 38.70, 39.25, 39.60, 12.62, 12.70, 12.66, 12.80, 12.74]})",
@@ -1365,9 +1372,9 @@
         "correct": "One row per shared date, one column per ticker.",
         "generic": "Some tests failed. Check what goes in the index, the columns and the values.",
         "byKey": {
-          "test-1": "Test 1 expects 5 rows of `[LON, NY]` closes, without 1 April.",
+          "test-1": "Test 1 expects 5 rows of `[LON, NY]` closes, without 1 April. A `TypeError` from `pivot` means its arguments need their names: `index=`, `columns=`, `values=`.",
           "test-3": "Test 3 checks the columns: the tickers, sorted, `['LON', 'NY']`.",
-          "error": "Your code stopped with an error. `pivot` takes `index`, `columns` and `values` by name."
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
@@ -1447,6 +1454,13 @@
         "language": "python",
         "starter": "import pandas as pd\n\ndef return_corr(long):\n    wide = ...\n    rets = ...\n    return rets.corr().round(4).to_dict()\n",
         "solution": "import pandas as pd\n\ndef return_corr(long):\n    wide = long.pivot(index=\"date\", columns=\"ticker\", values=\"close\").sort_index()\n    rets = wide.pct_change()\n    return rets.corr().round(4).to_dict()\n",
+        "mutants": [
+          {
+            "source": "import pandas as pd\n\ndef return_corr(long):\n    wide = long.pivot(\"date\", \"ticker\", \"close\").sort_index()\n    rets = wide.pct_change()\n    return rets.corr().round(4).to_dict()\n",
+            "test": 1,
+            "symptom": "`pivot` arguments by position"
+          }
+        ],
         "tests": [
           {
             "setup": "d = pd.bdate_range(\"2024-05-01\", periods=10); long = pd.DataFrame({\"date\": list(d) * 3, \"ticker\": [\"AZN\"] * 10 + [\"BARC\"] * 10 + [\"XYZ\"] * 10, \"close\": [118.40, 120.11, 122.00, 121.53, 121.14, 121.45, 121.09, 120.80, 122.90, 122.51, 2.15, 2.16, 2.18, 2.17, 2.16, 2.19, 2.22, 2.22, 2.27, 2.23, 7.05, 6.98, 6.90, 6.92, 6.88, 6.88, 6.87, 6.86, 6.94, 7.03]})",
@@ -1506,8 +1520,8 @@
         "correct": "A correlation for every pair of stocks.",
         "generic": "Some tests failed. Check that you correlate returns, in date order.",
         "byKey": {
-          "test-1": "Test 1 expects AZN and BARC at 0.6038. 0.6886 means you correlated the closes, not their returns.",
-          "error": "Your code stopped with an error. `pivot` takes `index`, `columns` and `values` by name."
+          "test-1": "Test 1 expects AZN and BARC at 0.6038. 0.6886 means you correlated the closes, not their returns. A `TypeError` from `pivot` means its arguments need their names: `index=`, `columns=`, `values=`.",
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {

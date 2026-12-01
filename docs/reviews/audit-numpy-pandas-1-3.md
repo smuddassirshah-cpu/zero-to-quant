@@ -112,3 +112,33 @@ Of the 3 `wrong` findings here (3, 5 and 8), all 3 are new to every earlier read
 - `docs/reports/numpy-pandas-L1-3-concepts.py`: 864 passed, 27 failed, exit 1 (the 21 findings).
 - Pyodide harness (scratch, 189 programs): keys equal to the concepts script's on every program.
 - No playthrough: content is unchanged.
+
+## Fix pass
+
+Fixer (Opus), branch `fix14-numpy-pandas-1-3` from `96d0d0b`. Every mistake program below was run through the concepts script's judge (pandas 2.2.3, NumPy 2.0.2) and, as a `mutants` entry, through `grade-all.mjs --code` under Pyodide 0.27.7: 29 mutants on 20 widgets, each first fails the test named.
+
+1. fixed | variances add only for uncorrelated terms (Var of a sum is the sum of variances plus covariances); Part C gives 1.00 against 1.36 at autocorrelation 0.3.
+2. fixed differently | NEP 19 freezes bit generators, not `Generator` method streams. The option reads "...every machine with the same NumPy version"; s9 reads "With the same NumPy version, the seed gives the same path on every run and every machine." (kept under 20 words).
+3. fixed | the prose orders `open`, `close`, `volume`, so 18400 is `df.iloc[0, 2]`; counting from 1 gives `open`, 12.40, the other slip. Slip value unchanged.
+4. fixed | probe: `df["close"].to_csv(float_format="%.2f")` equals the frame's text in pandas 2.2.3, header included.
+5. fixed | `pnl.nlargest(5).index[0]` is 2024-03-11 (£230.75); `nlargest` mutant first fails test 1.
+6. fixed | `np.mean(r)` defers to `Series.mean` and gives 0.5; `np.mean(r.to_numpy())` gives `nan`.
+7. fixed | test 6 setup: volumes 3100 and 2950 around three missing days, sum 6050; the volume-fill mutant first fails test 2, whose line names it.
+8. fixed | IEEE 754: `NaN != x` is True for every x; the screen's rule uses `>`.
+9. fixed differently | test 7 runs the call inside `with pd.option_context("mode.copy_on_write", True):` in its setup instead of a `set_option` pair, so the option is restored even when the learner's function raises (the pair would leave copy-on-write on for the rest of the Pyodide session). Solution passes, starter fails (test 1), `df["flag"][mask] = -1` first fails test 7 (mutant); `np.where` and `.mask` forms pass. The `FutureWarning: ChainedAssignmentError` was confirmed. byKey.test-7, `how` and the explanation's third sentence as proposed. One hidden test added; no existing test changed.
+10. fixed differently | `fillna(0)` first fails test 3; test-3 and test-4 lines as proposed. Also a test-1 line: `ret.min()` used for the date fails the whole call at test 1, so the old error advice on `idxmin` sits there (mutant).
+11. fixed | the four mistakes each first fail test 1 (values change); lines as proposed; four mutants.
+12. fixed | `fillna(0)` first fails test 1 (extra 0.0 survives `dropna`), `dropna()` first fails test 4; two mutants.
+13. fixed differently | $\ln(1+r) < r$ for every $r \ne 0$, $r > -1$, by concavity ($\ln 0.9 = -0.1054$). Wording: "...on a rise or a fall; the gap is small for small moves."
+14. fixed | the caption is `fixed(mean, 2)`: £12.51 on 9 April, £12.59 on 10 April; £ added for money. `numpy-pandas-L3-numbers.py` pinned the old wording: its check now asserts the captioned values and the new text.
+15. fixed | `dropna()` first fails test 2 (0 NaN rows, not 4); mutant added.
+16. fixed differently | Hull 15.4 estimates volatility from log returns; log returns give 0.2553 against the key 0.2546. Both prompts now say "simple", as proposed; the l10 s4 sentence reads "Many desks use daily log returns here instead; on daily data the two give nearly the same volatility."
+17. fixed | reordered keys first fail test 1 (`values.tolist()` follows column order); lines as proposed, plus the unquoted-rule advice from the error line (`first` is a `NameError`; mutant).
+18. fixed | `sum` and `mean` of daily returns give four numbers, first failing test 1; month-end closes 12.05, 12.25, 12.66 give 0.016598 and 0.033469 (recomputed).
+19. fixed | pandas 2.2 `DataFrame.pct_change` pads by default (`fill_method="pad"`, deprecated); s9 drops gap rows; s10's data have no gaps.
+20. fixed differently | test-1 kept to three sentences: KTX is held after 5 September, its averages are equal on 6 September (42.5 and 42.5) so it is out again, then the grouping rule. test-4 as proposed; test-6 split in two. Two mutants (ungrouped, `>=`), both test 1.
+21. fixed differently | `feedback.generic` is never shown for a code widget: `notYetLine` in `player.js` returns the result's own `line`, always set on a fail, before `generic`. So all 45 `error` lines now read "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line." Advice naming a real run-time mistake moved to the test line it reaches, each with a mutant: l1 s9, l4 s8, l3 s9 (new test-5), homework-1 h-final-prices, homework-2 h-risk-summary (new test-1), homework-3 h-best-month, l13 s9 and s10, l11 s8, l12 s8 and s9, l6 s8. Advice that only restated a `...` line or the model line was dropped: the test row shows the actual value.
+
+Counts: 14 fixed, 7 fixed differently, 0 disputed. Keys, slips and tolerances unchanged; one hidden test added (l8 s8 test 7); 29 `mutants` added. The concepts script is unchanged.
+
+Gates: validator 0 errors (6442 warnings, as before); concepts script 891 passed, 0 failed, exit 0; `run-number-scripts --only numpy-pandas` 5 of 5 passed; voice scan 35 clean (0 over 35 words, 0 explanations over three sentences); `grade-all.mjs --file <f> --code --local-cdn <pkgs>` 0 failures on all 17 changed files; playthrough green desktop and `--mobile` on the 13 lessons and homework-1 to homework-3 and review-2.

@@ -469,7 +469,7 @@
         "generic": "Not quite right. pandas averages only the values that are present."
       },
       "explain": {
-        "text": "pandas skips NaN by default, so the mean is $1.5 / 3 = 0.5$. NumPy's `np.mean` would give `nan`. Neither choice is wrong; you need to know which one ran.",
+        "text": "pandas skips NaN by default, so the mean is $1.5 / 3 = 0.5$. On the bare array, `np.mean(r.to_numpy())` gives `nan`. Neither choice is wrong; you need to know which one ran.",
         "canvas": {
           "highlight": {
             "cells": [
@@ -1191,7 +1191,7 @@
         "generic": "Some tests failed. Check that only missing closes count.",
         "byKey": {
           "test-1": "Test 1 expects 6 and 11 March. If 8 March appears, you checked the whole row, volume included.",
-          "error": "Your code stopped with an error. Check that `missing` is `df[\"close\"].isna()`, not `...`."
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
@@ -1325,7 +1325,7 @@
         "generic": "Some tests failed. Check which mean divides by every day.",
         "byKey": {
           "test-1": "Test 1 expects (0.5, 0.3). If you got them the other way round, swap the two lines.",
-          "error": "Your code stopped with an error. Check that both `dropped` and `zeros` are means, not `...`."
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
@@ -1394,6 +1394,13 @@
         "language": "python",
         "starter": "import pandas as pd\n\ndef clean_prices(df):\n    out = df.copy()\n    out[\"close\"] = ...\n    # volumes stay as they are\n    out = ...\n    return out\n",
         "solution": "import pandas as pd\n\ndef clean_prices(df):\n    out = df.copy()\n    out[\"close\"] = out[\"close\"].ffill()\n    # volumes stay as they are\n    out = out.dropna(subset=[\"close\"])\n    return out\n",
+        "mutants": [
+          {
+            "source": "import pandas as pd\n\ndef clean_prices(df):\n    out = df.copy()\n    out[\"close\"] = out[\"close\"].ffill()\n    out[\"volume\"] = out[\"volume\"].ffill()\n    out = out.dropna(subset=[\"close\"])\n    return out\n",
+            "test": 2,
+            "symptom": "volume forward-filled as well as the close"
+          }
+        ],
         "tests": [
           {
             "setup": "df = pd.DataFrame({\"close\": [12.55, 12.31, None, 12.62, 12.44, None], \"volume\": [18400, 22100, None, 19800, None, 21000]}, index=[\"2024-03-04\", \"2024-03-05\", \"2024-03-06\", \"2024-03-07\", \"2024-03-08\", \"2024-03-11\"])",
@@ -1483,9 +1490,9 @@
         "byKey": {
           "test-2": "Test 2 counts missing volumes. They should still be missing: 2. Fill only the close column.",
           "test-3": "Test 3 starts with two days that have no close at all. Drop them after the fill.",
-          "test-6": "Test 6 adds up the volumes. If it is too big, you copied volume into the gaps.",
+          "test-6": "Test 6 adds up the volumes across a three-day gap. Only the two real volumes count: 3100 + 2950 = 6050.",
           "test-7": "Test 7 checks that `df` itself is unchanged. Work on `out = df.copy()`.",
-          "error": "Your code stopped with an error. Check both `...` lines."
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {

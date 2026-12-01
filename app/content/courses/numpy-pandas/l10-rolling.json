@@ -127,7 +127,7 @@
           {
             "id": "same",
             "text": "It is the price moved one day later",
-            "why": "Slide to 10 April: the price jumps 0.26, but the mean moves only 0.07."
+            "why": "Slide from 9 to 10 April: the price jumps £0.26, but the mean moves only from £12.51 to £12.59."
           },
           {
             "id": "flat",
@@ -662,7 +662,7 @@
         }
       },
       "explain": {
-        "text": "Variance over 252 independent days is 252 times the daily variance. Taking the square root gives $0.013987 \\times \\sqrt{252} = 0.2220$, an annualised volatility of 22.2%.",
+        "text": "Variance over 252 independent days is 252 times the daily variance. Taking the square root gives $0.013987 \\times \\sqrt{252} = 0.2220$, an annualised volatility of 22.2%. Many desks use daily log returns here instead; on daily data the two give nearly the same volatility.",
         "canvas": {
           "highlight": [
             "last"
@@ -920,6 +920,13 @@
         "language": "python",
         "starter": "import pandas as pd\n\ndef moving_average(close, n):\n    ma = ...\n    return ma.round(4)\n",
         "solution": "import pandas as pd\n\ndef moving_average(close, n):\n    ma = close.rolling(n).mean()\n    return ma.round(4)\n",
+        "mutants": [
+          {
+            "source": "import pandas as pd\n\ndef moving_average(close, n):\n    ma = close.rolling(n).mean()\n    return ma.round(4).dropna()\n",
+            "test": 2,
+            "symptom": "NaN rows dropped"
+          }
+        ],
         "tests": [
           {
             "setup": "close = pd.Series([12.40, 12.55, 12.31, 12.48, 12.62, 12.44, 12.70, 12.85, 12.66, 12.90, 13.05, 12.98], index=pd.to_datetime([\"2024-04-02\", \"2024-04-03\", \"2024-04-04\", \"2024-04-05\", \"2024-04-08\", \"2024-04-09\", \"2024-04-10\", \"2024-04-11\", \"2024-04-12\", \"2024-04-15\", \"2024-04-16\", \"2024-04-17\"]))",
@@ -996,9 +1003,10 @@
         "generic": "Some tests failed. Check that you keep every date and that the window looks back only.",
         "byKey": {
           "test-1": "Test 1 expects the values from £12.42. A value on the first two days means partial windows: drop `min_periods`.",
+          "test-2": "Test 2 expects 4 NaN rows for a 5-day window. Return every date, with NaN at the start, rather than dropping rows.",
           "test-3": "Test 3 checks the dates. The first mean sits on 4 April, the third day. A centred window starts a day early.",
-          "test-5": "Test 5 expects 30 values. Return every date, with NaN at the start, rather than dropping rows.",
-          "error": "Your code stopped with an error. Check that `ma` is built from `close.rolling(n)`."
+          "test-5": "Test 5 expects 30 values, one for each date.",
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
@@ -1009,7 +1017,7 @@
       "type": "problem",
       "difficulty": 3,
       "title": "Rolling volatility, annualised",
-      "prose": "A risk report needs the `n`-day rolling volatility of daily returns, annualised with 252 days. Return a Series on every date of `close`, rounded to 4 places. Use the sample standard deviation, which is pandas' default.",
+      "prose": "A risk report needs the `n`-day rolling volatility of daily simple returns, annualised with 252 days. Return a Series on every date of `close`, rounded to 4 places. Use the sample standard deviation, which is pandas' default.",
       "canvas": {
         "kind": "series",
         "params": {
@@ -1145,7 +1153,7 @@
         "byKey": {
           "test-1": "Test 1 starts at 0.2546. Values near 0.016 mean you did not multiply by $\\sqrt{252}$; values near 4 mean you multiplied by 252.",
           "test-2": "Test 2 expects 5 NaN rows: 1 from the first return and 4 from the window.",
-          "error": "Your code stopped with an error. `np.sqrt` needs `import numpy as np` at the top."
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
@@ -1297,7 +1305,7 @@
         "byKey": {
           "test-1": "Test 1 starts `[0.0, -0.0, 0.0, 0.011218, ...]`. A gain of 0.01381 on 5 April means you held on 5 April's own close: a look-ahead.",
           "test-3": "Test 3 expects NaN on the first day: no position was held into it.",
-          "error": "Your code stopped with an error. `ma` should be `close.rolling(n).mean()`."
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {

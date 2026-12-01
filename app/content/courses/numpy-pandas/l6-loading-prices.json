@@ -899,6 +899,13 @@
         "language": "python",
         "starter": "import io\nimport pandas as pd\n\ndef load_closes(text):\n    df = ...\n    return df[\"close\"].tolist()\n",
         "solution": "import io\nimport pandas as pd\n\ndef load_closes(text):\n    df = pd.read_csv(io.StringIO(text), index_col=\"date\", parse_dates=True)\n    df = df.sort_index()\n    return df[\"close\"].tolist()\n",
+        "mutants": [
+          {
+            "source": "import io\nimport pandas as pd\n\ndef load_closes(text):\n    df = pd.read_csv(text, index_col=\"date\", parse_dates=True)\n    df = df.sort_index()\n    return df[\"close\"].tolist()\n",
+            "test": 1,
+            "symptom": "text passed to `read_csv` without `io.StringIO`"
+          }
+        ],
         "tests": [
           {
             "setup": "text = \"date,close,volume\\n2024-03-05,12.31,22100\\n2024-03-04,12.55,18400\\n2024-03-01,12.40,17300\\n2024-02-29,12.25,15200\\n2024-02-28,12.18,16900\\n\"",
@@ -974,9 +981,9 @@
         "correct": "Read, index by date, sort.",
         "generic": "Some tests failed. Check a file that arrives newest first.",
         "byKey": {
-          "test-1": "Test 1 is newest first. The answer starts 12.18, the close on 28 February, so sort by date.",
+          "test-1": "Test 1 is newest first. The answer starts 12.18, the close on 28 February, so sort by date. An error about a missing file means `read_csv` took the text for a file name: wrap it in `io.StringIO`.",
           "test-3": "Test 3 is in no order and has an `open` column. Sorting the index puts 1 July first.",
-          "error": "Your code stopped with an error. Wrap the text in `io.StringIO` before `read_csv`."
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
@@ -1101,7 +1108,7 @@
         },
         {
           "rung": "point",
-          "text": "Select the close with double brackets so it stays a frame, and pass `float_format=\"%.2f\"`.",
+          "text": "Keep only the close, `df[[\"close\"]]`, and pass `float_format=\"%.2f\"`.",
           "highlight": [
             "c0",
             "c1"
@@ -1117,11 +1124,11 @@
         "generic": "Some tests failed. Check the columns kept and the decimals.",
         "byKey": {
           "test-1": "Test 1 expects `date,close` as the header and `12.40` with two decimals. Check `float_format` and that only `close` is kept.",
-          "error": "Your code stopped with an error. `to_csv` is a method of the frame: `df[[\"close\"]].to_csv(...)`."
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
-        "text": "`df[[\"close\"]]` keeps a one-column frame, so the index is written as `date`. `float_format=\"%.2f\"` writes 12.4 as 12.40, as a price should look. Pass a file name instead to write to disk."
+        "text": "`df[[\"close\"]]` keeps only the close, and the index is written first under its name, `date`. `float_format=\"%.2f\"` writes 12.4 as 12.40, as a price should look. Pass a file name instead to write to disk."
       }
     },
     {
@@ -1186,6 +1193,13 @@
         "language": "python",
         "starter": "import io\nimport pandas as pd\n\ndef worst_days(text, n=5):\n    pnl = ...\n    worst = ...\n    return worst.index.tolist()\n",
         "solution": "import io\nimport pandas as pd\n\ndef worst_days(text, n=5):\n    pnl = pd.read_csv(io.StringIO(text), index_col=\"date\")[\"pnl\"]\n    worst = pnl.nsmallest(n)\n    return worst.index.tolist()\n",
+        "mutants": [
+          {
+            "source": "import io\nimport pandas as pd\n\ndef worst_days(text, n=5):\n    pnl = pd.read_csv(io.StringIO(text), index_col=\"date\")[\"pnl\"]\n    worst = pnl.nlargest(n)\n    return worst.index.tolist()\n",
+            "test": 1,
+            "symptom": "`nlargest` in place of `nsmallest`: 11 March leads"
+          }
+        ],
         "tests": [
           {
             "setup": "text = \"date,pnl\\n2024-03-04,120.50\\n2024-03-05,-340.25\\n2024-03-06,85.00\\n2024-03-07,-512.80\\n2024-03-08,-45.10\\n2024-03-11,230.75\\n2024-03-12,-198.40\\n2024-03-13,-12.00\\n\"",
@@ -1261,10 +1275,10 @@
         "correct": "The worst days, worst first.",
         "generic": "Some tests failed. Check the order: the biggest loss comes first. Leave out `parse_dates`, so the dates stay text.",
         "byKey": {
-          "test-1": "Test 1 expects 7 March first, the £512.80 loss. If 4 March leads, you took the largest P&L, not the smallest.",
+          "test-1": "Test 1 expects 7 March first, the £512.80 loss. If 11 March leads, you took the largest P&L, not the smallest.",
           "test-5": "Test 5 has a `trades` column and only three days. Read `pnl` by name and let `nsmallest` return all three.",
           "test-2": "Test 2 asks for 3 days. Pass `n` to `nsmallest` rather than a fixed 5.",
-          "error": "Your code stopped with an error. Check that `pnl` is a column, read with `[\"pnl\"]`."
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {

@@ -853,7 +853,7 @@
         "generic": "Some tests failed. Check the flat days: 0.0 must not appear in the result.",
         "byKey": {
           "test-1": "The answer is −1.2, −0.4, −2.5. If 0.0 appears, use `<` rather than `<=`.",
-          "error": "Your code stopped with an error. Check that `mask` is a comparison, not `...`."
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
@@ -871,6 +871,18 @@
         "language": "python",
         "starter": "import numpy as np\n\ndef hit_rate(pnl):\n    pnl = np.asarray(pnl, dtype=float)\n    wins = ...\n    losses = ...\n    # flat trades count as neither; no trades at all gives 0.0\n    \n    return rate\n",
         "solution": "import numpy as np\n\ndef hit_rate(pnl):\n    pnl = np.asarray(pnl, dtype=float)\n    wins = (pnl > 0).sum()\n    losses = (pnl < 0).sum()\n    # flat trades count as neither; no trades at all gives 0.0\n    rate = 0.0\n    if wins + losses > 0:\n        rate = wins / (wins + losses)\n    return rate\n",
+        "mutants": [
+          {
+            "source": "import numpy as np\n\ndef hit_rate(pnl):\n    pnl = np.asarray(pnl, dtype=float)\n    wins = (pnl > 0).sum()\n    losses = (pnl < 0).sum()\n    # flat trades count as neither; no trades at all gives 0.0\n    if wins + losses > 0:\n        rate = wins / (wins + losses)\n    return rate\n",
+            "test": 5,
+            "symptom": "no `rate = 0.0` default: nothing set when there are no wins or losses"
+          },
+          {
+            "source": "import numpy as np\n\ndef hit_rate(pnl):\n    pnl = np.asarray(pnl, dtype=float)\n    wins = (pnl > 0).sum()\n    losses = (pnl < 0).sum()\n    # flat trades count as neither; no trades at all gives 0.0\n    rate = wins / (wins + losses)\n    return rate\n",
+            "test": 5,
+            "symptom": "divides with no guard: 0 / 0 gives nan"
+          }
+        ],
         "tests": [
           {
             "call": "float(hit_rate([120.50, -40.00, 0.00, 75.25]))",
@@ -936,7 +948,8 @@
         "generic": "Some tests failed. Check the flat trades and the case with no wins or losses.",
         "byKey": {
           "test-1": "For 120.50, −40.00, 0.00, 75.25 the rate is 2/3. If you got 0.5, you divided by every trade, flat ones included.",
-          "error": "Your code stopped with an error. Check that `rate` is set on every path, including when there are no trades."
+          "test-5": "Test 5 has only flat trades, so there are no wins or losses. Set `rate = 0.0` before the `if`, so this case and an empty list both give 0.0.",
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {

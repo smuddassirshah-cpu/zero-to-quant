@@ -60,7 +60,7 @@
         "generic": "Some tests failed. Check the returns, `ddof=1` and the square root of 252.",
         "byKey": {
           "test-1": "The first answer is about 0.2750. About 0.238 means `ddof` is missing; above 4 means you used 252, not its root.",
-          "error": "Your code stopped with an error. Check that both `...` lines are replaced."
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
@@ -128,7 +128,7 @@
         "generic": "Some tests failed. The drawdown is measured from the highest price so far, not the first or the overall highest.",
         "byKey": {
           "test-1": "The answer is 1/3: from 120 down to 80. Measure each fall from the running peak, then take the largest.",
-          "error": "Your code stopped with an error. Check that `worst` is defined."
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
@@ -150,6 +150,13 @@
         "language": "python",
         "starter": "import numpy as np\n\ndef final_prices(start, n_days, n_paths, sigma, seed):\n    rng = np.random.default_rng(seed)\n    returns = ...   # shape (n_paths, n_days)\n    finals = ...    # one price per path\n    return finals\n",
         "solution": "import numpy as np\n\ndef final_prices(start, n_days, n_paths, sigma, seed):\n    rng = np.random.default_rng(seed)\n    returns = rng.normal(0.0, sigma, (n_paths, n_days))   # shape (n_paths, n_days)\n    finals = start * np.prod(1 + returns, axis=1)          # one price per path\n    return finals\n",
+        "mutants": [
+          {
+            "source": "import numpy as np\n\ndef final_prices(start, n_days, n_paths, sigma, seed):\n    rng = np.random.default_rng(seed)\n    returns = rng.normal(0.0, sigma, n_paths, n_days)   # shape (n_paths, n_days)\n    finals = start * np.prod(1 + returns, axis=1)          # one price per path\n    return finals\n",
+            "test": 1,
+            "symptom": "shape passed as two numbers, not a tuple"
+          }
+        ],
         "tests": [
           {
             "call": "np.round(final_prices(100.0, 5, 3, 0.01, 42), 4).tolist()",
@@ -185,8 +192,8 @@
         "correct": "One draw call, then a product along each row.",
         "generic": "Some tests failed. Draw with shape (n_paths, n_days) and multiply along axis 1.",
         "byKey": {
-          "test-1": "Your first test should give 3 prices. If you got 5, you multiplied along `axis=0`, across paths.",
-          "error": "Your code stopped with an error. Check the draw's shape: a tuple, `(n_paths, n_days)`."
+          "test-1": "Your first test should give 3 prices. If you got 5, you multiplied along `axis=0`, across paths. A `TypeError` from `normal` means the shape was not one tuple: `(n_paths, n_days)`.",
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
