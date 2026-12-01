@@ -421,3 +421,4 @@ Raised later (exam mock-ml-research):
 - (audit validation-1-3 r1) `validation/l6-walking-forward` screen 7: the hidden tests cannot tell the mean of fold MSEs from the joined score (equal blocks); add one case with unequal blocks or say so in `how`.
 - (audit validation-1-3 r1) `validation/l5-shuffling-lies` screen 7: the key 6 (training days after the block) equals the count before it, so counting the wrong side grades right; use a block that is not central.
 - (audit validation-1-3 r1) `validation-L1-3-concepts.py` reads `ZQ_VALIDATION_DIR`, so a fixer can run it on a patched copy before editing content; the audit's fixes for findings 1 to 17 give exit 0 on such a copy.
+- (audit validation-1-3 r1) `validation/l10-scaling-with-future` screen 5: the 0.45 for target encoding (and the PCA and scaling 0.00) has no committed generator; add its design to a number script so the figure can be recomputed.

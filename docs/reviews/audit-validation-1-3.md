@@ -2,7 +2,7 @@
 
 - Commit read: `760cac8`. Branch: `audit14-validation-1-3`. Auditor: Fable, blind (no earlier review, audit, ledger, concepts script or author report of this course was opened before the first commit of this file).
 - Scope: `app/content/courses/validation/` lessons `l1` to `l12`, `review-1` to `-3`, `homework-1` to `-3`, `problems-1` to `-3`. No fluency set is attached to these lessons. Stage 2 (topic 2.1): full ledger.
-- Ledger: `docs/reports/audit-validation-1-3-ledger.md` (3,171 rows). Script: `docs/reports/validation-L1-3-concepts.py` (374 checks; scikit-learn 1.6.1, NumPy 2.0.2, SciPy 1.18, pandas 2.2.3).
+- Ledger: `docs/reports/audit-validation-1-3-ledger.md` (3,171 rows). Script: `docs/reports/validation-L1-3-concepts.py` (375 checks; scikit-learn 1.6.1, NumPy 2.0.2, SciPy 1.18, pandas 2.2.3).
 - Sources used for the basis column: Hastie, Tibshirani and Friedman, *Elements of Statistical Learning* (ESL) 7.2, 7.10, 7.10.2; James et al., *An Introduction to Statistical Learning* (ISLR) 5.1; Bengio and Grandvalet (2004, JMLR 5); Burman (1989, Biometrika 76); Cawley and Talbot (2010, JMLR 11); Varma and Simon (2006); Bergmeir and Benítez (2012); López de Prado, *Advances in Financial Machine Learning* (AFML) ch. 7; Kaufman et al. (2012); Brown et al. (1992); Shumway (1997); Elton, Gruber and Blake (1996); Lo (2002); Bailey and López de Prado (2014); Gelman and Loken (2013); Chow (1960); Casella and Berger 5.3 and 5.5; the scikit-learn 1.6.1 and pandas documentation, each behaviour run in the script.
 
 ## Verdict
@@ -14,11 +14,13 @@ Three findings are serious. The leave-one-out screen keys a statement about nois
 | Severity | Serious | Minor | Total |
 |---|---|---|---|
 | wrong | 3 | 6 | 9 |
-| imprecise | 0 | 8 | 8 |
+| imprecise | 0 | 9 | 9 |
 | misleading | 0 | 2 | 2 |
-| Total | 3 | 16 | 19 |
+| Total | 3 | 17 | 20 |
 
-Ledger rows: 3,171. Verdicts: correct 3,112, wrong 19, imprecise 19, misleading 19, unverified 2 (one figure, 0.45 for target encoding in `l10` screen 5, whose generator is not in the content; see Overlap). Finding 16 covers six `test-N` lines and finding 17 covers eighteen `byKey.error` lines, so rows outnumber findings.
+Findings 1 to 19 are from the blind read. Finding 20 was added after the overlap read and is marked so.
+
+Ledger rows: 3,171. Verdicts: correct 3,111, wrong 19, imprecise 20, misleading 19, unverified 2 (one figure on two rows; see Unverified). Finding 16 covers six `test-N` lines and finding 17 covers eighteen `byKey.error` lines, so rows outnumber findings.
 
 ## Findings
 
@@ -62,9 +64,15 @@ Pattern: `N. file | JSON path | severity | problem | evidence and basis | exact 
 
 19. `l6-walking-forward.json` | `screens[0].prose` | **imprecise, minor** | "rolling (1), which keeps only the two latest blocks". In fold 2 the caption says 332 days while the shading shows blocks 1 and 2, which hold 336. With `max_train_size=332` fold 2 trains on days 4 to 335. | `TimeSeriesSplit(5, max_train_size=332)` on 1,000 rows; blocks are 170, 166, 166, ... No script check (picture against caption). | "…Then switch the window from expanding (0) to rolling (1), which keeps only the latest 332 days, about two blocks."
 
+20. `l7-purging.json` | `screens[5].feedback.correct` | **imprecise, minor** (added after the overlap read; the class is finding 12 of `review-problems-validation-1-3.md`, fixed there for `problems-2` only) | "The unpurged score was about 19% too kind." The purge raises the error by 19.4%, measured from the unpurged score. The course measures flattery against the honest score (`l4` screen 11 keys it that way, and this screen's own slip `down` is that figure): 16.2%. | $1 - 5.8928/7.0351 = 0.162$ [l7.S5 FINDING 20]. | "Purging raised the error by about 19%."
+
+### Unverified
+
+`l10-scaling-with-future.json` `screens[5]` (caption and explain): "Target encoding: 0.45", the mean inflation of 5-fold CV $R^2$ over 20 seeded datasets. Scale 0.00, PCA 0.00 and selection 0.74 stand (ESL 7.10.2; selection reproduced at 0.739 over seeds 1 to 20). The 0.45 could not be reproduced: no content file or committed script holds the encoding's design, and the author report gives the figure only. My own designs (200 noise rows, 50 to 100 categories) give 0.6 to 1.0, so the order and the lesson's conclusion hold, but the printed value is not established. Not counted in the severity table. Action: commit the generator in a number script (inbox bullet).
+
 ## Watch list
 
-- **Numeric slips recomputed from the named mistake.** Every `wrong[]` value in the 21 files was recomputed (174 `slip` and `key` checks in the script, the rest by hand in the ledger). No slip names a mistake that gives another value. Slips that share a band with a key: none (grade-all: 0 `wrong-grades-right`, 0 `wrong-misrouted`).
+- **Numeric slips recomputed from the named mistake.** Every `wrong[]` value in the 21 files was recomputed: 234 numeric slips on 106 numeric widgets, 119 of them in the script (with 124 key and figure checks), the rest by hand during the read (whole-number and reading slips). No slip names a mistake that gives another value. Slips that share a band with a key: none (grade-all: 0 `wrong-grades-right`, 0 `wrong-misrouted`).
 - **Keys, accept figures and printed figures.** All keys recomputed. Two printed figures are false at their printed precision: findings 7 and 15. The validator prints no `[shown-arithmetic]` warning on these files.
 - **Canvas hints that quote a label or position.** `l10` screen 1 asks for day 8 to be dragged from 41 to 60 on a number line with step 5 from 10: 60 is on the grid, and the caption is derived from the point, so the quoted 30.4 renders. `l1` screen 1 and `l11` screen 1 quote slider positions that exist (share 10 to 50, month 0 to 120). `l12` screen 1 quotes N = 15 and 14, both on the slider.
 - **Code widgets.** See the next section. Six `test-N` lines are `wrong` (finding 16); eighteen `byKey.error` lines are `misleading` (finding 17).
@@ -128,12 +136,26 @@ One wrong program passes every test: `l6` S7 with the mean of fold MSEs in place
 
 ## Overlap with earlier reads
 
-Filled after the blind commit; see the end of this file.
+Read after the blind commit `def6615`: `docs/reviews/review-2.1.md` (section Validation and Leakage, 11 findings and its fix pass), `review-problems-validation-1-3.md` (16 findings and its fix pass), `review-holes-1.6-2.1.md` (no finding on these files), `review-reuse-af-hits-reauthor-validation.md` (re-author note), and the author reports `docs/reports/validation-1.md` to `-3.md`. There is no earlier concept audit of this course.
+
+Conceptual findings of the earlier reads (reuse, voice, layout and placeholder findings left out): `review-2.1` has 5 (the `l5` screen 9 key that let uncorrelated returns be shuffled, the `l5` screen 5 generalisation, "often 3 standard errors" in `l8` q-never, the embargo wording in `homework-2`, the `review-2` r-se band that took its own slip); `review-problems` has 6 (findings 1, 2, 3, 9, 10 and 12). All 11 are fixed at the commit read; I checked each site.
+
+| | Count |
+|---|---|
+| Conceptual findings by this audit only | 19 |
+| By the earlier reads only | 11 |
+| By both, same site | 0 |
+| By both, same class at another site | 1 (finding 20, prompted by `review-problems` finding 12) |
+
+Of the 9 `wrong` findings, 9 are new to every earlier read. Two lineages are worth knowing. Finding 6 is a hint left stale when the fix pass of `review-2.1` re-keyed `l5` screen 9. Finding 4's sister claim, the independence of resplits in `problems-1`, was caught by `review-problems` finding 2; the lesson-11 quiz was not in its scope.
+
+Convergence: 9 new `wrong` in three levels is above the limit of one, so the course needs a fix pass and another blind round.
 
 ## Gates
 
 - `node tools/validate.mjs`: 0 errors (6,442 warnings in the repo; on these files only `key-length`, `prose over 60 words` and ladder-canvas warnings).
 - `node tools/run-number-scripts.mjs --only validation` with the venv Python: 4 of 507 scripts run, 4 passed, 0 new failures.
 - `node tools/grade-all.mjs --file <each of the 21 files> --code --local-cdn <pkgs>`: 221 widgets checked, 44 Python code widgets run, 0 failures.
-- `python docs/reports/validation-L1-3-concepts.py`: exit 1. 374 checks, 23 failing: findings 1, 2, 3, 4 (two checks), 5 to 15, 16 (six checks) and 17. Findings 18 and 19 are wording and have no check. Every other check passes; a correct fix turns its check green without editing the script.
+- `python docs/reports/validation-L1-3-concepts.py`: exit 1. 375 checks, 24 failing: findings 1, 2, 3, 4 (two checks), 5 to 15, 16 (six checks), 17 and 20. Findings 18 and 19 are wording and have no check. Every other check passes.
+- Proof that the fixes close the checks: the script reads `ZQ_VALIDATION_DIR`; on a scratch copy of the 21 files with the paste-ready fixes of findings 1 to 17 and 20 applied it prints 375 checks, 0 failed, exit 0, with no edit to the script.
 - No playthrough (content unchanged).

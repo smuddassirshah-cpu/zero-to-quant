@@ -381,6 +381,9 @@ for _ in range(300):
 check('l7.S4, S9 the purge formula equals the brute-force set of clean training rows (300 random cases)', ok)
 v = get(L7, 'screens.5.canvas.state.values')
 key('l7.S5 key', L7, 'screens.5.widget.answer', v['purged'] / v['naive'] - 1); slp('l7.S5', L7, 'screens.5.widget', 'down', 1 - v['naive'] / v['purged'])
+mk = re.search(r'(\d+)% too kind', get(L7, 'screens.5.feedback.correct'))
+check('l7.S5 FINDING 20: "about 19% too kind" against the course convention (flattery as a share of the honest score, as l4 screen 11 keys it)',
+      mk is None or abs(int(mk[1]) - 100 * (1 - v['naive'] / v['purged'])) < 1, f'the unpurged score is {100 * (1 - v["naive"] / v["purged"]):.1f}% below the purged one; the purge raises the error by {100 * (v["purged"] / v["naive"] - 1):.1f}%')
 check('l7.S8 explain: h = 20 raises the error by about 40%', abs(14.467 / 10.3097 - 1.40) < 0.01 and '14.467' in get(L7, 'screens.8.widget.tests.3.expect'))
 ns7r = ns_of(L7, 'screens.8.widget'); exec(get(L7, 'screens.8.widget.solution').replace('KNeighborsRegressor(n_neighbors=5)', 'Ridge()').replace('from sklearn.neighbors import KNeighborsRegressor', 'from sklearn.linear_model import Ridge'), ns7r)
 q = nums(get(L7, 'quiz.0.prose')); got = ns7r['purged_cv_mse'](*ns7r['make_vol'](7, h=5), 50, 5, 5)
