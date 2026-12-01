@@ -220,6 +220,9 @@ for seed in range(1000, 1300):
 qm, qsd = float(np.mean(qs)), float(np.std(qs, ddof=1))
 printed = int(at('l15', 'screens[10].canvas.params.lines')[4])
 ck('l15 s10 printed Monte Carlo quantile lies within 3 sd of the simulated distribution', abs(printed - qm) < 3 * qsd, f'printed {printed}, MC mean {qm:.0f}, sd {qsd:.0f}')
+# added after the blind commit: the author report (docs/reports/eigen-4.md) names seed 2024 for the printed run
+R24 = np.random.default_rng(2024).standard_normal((100000, 2)) @ Ld.T
+ck('l15 s10 printed Monte Carlo quantile is the seed-2024 run', round(np.quantile(1_000_000 * (R24 @ wgt), 0.01)) == printed, f'seed 2024 gives {round(np.quantile(1_000_000 * (R24 @ wgt), 0.01))}, printed {printed}')
 m = re.search(r'noisy by about £(\d+)', at('l15', 'screens[10].explain.text'))
 ck('l15 s10 explain: "noisy by about £N" matches the sd of the 1% quantile over 300 runs (within 25%)', bool(m) and abs(int(m.group(1)) - qsd) / qsd < 0.25,
    f'printed £{m.group(1) if m else "?"}; simulated sd £{qsd:.0f}; asymptotic sqrt(p(1-p)/n)/f(q) = £{math.sqrt(0.0099 / 1e5) * 13093 / 0.026652:.0f}')

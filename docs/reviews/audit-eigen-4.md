@@ -18,7 +18,7 @@ No earlier review, audit, ledger, author report or inbox entry of this course wa
 ## Ledger and script
 
 - Ledger: `docs/reports/audit-eigen-4-ledger.md`, 1768 rows: 1734 correct, 8 wrong, 13 imprecise, 13 misleading, 0 unverified.
-- Script: `docs/reports/eigen-L4-concepts.py`, 337 checks that read the JSON; 306 pass, 31 fail, exit 1. Every failing check is a site of a finding below (16 findings, 31 sites).
+- Script: `docs/reports/eigen-L4-concepts.py`, 338 checks that read the JSON; 307 pass, 31 fail, exit 1 (337 at the blind commit; the seed check of the printed VaR run was added after it). Every failing check is a site of a finding below (16 findings, 31 sites).
 - Monte Carlo checks, fixed seeds: covariance of $\mathbf{L}\mathbf{z}$ and of $\mathbf{L}^T\mathbf{z}$ (400,000 draws); the tail $e^{-d^2/2}$ (2,000,000 draws); conditional mean and sd (4,000,000 draws); $Y = SX$ (1,000,000 draws); the regression slope and residual sd; the sd of a 1% quantile of 100,000 days (300 runs).
 - Code: all 11 Python widgets. Each solution passes and each starter fails. 60 programs (11 starters, 1 solution, 2 load errors and 46 wrong programs) were run through the page grader (`tools/code-runner.mjs`, Pyodide 0.27.7). The script repeats 32 wrong programs with the same tests and tolerances and asserts the first failing test the page gave.
 
@@ -81,3 +81,29 @@ Round 1: there is no earlier fix to read.
 16. `l17-best-possible-inverse.json` `screens[8]` and `homework-4.json` `items[8]` | `widget.tests`, `widget.how` | misleading, minor | The rule taught is "below `tol` times the largest". A program with the absolute rule `keep = s > tol` passes every hidden test of both widgets. | Replayed on the page grader: key `null` on both. Homework item 11 does catch it (test 10). The absolute rule sends a matrix of tiny entries to zero. | Add one hidden test to each (the solution passes, the starter fails and the wrong program fails; checked). Lesson 17: `{ "call": "np.round(pinv_svd([[1e-12, 0], [0, 2e-12]], 1e-10) * 1e-12, 4).tolist()", "expect": [[1.0, 0.0], [0.0, 0.5]], "compare": "isclose" }`, and in `how` write `Check runs 8 hidden tests` and add `One test uses a matrix of tiny entries, so compare with `tol` times the largest singular value.` Homework: `{ "call": "np.round(lstsq_svd([[1e-10, 0], [0, 2e-10]], [1e-10, 4e-10]), 4).tolist()", "expect": [1.0, 2.0], "compare": "isclose" }`, and in `how` write `Check runs 7 hidden tests` and add the same sentence.
 
 Notes that are not findings: `l15` `screens[4].hints[1]` prints the second pivot as $5 - 3 \times \tfrac13 \times 3/3$, which is 4 but clumsy ($5 - \tfrac13 \times 3$ is clearer). `l15` `screens[8].hints[0]` says "lesson 15's recipe" inside lesson 15. `l13` `screens[10]` shows $\boldsymbol{\Sigma}$ in full on the canvas, so the answer 2 is visible. In `l14` `screens[8]` a program without `np.real` passes.
+
+## Overlap with earlier reads
+
+Read after the blind commit c49b14e: `docs/reviews/review-problems-eigen-4.md` (with its two fix passes), the eigen lines of `review-delta-ac-3.md`, `review-delta-ae-1.md`, `triage-bands-ab.md` and `fix-pct-keys.md`, and the author report `docs/reports/eigen-4.md`. `review-1.4.md` predates level 4. No second read of lessons l13 to l17, review-4 or homework-4 exists: this audit is their first independent read.
+
+| | count | which |
+|---|---|---|
+| found by this audit only | 16 | findings 1 to 16 (4 wrong, 10 imprecise, 2 misleading) |
+| found by earlier reads only | 4 | problems-4 `p-wind-pair` `byKey.carried` naming one slip for a band of two (review-problems-eigen-4, finding 4); problems-4 `p-linked-lagoons` `byKey.unchanged` (review-delta-ac-3, 2.1); l16 `screens[10]` percent key (fix-pct-keys); l16 `screens[4]` slip band `half` (triage-bands-ab, ruled harmless). The first three were fixed before this audit and read correct here; the fourth is a ledger note here too |
+| found by both | 0 | |
+
+New `wrong` (no earlier read named the defect at the site): 4, all minor (findings 1 to 4). The other earlier findings on problems-4 were freshness and wording, not concept.
+The author report gave the seed of the printed VaR run (2024); the script now reproduces −30,514 from it.
+
+## Gates
+
+| gate | result |
+|---|---|
+| validator (`node tools/validate.mjs`) | 0 errors |
+| number scripts (`run-number-scripts.mjs --only eigen`) | 4 of 4 passed, 0 new failures |
+| `docs/reports/eigen-L4-concepts.py` | exit 1: 338 checks, 307 pass, 31 fail (the 31 sites of findings 1 to 16) |
+| earlier concepts scripts `eigen-L1-3-concepts.py`, `-r2`, `-r3`, `-r4` | exit 0, 0, 0, 0 |
+| `grade-all --code --file` on l14, l15, l16, l17, homework-4 | 0 failures each (2, 2, 2, 2 and 3 Python widgets) |
+| `grade-all --file` on l13, review-4, problems-4 | 42 widgets, 0 failures |
+
+No content was edited. Three engine bullets were appended to `docs/BACKLOG-INBOX.md`.
