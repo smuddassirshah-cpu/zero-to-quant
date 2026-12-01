@@ -142,3 +142,24 @@ Gates:
 - `grade-all --code --file`: `homework-2.json` 0 failures, `homework-3.json` 0 failures; `grade-all --file l5-perpendicular-eigenvectors.json` 0 failures.
 - Voice (`voice-scan.py 35`, eigen): 0 over 35 words, 0 explanations over three sentences.
 - Playthrough desktop and `--mobile`: `--lesson eigen/l5-perpendicular-eigenvectors`, `--set eigen/homework-2`, `--set eigen/homework-3`, all passed.
+
+## Fix-pass read
+
+Range `51bcf7d..99008a4`, course folder only (l5, homework-2, homework-3; no number or concepts script changed). Read blind, before the text above. Method: each changed string is a row; numbers recomputed in the venv Python (exact decimals and NumPy 2.0.2); the six `mutants` of `risk_from_returns` replayed against the eight hidden tests in the venv and through `grade-all --code --file homework-2.json` (Pyodide, 0 failures).
+
+| # | Site | Claim | Verdict | Basis |
+|---|---|---|---|---|
+| 1 | `l5-perpendicular-eigenvectors.json`, choice `broken`, `why` | $4\mathbf{I}$ still has perpendicular eigenvectors: any perpendicular pair will do | correct | $4\mathbf{I}\mathbf{v} = 4\mathbf{v}$ for every $\mathbf{v}$, so every non-zero vector is an eigenvector and any two perpendicular non-zero vectors serve (Axler, *Linear Algebra Done Right*, 7.29, real spectral theorem: no distinctness hypothesis). The old "any pair" was false for a non-perpendicular pair. |
+| 2 | `homework-2.json`, `byKey.test-6`, sentence 1 | Test 6 expects 0.6608, the smallest eigenvalue of the three-asset $\boldsymbol{\Sigma}$ | correct | Run: $\boldsymbol{\Sigma}$ = [[5.2, -2.4, 0.2], [-2.4, 2, 0.2], [0.2, 0.2, 2]], `eigvalsh` gives 0.66079142, 2.05326575, 6.48594284; the test expects 0.6607914. |
+| 3 | same, sentence 2 | The 2 by 2 formula for the smaller eigenvalue gives 0.7156: it uses only the first two assets | correct | Derivation and run: $(5.2 + 2)/2 - \sqrt{1.6^2 + 2.4^2} = 3.6 - \sqrt{8.32} = 0.71555898$; equals `eigvalsh(Sigma[:2, :2])[0]`. |
+| 4 | same, sentence 3 | `np.linalg.eigvalsh(Sigma)[0]` works for any number of assets | correct | NumPy reference, `numpy.linalg.eigvalsh`: eigenvalues returned in ascending order for any symmetric $n \times n$ input, so index 0 is the smallest. |
+| 5 | same, as a `test-6` line | The named mistake first fails test 6 | correct | Run: the 2 by 2 formula program passes tests 1 to 5 and 7, fails 6 and 8, so its first failure is 6. `grade-all --code --file` reports no `mutant-wrong-test`. |
+| 6 | `homework-2.json`, `mutants[5]` (`test: 6`, symptom "smaller eigenvalue from the 2 by 2 formula, first two assets only") | The program is the named mistake and its first failing test is 6 | correct | Run: results T T T T T F T F. The other five mutants still first fail their stated tests (1, 1, 1, 5, 7); the solution passes 8 of 8 and the starter fails all. |
+| 7 | `homework-3.json`, longform `model`, (c) check, first equation | $0.42(597) + 0.49(302.5) = 250.74 + 148.225 = 398.965 \approx 399$ | correct | Exact decimals: 250.74, 148.225, sum 398.965. The old 250.7 + 148.2 = 398.9 did not sum to the printed 399. |
+| 8 | same, second equation | $-0.45(597) + 0.68(302.5) = -268.65 + 205.7 = -62.95 \approx -63$ | correct | Exact decimals: -268.65, 205.7, sum -62.95. The old -268.7 was false at its precision (-268.65 rounds to -268.6 or -268.7 only by convention, and -268.7 + 205.7 is -63.0 exactly, hiding the rounding). |
+
+Rows 8: correct 8, wrong 0, imprecise 0, misleading 0, unverified 0.
+
+Gates on this read: validator 0 errors; `run-number-scripts --changed 51bcf7d` 13 of 514, 13 passed; voice scan 0 and 0; `grade-all --code --file homework-2.json` 0 failures.
+
+Follow-ups: none.
