@@ -141,6 +141,11 @@
       "source": "def mse(w, b, xs, ys):\n    total = 0\n    for i in range(len(xs)):\n        e = w * xs[i] + b - ys[i]\n        total = total + e * e\n    return total / len(xs)\n\ndef nudge_once(w, b, xs, ys, step):\n    best = mse(w, b, xs, ys)\n    up = mse(w + step, b, xs, ys)\n    down = mse(w - step, b, xs, ys)\n    if up < best and up <= down:\n        w, best = w + step, up\n    elif down < best:\n        w, best = w - step, down\n    up = mse(w, b + step, xs, ys)\n    down = mse(w, b - step, xs, ys)\n    if up < best and up <= down:\n        b, best = b + step, up\n    elif down < best:\n        b, best = b - step, down\n    return (w, b)\n\ndef fit_by_nudging(xs, ys, step):\n    w, b, rounds = 0.0, 0.0, 0\n    while True:\n        new_w, new_b = nudge_once(w, b, xs, ys, step)\n        rounds = rounds + 1\n        if new_w == w and new_b == b:\n            rounds = rounds - 1\n        if new_w == w and new_b == b:\n            break\n        w, b = new_w, new_b\n    w, b = round(w, 6), round(b, 6)\n    return (w, b, round(mse(w, b, xs, ys), 6), rounds)\n",
       "test": 1,
       "symptom": "Does not count the last round, the one that changes nothing."
+     },
+     {
+      "source": "def mse(w, b, xs, ys):\n    total = 0\n    for i in range(len(xs)):\n        e = w * xs[i] + b - ys[i]\n        total = total + e * e\n    return total / len(xs)\n\ndef nudge_once(w, b, xs, ys, step):\n    best = mse(w, b, xs, ys)\n    up = mse(w + step, b, xs, ys)\n    down = mse(w - step, b, xs, ys)\n    if up < best and up <= down:\n        w, best = w + step, up\n    elif down < best:\n        w, best = w - step, down\n    up = mse(w, b + step, xs, ys)\n    down = mse(w, b - step, xs, ys)\n    if up < best and up <= down:\n        b, best = b + step, up\n    elif down < best:\n        b, best = b - step, down\n    return (w, b)\n\ndef fit_by_nudging(xs, ys, step):\n    w, b, rounds = 0.0, 0.0, 0\n    if mse(w, b, xs, ys) == 0:\n        return (w, b, 0.0, 0)\n    while True:\n        new_w, new_b = nudge_once(w, b, xs, ys, step)\n        rounds = rounds + 1\n        if new_w == w and new_b == b:\n            break\n        w, b = new_w, new_b\n    w, b = round(w, 6), round(b, 6)\n    return (w, b, round(mse(w, b, xs, ys), 6), rounds)\n",
+      "test": 4,
+      "symptom": "Returns 0 rounds when the start already fits, without running the round that changes nothing."
      }
     ]
    },
@@ -163,7 +168,9 @@
     "generic": "Not quite. Read the first failing test.",
     "byKey": {
      "test-1": "Expected 16 rounds. If you got 15, count the last round, the one that changed nothing.",
-     "test-4": "These points lie on $y = 0$, so the first round changes nothing: 1 round, $w = b = 0$."
+     "test-4": "These points lie on $y = 0$, so the first round changes nothing: 1 round, $w = b = 0$.",
+     "test-6": "From (0, 0), $b$ = 1 gives the same error, 1.5, as $b$ = 0: a tie is not an improvement, so nothing moves in 1 round.",
+     "test-7": "Both points have $x = 0$, so $w$ never moves while $b$ climbs to 2 over two rounds: stop only when neither number changes."
     }
    },
    "explain": {
@@ -483,7 +490,10 @@
    ],
    "feedback": {
     "correct": "Your program reads, fits and prints.",
-    "generic": "Not quite. Compare your printed line with the expected one."
+    "generic": "Not quite. Compare your printed line with the expected one.",
+    "byKey": {
+     "test-1": "For the course points it prints `w = 1.5, b = 1.3, error = 0.06`: fit with step 0.1, and print $w$ before $b$."
+    }
    },
    "explain": {
     "text": "Read five lines into two lists, fit, and print.\n\n```python\nfor i in range(5):\n    x, y = input().split()\n    xs.append(float(x))\n    ys.append(float(y))\n```"

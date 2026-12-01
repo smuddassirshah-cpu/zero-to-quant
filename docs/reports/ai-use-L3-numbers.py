@@ -5,12 +5,12 @@ The transcripts, settings pages and messages of this level hold invented figures
 are data, not results, so nothing is computed from them.
 Run from the repository root: python3 docs/reports/ai-use-L3-numbers.py   (exits 0 when every check passes)
 """
-import os, sys
+import os, re, sys
 from fractions import Fraction as F
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'app', 'tools'))
 from numbers_lib import Level
 
-lv = Level('ai-use', 3)
+lv = Level('ai-use', 3, coverage='strict')
 
 
 def rate(k, n, label):
@@ -108,6 +108,57 @@ lv.claim(56 <= qc and 6 <= qd and 13 <= qd, 'p1/p2: 56 of 64 (C), 6 and 13 of 16
 lv.claim(F(13, 40) < F(40, 100) and F(56, 160) < F(40, 100) and F(6, 40) < F(40, 100), 'p2: every shortlist rate (35%, 32.5%, 15%) is below the 40% who meet the requirements')
 lv.expect('problems', 'items[0].canvas.params.rows[1]', '40%')
 lv.claim_text('problems', 'items[0].canvas.params.rows[1]', '25%', False, 'p1: the old 25% cell (below the shortlist counts) is gone')
+
+# ---------------- strict coverage (session AO backlog 0.8) ----------------
+def grab(ref, path, pattern, label=''):
+    """The figures a screen prints, read from its own text with a regex: the rates below are recomputed from them."""
+    m = re.search(pattern, lv.text(ref, path).replace('−', '-'))
+    lv.claim(m is not None, f'{ref} {path}: the text holds {pattern!r} {label}')
+    return [F(g.replace(',', '').rstrip('.')) for g in m.groups()] if m else [F(1)] * re.compile(pattern).groups
+
+
+def pairs(ref, path, want):
+    """Every 'k of n' the text prints must be one of the rates the checks above computed, in order."""
+    got = [(F(k), F(n)) for k, n in re.findall(r'(\d+) of (\d+)', lv.text(ref, path))]
+    lv.claim([F(k, n) for k, n in got] == list(want) and len(got) == len(want), f'{ref} {path}: k of n pairs {got} give the rates {[float(w) for w in want]}',
+             covers=[float(x) for kn in got for x in kn])
+
+
+# l10 explore: the frames' rates are the toy table's
+lv.claim([float(x) for x in (pa, pb, ma, mb)] == [0.3, 0.1, 0.33, 0.09], 'l10 explore rates 0.30, 0.10, 0.33, 0.09', covers=[float(x) for x in (pa, pb, ma, mb)])
+pairs('l10', 'screens[9].hints[1].text', [ta, tb])
+pairs('l10', 'quiz[1].question', [qa, qb])
+pairs('l10', 'quiz[1].explain.text', [qa, qb])
+lv.claim(sum(1 for v in pnl if v > 0) == grab('l12', 'screens[8].hints[0].text', r'Add the (\d+) good days')[0], 'l12 hint: 19 good days from the canvas', covers=[19])
+pairs('review', 'items[4].question', [r5a, r5b])
+pairs('review', 'items[4].explain.text', [r5a, r5b])
+pairs('homework', 'items[5].question', [h6a, h6b])
+pairs('homework', 'items[5].explain.text', [h6a, h6b])
+pairs('problems', 'items[0].parts[0].feedback.correct', [c])
+lv.claim(grab('problems', 'items[0].parts[0].feedback.byKey.of-all', r'all (\d+) applicants.*Group C.s (\d+)') == [160 + 40, 160], 'problems-3 of-all line: 200 = 160 + 40, Group C 160', covers=[200, 160])
+lv.claim(grab('problems', 'items[0].parts[2].feedback.byKey.counts', r'the counts, (\d+) − (\d+)'.replace('−', '-')) == [56, 6], 'problems-3 counts line: 56 - 6 are the shortlist counts', covers=[56, 6])
+pairs('problems', 'items[1].prose', [c, d2])
+pairs('problems', 'items[1].parts[0].feedback.correct', [d2])
+lv.claim(grab('problems', 'items[1].parts[1].feedback.correct', r'(\d+) - ([\d.]+) = ([\d.]+) percentage points') == [c * 100, d2 * 100, F(str(g2))], 'problems-3 gap line: 35 - 32.5 = 2.5', covers=[float(d2 * 100), g2])
+# figures no computation states
+lv.literal(200, why='l9 hook: 200 clients to sort, a scenario size')
+lv.literal(49.99, why='l9 transcript: an invented charge, data not a result')
+lv.literal('double', why='l9 line "a double charge": a charge taken twice, not a computed multiple')
+lv.literal(62, why='l9 re-identification table: an age in the data')
+lv.literal(31, why='l9 re-identification table: an age in the data')
+lv.literal(45, why='l9 re-identification table: an age in the data')
+lv.literal(28, why='l9 re-identification table: an age in the data')
+lv.literal('ten times', why='l10 trap and option: a scenario multiple of the same data, not a computed ratio')
+lv.literal(300, why='l11 voice note: an invented amount')
+lv.literal('250,000', why='l11 transfer: an invented wire amount')
+lv.literal('five times', why='review-3 r-more-data: a scenario multiple of the data')
+lv.literal('a fifth', why='review-3 r-more-data option "It shrinks to a fifth": a wrong guess, not a computed share')
+lv.literal('40,000', why='review-3 r-deepfake: an invented amount')
+lv.literal(150, why='homework-3 longform: the lower end of the length guide in words')
+lv.literal(250, why='homework-3 longform: the upper end of the length guide in words')
+lv.literal(101, why='homework-3 re-identification table: an age in the data')
+lv.literal(34, why='homework-3 re-identification table: an age in the data')
+lv.literal('twice', why='problems-3 option "trained twice": a scenario, not a computed multiple')
 
 lv.check_wrongs()
 lv.report()

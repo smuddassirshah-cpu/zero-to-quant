@@ -975,6 +975,11 @@
       "source": "def pick(words, chances, u):\n    total = 0\n    for i in range(len(words)):\n        total = total + chances[i]\n        if u < total:\n            return words[i]\n    return words[-1]\n\ndef generate(table, start, us):\n    out = []\n    word = start\n    for u in us:\n        words, chances = row_for(table, word)\n        word = pick(words, chances, u)\n        out.append(word)\n    return out\n",
       "test": 1,
       "symptom": "Leaves the start word out of the list it returns."
+     },
+     {
+      "source": "def pick(words, chances, u):\n    total = 0\n    for i in range(len(words)):\n        total = total + chances[i]\n        if u < total:\n            return words[i]\n    return words[-1]\n\ndef generate(table, start, us):\n    words, chances = row_for(table, start)\n    word = pick(words, chances, us[0])\n    out = [start, word]\n    for u in us[1:]:\n        words, chances = row_for(table, word)\n        word = pick(words, chances, u)\n        out.append(word)\n    return out\n",
+      "test": 3,
+      "symptom": "Takes the first pick before the loop, so an empty list of numbers crashes."
      }
     ]
    },
@@ -993,7 +998,7 @@
     "generic": "Not quite. Read the first failing test.",
     "byKey": {
      "test-1": "0.1, 0.5, 0.9 from “the” should write the cat ate the. Look up the row of the word just written each time.",
-     "test-3": "With no numbers the list is just the start word."
+     "test-3": "With no numbers the list is just the start word: make every pick inside the loop, so an empty list makes none."
     }
    },
    "explain": {

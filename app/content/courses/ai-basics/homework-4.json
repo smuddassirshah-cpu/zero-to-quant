@@ -81,6 +81,11 @@
       "source": "def row_chances(text, word):\n    words = text.split()\n    nexts = []\n    counts = []\n    for i in range(len(words) - 1):\n        if words[i] == word:\n            b = words[i + 1]\n            if b in nexts:\n                counts[nexts.index(b)] += 1\n            else:\n                nexts.append(b)\n                counts.append(1)\n    total = len(nexts)\n    result = []\n    for k in range(len(nexts)):\n        result.append((nexts[k], counts[k], total))\n    return result\n",
       "test": 1,
       "symptom": "Uses the number of different next words as the total."
+     },
+     {
+      "source": "def row_chances(text, word):\n    words = text.split()\n    rows = {}\n    for i in range(len(words) - 1):\n        a, b = words[i], words[i + 1]\n        if a not in rows:\n            rows[a] = {}\n        rows[a][b] = rows[a].get(b, 0) + 1\n    row = rows[word]\n    total = sum(row.values())\n    return [(b, c, total) for b, c in row.items()]\n",
+      "test": 5,
+      "symptom": "Looks the word up with rows[word], which fails for a word that starts no pair."
      }
     ]
    },
@@ -206,7 +211,9 @@
     "byKey": {
      "test-2": "At power 2 the row for “buy” (low 1, the 2) becomes $\\tfrac15$ and $\\tfrac45$, so 0.25 picks “the”.",
      "test-7": "“sat” starts no pair in that text, so the run stops there.",
-     "test-10": "The running totals end at 0.9999999999999999, just under u. Fall back to the last word of the row."
+     "test-10": "The running totals end at 0.9999999999999999, just under u. Fall back to the last word of the row.",
+     "test-3": "From “.” the row is sell 2, buy 2, so 0.5 sits exactly on a running total: use `u < running total`, which goes on to buy.",
+     "test-4": "Divide by the total of the raised counts, so the running totals end at 1."
     }
    },
    "explain": {

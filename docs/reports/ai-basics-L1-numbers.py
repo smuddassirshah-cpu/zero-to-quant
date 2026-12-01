@@ -13,7 +13,7 @@ from fractions import Fraction as F
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'app', 'tools'))
 from numbers_lib import Level
 
-lv = Level("ai-basics", 1)
+lv = Level("ai-basics", 1, coverage="strict")
 
 
 def right_a(t, xs, ys, strict=False):
@@ -254,6 +254,86 @@ l4 = lv.files[[k for k in lv.files if k.startswith('l4')][0]]['screens'][scr_ind
 lv.claim(l4['canvas']['params']['rows'][0] == ['A', '98%', '71%'] and l4['widget']['options'][2]['why'].startswith('Averaging'), 'l4 table row A shows 98% and 71%')
 # homework-1 items[2]: a loop over range(10) misses the best threshold 10 on this case
 lv.claim(fit_b([3, 9], [0, 0], [10], [0]) == [10, 0], 'fit_and_score([3, 9], [0, 0], [10], [0]) = (10, 0): only t = 10 gets both training emails right')
+
+
+# ---------------- strict coverage (session AO backlog 0.8) ----------------
+def grab(ref, path, pattern, label=''):
+    """The figures a screen prints, read from its own text with a regex: the checks below recompute keys and sums from them, so a typo on screen fails."""
+    m = re.search(pattern, lv.text(ref, path))
+    lv.claim(m is not None, f'{ref} {path}: the text holds {pattern!r} {label}')
+    return [float(g.replace(',', '').rstrip('.')) for g in m.groups()] if m else [float('nan')] * re.compile(pattern).groups
+
+
+def node_at(ref, path):
+    node = lv._file(ref)[1]
+    for part in path.replace(']', '').replace('[', '.').split('.'):
+        node = node[int(part)] if part.isdigit() else node[part]
+    return node
+
+
+def share_key(ref, path, pattern):
+    """'a of b right' on screen: the key is a / b, and a and b are covered."""
+    a, b = grab(ref, path + '.prose' if 'parts' not in path else path + '.question', pattern)
+    key = node_at(ref, path + '.widget.answer')
+    lv.claim(abs(a / b - key) < 1e-9, f'{ref} {path}: {a:g} of {b:g} gives the key {key}', covers=[a, b])
+
+# accuracy and test shares read from the screens' own "a of b" figures
+share_key('l3', quiz('l3', 'q-accuracy'), r'(\d+) of (\d+)')
+share_key('l4', quiz('l4', 'q-test-share'), r'(\d+) of (\d+)')
+share_key('review', item('review', 'r-accuracy'), r'(\d+) of (\d+)')
+share_key('problems', 'items[1].parts[4]', r'gets (\d+) of (\d+)')
+# l3 q-why-choose: 4.5 is the midpoint of the two best-scoring thresholds in the prose
+qp = quiz('l3', 'q-why-choose')
+th = grab('l3', qp + '.prose', r'Thresholds (\d+), (\d+) and (\d+)')
+sc = grab('l3', qp + '.prose', r'score (\d+), (\d+) and (\d+)')
+best2 = sorted(sorted(zip(sc, th))[-2:], key=lambda p: p[1])
+mid = grab('l3', qp + '.widget.options[3].text', r'([\d.]+), the middle')[0]
+lv.claim(mid == (best2[0][1] + best2[1][1]) / 2, f'l3 q-why-choose: {mid} is the middle of the best two thresholds {best2}', covers=[mid])
+# l3 desk transfer: the three cut-offs named in the prose are the ones the script scored
+cuts = grab('l3', scr('l3', "A desk's signal") + '.prose', r'table: (\d+\.\d+), (\d+\.\d+) and (\d+\.\d+)')
+lv.claim(cuts == sorted(dc), f'l3 desk cut-offs on screen {cuts} are the scored ones {sorted(dc)}', covers=cuts)
+# l4 q-keep-back: the 80 and 20 of the split option add to the 100 emails of the prose
+n_all = grab('l4', quiz('l4', 'q-keep-back') + '.prose', r'(\d+) labelled')[0]
+n_tr, n_te = grab('l4', quiz('l4', 'q-keep-back') + '.widget.options[0].text', r'on (\d+) emails.*other (\d+)')
+lv.claim(n_tr + n_te == n_all, f'l4 q-keep-back: {n_tr:g} + {n_te:g} = {n_all:g}', covers=[n_tr, n_te, n_all])
+# review-1 r-km-miles: 0.6214 is one kilometre in miles (1 mile = 1.609344 km exactly), to four places
+km = grab('review', item('review', 'r-km-miles') + '.prose', r'multiplying by (\d+\.\d+)')[0]
+lv.claim(round(1 / 1.609344, 4) == km, f'review-1 r-km-miles: 1/1.609344 = {1 / 1.609344:.6f} rounds to {km}', covers=[km])
+# homework-1 h-accuracy byKey test-1 (the returns-the-count mutant): agreements, length and share of the hidden test's own lists
+hw = node_at('homework', item('homework', 'h-accuracy'))
+p1, l1l = eval(hw['widget']['tests'][0]['call'].replace('accuracy', ''))
+agree, length, sh = grab('homework', item('homework', 'h-accuracy') + '.feedback.byKey.test-1', r'how many agree, (\d+), not the share: divide by the length, (\d+), to get ([\d.]+)')
+lv.claim((agree, length, sh) == (sum(a == b for a, b in zip(p1, l1l)), len(p1), sum(a == b for a, b in zip(p1, l1l)) / len(p1)) == (agree, length, float(hw['widget']['tests'][0]['expect'])),
+         f'homework-1 test-1 line: {agree:g} of {length:g} agree, {sh}', covers=[agree, length, sh])
+# l3 Count in code byKey test-1 (the ">" mutant): at t = 0 the key is 5 and the strict slip gives 6
+a5, a6 = grab('l3', scr('l3', 'Count in code') + '.feedback.byKey.test-1', r'only the (\d+) spam emails are right\. If you got (\d+)')
+lv.claim((a5, a6) == (right(0, TR, SP), right_a(0, TR, SP, strict=True)), f'l3 count_correct test-1 line: {a5:g} right, {a6:g} with ">"', covers=[a5, a6])
+# homework-1 h-long-league: a 20-team league plays each other home and away, 20 x 19 = 380 matches; the model's 300 + 80 split uses all of them
+TEAMS = 20
+m380 = grab('homework', item('homework', 'h-long-league') + '.prompt', r"last season's (\d+) matches")[0]
+m80, m300 = grab('homework', item('homework', 'h-long-league') + '.model', r'the last (\d+) of last season[\s\S]*the other (\d+) only')
+lv.claim(TEAMS * (TEAMS - 1) == m380 and m300 + m80 == m380, f'homework-1 league: {TEAMS} x {TEAMS - 1} = {m380:g} = {m300:g} + {m80:g}', covers=[m380, m300, m80])
+# problems-1 items[2].parts[2]: the days the explain names, read from the part's table
+tab = node_at('problems', 'items[2].parts[2].canvas.params.rows')
+lv.claim([float(r[1]) for r in tab] == QX and [int(r[2] == 'yes') for r in tab] == QY, 'problems-1 kept-back table matches the script data')
+buys = [int(r[0]) for r in tab if float(r[1]) > 0.5]
+skips = [int(r[0]) for r in tab if float(r[1]) <= 0.5]
+ex = lv.text('problems', 'items[2].parts[2].explain')
+lv.claim(f'buys on days {buys[0]} and {buys[1]}' in ex and f'skips days {skips[0]}, {skips[1]} and {skips[2]}' in ex,
+         f'problems-1 explain: buys {buys}, skips {skips}', covers=buys + skips)
+# figures no computation states
+lv.literal(100, why='the base of a percentage and pence in a pound (l1 hint, l3 byKey): a definition')
+lv.literal('5,000', why='l1 q-weather: a scenario size given in the prompt')
+lv.literal('1,005', why='l1 q-weather: the pressure cut-off the app was given, a scenario figure')
+lv.literal(4.30, why='l2 leak option: a clock time (4.30 pm market close)')
+lv.literal(500, why='l4 What a score means: a scenario size of the training rows')
+lv.literal('84,000', why='l4 transfer: the in-sample profit of the chosen rule, a scenario figure')
+lv.literal('12,000', why='l4 transfer: the out-of-sample loss, a scenario figure')
+lv.literal('1,000', why='l4 q-memo-perfect: a scenario size of the stored emails')
+lv.literal(2.40, why='review-1 r-parking: the tariff the owner sets, a scenario figure')
+lv.literal(50, why='review-1: the size of a small test set in an option, a scenario figure')
+lv.literal(20, why='homework-1 feature name "20-day volatility": a chosen window length')
+lv.literal(300, why='problems-1 p-cafe: the number of days the model was chosen on, a scenario figure')
 
 lv.check_wrongs()
 lv.report()

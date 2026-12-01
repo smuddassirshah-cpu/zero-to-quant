@@ -74,7 +74,8 @@
     "correct": "Right over total, as a decimal.",
     "generic": "Not quite. Read the first failing test.",
     "byKey": {
-     "test-4": "5 of the 8 positions agree, so 0.625. If you got 5, divide by the length."
+     "test-1": "You returned how many agree, 2, not the share: divide by the length, 4, to get 0.5.",
+     "test-2": "A perfect run scored 0, so you counted the positions that disagree: count where `predictions[i] == labels[i]`."
     }
    },
    "explain": {
@@ -145,6 +146,11 @@
       "source": "def split_train_test(rows, n_test):\n    cut = len(rows) - n_test\n    return (rows[:cut], rows[cut - 1:])\n",
       "test": 2,
       "symptom": "Lets the last training row leak into the test set."
+     },
+     {
+      "source": "def split_train_test(rows, n_test):\n    return (rows[:-n_test], rows[-n_test:])\n",
+      "test": 3,
+      "symptom": "Slices with -n_test, so n_test = 0 gives an empty training set."
      }
     ]
    },
@@ -153,7 +159,8 @@
     "generic": "Not quite. Read the first failing test.",
     "byKey": {
      "test-3": "With `n_test = 0`, `rows[:-0]` is `rows[:0]`, an empty list. Cut at `len(rows) - n_test` instead.",
-     "test-1": "The training part is everything before the last `n_test` rows: `[1, 2, 3]` here."
+     "test-1": "The training part is everything before the last `n_test` rows: `[1, 2, 3]` here.",
+     "test-2": "The test part starts at the cut, `rows[cut:]`; starting one earlier leaks the last training row into it."
     }
    },
    "explain": {
@@ -229,6 +236,11 @@
       "source": "def right_count(xs, ys, t):\n    right = 0\n    for i in range(len(xs)):\n        if (xs[i] >= t) == (ys[i] == 1):\n            right = right + 1\n    return right\n\ndef fit_and_score(train_x, train_y, test_x, test_y):\n    best_t = 0\n    best_right = -1\n    for t in range(10):\n        r = right_count(train_x, train_y, t)\n        if r > best_right:\n            best_t = t\n            best_right = r\n    return (best_t, right_count(test_x, test_y, best_t))\n",
       "test": 6,
       "symptom": "Never tries the threshold 10, so it cannot say every email is not spam."
+     },
+     {
+      "source": "def right_count(xs, ys, t):\n    labels = dict(zip(xs, ys))\n    right = 0\n    for x in labels:\n        if (x >= t) == (labels[x] == 1):\n            right = right + 1\n    return right\n\ndef fit_and_score(train_x, train_y, test_x, test_y):\n    best_t = 0\n    best_right = -1\n    for t in range(11):\n        r = right_count(train_x, train_y, t)\n        if r > best_right:\n            best_t = t\n            best_right = r\n    return (best_t, right_count(test_x, test_y, best_t))\n",
+      "test": 3,
+      "symptom": "Keeps one label per x value, so the two examples at x = 2 count as one."
      }
     ]
    },
@@ -236,8 +248,9 @@
     "correct": "You choose on training data and score once on test data.",
     "generic": "Not quite. Read the first failing test.",
     "byKey": {
-     "test-1": "Thresholds 4 and 5 both get all five training examples right; keep the smaller, 4.",
-     "test-3": "Two training examples share x = 2 with different labels. Count both; no threshold gets all three."
+     "test-1": "Choose on the training lists only: there 4 and 5 both get all five right, and a tie keeps the smaller, 4.",
+     "test-3": "Two training examples share x = 2 with different labels. Count both; no threshold gets all three.",
+     "test-6": "Try t = 10 too: `range(11)` runs from 0 to 10, and here only t = 10 gets both training examples right."
     }
    },
    "explain": {
