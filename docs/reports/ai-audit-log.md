@@ -12,3 +12,4 @@
 | ml-int | L1 to L3 | 3 | 1 | 2 | 0 | 3 | 54 (all fixed before the audit) | 0 | pending fix pass and fix-pass read (1 new wrong in 3 levels: rule met) | 1 | 2 |  |
 | backprop | L1 to L4 | 1 | 2 | 4 | 1 | 6 | 19 (all fixed before the audit) | 1 | no (2 new wrong in 4 levels; fix pass 7 fixed, 0 disputed; read finding fixed; round 2 due) | 2 | 5 | 20 rows, 0 wrong, 2 imprecise (fixed) |
 | cnn | L1 to L3 | 1 | 3 | 5 | 1 | 9 | 23 (all fixed before the audit) | 0 | no (3 new wrong, all minor; fix pass then round 2) | 0 | 9 |  |
+| ai-safety | L1 to L3 | 1 | 1 | 9 | 0 | 7 | 18 (all fixed before the audit) | 3 | pending fix pass and fix-pass read (1 new wrong in 3 levels: rule met; 11 rows paper or policy not reachable) | 0 | 10 |  |
