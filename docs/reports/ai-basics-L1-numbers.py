@@ -299,12 +299,15 @@ lv.claim(n_tr + n_te == n_all, f'l4 q-keep-back: {n_tr:g} + {n_te:g} = {n_all:g}
 # review-1 r-km-miles: 0.6214 is one kilometre in miles (1 mile = 1.609344 km exactly), to four places
 km = grab('review', item('review', 'r-km-miles') + '.prose', r'multiplying by (\d+\.\d+)')[0]
 lv.claim(round(1 / 1.609344, 4) == km, f'review-1 r-km-miles: 1/1.609344 = {1 / 1.609344:.6f} rounds to {km}', covers=[km])
-# homework-1 h-accuracy byKey test-4: the agreement count, length and share of the hidden test's own lists
+# homework-1 h-accuracy byKey test-1 (the returns-the-count mutant): agreements, length and share of the hidden test's own lists
 hw = node_at('homework', item('homework', 'h-accuracy'))
-p4, l4l = eval(hw['widget']['tests'][3]['call'].replace('accuracy', ''))
-agree, length, sh = grab('homework', item('homework', 'h-accuracy') + '.feedback.byKey.test-4', r'(\d+) of the (\d+) positions agree, so ([\d.]+)')
-lv.claim((agree, length, sh) == (sum(a == b for a, b in zip(p4, l4l)), len(p4), sum(a == b for a, b in zip(p4, l4l)) / len(p4)),
-         f'homework-1 test-4 line: {agree:g} of {length:g} agree, {sh}', covers=[agree, length, sh])
+p1, l1l = eval(hw['widget']['tests'][0]['call'].replace('accuracy', ''))
+agree, length, sh = grab('homework', item('homework', 'h-accuracy') + '.feedback.byKey.test-1', r'how many agree, (\d+), not the share: divide by the length, (\d+), to get ([\d.]+)')
+lv.claim((agree, length, sh) == (sum(a == b for a, b in zip(p1, l1l)), len(p1), sum(a == b for a, b in zip(p1, l1l)) / len(p1)) == (agree, length, float(hw['widget']['tests'][0]['expect'])),
+         f'homework-1 test-1 line: {agree:g} of {length:g} agree, {sh}', covers=[agree, length, sh])
+# l3 Count in code byKey test-1 (the ">" mutant): at t = 0 the key is 5 and the strict slip gives 6
+a5, a6 = grab('l3', scr('l3', 'Count in code') + '.feedback.byKey.test-1', r'only the (\d+) spam emails are right\. If you got (\d+)')
+lv.claim((a5, a6) == (right(0, TR, SP), right_a(0, TR, SP, strict=True)), f'l3 count_correct test-1 line: {a5:g} right, {a6:g} with ">"', covers=[a5, a6])
 # homework-1 h-long-league: a 20-team league plays each other home and away, 20 x 19 = 380 matches; the model's 300 + 80 split uses all of them
 TEAMS = 20
 m380 = grab('homework', item('homework', 'h-long-league') + '.prompt', r"last season's (\d+) matches")[0]
