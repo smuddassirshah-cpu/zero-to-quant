@@ -12,6 +12,10 @@ test; an exception inside test N is `test-N`; `error` only when the code does no
 programs (mutants) per widget. All of them (95 mutants, 14 solutions) were also run through the page grader itself (Pyodide 0.27.7,
 tools/code-runner.mjs): the keys agree with this harness for every one.
 
+Fix pass (round 1): the checks that failed on findings 1, 3, 4 and 5 now also read the corrected text and test it (seeded
+network spreads over seeds 0 to 19, nested knot sets, the l7 pointer, load-only `byKey.error` lines reached by a syntax slip),
+and the three hidden tests and `mutants` added for finding 10 are checked in the widgets themselves.
+
 Run from the repo root:  python docs/reports/stat-learning-L4-concepts.py [--fast]
 Needs NumPy, SciPy and scikit-learn 1.6 (the session venv). About ten minutes (the network mutants dominate); --fast uses fewer fresh seeds.
 """
@@ -396,9 +400,10 @@ M[N].append(('two-things', 'returns two things, not three', _hk.replace('return 
 ERR_MUTANT = {A: 'no-return', B: 'bad-kernel', Cc: 'bad-slice', D: 'no-guard', E: 'no-squareform', F: 'no-T', G: 'bad-relu', H: 'int-width',
               I: 'whole-tuple', Jj: 'flat-x', K: 'three', L: 'bad-slice', N: 'two-things', O: 'no-asarray'}
 # the mistake each `byKey.test-N` line names -> the mutant that makes it
-TESTN_MUTANT = {(D, 'test-10'): 'l1', (H, 'test-6'): 'seed-0', (H, 'test-7'): 'no-alpha', (K, 'test-6'): 'reuse', (L, 'test-6'): 'leak-fit-all'}
+TESTN_MUTANT = {(D, 'test-10'): 'l1', (H, 'test-6'): 'seed-0', (H, 'test-7'): 'no-alpha', (K, 'test-6'): 'reuse', (L, 'test-6'): 'leak-fit-all',
+                (Cc, 'test-6'): 'fixed-100', (D, 'test-11'): 'inertia-nearest', (G, 'test-6'): 'guard-on-w1'}  # last three: tests added by the fix pass
 # wrong programs that must fail some hidden test (a pass is a test gap, reported as a NOTE and a finding)
-MUST_FAIL = {(Cc, 'fixed-100'), (D, 'inertia-nearest'), (G, 'guard-on-w1'), (H, 'iter-200')}
+MUST_FAIL = {(H, 'iter-200')}  # the fix pass closed the gaps of fixed-100, inertia-nearest and guard-on-w1 with a hidden test each
 # programs that are right although they differ from the model solution (must pass)
 EQUIVALENT = {(H, 'int-width'), (N, 'no-stop'), (N, 'centre-shift-stop')}
 
@@ -609,6 +614,9 @@ has(F15, 'quiz[3].explain.text', round(40 / 0.3), 0.5, 'ratio of the spreads')
 p8 = at(F15, 'screens[8].prose'); l4 = json.dumps(doc('l4-nearest-neighbours')); l7 = json.dumps(doc('l7-shrinking'))
 if 'as we chose $k$ for nearest neighbours' in p8:
     check(F15 + ' | screens[8].prose course pointer', 'validation' in l4, 'l4 chooses k by test error ("%s") and never uses a validation split; the validation block first chooses lambda in l7 (%d uses)' % (at('course', 'lessonObjectives.l4-nearest-neighbours'), l7.count('validation')))
+else:  # fix pass: the pointer names l7, where Ridge's lambda is picked on a validation block
+    check(F15 + ' | screens[8].prose course pointer (fix pass)', 'as we chose $\\lambda$ for ridge' in p8 and 'Picking $\\\\lambda$ on a validation block' in l7 and 'Ridge(alpha=a)' in l7,
+          'pointer "%s" must name a lesson that chose its setting on validation rows' % p8[:90])
 
 # ---------------------------------------------------------------------------------------------------------
 # 3. l16: k-means, inertia, linkage
@@ -660,6 +668,9 @@ for meth in ('single', 'complete', 'average'):
     check(F16 + ' | screens[6].explain heights, ' + meth, all(any(abs(v - x) < 1e-9 for x in ex6) for v in h[1:]), 'merge heights %s' % h)
 check(F16 + ' | screens[7].widget cut at 0.70', (int((linkage(squareform(D5), 'complete')[:, 2] > 0.70).sum()) + 1, int((linkage(squareform(D5), 'single')[:, 2] > 0.70).sum()) + 1) == (at(F16, 'screens[7].widget.answer'), at(F16, 'screens[7].widget.wrong[0].value')), 'groups under complete and single linkage')
 
+x1 = at(F16, 'screens[9].feedback.byKey.x1'); m9 = re.search(r'the mean, (\d+) for (\d+), (\d+), (\d+), whose median is (\d+)', x1)
+check(F16 + ' | screens[9].feedback.byKey.x1 example separates the mean from the median (fix pass)', bool(m9) and float(m9.group(1)) == np.mean([float(v) for v in m9.group(2, 3, 4)]) and float(m9.group(5)) == np.median([float(v) for v in m9.group(2, 3, 4)]) and m9.group(1) != m9.group(5), x1[-70:])
+
 # ---------------------------------------------------------------------------------------------------------
 # 4. l17: a small network. Network scores differ a little between runtimes (the lesson says so); the page-runtime values of
 #    the lesson were checked in Pyodide through tools/code-runner.mjs (see the audit file). Here: seed and width behaviour.
@@ -680,6 +691,26 @@ if m_:
     check(F17 + ' | screens[8].feedback.correct "two units stay near %s" (fresh model seeds)' % m_.group(1), near > NS / 2, 'two units on seeds 1 to %d: %d near %s; median %.3f, range %.3f to %.3f' % (NS, near, m_.group(1), np.median(two), min(two), max(two)))
     near3 = sum(abs(v - float(m_.group(2))) <= 0.05 for v in three)
     check(F17 + ' | screens[8].feedback.correct "three jump to %s" (fresh model seeds)' % m_.group(2), near3 >= 0.9 * NS, 'three units on seeds 1 to %d: %d near %s, %d at 0.93 or more' % (NS, near3, m_.group(2), sum(v >= 0.93 for v in three)))
+# fix pass: the line now names seed 0 and gives the spread over seeds 0 to 19 (page runtime, tools/code-runner.mjs: two units
+# 0.5067 to 0.8367, three 0.7667 to 0.9733 with 9 of 20 at 0.93 or more, eight 0.9533 to 0.9733; natively the same ranges)
+m2 = re.search(r'With seed 0, one or two units score near (\d\.\d+), three (\d\.\d+) and eight (\d\.\d+)\. Over seeds 0 to (\d+), two units score (\d\.\d+) to (\d\.\d+) and three (\d\.\d+) to (\d\.\d+)\. Eight score (\d\.\d+) to (\d\.\d+)', fc)
+check(F17 + ' | screens[8].feedback.correct names its seed (fix pass)', bool(m_) or bool(m2), 'line "%s"' % fc[:90])
+check(F17 + ' | screens[8].prose names seed 0 (fix pass)', 'test accuracy at seed 0' in at(F17, 'screens[8].prose'), 'prose')
+if m2:
+    g2 = [float(v) for v in m2.groups()]; S2 = range(0, int(g2[3]) + 1) if not FAST else range(0, 6)
+    sp2 = {h: [mlp(h, s, RT, RE)[1] for s in S2] for h in (2, 3, 8)}
+    for i, h in ((0, 2), (1, 3), (2, 8)):
+        check(F17 + ' | screens[8].feedback.correct seed 0, %d units' % h, abs(sp2[h][0] - g2[i]) <= 0.02 if h < 3 else abs(sp2[h][0] - g2[i]) <= 4 / 300 + 0.005, 'native %.4f, stated %s' % (sp2[h][0], g2[i]))
+    if not FAST:
+        for (lo_, hi_), h in (((g2[4], g2[5]), 2), ((g2[6], g2[7]), 3), ((g2[8], g2[9]), 8)):
+            check(F17 + ' | screens[8].feedback.correct %d units over seeds 0 to %d span %s to %s' % (h, g2[3], lo_, hi_), abs(min(sp2[h]) - lo_) <= 4 / 300 + 0.005 and abs(max(sp2[h]) - hi_) <= 4 / 300 + 0.005,
+                  'native %.4f to %.4f' % (min(sp2[h]), max(sp2[h])))
+        k3 = sum(v >= 0.93 for v in sp2[3])
+        check(F17 + ' | screens[8].explain "three units find that triangle on only some seeds"', 0.2 * len(S2) <= k3 <= 0.8 * len(S2), 'three units at 0.93 or more on %d of %d seeds' % (k3, len(S2)))
+ex8 = at(F17, 'screens[8].explain.text')
+m3 = re.search(r'seed 0 stops at (\d\.\d+) and seed 1 reaches (\d\.\d+)', ex8)
+if m3:
+    check(F17 + ' | screens[8].explain seed 0 and seed 1 with three units', abs(mlp(3, 0, RT, RE)[1] - float(m3.group(1))) <= 0.006 and abs(mlp(3, 1, RT, RE)[1] - float(m3.group(2))) <= 0.006, 'native %.4f, %.4f' % (mlp(3, 0, RT, RE)[1], mlp(3, 1, RT, RE)[1]))
 one = [mlp(1, s, RT, RE)[1] for s in range(1, NS + 1)]; eight = [mlp(8, s, RT, RE)[1] for s in range(0, 6)]
 check(F17 + ' | screens[8].explain one unit cannot close a region', max(one) < 0.75, 'one unit, best of %d seeds %.3f' % (NS, max(one)))
 check(F17 + ' | screens[8] eight units 0.96 to 0.97', min(eight) >= 0.95, 'eight units over six seeds %.3f to %.3f' % (min(eight), max(eight)))
@@ -731,6 +762,22 @@ for s in range(600, 600 + N):
     xa, ya = make_impact(200, s); t_ = [sp(k, xa, ya).score(xa[:, None], ya) for k in range(2, 41)]
     nonmono += (np.diff(t_) < -1e-9).any()
 note(F18 + ' | screens[5]', 'fresh impact samples whose training R2 falls somewhere between 2 and 40 knots: %d of %d' % (nonmono, N))
+# fix pass: the claims now are "rises at each bar", "test fit falls after 3 knots" and "adding knots to those already
+# there never lowers training R2". SplineTransformer's uniform knots for k are a subset of those for 2k - 1 (nested spaces).
+if 'rises at each bar' in at(F18, 'screens[5].widget.options[0].text'):
+    tb = [b18['train'][k] for k in ('2', '3', '5', '10', '40')]
+    check(F18 + ' | screens[5].widget.options[0].text training R2 rises across the five bars', all(a < b for a, b in zip(tb, tb[1:])), 'bars %s' % tb)
+if 'test fit falls after 3 knots' in at(F18, 'screens[5].widget.options[1].why'):
+    te_ = [b18['test'][k] for k in ('3', '5', '10', '40')]
+    check(F18 + ' | screens[5].widget.options[1].why test fit falls after 3 knots', all(a > b for a, b in zip(te_, te_[1:])) and te_[0] == max(b18['test'].values()), 'test bars %s' % te_)
+if 'Adding knots to those already there never lowers training $R^2$' in at(F18, 'summary.ideas[1]'):
+    kn_ok = all(np.allclose(SplineTransformer(n_knots=k).fit(x[:, None]).bsplines_[0].t[3:-3][::1], SplineTransformer(n_knots=2 * k - 1).fit(x[:, None]).bsplines_[0].t[3:-3][::2]) for k in range(2, 21))
+    nest = all(trn[2 * k - 1 - 2] >= trn[k - 2] - 1e-12 for k in range(2, 21))
+    bad_ = 0
+    for s in range(600, 600 + (5 if FAST else 30)):
+        xa, ya = make_impact(200, s)
+        bad_ += any(sp(2 * k - 1, xa, ya).score(xa[:, None], ya) < sp(k, xa, ya).score(xa[:, None], ya) - 1e-9 for k in (2, 3, 5, 10))
+    check(F18 + ' | summary.ideas[1] nested knots never lower training R2 (lesson rows and fresh samples)', kn_ok and nest and bad_ == 0, 'knot sets nested %s; lesson rows %s; fresh samples with a fall %d' % (kn_ok, nest, bad_))
 vals = {k: sp(k, x[:150], y[:150]).score(x[150:, None], y[150:]) for k in (2, 3, 5, 10, 40)}
 e5 = at(F18, 'screens[5].explain.text')
 check(F18 + ' | screens[5].explain validation picks 5', max(vals, key=vals.get) == 5 and round(vals[5], 4) in nums(e5) and round(vals[3], 4) in nums(e5), 'validation R2 %s' % {k: round(v, 4) for k, v in vals.items()})
@@ -777,6 +824,9 @@ if not FAST:
 check(F19 + ' | screens[3].explain "the other four average between 0.90 and 0.93"', all(0.895 <= v <= 0.935 for v in np.delete(res, 1, 1).mean(0)), 'means [logistic, svm, net, additive] %s' % np.delete(res, 1, 1).mean(0).round(3))
 if 'distance-based learners most' in at(F19, 'summary.ideas[1]'):
     note(F19 + ' | summary.ideas[1]', '"distance-based learners" (plural): over %d fresh wide samples k-NN averages %.3f but the RBF SVM %.3f, level with logistic %.3f and the network %.3f' % (N, res[:, 1].mean(), res[:, 2].mean(), res[:, 0].mean(), res[:, 3].mean()))
+if 'hurt nearest neighbours most, on average over samples' in at(F19, 'summary.ideas[1]'):  # fix pass
+    check(F19 + ' | summary.ideas[1] nearest neighbours hurt most on wide data (fresh seeds)', res.mean(0).argmin() == 1 and np.delete(res, 1, 1).mean(0).min() - res[:, 1].mean() > 0.02,
+          'means [logistic, k-NN, svm, net, additive] %s' % res.mean(0).round(3))
 N = 8 if FAST else 30; d_ = []
 for i in range(N):
     tr, te = make_noise(300, 200 + 2 * i), make_noise(300, 201 + 2 * i); base = max(te[1].mean(), 1 - te[1].mean())
@@ -814,6 +864,7 @@ for name, mk in BARE.items():
     fitc[name] = dmax > 1e-6; scorec[name] = sc
 for r in at(F19, 'screens[6].widget.rows'):
     check(F19 + ' | screens[6] "%s": fit depends on units = %s' % (r[0], r[1]['answer']), fitc[r[0]] == (r[1]['answer'] == 'yes'), 'bare fit changes with the units: %s' % fitc[r[0]])
+check(F19 + ' | screens[6].question asks about the bare fit (fix pass)', 'Without a scaler in front' in at(F19, 'screens[6].question') and "learner's fit change" in at(F19, 'screens[6].question'), at(F19, 'screens[6].question')[:90])
 if 'score change' in at(F19, 'screens[6].question'):
     note(F19 + ' | screens[6].question', 'asks whether the SCORE changes: bare logistic regression changes its fit but its test accuracy on %d of 3 panels (street, rings, quadrants; one feature times 1000); and every learner of this lesson sits after StandardScaler (screens[0].prose), where no score changes' % scorec['logistic regression'])
 has(F19, 'screens[4].hints[1].text', math.sqrt(.55 * .45 / 300), 0.00006, 'standard error'); has(F19, 'summary.formula.note', round(tstat(.5567, .55, 300), 2), 0.006, 't')
@@ -848,9 +899,13 @@ for (f, p), muts in M.items():
             if k is None: note(site, 'TEST GAP: wrong program "%s" (%s) passes every hidden test' % (name, what_[name]))
         else:
             check(site + ' mutant "%s" fails' % name, k is not None, 'wrong program (%s) passes every hidden test' % what_[name])
-    if 'error' in bk:
+    if 'error' in bk and bk['error'].startswith('Your code did not load'):  # fix pass: load-only line; a syntax slip must reach it
+        sol = spec['solution']; mdef = re.search(r'^def [^\n]*\):\n', sol, re.M)
+        slip = sol[:mdef.end() - 2] + '\n' + sol[mdef.end():]
+        check(site.replace('.widget', '.feedback.byKey.error') + ' load-only line reached by a syntax slip', grade(spec, slip) == 'error', 'the def line without its colon gives %s' % grade(spec, slip))
+    elif 'error' in bk:
         k = keys[ERR_MUTANT[(f, p)]]
-        check(site.replace('.widget', '.feedback.byKey.error'), k == 'error', 'the line "%s" names a run-time mistake (%s); the page gives key %s for it, never "error" (which fires only when the code does not load)' % (bk['error'][:70], what_[ERR_MUTANT[(f, p)]], k))
+        check(site.replace('.widget', '.feedback.byKey.error'), k == 'error','the line "%s" names a run-time mistake (%s); the page gives key %s for it, never "error" (which fires only when the code does not load)' % (bk['error'][:70], what_[ERR_MUTANT[(f, p)]], k))
     for tk in [k for k in bk if k.startswith('test-')]:
         mname = TESTN_MUTANT.get(((f, p), tk))
         check(site.replace('.widget', '.feedback.byKey.' + tk), mname is not None and keys[mname] == tk, 'named mistake first fails %s' % (mname and keys[mname]))
@@ -866,7 +921,15 @@ for ((f, p), name), t in EXTRA.items():
     t = dict(t, expect=repr(val)); src = [s for n, w, s in M[(f, p)] if n == name][0]
     spec2 = dict(spec, tests=[t])
     check('%s | %s proposed test %s' % (f, p, t['call']), grade(spec2, spec['solution']) is None and grade(spec2, src) == 'test-1' and grade(spec2, spec['starter']) is not None, 'expect %s' % t['expect'])
-    note('%s | %s' % (f, p), 'proposed hidden test {"call": "%s", "expect": "%s"} fails "%s" and passes the solution' % (t['call'], t['expect'], name))
+    # fix pass: the test is in the widget, last, with the solution's value as its expect
+    last = spec['tests'][-1]
+    check('%s | %s hidden test added (fix pass)' % (f, p), last['call'] == t['call'] and _close(eval(last['expect'], g), val, None), 'last test %s' % last)
+# fix pass: every JSON `mutants` entry first fails its named test in this harness, and its test has a byKey line
+for (f, p) in M:
+    spec = at(f, p); bk = at(f, p.rsplit('.', 1)[0]).get('feedback', {}).get('byKey', {})
+    for mu in spec.get('mutants', []):
+        k = grade(spec, mu['source'])
+        check('%s | %s.mutants test %d' % (f, p, mu['test']), k == 'test-%d' % mu['test'] and 'test-%d' % mu['test'] in bk, 'mutant (%s) gives %s' % (mu.get('symptom'), k))
 
 print('%d checks, %d failed, %d notes' % (COUNT[0], len(FAILS), len(NOTES)))
 sys.exit(1 if FAILS else 0)
