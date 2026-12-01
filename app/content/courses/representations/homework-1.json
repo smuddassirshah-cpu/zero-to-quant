@@ -131,6 +131,16 @@
       "source": "import numpy as np\n\n\ndef similar_stocks(R, k, dim, seed):\n    X = 100 * np.asarray(R, dtype=float)\n    X = X - X.mean(axis=0)\n    C = X.T @ X / len(X)\n    n = len(C)\n    M = 1.0 - np.eye(n)\n    E = 0.1 * np.random.default_rng(seed).standard_normal((n, dim))\n    for _ in range(300):\n        D = (E @ E.T - C) * M\n        E = E - 0.5 * 4 * D @ E / (n * (n - 1))\n    length = np.sqrt((E ** 2).sum(axis=1))\n    ok = length >= 0.25\n    out = []\n    for i in range(n):\n        if not ok[i]:\n            out.append([])\n            continue\n        s = [(-(E[i] @ E[j]) / (length[i] * length[j]), j) for j in range(n) if j != i and ok[j]]\n        out.append([j for _, j in sorted(s)[:k]])\n    return out\n",
       "test": 10,
       "symptom": "Fits the covariance in percent, not the correlation, so each stock's own scale changes its row and the lists."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef similar_stocks(R, k, dim, seed):\n    X = np.asarray(R, dtype=float)\n    X = X - X.mean(axis=0)\n    X = X / np.sqrt((X ** 2).sum(axis=0))\n    C = X.T @ X\n    n = len(C)\n    M = 1.0 - np.eye(n)\n    E = 0.1 * np.random.default_rng(seed).standard_normal((n, dim))\n    for _ in range(300):\n        D = (E @ E.T - C) * M\n        E = E - 10.0 * 4 * D @ E / (n * (n - 1))\n    length = np.sqrt((E ** 2).sum(axis=1))\n    ok = length >= 0.25\n    U = np.where(ok[:, None], E / np.where(ok, length, 1.0)[:, None], 0.0)\n    S = U @ U.T\n    S[:, ~ok] = -np.inf\n    np.fill_diagonal(S, -np.inf)\n    out = []\n    for i in range(n):\n        if not ok[i]:\n            out.append([])\n            continue\n        order = [int(j) for j in np.argsort(S[i], kind=\"stable\") if S[i, j] > -np.inf]\n        out.append(order[:k])\n    return out\n",
+      "test": 3,
+      "symptom": "Sorts the cosines from smallest up, so each list holds the least similar stocks."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef similar_stocks(R, k, dim, seed):\n    X = np.asarray(R, dtype=float)\n    X = X - X.mean(axis=0)\n    X = X / np.sqrt((X ** 2).sum(axis=0))\n    C = X.T @ X\n    n = len(C)\n    M = 1.0 - np.eye(n)\n    E = 0.1 * np.random.default_rng(seed).standard_normal((n, dim))\n    for _ in range(300):\n        D = (E @ E.T - C) * M\n        E = E - 10.0 * 4 * D @ E / (n * (n - 1))\n    length = np.sqrt((E ** 2).sum(axis=1))\n    ok = length >= 0.25\n    U = np.where(ok[:, None], E / np.where(ok, length, 1.0)[:, None], 0.0)\n    S = U @ U.T\n    S[:, ~ok] = -np.inf\n    S[S > 1.0 - 1e-9] = -np.inf\n    out = []\n    for i in range(n):\n        if not ok[i]:\n            out.append([])\n            continue\n        order = np.argsort(-S[i], kind=\"stable\")\n        out.append([int(j) for j in order[:k] if S[i, j] > -np.inf])\n    return out\n",
+      "test": 5,
+      "symptom": "Leaves a stock out by dropping every cosine of 1, which also drops its exact twin."
      }
     ],
     "data": {
@@ -143,11 +153,13 @@
     "generic": "Not quite. Read the first failing test.",
     "byKey": {
      "test-6": "The noise-only stock (index 30) has a very short row: give it `[]` and keep it out of every list.",
-     "test-5": "Stock 30 copies stock 0 exactly, so each must be the other's nearest.",
+     "test-5": "Stock 30 copies stock 0 exactly, so each must be the other's nearest: leave a stock out by its index, not by a cosine of 1.",
      "test-1": "Return one list per stock, each of length `k` (or empty for a guarded stock).",
-     "test-3": "Fewer than 85% of neighbours share a sector. Check that you demean the returns and rank by cosine.",
+     "test-3": "Fewer than 85% of neighbours share a sector: rank with the largest cosine first, not the smallest.",
      "test-9": "A stock with weak but real loadings has a row about 0.4 long. That clears the 0.25 guard, so it gets a list. Cosine then puts it in most lists of its sector.",
-     "test-10": "Scaling each stock's returns by its own positive factor must not change any list: fit the correlations, not the covariances."
+     "test-10": "Scaling each stock's returns by its own positive factor must not change any list: fit the correlations, not the covariances.",
+     "test-2": "Each stock is listed as its own neighbour: set its cosine with itself to minus infinity before ranking.",
+     "test-8": "Adding a constant to each stock's returns changed the lists: demean each column before you divide by its length."
     }
    },
    "explain": {
@@ -220,6 +232,11 @@
       "source": "import numpy as np\n\n\ndef nearest_for_queries(E, Q, k):\n    E = np.asarray(E, dtype=float)\n    ne = np.sqrt((E ** 2).sum(axis=1, keepdims=True))\n    U = np.where(ne > 0, E / np.where(ne > 0, ne, 1.0), 0.0)\n    out = []\n    for q in np.asarray(Q, dtype=float):\n        nq = np.sqrt(q @ q)\n        if nq == 0:\n            out.append([])\n            continue\n        s = U @ (q / nq)\n        out.append([int(j) for j in np.argsort(s, kind=\"stable\")[::-1][:k]])\n    return out\n",
       "test": 3,
       "symptom": "Reverses a stable sort, which sends ties to the later row."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef nearest_for_queries(E, Q, k):\n    E = np.asarray(E, dtype=float)\n    ne = np.sqrt((E ** 2).sum(axis=1, keepdims=True))\n    U = E / ne\n    out = []\n    for q in np.asarray(Q, dtype=float):\n        nq = np.sqrt(q @ q)\n        if nq == 0:\n            out.append([])\n            continue\n        s = U @ (q / nq)\n        out.append([int(j) for j in np.argsort(-s, kind=\"stable\")[:k]])\n    return out\n",
+      "test": 4,
+      "symptom": "Divides by every row's length with no guard, so the zero row's NaN cosine sorts last."
      }
     ]
    },
@@ -229,7 +246,7 @@
     "byKey": {
      "test-2": "A zero query has no direction: return `[]` for it.",
      "test-3": "Row 1, $(10, 1)$, is long but not as close in direction as rows 0 and 3. Rank by cosine, so normalise the rows of `E`.",
-     "test-4": "Rows 0 and 2 tie in size, but the zero row has cosine 0: order is 0, 1, 2."
+     "test-4": "Row 1 of `E` is zero: give it cosine 0, not NaN, so the order is 0, 1, 2."
     }
    },
    "explain": {
