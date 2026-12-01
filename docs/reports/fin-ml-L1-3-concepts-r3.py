@@ -200,12 +200,14 @@ printed(L2, 'screens[5].feedback.byKey.same', r'and ([\d.]+)% of wild', wild_to 
 printed(L2, 'screens[5].hints[2].text', r'Wild: ([\d.]+)\.', wild_to, what='wild time-out share (%d of %d)' % (fx['wild']['n0'], fx['wild']['n']))
 printed(L2, 'screens[5].hints[2].text', r'Calm: ([\d.]+) time-outs', fx['calm']['tm'], what='calm time-out share')
 dsd = [sr1[:250].std(ddof=1) * 100, sr1[250:].std(ddof=1) * 100]
-printed(L2, 'screens[5].widget.options[2].why', r'It is ([\d.]+) calm days', 2 / dsd[0], what='2% in calm daily sds')
-printed(L2, 'screens[5].widget.options[2].why', r'and (\d+) wild day', 2 / dsd[1], what='2% in wild daily sds')
+printed(L2, 'screens[5].widget.options[2].why', r'It is ([\d.]+) daily standard deviations when calm', 2 / dsd[0], what='2% in calm daily sds')
+printed(L2, 'screens[5].widget.options[2].why', r'and (\d+) when wild', 2 / dsd[1], what='2% in wild daily sds')
 printed(L2, 'screens[5].explain.text', r'take ([\d.]+) days on average', fx['calm']['days'], what='calm days held, fixed')
 printed(L2, 'screens[5].explain.text', r'wild ones ([\d.]+)\.', fx['wild']['days'], what='wild days held, fixed')
 printed(L2, 'screens[5].explain.text', r'time-outs ([\d.]+) and', sgm['calm']['tm'], what='calm time-outs, scaled')
-printed(L2, 'screens[5].explain.text', r'and ([\d.]+), about', sgm['wild']['tm'], what='wild time-outs, scaled')
+printed(L2, 'screens[5].explain.text', r'and ([\d.]+), holding', sgm['wild']['tm'], what='wild time-outs, scaled')  # r4 fix pass: text now 'holding 5.6 and 5.7 days'
+printed(L2, 'screens[5].explain.text', r'holding ([\d.]+) and', sgm['calm']['days'], what='calm days held, scaled')
+printed(L2, 'screens[5].explain.text', r'holding [\d.]+ and ([\d.]+) days', sgm['wild']['days'], what='wild days held, scaled')
 check(L2 + ' | screens[5].explain.text (about 5.6 days each)', abs(sgm['calm']['days'] - 5.6) < 0.15 and abs(sgm['wild']['days'] - 5.6) < 0.15, 'days held with scaled barriers %.2f, %.2f' % (sgm['calm']['days'], sgm['wild']['days']))
 sh32 = g2['barrier_hit_shares'](g2['triple_barrier_labels'](P21, v21, 3, 2))
 printed(L2, 'screens[8].explain.text', r'(\d+)% of labels are', sh32[2] * 100, what='time-outs at k=3, h=2')

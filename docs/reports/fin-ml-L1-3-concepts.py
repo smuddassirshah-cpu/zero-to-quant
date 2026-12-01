@@ -141,7 +141,7 @@ check('l1 s4 counts beyond ±1% in each half', (int((abs(calm) > .01).sum()), in
 key(l1, 'screens[4].widget.rows[0][3]', rows[0][2] / rows[0][1]); key(l1, 'screens[4].widget.rows[1][3]', rows[1][2] / rows[1][1])
 sr_ = rp[1:] / rp[:-1] - 1
 t5 = (sr_[:250].std(ddof=1) * math.sqrt(5) * 100, sr_[250:].std(ddof=1) * math.sqrt(5) * 100)
-n5 = nums(S[5]['prose'])
+n5 = [None, None] + [float(x) for x in re.search(r'is ([\d.]+)% in the calm half and ([\d.]+)% in the wild half', S[5]['prose']).groups()]   # r4 fix pass: the prose now also prints sqrt{5}
 check('l1 s5 typical five-day moves are sqrt(5) daily sds of each half', near(t5[0], n5[2], 0.03) and near(t5[1], n5[3], 0.03), t5)
 check('l1 s4 "about 3.7 times larger" daily moves', near(sr_[250:].std() / sr_[:250].std(), nums(S[4]['prose'])[1], 0.1), sr_[250:].std() / sr_[:250].std())
 check('l1 s5 key: 1% in typical moves', has(S[5]['widget']['options'][0]['text'], 1 / n5[2], 2) and has(S[5]['widget']['options'][0]['text'], 1 / n5[3], 2))
