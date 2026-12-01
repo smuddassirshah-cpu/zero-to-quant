@@ -219,3 +219,61 @@ Gates at the fix commit:
 - `grade-all --code --strict-feedback --file`: 0 failures on each of the 8 edited files.
 - Playthrough desktop and `--mobile` of the 8 edited lessons: 16 of 16 green.
 - Inbox: nothing new (the auditor's module-patch item covers finding 1's limit).
+
+## Fix-pass read
+
+Range `51bcf7d..f380a62`, course folder plus the changed lines of `docs/reports/validation-L1-3-concepts.py` and `-r2.py`, read blind (audit text, reviews and ledgers unopened). Method: every changed string, key, slip and script line is a row; numbers recomputed with the venv Python by the reader's own script (not the fixer's); the l6 code lines replayed through `grade-all --code --file` with seven probe programs added as mutants on a temporary edit (restored), and per test in the venv. Runs: validator 0 errors; `validation-L1-3-concepts.py` 375 checks, 0 failed; `-r2.py` 193 checks, 0 failed; `grade-all --code` on l5, l6, l10 0 failures; voice 0 and 0. No content edited.
+
+| # | Site | Claim | Verdict | Basis |
+|---|---|---|---|---|
+| 1 | l5 `screens[7].prose`, `canvas.state.shade.test` | Fold 2 is the test block; cells r1c4 to r1c6 shaded | correct | The cell row gives days 4, 5, 6 the label 2. |
+| 2 | l5 `screens[7].widget.answer` | Key 9 | correct | Recount: training days later than day 6 are days 7 to 15, nine. |
+| 3 | l5 `screens[7].widget.accept` | Days 7 to 15 are folds 3, 4 and 5, all in training | correct | Cells 7 to 15 carry 3, 3, 3, 4, 4, 4, 5, 5, 5; none is fold 2. |
+| 4 | l5 `widget.wrong.before` 10, `byKey.before` | Counting from day 6, the block's last day | correct | Days 6 to 15 are ten; the line names day 6 as the miscounted day. |
+| 5 | l5 `widget.wrong.earlier` 3, `byKey.earlier` | The wrong side: training days 1 to 3 | correct | Three training days precede day 4. It now differs from the key (with fold 3 both sides were 6). |
+| 6 | l5 `widget.wrong.none` 0, `.all` 12, `byKey.all` | 12 is every training day; only those after day 6 are future | correct | 15 − 3 = 12. Windows at tolerance 0 are 9, 0, 10, 12, 3: no two overlap. |
+| 7 | l5 `screens[7].hints[0..2]` and highlight | Folds 3 to 5 are days 7 to 15; nine days | correct | Highlight ids are r1c7 to r1c15, nine cells, the keyed set. |
+| 8 | l5 `feedback.correct`, `byKey.none` | Nine later days train the model; folds 3 to 5 train the fold-2 model | correct | As row 2. |
+| 9 | l5 `screens[7].explain.canvas.shade` (left unchanged by the move) | On reveal: test block days 7 to 9, future days 10 to 15 | wrong | The reveal still paints fold 3 as the test block with six later days, on a screen whose prose says fold 2 and whose key is nine. See R1. |
+| 10 | l5 `screens[10].explain.text` | Shuffled folds let a flexible model copy neighbours, as the learner's volatility model did | correct | Screen 6 has the learner score a 5-neighbour model on the volatility series both ways; k-nearest neighbours is a flexible fit. |
+| 11 | l5 `quiz[1]` option `seven` | Shuffled CV says about 7 points over the base rate | correct | Recomputed: shuffled 58.1%, base rate of the last 200 days 51.0%, gap 7.1. It stays a wrong option (the honest gap is 1.5). |
+| 12 | l6 `screens[6]` option `always`, `why` | Expanding wins narrowly in folds 2 to 7, including the change fold: more data, steadier coefficients | imprecise | True of the chart (seed 0: expanding lower in folds 2 to 7; day 1,000 is in fold 7's test block). The reason holds for folds 2 to 6 (30 to 38 of 40 fresh seeds) but fold 7's lead is 24 of 40, not separable from chance. See R2. |
+| 13 | l6 `screens[7].widget.how` | Test 6 swaps in a splitter with a short last block; build folds with `TimeSeriesSplit` and keep its import at the top | correct | Replay: the setup rebinds the global name. A correct program importing inside the function fails only test 6 (NameError with no top import; 1.7351 against 1.6775 when the inner import shadows). The solution passes. |
+| 14 | l6 `byKey.test-6`, sentences 1 and 2 | Last test block is 40 days; a mean of fold MSEs weights it like the others | correct | Replay: the fold-MSE program passes tests 1 to 5 (blocks of 136, 166 and 214 are equal, so the two scores agree) and first fails test 6 with 1.6897 against 1.6775. |
+| 15 | l6 `byKey.test-6`, sentence 3 | A program that already joins should keep the starter's import and `cv` line, because the test swaps that name | correct | Replay: the three correct programs that drop or shadow the top import fail test 6 and nothing else, so this line is what they see and its advice makes them pass. Note: the swapped name is `TimeSeriesSplit`; a correct program that renames `cv` still passes. |
+| 16 | l3 `screens[3].explain.text` | The fold sd is about 1.7 to 1.9 times the true noise of the CV mean on data like these | correct | Reader's Monte Carlo, 3,000 fresh `make_loans(200, 15)` sets, sklearn ridge, 5 folds: mean fold sd over sd of the CV mean is 1.67, 1.71, 1.90 at α = 0.01, 10, 30 (sd with divisor k; divisor k − 1 gives 1.87 to 2.13). |
+| 17 | l7 `screens[7].explain.text`, sentence 1 | With h = 1 and no embargo both scores are 4.9685 | correct | `purged_cv_mse(X, y, 50, 1, 0)` on `make_vol(7, h=1)` returns (4.9685, 4.9685). |
+| 18 | l7 same, sentence 2 | Purge and embargo together should cover the lookback: 59 rows after the block for the 60-day average | correct | Derivation: a row i after a block ending at e − 1 has a w-day average holding a block day when i − (w − 1) ≤ e − 1, so w − 1 rows; 59 for w = 60. The code drops (h − 1) + embargo rows after the block. |
+| 19 | l7 same, sentence 3 | With h = 5 ours covered 9 rows: the 5-day average and part of the 20-day one; the embargo moved the score by under 1% | correct | 4 + 5 = 9; the 5-day average needs 4 rows, the 20-day one 19; 7.0581 to 7.0351 is 0.33%. |
+| 20 | l8 `screens[7].explain.text` | "the two parts" for days 0 to 999 and 1,000 to 1,499 | correct | 1,000 and 500 days are not halves. |
+| 21 | l10 `screens[7].feedback.correct` | In every test with columns to choose, leaky is positive and honest below 0 | correct | Tests 1 to 7 expect leaky 0.14 to 0.403 and honest −0.005 to −0.948; test 8 has one column and k = 1. The solution reproduces all eight under `grade-all --code`. |
+| 22 | l11 `quiz[1].explain.text` | Adding the month-114 firm to today's 45 lowers the mean by about 0.5 point a year | correct | Recomputed on `make_panel()`: 45 survivors 13.17%, with F32 (delisted at row 114) 12.68%, a fall of 0.49 point. |
+| 23 | l12 `screens[7].prose` | The best Sharpe of N noise strategies averages less than √(2 ln N)/√T | correct | Standard bound E[max] ≤ √(2 ln N) for N standard normals; quadrature gives 0.846 against 1.482 at N = 3 and 2.161 against 2.716 at N = 40. |
+| 24 | l12 same | The rule runs high by over two fifths for 3 tries and about a fifth for 40 | imprecise | True only as a share of the rule (42.9% and 20.4%). Read as the rule's excess over the true value it is 75% and 26%; the screen's own 1.57 against 1.25 is 26% over. See R3. |
+| 25 | `docs/reports/validation-L1-3-concepts-r2.py` changed lines | Key derived from the canvas; later count differs from earlier count; ten `fix.*` checks | correct | Run: exit 0, 193 checks. The chained comparison in `fix.l7.s7.nine-rows` evaluates as intended (4, 9, 19). Gap: no check reads `screens[7].explain.canvas`, which is how row 9 passed. |
+| 26 | `docs/reports/validation-L1-3-concepts.py` changed lines | Key derived from the canvas; finding-11 check also accepts "covered 9 rows" | correct | Run: exit 0, 375 checks. The added clause passes on a string, with the count 5 − 1 + embargo computed in the pattern. |
+
+Rows 26: correct 23, wrong 1, imprecise 2, misleading 0, unverified 0.
+
+Task checks. l5 key and slips: recomputed from the mistake each line names, all four match, and no window overlaps (rows 2 to 6). l6 lines: both describe what happens truthfully (rows 13 to 15). Probe results per test: solution all pass; correct, import only inside: test 6 NameError; correct, top import kept and shadowed inside: test 6 gives 1.7351; correct, `import sklearn.model_selection as ms`: test 6 NameError; correct, `cv` renamed: all pass; fold-MSE: test 6 gives 1.6897; fold-MSE with inner import: test 6 fails. `grade-all` agrees: only the `cv`-renamed probe is reported (`mutant-passes`), every other probe first fails test 6.
+
+### Follow-ups
+
+R1. `l5-shuffling-lies.json` | `screens[7].explain.canvas.shade` | wrong, minor | The reveal picture was not moved with the test block. After the learner answers 9 it shades days 7 to 9 as the test block and six days as its future. | Row 9; the key, accept line, hints and feedback all say fold 2 and nine days. | Replace the object with:
+```json
+"shade": {
+  "test": { "ids": ["r1c4", "r1c5", "r1c6"], "colour": 4 },
+  "future": { "ids": ["r1c7", "r1c8", "r1c9", "r1c10", "r1c11", "r1c12", "r1c13", "r1c14", "r1c15"], "colour": 6 }
+}
+```
+Add to `validation-L1-3-concepts-r2.py`, after `l5.s7.later-differs-from-earlier`:
+```python
+_ex = s[7]["explain"]["canvas"]["shade"]
+check("l5.s7.explain-canvas", sorted(int(c[3:]) for c in _ex["test"]["ids"]) == _tc and len(_ex["future"]["ids"]) == s[7]["widget"]["answer"])
+```
+
+R2. `l6-walking-forward.json` | `screens[6].widget.options[id=always].why` | imprecise, minor | "More data, steadier coefficients" is given as the reason for fold 7 as well, where the lead is chance. | Row 12: fresh seeds 100 to 139, expanding beats rolling in 30, 32, 36, 38, 38 of 40 for folds 2 to 6 and 24 of 40 for fold 7. | Paste: `"Expanding wins narrowly in folds 2 to 7. Before the change that is more data and steadier coefficients; fold 7 holds the change, and its lead is within noise."`
+
+R3. `l12-too-many-models.json` | `screens[7].prose` | imprecise, minor | "Runs high by a fifth" does not say a fifth of what; the plain reading (over the true value) gives a quarter for 40 tries and three quarters for 3. | Row 24. | Replace the sentence with: `The rule runs high: the true average is over two fifths below it for 3 tries, and about a fifth below it for 40.` The r2 script's `fix.l12.s7.rule-runs-high` strings need the same edit (`"over two fifths below it for 3 tries"`, `"about a fifth below it for 40"`).
+
+Standing observation (no finding): l6 test 6 still fails correct programs that do not use the module-level `TimeSeriesSplit` name. The page now says so truthfully in `how` and `byKey.test-6`, and existing tests are not changed.
