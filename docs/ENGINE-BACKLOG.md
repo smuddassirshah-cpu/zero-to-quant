@@ -3103,3 +3103,12 @@ Status block (engine pass AN; numbers taken after the highest seen, 1304, so pas
 - 1305: done. `tools/validate.mjs` (`EXAM_STRANDS`, `examStrand` in the manifest), `js/engine/mock.js` (style `ai`), AUTHORING section 5, `tools/test-exam-strand.mjs` (CI static job).
 - 1306: done. `js/content.js` (`examStrand`, `examHidden`, `mocks()`), `js/screens/you.js`, `js/screens/prepare.js` (Review reads `mocks()`).
 - 1307: done. `tools/census.mjs`, same test.
+1315. [Should] `fresh-check.mjs` advisory: a code item's reference solution against lesson and drill solutions by Python syntax-tree shape (identifiers, attributes, arguments and constants dropped, order kept), beside 1314's lexical check; skipped with one note where Python is absent. [session AO]
+1316. [Must] Validator error when an exam that is not a mock with `strand: "ai"` (a stage exam or a quant mock) draws from an AI-strand drill or bank item; fixture case and test in CI's static job. [session AO]
+1317. [Should] Learn and Review list AI-strand topics under their own "AI strand" heading within each stage, hidden with the strand switch. [session AO]
+
+Status block (engine pass AO):
+- 1315: done (advisory). `tools/fresh-check.mjs` (`scanCodeAst`), `tools/ast-shape.py`, `tools/test-fresh-check-am.mjs`, AUTHORING "Exam freshness".
+- 1316: done. `tools/validate.mjs` (`verifyDraws`, replaces the stage-only rule of 1261), `tools/test-exam-ai-draw.mjs` (CI static job), `tools/test-strand-ai.mjs` updated, AUTHORING AI strand.
+- 1317: done. `js/screens/learn.js` (`renderTopics`), `js/screens/review.js`, `css/screens/learn.css`, `css/screens/review.css`, `tools/playthrough.mjs` (routes, step 7g), AUTHORING AI strand.
+- Strand exam kind (1305 to 1307): complete in the engine, no gap found; PLAN A9 can drop it. Not an engine item: the three AI mocks already carry `strand: "ai"`.
