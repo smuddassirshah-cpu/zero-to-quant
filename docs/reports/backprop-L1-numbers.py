@@ -15,7 +15,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'app', 'tools'))
 from numbers_lib import Level  # noqa: E402
 
-lv = Level("backprop", 1)
+lv = Level("backprop", 1, coverage="strict")
 E = lv.expect
 
 
@@ -202,6 +202,79 @@ E('problems', 'items[2].parts[3].feedback.correct', round(Vfx(1.26) - Vfx(1.25),
 two('l3 quiz[0] sum of the path derivatives 5 + 1 + 0.5', 5 + 1 + 0.5, 6.5, 1e-12)
 two('l3 quiz[0] true gradient 0.5 * 1 * 5', cd(lambda a_: (a_ * 5 - 1) * 0.5, (2.0,), 0), 2.5)
 E('l3', 'quiz[0].widget.wrong[0].value', 5 + 1 + 0.5)
+
+# ---- Strict coverage (session AO, ENGINE-BACKLOG 1267) ----
+import re as _re
+
+
+def _code_widgets(node):
+    if isinstance(node, dict):
+        if node.get('kind') == 'code' and isinstance(node.get('how'), str):
+            yield node
+        for v in node.values():
+            yield from _code_widgets(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _code_widgets(v)
+
+
+def cover_how_tolerances():
+    """Each tolerance a code widget's `how` states ("within 1e-9", "within 0.01 bits") is read from its hidden tests:
+    a case's tol {rel, abs}, the engine's isclose default rel 1e-9 (code.js) when the case names none, or a bound the widget's
+    own check code compares against (`< 1e-9`, `abs_tol=`) in its prelude, postlude or a case's setup or call."""
+    for fid, doc in lv.files.items():
+        for w in _code_widgets(doc):
+            tols = set()
+            for t in w.get('tests', []):
+                if t.get('compare') == 'isclose':
+                    tol = t.get('tol') or {'rel': 1e-9}
+                    tols.update(float(x) for x in tol.values())
+                tol = t.get('tol')
+                if isinstance(tol, (int, float)):
+                    tols.add(float(tol))
+            code = '\n'.join(str(x) for x in [w.get('prelude', ''), w.get('postlude', '')] + [t.get('setup', '') for t in w.get('tests', [])] + [t.get('call', '') for t in w.get('tests', [])])
+            for m in _re.finditer(r'(?:<=?|abs_tol=|rel_tol=|atol=|rtol=)\s*(\d+(?:\.\d+)?(?:e-?\d+)?)', code):
+                tols.add(float(m.group(1)))
+            for m in _re.finditer(r'(?:within|exact to) (?:an? (?:relative |absolute )?(?:error|tolerance) of )?(\d[\d,]*(?:\.\d+)?(?:e-?\d+)?)', w['how']):
+                x = float(m.group(1).replace(',', ''))
+                lv.claim(any(abs(x - t) <= 1e-12 * max(1, t) for t in tols), f'{fid}: how states tolerance {m.group(1)}, the hidden tests use {sorted(tols)}', covers=[x])
+
+
+cover_how_tolerances()
+
+
+def close(x, y, tol=5e-7):
+    return abs(x - y) <= tol
+
+
+# l1
+lv.claim(close(math.e, 2.71828, 5e-6) and close(math.exp(0.5 * 2), 2.718282) and close(M, 2.718282 + 2.25, 1e-6) and close(M, 4.968282), 'l1: q = e = 2.718282, s = 2.25, M = 4.968282', covers=[2.71828, 2.718282, 2.25, 4.968282, 4.968])
+lv.claim(close(r1, 206 / 200 - 1, 1e-15) and close(r1, 0.03, 1e-12) and close(r2, -0.02, 1e-12) and close(0.6 * r1, 0.018, 1e-12) and close(0.4 * r2, -0.008, 1e-12) and close(R, 0.01, 1e-12) and close(PL, 5000, 1e-6), 'l1 book: 206/200 - 1 = 0.03, 49/50 - 1 = -0.02; 0.018 - 0.008 = 0.01; 500,000 x 0.01 = 5,000', covers=[500000, 200, 50, 206, 49, 206 / 200, 49 / 50, 0.03, 0.02, 0.018, 0.008, 0.01, 5000, 0.6, 0.4])
+# l2
+add = lambda e_, c_: e_ + c_
+lv.claim(close(add(-2.99, 4), 1.01, 1e-12) and close((add(-2.99, 4) - add(-3, 4)) / 0.01, 1, 1e-9), 'l2: e to -2.99 moves d from 1 to 1.01', covers=[2.99, 1.01, 0.01])
+lv.claim(close(1.5 * -1.99, -2.985, 1e-12) and close(1.5 * -1.99 - 1.5 * -2, 0.015, 1e-12) and close(0.015 / 0.01, 1.5, 1e-12), 'l2: b to -1.99 gives e = -2.985, moved 0.015, rate 1.5', covers=[1.99, 2.985, 0.015, 1.5])
+lv.claim(close(1.51 * -2, -3.02, 1e-12) and close((1.51 * -2 + 4) * -3, -2.94, 1e-12) and close(-2.94 - (-3), 0.06, 1e-12), 'l2/l3: a to 1.51 gives e = -3.02, d = 0.98, L = -2.94, up 0.06', covers=[1.51, 3.02, 0.98, 2.94, 0.06])
+lv.claim(close(cd(lambda s_: 2.5 * s_, (40.0,), 0), 2.5, 1e-6) and 2.5 * 40 == 100, 'l2 cost box: rate 2.5 at s = 40; the slip gives the output 2.5 x 40', covers=[2.5, 40])
+lv.claim(close(Pd * 0.001, -0.42098, 5e-6) and close(round(Pd, 2) * 0.001, -0.421, 5e-4) and abs(Pd * 0.001 * 100 + 42) < 0.5, 'l2 bond: -420.98 x 0.001 = -0.42098, about 42p', covers=[0.001, 0.42098, 0.421, 420.98, 42])
+# l3
+lv.claim(close(cd(lambda p1: 500000 * (0.6 * (p1 / 200 - 1) + 0.4 * r2), (206.0,), 0), 500000 * 0.6 * 0.005, 1e-4) and close(1 / 200, 0.005, 1e-15) and close(500000 * 0.6 * 0.005, 1500, 1e-9), 'l3 book: d P&L / d p1 = 500,000 x 0.6 x 0.005 = 1,500', covers=[500000, 200, 50, 0.005, 1500])
+lv.claim(close(Lc(1.5, -2, 3.98, -3) - Lc(1.5, -2, 4, -3), 0.06, 1e-12), 'l3 quiz: c from 4 to 3.98 moves L by 0.06', covers=[3.98, 0.06])
+# l4
+lv.claim(close(q, 0.606531) and close(q * q, 0.367879) and close(2 * q * q, 0.7358, 5e-5) and close(2 * math.exp(-1), gs, 1e-12) and close(1.2131 * q, 0.7358, 5e-5), 'l4: q = e^-0.5 = 0.606531, L = 0.367879; dL/ds = 1.2131 x e^s = 2e^-1 = 0.7358', covers=[0.606531, 0.367879, 0.7358, 1.2131])
+lv.claim(close(cd(lambda u: math.exp(u) * 2, (1.0,), 0), 2 * math.e, 1e-5) and close(2 * math.e, 5.4366, 5e-5), 'l4 quiz: e^1 = 2.71828 passed through w = 2 gives 5.4366', covers=[2.71828, 5.4366])
+# homework-1
+lv.claim(close(-V, -81.8731, 5e-5) and close(-81.8731 * 5, -409.37, 0.005) and close(-5 * V, -409.37, 0.005), 'homework bond: -81.8731 x 5 = -409.37', covers=[81.8731, 409.37])
+lv.claim(close(Lsl(2.0, 3.0, 1.0), 36, 1e-12) and close(cd(Lsl, (2.0, 3.0, 1.0), 0), 36, 1e-4) and close(cd(Lsl, (2.0, 3.0, 1.0), 1), 24, 1e-4) and close(cd(Lsl, (2.0, 3.0, 1.0), 2), 12, 1e-4), 'homework: L = 36; gradients 36, 24, 12 at (2, 3, 1)', covers=[36, 24, 12])
+gt = [t['call'] for t in D('homework')['items'][3]['widget']['tests']]
+lv.claim(any("'x'" in c and c.count("'x'") >= 3 for c in gt), 'homework code: one test uses the leaf x three times, x * x + x', covers=[3])
+lv.claim(D('homework')['items'][4]['widget']['answer'] == 2 * 2000000, 'homework: central differences revalue twice per input', covers=[2, 2000000])
+lv.claim(close(0.51 * 0.8, 0.408, 1e-12) and close(math.exp(0.408) - 1, 0.503807), 'homework nudge: x = 0.51 gives p = 0.408, s = 0.503807', covers=[0.51, 0.408, 0.503807])
+# problems-1
+lv.claim(close(math.log(2), 0.693147) and close(3 * math.log(2), 2.079442) and close(1.5 * 0.02, 0.03, 1e-12) and 2.02 - 2 < 0.0201, 'problems: ln 2 = 0.693147, y = 2.079442; u to 2.02 predicts 0.03', covers=[0.693147, 2.079442, 2.02, 0.02, 0.03])
+lv.claim(close(Vfx(1.25), 8000, 1e-9) and close(1.25 ** 2, 1.5625, 1e-12) and close(-1 / 1.5625, -0.64, 1e-12) and close(200 * 50, 10000, 0) and close(1 / 1.25, 0.8, 1e-12), 'problems fund: 200 x 50 / 1.25 = 8,000; slope -1/1.5625 = -0.64', covers=[200, 50, 1.25, 1.5625, 0.64, 10000, 0.8, 8000])
+lv.claim(close((1.26 - 1.25) * cd(Vfx, (1.25,), 0), -64, 1e-3), 'problems: X from 1.25 to 1.26 predicts -6,400 x 0.01 = -64', covers=[1.26, 6400, 64])
+
 
 lv.check_wrongs()
 lv.report()

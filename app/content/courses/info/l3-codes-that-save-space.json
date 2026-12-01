@@ -1065,6 +1065,11 @@
       "source": "def is_prefix_free(codes):\n    \"\"\"True when no word in codes is the start of another word.\"\"\"\n    for i, a in enumerate(codes):\n        for j, b in enumerate(codes):\n            if a != b and b.startswith(a):\n                return False\n    return True\n",
       "test": 7,
       "symptom": "A repeated word is not noticed as a prefix of its twin."
+     },
+     {
+      "source": "def is_prefix_free(codes):\n    \"\"\"True when no word in codes is the start of another word.\"\"\"\n    for i, a in enumerate(codes):\n        for j, b in enumerate(codes):\n            if i < j and b.startswith(a):\n                return False\n    return True\n",
+      "test": 6,
+      "symptom": "Compares each pair one way round only, so a shorter word listed after a longer one is missed."
      }
     ]
    },
@@ -1088,7 +1093,8 @@
     "byKey": {
      "error": "Your code stopped with an error. Check that the `...` is replaced.",
      "test-6": "Test 6 lists the longer word first. Compare each pair both ways round.",
-     "test-7": "Test 7 repeats a word. A word is the start of an equal word."
+     "test-7": "Test 7 repeats a word. A word is the start of an equal word.",
+     "test-1": "Test 1 is a prefix code but came back False: skip comparing a word with itself, since every word starts itself."
     }
    },
    "explain": {
@@ -1174,6 +1180,11 @@
       "source": "import heapq\n\ndef huffman_lengths(probs):\n    \"\"\"Word lengths of a Huffman code, in the order of probs.\"\"\"\n    heap = [(p, i, [i]) for i, p in enumerate(probs)]\n    heapq.heapify(heap)\n    lengths = [0] * len(probs)\n    count = len(probs)\n    while len(heap) > 1:\n        p1, _, s1 = heapq.heappop(heap)\n        p2, _, s2 = heapq.heappop(heap)\n        for i in s1:\n            lengths[i] += 1    # one level deeper\n        heapq.heappush(heap, (p1 + p2, count, s1 + s2))\n        count += 1\n    return lengths\n",
       "test": 1,
       "symptom": "Only the first merged group gets one level deeper, so the other words come out too short."
+     },
+     {
+      "source": "import heapq\n\ndef huffman_lengths(probs):\n    \"\"\"Word lengths of a Huffman code, in the order of probs.\"\"\"\n    probs = sorted(probs, reverse=True)\n    heap = [(p, i, [i]) for i, p in enumerate(probs)]\n    heapq.heapify(heap)\n    lengths = [0] * len(probs)\n    count = len(probs)\n    while len(heap) > 1:\n        p1, _, s1 = heapq.heappop(heap)\n        p2, _, s2 = heapq.heappop(heap)\n        for i in s1 + s2:\n            lengths[i] += 1    # one level deeper\n        heapq.heappush(heap, (p1 + p2, count, s1 + s2))\n        count += 1\n    return lengths\n",
+      "test": 4,
+      "symptom": "Sorts the chances first, so the lengths come back in sorted order, not in the order of probs."
      }
     ]
    },
@@ -1196,7 +1207,8 @@
     "generic": "Some tests failed. Read the first failing row.",
     "byKey": {
      "error": "Your code stopped with an error. Check that the function returns a list.",
-     "test-4": "Test 4 lists the chances out of order. Keep each length at its symbol's position."
+     "test-4": "Test 4 lists the chances out of order. Keep each length at its symbol's position.",
+     "test-1": "Test 1 has words too short: at each merge every symbol of both merged groups goes one level deeper."
     }
    },
    "explain": {

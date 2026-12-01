@@ -1607,6 +1607,11 @@
       "source": "def train(model, X, Y, steps, lr):\n    losses = []\n    for k in range(steps):\n        loss = sum(((model(x) - y) ** 2 for x, y in zip(X, Y)), Value(0.0))\n        losses.append(loss.data)\n        if k == steps:\n            break\n        for p in model.parameters():\n            p.grad = 0.0\n        loss.backward()\n        for p in model.parameters():\n            p.data -= lr * p.grad\n    return losses\n",
       "test": 1,
       "symptom": "loops `range(steps)`, so the list is one loss short"
+     },
+     {
+      "source": "def train(model, X, Y, steps, lr):\n    model = MLP(2, [3, 1], seed=42)\n    losses = []\n    for k in range(steps + 1):\n        loss = sum(((model(x) - y) ** 2 for x, y in zip(X, Y)), Value(0.0))\n        losses.append(loss.data)\n        if k == steps:\n            break\n        for p in model.parameters():\n            p.grad = 0.0\n        loss.backward()\n        for p in model.parameters():\n            p.data -= lr * p.grad\n    return losses\n",
+      "test": 5,
+      "symptom": "Builds a fresh course network inside `train` instead of training the model it is given."
      }
     ]
    },
@@ -1633,7 +1638,8 @@
     "byKey": {
      "test-1": "Test 1 wants 201 losses: one before each of the 200 steps and one after the last.",
      "test-3": "Test 3 wants the last loss below 0.03. Check that you zero the gradients and step against them.",
-     "test-5": "Test 5 checks that every one of the 13 parameters moved."
+     "test-5": "Test 5 checks that every one of the 13 parameters moved. Train the model you are given, not a new one.",
+     "test-8": "Test 8 reads the loss at step 10: zero every gradient before each backward pass, or they pile up."
     }
    },
    "explain": {

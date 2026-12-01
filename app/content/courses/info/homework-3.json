@@ -143,6 +143,16 @@
       "source": "import random\nimport math\nfrom collections import Counter\n\ndef plug_in(xs, ys):\n    n = len(xs)\n    cx, cy, cxy = Counter(xs), Counter(ys), Counter(zip(xs, ys))\n    return sum(c / n * math.log2(c * n / (cx[x] * cy[y])) for (x, y), c in cxy.items())\n\ndef null_mi_quantile(n, k_x, k_y, runs, q, seed):\n    \"\"\"The q-quantile of plug-in MI (bits) over runs samples of n days from\n    independent uniform states; use random.Random(seed).\"\"\"\n    r = random.Random(seed)\n    values = []\n    for _ in range(runs):\n        xs = [r.randrange(k_x) for _ in range(n)]\n        ys = [r.randrange(k_x) for _ in range(n)]\n        values.append(plug_in(xs, ys))\n    values.sort()\n    return values[min(int(q * runs), runs - 1)]\n",
       "test": 1,
       "symptom": "Draws the outcomes from the wrong number of states."
+     },
+     {
+      "source": "import random\nimport math\nfrom collections import Counter\n\ndef plug_in(xs, ys):\n    n = len(xs)\n    cx, cy, cxy = Counter(xs), Counter(ys), Counter(zip(xs, ys))\n    return sum(c / n * math.log2(c * n / (cx[x] * cy[y])) for (x, y), c in cxy.items())\n\ndef null_mi_quantile(n, k_x, k_y, runs, q, seed):\n    \"\"\"The q-quantile of plug-in MI (bits) over runs samples of n days from\n    independent uniform states; use random.Random(seed).\"\"\"\n    r = random.Random(seed)\n    values = []\n    for _ in range(runs):\n        xs = [r.randrange(k_x) for _ in range(250)]\n        ys = [r.randrange(k_y) for _ in range(250)]\n        values.append(plug_in(xs, ys))\n    values.sort()\n    return values[min(int(q * runs), runs - 1)]\n",
+      "test": 4,
+      "symptom": "Draws 250 days whatever `n` is, so the median does not shrink with more days."
+     },
+     {
+      "source": "import random\nimport math\nfrom collections import Counter\n\ndef plug_in(xs, ys):\n    n = len(xs)\n    cx, cy, cxy = Counter(xs), Counter(ys), Counter(zip(xs, ys))\n    return sum(c / n * math.log2(c * n / (cx[x] * cy[y])) for (x, y), c in cxy.items())\n\n_rng = random.Random(1)\n\ndef null_mi_quantile(n, k_x, k_y, runs, q, seed):\n    \"\"\"The q-quantile of plug-in MI (bits) over runs samples of n days from\n    independent uniform states; use random.Random(seed).\"\"\"\n    r = _rng\n    values = []\n    for _ in range(runs):\n        xs = [r.randrange(k_x) for _ in range(n)]\n        ys = [r.randrange(k_y) for _ in range(n)]\n        values.append(plug_in(xs, ys))\n    values.sort()\n    return values[min(int(q * runs), runs - 1)]\n",
+      "test": 6,
+      "symptom": "Makes one generator when the code loads and ignores `seed`, so two calls with the same seed differ."
      }
     ]
    },
@@ -153,7 +163,8 @@
      "error": "Your code stopped with an error. Check that the sorted list is indexed inside its length.",
      "test-4": "Test 4 uses 1,000 days. The median should be about a quarter of the 250-day one.",
      "test-6": "Test 6 runs the same seed twice. Make every draw from `random.Random(seed)`.",
-     "test-7": "Test 7 uses two days and two states: a sample's information is 0 or exactly 1 bit, and the top of 200 runs is 1. Use `math.log2`, not `math.log`."
+     "test-7": "Test 7 uses two days and two states: a sample's information is 0 or exactly 1 bit, and the top of 200 runs is 1. Use `math.log2`, not `math.log`.",
+     "test-1": "Test 1's median is off: draw each day's signal state from `k_x` states and its outcome from `k_y`."
     }
    },
    "explain": {
@@ -302,6 +313,11 @@
       "source": "import math\nfrom collections import Counter\n\ndef signal_information(signal, returns, corrected=True):\n    \"\"\"Bits the signal carries about each return's sign.\"\"\"\n    signs = [1 if r > 0 else 0 for r in returns]          # a return of exactly 0 counts as down\n    n = len(signal)\n    cx, cy, cxy = Counter(signal), Counter(signs), Counter(zip(signal, signs))\n    info = sum(c / n * math.log2(c * n / (cx[x] * cy[y])) for (x, y), c in cxy.items())\n    if corrected:\n        info -= (len(cx) - 1) * (len(cy) - 1) / (2 * n)\n    return info\n",
       "test": 4,
       "symptom": "The bias is left in nats while the estimate is in bits."
+     },
+     {
+      "source": "import math\nfrom collections import Counter\n\ndef signal_information(signal, returns, corrected=True):\n    \"\"\"Bits the signal carries about each return's sign.\"\"\"\n    signs = [1 if r > 0 else 0 for r in returns]          # a return of exactly 0 counts as down\n    n = len(signal)\n    cx, cy, cxy = Counter(signal), Counter(signs), Counter(zip(signal, signs))\n    info = sum(c / n * math.log2(c * n / (cx[x] * cy[y])) for (x, y), c in cxy.items())\n    if corrected:\n        info -= max(signal) * (len(cy) - 1) / (2 * n * math.log(2))\n    return info\n",
+      "test": 5,
+      "symptom": "Takes $k_X$ as the largest state plus one, not the number of states seen."
      }
     ]
    },
@@ -311,8 +327,8 @@
     "byKey": {
      "error": "Your code stopped with an error. Check that the stub is replaced.",
      "test-2": "Test 2 has returns of exactly 0. They count as down.",
-     "test-5": "Test 5 has a constant signal. One state seen gives 0 for both the estimate and the correction.",
-     "test-7": "Test 7 leaves `corrected` out, so the default, True, applies."
+     "test-5": "Test 5 has a constant signal. One state seen gives 0 for both the estimate and the correction. Count the states seen, not the largest state plus one.",
+     "test-4": "Test 4 measures the correction: apply it by default, and divide by $2n \\ln 2$ so it is in bits."
     }
    },
    "explain": {

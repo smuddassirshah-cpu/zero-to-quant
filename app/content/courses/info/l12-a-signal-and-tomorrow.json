@@ -2966,6 +2966,16 @@
       "source": "import math\nfrom collections import Counter\n\ndef mi_estimate(signal, signs, corrected):\n    \"\"\"Plug-in mutual information, in bits, of two equal-length lists of states.\n    If corrected, subtract (k_x - 1)(k_y - 1) / (2 n ln 2), counting the states seen.\"\"\"\n    n = len(signal)\n    cx, cy, cxy = Counter(signal), Counter(signs), Counter(zip(signal, signs))\n    est = sum(c / n * math.log2(c * n / (cx[x] * cy[y])) for (x, y), c in cxy.items())\n    if corrected:\n        est -= (len(cx) - 1) * (len(cy) - 1) / (2 * n)\n    return est\n",
       "test": 2,
       "symptom": "The bias is left in nats while the estimate is in bits."
+     },
+     {
+      "source": "import math\nfrom collections import Counter\n\ndef mi_estimate(signal, signs, corrected):\n    \"\"\"Plug-in mutual information, in bits, of two equal-length lists of states.\n    If corrected, subtract (k_x - 1)(k_y - 1) / (2 n ln 2), counting the states seen.\"\"\"\n    n = len(signal)\n    cx, cy, cxy = Counter(signal), Counter(signs), Counter(zip(signal, signs))\n    est = sum(c / n * math.log2(c * n / (cx[x] * cy[y])) for (x, y), c in cxy.items())\n    if corrected:\n        est -= (len(cy) - 1) / (2 * n * math.log(2))\n    return est\n",
+      "test": 4,
+      "symptom": "Assumes a two-state signal, so the correction leaves out the factor $k_X - 1$."
+     },
+     {
+      "source": "import math\nfrom collections import Counter\n\ndef mi_estimate(signal, signs, corrected):\n    \"\"\"Plug-in mutual information, in bits, of two equal-length lists of states.\n    If corrected, subtract (k_x - 1)(k_y - 1) / (2 n ln 2), counting the states seen.\"\"\"\n    n = len(signal)\n    cx, cy, cxy = Counter(signal), Counter(signs), Counter(zip(signal, signs))\n    est = sum(c / n * math.log2(c * n / (cx[x] * cy[y])) for (x, y), c in cxy.items())\n    if corrected:\n        est -= max(signal) * (len(cy) - 1) / (2 * n * math.log(2))\n    return est\n",
+      "test": 5,
+      "symptom": "Takes $k_X$ as the largest state plus one, not the number of states seen."
      }
     ]
    },
@@ -2989,7 +2999,8 @@
     "byKey": {
      "error": "Your code stopped with an error. Check that every pair of states is counted.",
      "test-4": "Test 4 checks the correction on a three-state sample: $(3 - 1)(2 - 1) / (2 \\times 10 \\ln 2)$.",
-     "test-5": "Test 5 has one signal state. Then $k_X - 1 = 0$ and the estimate is 0."
+     "test-5": "Test 5 has one signal state. Then $k_X - 1 = 0$ and the estimate is 0. Count the states seen, not the largest state plus one.",
+     "test-2": "Test 2 came out wrong: subtract $(k_X - 1)(k_Y - 1) / (2n \\ln 2)$, which is already in bits."
     }
    },
    "explain": {

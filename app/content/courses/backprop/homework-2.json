@@ -74,6 +74,11 @@
       "source": "def zero_grads(out):\n    seen, stack = set(), [out]\n    while stack:\n        v = stack.pop()\n        if v not in seen:\n            seen.add(v)\n            v.grad = 0.0\n            if v is out:\n                stack.extend(v._prev)\n",
       "test": 1,
       "symptom": "stops after one level, so deeper nodes keep their old gradients"
+     },
+     {
+      "source": "def zero_grads(out):\n    seen, stack = set(), [out]\n    while stack:\n        v = stack.pop()\n        if v not in seen:\n            seen.add(v)\n            v.grad = 0.0\n            stack.extend(v._prev)\n            v._prev = ()\n",
+      "test": 2,
+      "symptom": "clears `_prev` while resetting, so the second backward pass finds no graph"
      }
     ]
    },
@@ -81,8 +86,8 @@
     "correct": "With the reset, a second pass gives 6 again, not 12.",
     "generic": "Not quite. Check the first failing test.",
     "byKey": {
-     "test-2": "Test 2 runs a second pass after your reset: `a.grad` must be 6.0 again.",
-     "test-5": "Test 5 has a node `t` that does not lead to `y`. Leave its gradient alone."
+     "test-1": "Test 1 still finds an old gradient: reset every node that leads to `out`, the inner boxes and `out` itself included.",
+     "test-2": "Test 2 runs a second pass after your reset: `a.grad` must be 6.0 again, so reset only `grad` and leave `_prev` alone."
     }
    },
    "explain": {
@@ -177,7 +182,8 @@
     "generic": "Not quite. Check the first failing test.",
     "byKey": {
      "test-1": "Test 1 is $e^{x^2 - y}$ at $(1, 0.5)$: value 1.6487, gradients 3.2974 and $-1.6487$.",
-     "test-4": "Test 4 is `10 - x`, a number on the left: write `__rsub__`."
+     "test-4": "Test 4 is `10 - x`, a number on the left: write `__rsub__`.",
+     "test-2": "Test 2 checks the power rule: pass back $k x^{k-1}$ times the gradient, not $k x^k$."
     }
    },
    "explain": {
@@ -418,7 +424,11 @@
    },
    "feedback": {
     "correct": "Your class gives every gradient of every expression the hidden tests built.",
-    "generic": "Not quite. Check the first failing test."
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 got zero or stale gradients: set the output's gradient to 1, then run the closures from the output back to the leaves.",
+     "test-9": "Test 9 uses `e` twice: keep a `seen` set so its closure runs once."
+    }
    },
    "explain": {
     "text": "Each operation records its parents and attaches a closure that adds its share with `+=`. `backward()` orders the nodes by a search from the output, sets the output to 1 and runs the closures in reverse."
