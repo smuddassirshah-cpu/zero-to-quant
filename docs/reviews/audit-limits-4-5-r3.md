@@ -47,7 +47,7 @@ Pattern: `N. file | JSON path | severity, tag | problem | evidence and basis | e
 
 7. `l17-somewhere-in-between.json` | `screens[0].widget.points[0].tol` and `screens[0].feedback.generic` | imprecise, minor | (a) The band 0.12 on cos(2πx/3) marks P correct at x = 0.7, 0.8, 2.2 and 2.3, where the tangent label reads 2.18 or 1.82; the correct line then says "The tangent runs parallel to the dashed line: the speed was £2 an hour". (b) The generic line tells the learner to make the label read 2.00; the label trims zeros and reads "slope 2". | cos(2π × 0.7/3) = 0.1045 ≤ 0.12; P snaps to 0.05, so 0.75 and 2.25 are exact positions and one snap step either side is a different slope. `plane.js` `fmt` gives `+(2).toFixed(2)` = 2. | Set `"tol": 0.06` (accepts 0.75 and 2.25 only). Replace the generic line with: `Not quite right. Move P until the tangent's label reads 2.`
 
-8. `l17-somewhere-in-between.json` | `screens[2].widget.points[0].tol` | imprecise, minor | The target is graded on x alone, so the band 0.06 marks P correct at x = 1.1 and 1.2 as well as 1.15. Their labels read 0.63 and 1.32 against a line of slope 1, and the generic line says to get "as close to 1 as it gets". | |1.1 − 1.1547| = 0.0547 and |1.2 − 1.1547| = 0.0453, both inside 0.06; f′(1.1) = 0.63, f′(1.15) = 0.97, f′(1.2) = 1.32. | Set `"tol": 0.03` (accepts 1.15 only; the reveal position 1.1547 is unchanged).
+8. `l17-somewhere-in-between.json` | `screens[2].widget.points[0].tol` | imprecise, minor | The target is graded on x alone, so the band 0.06 marks P correct at x = 1.1 and 1.2 as well as 1.15. Their labels read 0.63 and 1.32 against a line of slope 1, and the generic line says to get "as close to 1 as it gets". | |1.1 − 1.1547| = 0.0547 and |1.2 − 1.1547| = 0.0453, both inside 0.06; f′(1.1) = 0.63, f′(1.15) = 0.97, f′(1.2) = 1.32. | Set `"tol": 0.03` (accepts 1.15 only; the reveal position 1.1547 is unchanged). Round 2 set this band to 0.06 on purpose; see the overlap notes.
 
 9. Three numeric questions with an irrational or recurring key and no stated precision, where the two-decimal answer falls outside the band | imprecise, minor | A learner who solves correctly and rounds to 2 decimal places is told "Not quite right" with the method hint. The field takes fractions, so an exact form passes. | `l17-somewhere-in-between.json` `screens[3]`: key 1.1547 ± 0.002 rejects 1.15, the value the screen before quotes. `l18-rates-in-step.json` `screens[6]`: key −0.4167 ± 0.003 rejects −0.42. `review-5.json` `items[4]`: key 0.1667 ± 0.002 rejects 0.17. Every other numeric item in scope either states its precision or accepts the two-decimal answer (script). | Questions become: `Solve $3c^2 - 3 = 1$ for $c$ between 0 and 2. Give 3 decimal places.` / `How fast is the top falling? Give $y'$ in metres per second, as a fraction or to 3 decimal places.` / `What is $(f^{-1})'(2)$? Give a fraction or 3 decimal places.`
 
@@ -85,8 +85,23 @@ Pattern: `N. file | JSON path | severity, tag | problem | evidence and basis | e
 
 ## Overlap with earlier reads
 
-To be filled after this file and the ledger are committed once.
+Opened after the blind commit `924350a`: `docs/reviews/audit-limits-4-5.md` (round 1, 15 findings, 4 wrong) and `audit-limits-4-5-r2.md` (round 2, 8 findings, 3 wrong), each with its fix pass; `docs/reviews/review-1.3.md` and `review-problems-1.3-c.md` (4 conceptual findings on `homework-4`, `problems-4` and `problems-5`, as round 1 lists them); the author reports `docs/reports/limits-5.md` and `problems-limits.md`. The two earlier ledgers and concepts scripts were not needed for the table.
+
+All 27 earlier findings were fixed before this round. Each fixed line was read blind in this round's ledger and is `correct` there: the 15 of round 1 (among them the hint "within 0.006", the slip 14, the "bottom of the dip", "a definite speed at every moment", line `a` of the Rolle proof, "rises through $a$", "any positive power") and the 8 of round 2 (the label 0.97 at 1.15, "Drag P to 0.5", the whole fraction inverted, "the lesson on sensitivity", "about delta times the move", "stake nothing").
+
+| | Count |
+|---|---|
+| Found by this audit only | 9 (findings 1 to 7, 9 and 10: 8 imprecise, 1 misleading) |
+| Found by the earlier reads only | 26 (round 1: 15; round 2: 7; reviews before them: 4; all fixed) |
+| Found by both | 1 (finding 8, with round 2's finding 1) |
+
+Notes on the two places where this round meets an earlier judgement:
+
+- Finding 8 and round 2's finding 1 are the same band on the same screen. Round 2 cut it from 0.1 to 0.06 and its fixer kept the two neighbours on purpose ("only 1.10, 1.15, 1.20 pass"). This round asks for 0.03, because P snaps to 1.15 exactly and the neighbours read 0.63 and 1.32. If the fixer keeps 0.06, nothing else changes.
+- Finding 2: round 1 noted the same sentence and judged it correct as worded, because the clause before it says "log growth". This round keeps it as `imprecise`, minor: the clause a learner will quote is "the bankroll grows by a factor of about 150", and the mean is over a hundred times that.
+
+New `wrong` that no earlier read found: 0. Rounds 1, 2 and 3 gave 4, 3 and 0 on these two levels. That is inside the convergence rule (at most one per three levels), so levels 4 and 5 can close once the fix pass and the fix-pass read are done.
 
 ## Inbox
 
-See the end of `docs/BACKLOG-INBOX.md`, tagged `(audit limits-4-5 r3)`.
+Three bullets at the end of `docs/BACKLOG-INBOX.md`, tagged `(audit limits-4-5 r3)`: a drag band wider than one snap step of the dragged point; a numeric key with four or more decimals, no precision asked and its two-decimal rounding outside the band; a hint or feedback line that quotes a tangent label with trailing zeros, which `fmt` never renders.
