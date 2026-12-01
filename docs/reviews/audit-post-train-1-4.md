@@ -124,3 +124,77 @@ Opus fixer, worktree `ao-audit-post-train`, on f5971ee. Each basis is the fixer'
 Keys changed: review-1 item 7 (`r-shift`): key text corrected and a false distractor put in place of the old key's twin; no other graded answer changed (l3 screen 9's distractor `drop` became `half`, key unchanged). Hidden tests unchanged, none added.
 
 Gates: `post-train-concepts.py` 65 checks, 0 failing, exit 0. Number scripts strict through the runner, post-train-L1 to L4: 4 of 4 passed (L2 and L4 gained the claims above for the new figures). `grade-all --file <each of the 16 changed files> --code --strict-feedback --local-cdn <pkgs>`: 0 failures. Voice scan 35: 0 and 0. Validator: 0 errors (6 new advisory 20-word warnings). `same-course-reuse --all`: nothing for post-train. Playthrough of the 10 changed lessons, review-1, review-2, review-4, homework-1, homework-4 and problems-4: green on desktop and with `--mobile`.
+
+## Fix-pass read
+
+Fresh Fable reader, blind to the audit above `## Fix pass` and to the earlier reviews. Scope: content strings of `git show 7a889f1 -- app/content/courses/post-train` (17 files). Runs are in the CI venv (NumPy, SciPy); the tokeniser run used the fixer's scratch install of tiktoken and Hugging Face `tokenizers`. 46 rows: 44 correct, 2 imprecise, 0 wrong, 0 misleading, 0 unverified. Findings: 0 serious, 2 minor. Nothing goes back to the fixer as a `wrong`.
+
+### Runs
+
+- l3 `screens[5]`, model solution against mutant 0, on the 20-id conversation of test 1. Solution: 11 zeros then 8 ones, targets `J u l i e t . END`. Mutant: 12 zeros then 7 ones, targets `u l i e t . END`. So the mutant never trains the first reply token, keeps the END, and never has ASST as a target. On the two-turn conversation of test 2 the solution has 22 ones; the mutant has 21, loses `T` and `C` (each reply's first letter) and gains the USER id after the first reply's END. The same loop is homework-1 mutant 0.
+- l2: tiktoken `encode("hi <|end|> there")` raises by default, returns the special id with `allowed_special="all"` and plain bytes with `disallowed_special=()`. A `tokenizers` tokeniser with `<|end|>` added returns the special id for the typed string by default.
+- l13: $p = 0.8$, $n = 500$, 2,000,000 pairs of draws, Wald interval from the first draw. It covers $p$ on 0.9488 of draws; the second draw's score is inside it on 0.8333. Derivation: $2\Phi(1.96/\sqrt2) - 1 = 0.8342$.
+- l13 hit rate: $z = 15/\sqrt{62.5} = 1.897$; $2(1 - \Phi(1.90)) = 0.0574$, one in 17.4; exact $P(X \ge 140) + P(X \le 110)$ for Bin(250, 0.5) is 0.06642, one in 15.06.
+- l16: 200,000 draws of the largest of $N$ standard normals. Mean 1.868, 2.249, 2.747 for $N = 20, 50, 200$, against $\sqrt{2\ln N}$ = 2.448, 2.797, 3.255; the largest beats the bound on 0.134, 0.121, 0.107 of draws (one in 7.4, 8.3, 9.3). $0.0158 \times 1.8675 = 0.0295$; $0.0158 \times 2.4477 = 0.0387$; $0.0246 \times 2.7971 = 0.0688$; $0.012 \times 2.7971 = 0.0336$; $3.2552/2 = 1.63$; $2.746/2 = 1.37$.
+- l6: on `post-train-pairs.json` the true weights (1.5, 0.5, -1) score 0.8033 on the 300 training pairs and 0.74 on the 100 held-out pairs. Gradient ascent to convergence gives (1.4147, 0.6587, -1.0185): 0.82 and 0.73. Edge on the training pairs 0.0167.
+- l15: with the lesson's `words` and `ngrams`, the shares for "the board approved a buyback in the period" are 1.00, 0.57, 0.33, 0, 0, 0 at $n = 1$ to 6, against the three quoted phrases (separate or joined) and against the code screen's `TRAIN`.
+- l9: by hand through the solution, `revise('Source: the desk. Rates rose by 4%.', ['source', 'hedge'])` passes "source", fails "hedge", becomes "I think source: the desk. ...", then fails "source" and gains " Source: needed.": two rounds, as test 9 expects.
+- homework-4: 4,000 seeded sets of 60 passages of 5, model-specific passage effects (sd 0.6 in log-odds), no true gap. Gap sd 0.041; unclustered paired SE 0.037; clustered 0.041; unclustered $z$ rejects on 0.080 of sets at 5%.
+
+### Ledger
+
+| # | file | JSON path | claim (short) | verdict | basis |
+|---|---|---|---|---|---|
+| 1 | l3-loss-masking | screens[4].explain.text | input-built mask puts every 1 one place late; first reply letter never trained | correct | run above (12 zeros, 7 ones; `J` lost) |
+| 2 | l3-loss-masking | screens[5].widget.mutants[0].symptom | same, as symptom of the mutant | correct | run above; holds on test 2 as well (`T`, `C` lost) |
+| 3 | homework-1 | items[0].widget.mutants[0].symptom | first reply token never trained | correct | same loop as row 2 |
+| 4 | l3-loss-masking | screens[9] option `half` text | distractor: mean over all days with other days at half weight | correct (false, as a distractor must be) | weights are 0 or 1 in the prose; weight 0 leaves numerator and denominator |
+| 5 | l3-loss-masking | screens[9] option `half` why | weight 0 adds nothing to the sum or the total weight | correct | $\sum w_i\ell_i / \sum w_i$ |
+| 6 | l3-loss-masking | screens[9].explain.text | 0/1 mask gives the same loss as keeping only the weighted rows | correct | derivation: the ratio is the plain mean over rows with $w_i = 1$ |
+| 7 | review-1 | items[7].question | scoped to one question and one reply | correct | the scope is needed: on two turns the mutant also trains USER (run) |
+| 8 | review-1 | items[7] option `shift` (key) | trains the reply from its second token to its END, not the first | correct | run: targets `u l i e t . END` |
+| 9 | review-1 | items[7] option `same` why | every 1 moves on one place, first reply token drops out | correct | run |
+| 10 | review-1 | items[7] option `back` text and why | marker plus reply without END is the shift the other way; the marker as an input gets 0 | correct | run: mutant mask is 0 at input ASST (index 11); a mask one place early would have targets `ASST J u l i e t .` |
+| 11 | review-1 | items[7].feedback.correct | loses the first reply token, keeps the END | correct | run |
+| 12 | review-1 | items[7].feedback.generic | entry $k$ is about `ids[k + 1]` | correct | mask is over `ids[1:]` (l3 screens[4].prose) |
+| 13 | review-1 | items[7].explain.text | correct mask has 1 at ASST's place; input-built mask has 0 there, first 1 weights the second reply token | correct | run: solution index 11 is 1, mutant index 11 is 0 and index 12 is 1, whose target is `u` |
+| 14 | l2-the-chat-format | screens[6].explain.text | special ids are unambiguous as long as the tokeniser never makes them from message text | correct | tokeniser run (tokenizers maps typed text to the special id) |
+| 15 | l2-the-chat-format | screens[7].explain.text | typed markers are one form of injection; building ids turn by turn rules it out; instructions in ordinary text are another form no template stops | correct | derivation: a template fixes only which ids are role ids; the indirect form is Greshake et al. (2023), paper not reachable, not needed for the claim |
+| 16 | l2-the-chat-format | quiz[2].widget.options[2].why | many real tokenisers map a typed marker to the special id by default | correct | run: true of `tokenizers`; not of tiktoken, which raises, so "many" is right and "all" would not be |
+| 17 | l2-the-chat-format | quiz[2].widget.options[2].why | "nothing needs blocking", on the option "an error that blocks every such message" | imprecise | finding 1: the same sentence says the lesson's `encode` refuses the message, and tiktoken's default is this option |
+| 18 | l5-learning-from-comparisons | screens[4].prose | 200 points higher: expected score 0.7597, win 1, draw one half | correct | $1/(1 + 10^{-0.5}) = 0.7597$; Elo, *The Rating of Chessplayers* (1978) ch. 1, expected score |
+| 19 | l5-learning-from-comparisons | screens[4].question | "the same figure"; key 1.1513 | correct | $200\ln 10/400 = 1.1513$, $\sigma(1.1513) = 0.7597$ |
+| 20 | review-2 | items[1].question, explain.text | 400 points: expected score 0.9091 | correct | $1/1.1$ |
+| 21 | l6-a-reward-model | screens[6].explain.text | true weights score 0.80 on training pairs, 0.74 held out | correct | run: 0.8033, 0.74 |
+| 22 | l6-a-reward-model | screens[6].explain.text | much of the 0.82 to 0.73 gap is luck in the split | correct | run: the true weights alone differ by 0.063 of the 0.09 |
+| 23 | l6-a-reward-model | screens[6].explain.text | the fit's edge over the truth on its own pairs is 0.02; far more with many weights | correct | run: 0.0167; optimism grows with the number of parameters, Hastie, Tibshirani and Friedman, *Elements of Statistical Learning* 7.4 |
+| 24 | l9-writing-the-rules-down | screens[5].explain.text | in test 9 the hedge fix lower-cases a leading "Source:" | correct | hand trace above |
+| 25 | l10-feedback-from-a-model | screens[10].explain.text | gold is one person's verdict; on split pairs judge and gold disagree more than $\epsilon$ | correct | disagreement is $\epsilon(1 - c) + (1 - \epsilon)c \ge \epsilon$ for $\epsilon < 0.5$, with $c$ the chance two people differ; at $\sigma(2)$, $c = 0.21$ and the rate is 0.326 |
+| 26 | l11-many-judges | screens[5].explain.text | swap-and-average cancels a bias that adds the same amount to the chance in both orders | correct | $\tfrac12[(p + b) + 1 - (1 - p + b)] = p$; a shift of 1 in log-odds gives 0.8418, not 0.8808 |
+| 27 | l11-many-judges | screens[9].prose | same, in the formula screen | correct | row 26 |
+| 28 | l13-error-bars | screens[3].explain.text | such intervals cover the true accuracy on about 95 of 100 draws | correct | simulation 0.9488; Casella and Berger 9.2 (coverage is a statement about the interval) |
+| 29 | l13-error-bars | screens[3].explain.text | a second draw's score lands inside the first band about 83 times in 100 | correct | simulation 0.8333; derivation 0.8342. An average over first draws: for one given band the share depends on the unknown accuracy |
+| 30 | l13-error-bars | screens[10].explain.text | normal curve: one in seventeen; exact binomial: one in fifteen | correct | run: 17.4 and 15.06 |
+| 31 | l15-has-it-seen-the-test | screens[4].explain.text | clean only from $n = 4$ up | correct | run: 0 at $n = 4, 5, 6$ |
+| 32 | l15-has-it-seen-the-test | screens[10].prose | flag items at or above a threshold | correct | the lesson's solution uses `>= threshold` |
+| 33 | l16-judges-and-many-benchmarks | screens[4].prose | BH holds the expected share at or below $q$ for independent or positively dependent tests | correct | Benjamini and Hochberg (1995) thm 1; Benjamini and Yekutieli (2001) thm 1.2 (positive regression dependence) |
+| 34 | l16-judges-and-many-benchmarks | screens[5].explain.text | Bonferroni holds under any dependence; BH controls the expected share under the stated condition | correct | union bound; row 33 |
+| 35 | l16-judges-and-many-benchmarks | screens[7].prose | best of $N$ averages at most $\mathrm{SE}\sqrt{2\ln N}$ above; about 1.9 SE for 20 against 2.45 | correct | simulation 1.868; maximal inequality for sub-Gaussian variables, Boucheron, Lugosi and Massart, *Concentration Inequalities* 2.5 (scores taken as normal) |
+| 36 | l16-judges-and-many-benchmarks | screens[7].question, feedback.correct, feedback.byKey.se | the bound gives 0.0387; 2.45 standard errors | correct | $0.0158 \times 2.4477$ |
+| 37 | l16-judges-and-many-benchmarks | screens[7].explain.text | average for 20 independent scores is 0.0295; shared questions make it lower still | correct | $0.0158 \times 1.8675$; with correlation $\rho$ the expected excess scales by $\sqrt{1 - \rho}$ |
+| 38 | l16-judges-and-many-benchmarks | screens[10].prose, summary.ideas[0] | BH bounds the expected share of false alarms | correct | row 33 |
+| 39 | l16-judges-and-many-benchmarks | screens[10].prose, summary.ideas[1] | best of $N$ adds on average at most $\mathrm{SE}\sqrt{2\ln N}$; 0.0387 | correct | rows 35, 36 |
+| 40 | l16-judges-and-many-benchmarks | screens[11].prose | best Sharpe of 200 noise strategies over 4 years averages about 1.37, under the bound | correct | $2.746/\sqrt4$, the Sharpe estimate's error taken as $1/\sqrt T$ |
+| 41 | l16-judges-and-many-benchmarks | screens[11].question, explain.text | the bound gives 1.63; the best of 200 beats it about one time in nine | correct | $3.2552/2$; simulation 0.107, one in 9.3 |
+| 42 | problems-4 | items[2].parts[2].question, feedback.byKey.se, explain.text | bound 0.0688, 2.80 standard errors, "on average at most" | correct | $0.0246 \times 2.7971 = 0.0688$ |
+| 43 | problems-4 | items[2].parts[3].question | "taking off the bound 0.0688 ... the debiased win rate" | imprecise | finding 2: taking off an upper bound over-corrects; it does not remove the bias |
+| 44 | review-4 | items[8].question, explain.text | bound on the average inflation 0.0336 | correct | $0.012 \times 2.7971$ |
+| 45 | homework-4 | items[0].explain.text | the paired error and McNemar treat the differences as independent; cluster them where models differ by passage | correct | simulation above (unclustered test rejects 8% at a nominal 5%) |
+| 46 | l3-loss-masking | screens[5].feedback.byKey.test-1 against the new symptom (unchanged line, read with it) | 11 zeros then 8 ones | correct | run |
+
+### Findings
+
+1. l2-the-chat-format.json | `quiz[2].widget.options[2].why` | imprecise, minor | The new line says "Nothing needs blocking" and, in the next sentence, that the lesson's own `encode` refuses the message. Refusing is the option being marked wrong, and screen 7 calls the same refusal "also safe". | Run: tiktoken's default `encode` raises on `<|end|>` in text, so the rejected option is a real tokeniser's default; `tokenizers` maps the string to the special id. Blocking is safe; its cost is that honest messages are refused too. The key (ordinary character ids) stays the better answer. | Replace the why with: `Blocking is safe, and our `encode` does it because the alphabet has no '<'. It also refuses honest messages. Reading message text as plain characters keeps them; by default many real tokenisers instead map a typed marker to the special id.`
+2. problems-4.json | `items[2].parts[3].question` | imprecise, minor | The fixed sentence takes off "the bound 0.0688" and still calls the result "the debiased win rate". Part 3 now says the bound is the most selection adds on average, so subtracting it over-corrects. | Simulation: the best of 50 averages 2.249 standard errors, 0.0553, not 0.0688. The graded answer does not move: $0.59 - 0.0688 = 0.5212$ and $0.59 - 0.0553 = 0.5347$ are both under $0.5 + 2 \times 0.0246 = 0.5492$. | Replace the question with: `Taking off the bound 0.0688 from part 3, is the win rate that is left still more than two standard errors above 0.5?`
+
+Notes, no finding: row 29 states an average over first draws, which is the standard reading of the 83% figure. Row 24 names hidden test 9, which the learner sees only on failing it. Row 15's Greshake et al. reference and the Benjamini and Yekutieli theorem number were not reachable from the sandbox; the claims rest on the derivations given.
