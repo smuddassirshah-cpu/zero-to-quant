@@ -512,7 +512,13 @@
    ],
    "feedback": {
     "correct": "Gradients add for the reused tensor, broadcasts sum back, and the deep chain needs no recursion.",
-    "generic": "Not quite. Check the first failing test."
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 uses `w` twice: add into `grad` with `+=`, never assign.",
+     "test-2": "Test 2 broadcasts a bias over 5 rows: sum the gradient back to the bias's shape with `unbroadcast`.",
+     "test-5": "Test 5 is a very deep chain: build the order with a loop and a stack, not recursion.",
+     "test-7": "Test 7's node `a` has two consumers: visit each node once, and run its backward only after both have added in."
+    }
    },
    "explain": {
     "text": "Each closure adds its share with `+=` and `unbroadcast`. The stack holds `(node, done)` pairs, so a node joins the order only after its parents, however deep the graph."
@@ -725,7 +731,12 @@
    ],
    "feedback": {
     "correct": "The array network reproduces level 3’s step 0 exactly.",
-    "generic": "Not quite. Check the first failing test."
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 is the course network at step 0: the tanh slope is $1 - t^2$ with $t$ the output.",
+     "test-3": "Test 3 sums along an axis: put the dropped axis back before you broadcast the gradient.",
+     "test-4": "Test 4 has $z = 0$: ReLU passes no gradient there."
+    }
    },
    "explain": {
     "text": "`sum` spreads its gradient back with `broadcast_to`, after restoring a dropped axis; tanh and ReLU multiply by their slopes. With these, $5.5568$ and $-2.41249$ come back as in level 3."
@@ -1126,7 +1137,15 @@
    ],
    "feedback": {
     "correct": "Your class passes every check: an array autograd that trains.",
-    "generic": "Not quite. Check the first failing test."
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 checks a seeded network: the fused loss is a mean, so divide its gradient by the batch size.",
+     "test-5": "Test 5 has logits near 1000: subtract each row's largest logit before `np.exp`.",
+     "test-7": "Test 7's node `a` has two consumers: visit each node once, and run its backward only after both have added in.",
+     "test-8": "Test 8 sums along an axis: put the dropped axis back before you broadcast the gradient.",
+     "test-9": "Test 9 has rows 1000 apart: take each row's own largest logit, not the largest in the batch.",
+     "test-10": "Test 10 uses the logits twice: the fused backward must add into `Z.grad`, not assign."
+    }
    },
    "explain": {
     "text": "One node, one closure: the loss is formed stably and its backward writes $(\\mathbf{P} - \\mathbf{Y})/n$ in a single step. The gradient checks pass near $10^{-10}$, far inside $10^{-6}$."
@@ -1232,7 +1251,11 @@
    ],
    "feedback": {
     "correct": "Lookup, reshape, product and loss in one line, and the repeated row gathers both gradients.",
-    "generic": "Not quite. Check the first failing test."
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1's product does not fit: flatten each example's looked-up rows into one row, in order.",
+     "test-2": "Test 2 finds no gradient on `C`: index the `Tensor` itself, so the lookup stays in the graph."
+    }
    },
    "explain": {
     "text": "`C[idx]` has shape (2, 3, 4); `.reshape(2, -1)` makes it (2, 12) for `W`. Backward, `np.add.at` adds the gradient into row 1 twice and row 9 twice, and leaves unused rows at 0."
