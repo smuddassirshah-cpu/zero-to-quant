@@ -387,6 +387,7 @@ def l17():
     mutant(f, 'screens[7].widget', 'authored mutant: tests the sign of w1', w7['mutants'][0]['source'], w7['mutants'][0]['test'])
     mutant(f, 'screens[8].widget', 'random_state fixed at 0 (the seed argument unused)', sub(w8, 'random_state=seed', 'random_state=0'), 6, native=False)
     mutant(f, 'screens[8].widget', 'alpha left at its default', sub(w8, 'solver="lbfgs", alpha=0.01,', 'solver="lbfgs",'), 7, native=False)
+    for m in w8.get('mutants', []): mutant(f, 'screens[8].widget', 'authored mutant: ' + m['symptom'], m['source'], m['test'], native=False)   # fix pass: the omitted random_state, pinned
     if not QUICK:
         # the test-6 line says "Pass random_state=seed": a program that OMITS random_state is not repeatable; where does it fail first?
         def rep(ws): return [round(MLPClassifier(hidden_layer_sizes=(h,), solver='lbfgs', alpha=0.01, max_iter=500).fit(Xr, yr).score(Xq, yq), 4) for h in ws]
@@ -398,7 +399,9 @@ def l17():
         cnt = {k: first.count(k) for k in sorted(set(first))}
         note(f, 'screens[8].feedback.generic', 'random_state omitted, 30 runs, first failing test (0 = all pass): %s' % cnt)
         # FINDING 2 (misleading): the generic line is what this slip is shown, and it names width 8, which is not what fails
-        ok(f, 'screens[8].feedback.generic', not (cnt.get(2, 0) + cnt.get(3, 0) >= 20 and 'random_state' not in get(f, 'screens[8].feedback.generic')), 'an omitted random_state fails test 2 or 3 in %d of 30 runs and gets the generic line, which names width 8 and not the seed' % (cnt.get(2, 0) + cnt.get(3, 0)))
+        # fix pass: tests 2 and 3 now have byKey lines that name the omitted random_state (the generic line is no longer what this slip sees)
+        bk = get(f, 'screens[8].feedback.byKey'); seen = lambda n: 'random_state' in bk.get('test-%d' % n, get(f, 'screens[8].feedback.generic'))
+        ok(f, 'screens[8].feedback.generic', all(seen(n) for n in cnt if n in (2, 3)), 'an omitted random_state fails test 2 or 3 in %d of 30 runs and the line it is shown does not name the seed' % (cnt.get(2, 0) + cnt.get(3, 0)))
 
 # ================================================================= l18
 def hs(x, knots): return np.column_stack([np.ones(len(x)), x] + [np.maximum(0, x - k) for k in knots])
@@ -505,8 +508,9 @@ def l19():
         ok(f, 'quiz[0].explain.text', rg[:, 0].max() < 0.62 and rg[:, 1:].min() > 0.93, 'rings fresh pairs: logistic up to %s, flexible down to %s' % (rg[:, 0].max(), rg[:, 1:].min()))
         note(f, 'screens[1].explain.text', 'rings, 30 fresh seed pairs (500 to 529): the four flexible learners score %.4f to %.4f; logistic %.4f to %.4f' % (rg[:, 1:].min(), rg[:, 1:].max(), rg[:, 0].min(), rg[:, 0].max()))
         # FINDING 3 (imprecise): "Two more seed pairs give ... 0.96 to 0.98" names no seeds, and fresh pairs run wider than that
-        txt = get(f, 'screens[1].explain.text'); named = bool(re.search(r'seed pairs? \d|seeds \d', txt))
-        ok(f, 'screens[1].explain.text', named or (round(rg[:, 1:].min(), 2) >= 0.96 and round(rg[:, 1:].max(), 2) <= 0.98), 'the two seed pairs are not named, and 30 fresh pairs give %.2f to %.2f, wider than the printed 0.96 to 0.98' % (rg[:, 1:].min(), rg[:, 1:].max()))
+        txt = get(f, 'screens[1].explain.text'); named = '9 with 10' in txt and '11 with 12' in txt
+        fr = re.search(r'30 fresh pairs give (0\.\d+) to (0\.\d+)', txt)
+        ok(f, 'screens[1].explain.text', named and fr is not None and float(fr.group(1)) == round(rg[:, 1:].min(), 2) and float(fr.group(2)) == round(rg[:, 1:].max(), 2), 'the two seed pairs are not named, or the fresh range is not printed as %.2f to %.2f' % (rg[:, 1:].min(), rg[:, 1:].max()))
         qd = np.array([[LEARN[k]().fit(*make_quadrants(300, s)).score(*make_quadrants(300, s + 1000)) for k in ('logistic', 'additive', 'knn')] for s in range(700, 715)])
         ok(f, 'screens[2].explain.text', abs(qd[:, 0].mean() - 0.5) < 0.05 and abs(qd[:, 1].mean() - 0.5) < 0.05 and qd[:, 2].min() > 0.75, 'quadrants fresh pairs: %s' % qd.mean(0))
         wd = np.array([[LEARN[k]().fit(*make_wide(60, s)).score(*make_wide(300, s + 1000)) for k in LEARN] for s in range(600, 640)]); last = int(np.sum(wd[:, 2] <= np.delete(wd, 2, 1).min(1)))
@@ -522,7 +526,7 @@ def l19():
         ok(f, 'screens[6].widget.rows', (r[1]['answer'] == 'yes') == changed, '%s: keyed %s, the fit %s' % (r[0], r[1]['answer'], 'changes' if changed else 'does not change'))
     # FINDING 1 (misleading): the table's "must tune" column lists the seed for the network
     tune = {r[0]: r[1] for r in get(f, 'screens[6].canvas.params.rows')}
-    ok(f, 'screens[6].canvas.params.rows[3][1]', 'seed' not in tune['8-unit network'] or 'tune' not in get(f, 'screens[6].canvas.params.columns')[1], 'the "must tune" column lists the seed, which l17 quiz q3 says to report across, not to pick')
+    ok(f, 'screens[6].canvas.params.rows[3][1]', 'seed' not in tune['8-unit network'].split('(')[0] and 'several seeds' in tune['8-unit network'] or 'tune' not in get(f, 'screens[6].canvas.params.columns')[1], 'the "must tune" column lists the seed, which l17 quiz q3 says to report across, not to pick')
     # s8: the validation choices
     val = {p: {k: LEARN[k]().fit(tr[0][:-nv], tr[1][:-nv]).score(tr[0][-nv:], tr[1][-nv:]) for k in LEARN} for p, nv in (('street', 100), ('rings', 100), ('noise', 100)) for tr in [PROB[p][0]]}
     ok(f, 'screens[8].explain.text', close(val['street']['logistic'], val['street']['knn']) and close(val['street']['logistic'], max(val['street'].values())), 'street validation %s' % val['street']); says(f, 'screens[8].explain.text', val['street']['logistic'], dp=2)
@@ -536,6 +540,7 @@ def l19():
         got = [LEARN[k]().fit(*make_rings(300, a)).score(*make_rings(300, b)) for k in ('knn', 'svm', 'net', 'additive')]
         ok(f, 'quiz[0].prose', all(abs(g - w_) <= (0.03 if i == 2 else 6e-5) for i, (g, w_) in enumerate(zip(got, want))), 'seed pair %s: printed %s, fitted %s' % ((a, b), want, np.round(got, 4)))
         NET.append((f, 'quiz[0].prose', 'pair(%d, %d)[2]' % (a, b), want[2]))
+    ok(f, 'quiz[0].prose', 'train on 9 and test on 10, then 11 and 12' in get(f, 'quiz[0].prose'), 'the quiz does not name the two seed pairs it fits (fix pass, Finding 3)')
     ok(f, 'quiz[0].widget.options[0].text', all(0.955 <= v < 0.985 for v in nums), 'printed scores outside 0.96 to 0.98 at two places'); ok(f, 'quiz[0].widget.options[1].why', nums[7] == min(nums[4:]) and nums[6] == nums[7], 'additive did not tie for last on the third pair')
     for qn in (0, 1, 2): choice(f, 'quiz[%d].widget' % qn, ['a'])
     says(f, 'summary.formula.note', (h - bte) / se, dp=2)
