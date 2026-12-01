@@ -74,3 +74,7 @@ Numbers: `docs/reports/ai-safety-L2-numbers.py`, section "problems-2". Route A `
 
 Checks: validator 0 errors (advisory sentence length only); voice scan 0 and 0; `run-number-scripts.mjs --only ai-safety-L2` with `ZQ_NUMBERS_STRICT=1` passed; `grade-all.mjs --file ... --code --strict-feedback` 0 failures (16 widgets); `fresh-check.mjs --file` 0 hits (2 advisory: the shared $z = \Phi^{-1}(0.95) = 1.6449$, kept on purpose after the review); `same-course-reuse.mjs` 0 errors and 0 warnings (a first run flagged three byKey lines that retold l7 and homework-2 wording, reworded); playthrough `--problems ai-safety/problems-2` green with and without `--mobile`.
 
+
+## Fix pass (second read, ps-papers-safety)
+
+Problem-set findings applied; see docs/reviews/review-ps-papers-safety.md "Fix pass". Number script updated where keys, tolerances or slips changed; it passes strict.

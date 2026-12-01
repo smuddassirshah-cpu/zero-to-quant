@@ -495,14 +495,24 @@ agree = cls_mod.count(cls_mod[best[0]])
 lv.claim(best == best_b and best[0] == 3 and cls_mod[3] == 'S' and agree == 2 and cls_mod.count('1') == 3 and seeds[4][3] > best[3],
          'Q1 lowest loss seed 3 (0.0288, min and sort), class S, 2 of 6 agree; class 1 has three seeds; seed 4 at 0.0306 is higher', covers=[0.0288, 0.0306, 3])
 cells = 3 * 6
+others = [3, 3, 2]                                                      # agreeing seeds of 6 in the three other cells named in the stem; the rest show 4 or more
+n_rerun = sum(1 for k_ in [agree] + others if k_ <= 6 // 2)             # route A: count with "at most half" of 6
+n_rerun_b = len([k_ for k_ in [agree] + others if 2 * k_ <= 6])         # route B: doubled, no division
+n_strict = sum(1 for k_ in [agree] + others if k_ < 6 / 2)              # slip: fewer than half
+lv.claim(n_rerun == n_rerun_b == 4 and n_strict == 2 and len(others) == 3 and cells - 1 - len(others) == 14 and agree == 2,
+         'Q1 cells that qualify: this cell at 2 and the cells at 3, 3 and 2 of 6 (at most half): 4; with "fewer than half" 2; 14 other cells show 4 or more', covers=[4, 3, 2, 14, 4])
+pkey('items.0.parts.2.widget', n_rerun, 'cells that get the extra seeds')
+pslip('items.0.parts.2.widget', 'fewer-than-half', n_strict, 'fewer than half instead of at most half')
+pslip('items.0.parts.2.widget', 'others-only', len(others), 'this cell left out')
 t_pass = ap.grid_time(cells, 6, 0.8)
-t_all = sum(0.8 for _ in range(cells * 6 + 4 * 10))
-lv.claim(near(t_pass + ap.grid_time(4, 10, 0.8), 118.4, 1e-9) and near(t_all, 118.4, 1e-9) and agree <= 6 / 2 and cells == 18 and cells * 6 == 108 and 4 * 10 == 40 and cells * 6 + 40 == 148,
+t_all = sum(0.8 for _ in range(cells * 6 + n_rerun * 10))
+lv.claim(near(t_pass + ap.grid_time(n_rerun, 10, 0.8), 118.4, 1e-9) and near(t_all, 118.4, 1e-9) and agree <= 6 / 2 and cells == 18 and cells * 6 == 108 and n_rerun * 10 == 40 and cells * 6 + 40 == 148,
          'Q1 grid time (108 + 40) x 0.8 = 118.4 s (module and a run-by-run sum); this cell qualifies (2 <= 3)', covers=[118.4, 18, 108, 40, 148, 4])
-pkey('items.0.parts.2.widget', t_pass + ap.grid_time(4, 10, 0.8), 'grid seconds')
-pslip('items.0.parts.2.widget', 'no-rerun', t_pass, 'first pass only')
-pslip('items.0.parts.2.widget', 'one-cell', t_pass + ap.grid_time(1, 10, 0.8), 'extra seeds for this cell only')
-pslip('items.0.parts.2.widget', 'every-cell', t_pass + ap.grid_time(cells, 10, 0.8), 'extra seeds for every cell')
+pkey('items.0.parts.3.widget', t_pass + ap.grid_time(n_rerun, 10, 0.8), 'grid seconds')
+pslip('items.0.parts.3.widget', 'no-rerun', t_pass, 'first pass only')
+pslip('items.0.parts.3.widget', 'one-cell', t_pass + ap.grid_time(1, 10, 0.8), 'extra seeds for this cell only')
+pslip('items.0.parts.3.widget', 'three-cells', t_pass + ap.grid_time(len(others), 10, 0.8), 'part 3 carried as 3 cells')
+pslip('items.0.parts.3.widget', 'every-cell', t_pass + ap.grid_time(cells, 10, 0.8), 'extra seeds for every cell')
 lv.claim(6 + 10 == 16 and 5 <= 16 / 2 and cells - 1 == 17, 'Q1: 16 seeds after the extra round; 17 of 18 cells match', covers=[16, 5, 17])
 
 # Q2 the check run: law, log residual, Huber
@@ -556,6 +566,8 @@ lv.claim(near(Nm, Nc, 1e-3 * Nc / 1e6) and abs(Nn / Nm - 1) < 1e-6 and round(Nm 
          f'Q3 N_opt {Nm / 1e9:.5f} billion (module closed form, bounded search, formula)', covers=[Nm / 1e9, 31.36, C3, 3e22, 3.136e10, 6])
 pkey('items.2.parts.2.widget', Nm / 1e9, 'N_opt in billions')
 lv.shown_route(PR, 'items[2].parts[2]', lambda g, c, a_: g * (c / 6) ** a_ / 1e9, (1.7758, 1.8e23, 0.31 / 0.68), exact_inputs=(G3, C3, float(a3)))
+lv.shown_route(PR, 'items[2].parts[2]', lambda g, c, a_: g * (c / 6) ** a_ / 1e9, (1.7758, 1.8e23, 0.4559), label='a typed to 4 places, as part 1 shows it (31.38)')
+lv.shown_route(PR, 'items[2].parts[2]', lambda g, c, a_: g * (c / 6) ** a_ / 1e9, (1.7758, 1.8e23, 0.45588), label='a to 5 places (31.35)')
 pslip('items.2.parts.2.widget', 'no-six', G3 * C3 ** float(a3) / 1e9, 'C itself to the power a')
 pslip('items.2.parts.2.widget', 'no-g', (C3 / 6) ** float(a3) / 1e9, 'G left out')
 lv.claim(round((C3 / 6) ** float(a3) / 1e10, 3) == 1.766 and round(Nm / 1e10, 3) == 3.136, 'Q3 printed working: (3e22)^a = 1.766e10, N_opt = 3.136e10', covers=[1.766e10, 1.766])

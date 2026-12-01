@@ -460,6 +460,10 @@ lv.claim(near(sC, ops.slope_after_offset(Cs, Ls, E3), 1e-12) and near(sC, float(
          f'P3 slope of log(L - E) against log C {sC:.6f} (closed form, module, polyfit)', covers=[-0.1170, 1.20, 0.70, -0.11704])
 lv.claim(round(math.log10(0.70) - math.log10(1.20), 5) == -0.23408 and round(-0.23408 / 2, 5) == -0.11704, 'P3 printed working: -0.23408 / 2 = -0.11704', covers=[-0.23408])
 pkey('items.2.parts.1.widget', sC, 'slope against C')
+lv.shown_route(PR, 'items[2].parts[1]', lambda a_, b_: (a_ - b_) / 2, (round(math.log10(0.70), 4), round(math.log10(1.20), 4)), exact_inputs=(math.log10(0.70), math.log10(1.20)), label='4-place logs, as W1 of the second read')
+lv.shown_route(PR, 'items[2].parts[1]', lambda a_: a_ / 2, (-0.23408,), label='the printed -0.23408 halved')
+lv.claim(all(abs(v - -0.11705) <= 1e-4 for v in (-0.1170, -0.1171, -0.11704, -0.11705, sC)) and abs(-0.0382 - -0.11705) > 1e-4 and abs(-0.2341 - -0.11705) > 1e-4,
+         'P3 slope band: 1e-4 about -0.11705 holds -0.1170, -0.1171, -0.11704 and the exact value, with margin; the slips lie outside', covers=[-0.11705])
 pslip('items.2.parts.1.widget', 'no-floor', ops.loglog_slope(Cs, Ls), 'slope of log L against log C')
 pslip('items.2.parts.1.widget', 'one-decade', 2 * sC, 'change in log(L - E) over one decade')
 pslip('items.2.parts.1.widget', 'sign', -sC, 'sign dropped')
@@ -467,6 +471,8 @@ sN = ops.slope_after_offset([N_lo, N_hi], Ls, E3)
 lv.claim(near(sN, 2 * sC, 1e-12) and round(sN, 4) == -0.2341 and round(2 * -0.1170, 4) == -0.2340, f'P3 slope against N {sN:.6f} = 2 x slope against C (module on N; doubling)', covers=[-0.2341])
 pkey('items.2.parts.2.widget', sN, 'slope against N')
 lv.shown_route(PR, 'items[2].parts[2]', lambda s: 2 * s, (-0.1170,), exact_inputs=(sC,))
+lv.shown_route(PR, 'items[2].parts[2]', lambda s: 2 * s, (-0.1171,), label='the typed slope -0.1171')
+lv.shown_route(PR, 'items[2].parts[2]', lambda s: 2 * s, (-0.11705,), label='the 4-place route of part 2')
 pslip('items.2.parts.2.widget', 'same', sC, 'slope against C kept')
 pslip('items.2.parts.2.widget', 'halved', sC / 2, 'slope against C halved')
 pslip('items.2.parts.2.widget', 'sign', -sN, 'sign dropped')
@@ -475,6 +481,7 @@ lv.claim(near(L10, 1.90 + 0.70 * 0.70 / 1.20, 1e-12) and round(L10, 4) == 2.3083
          f'P3 law at 2e10: {L10:.6f} = 1.90 + 0.70 x (0.70/1.20) (power and exact ratio); printed 0.5833, 0.4083', covers=[2.3083, 0.5833, 0.4083, 2.31])
 pkey('items.2.parts.3.widget', L10, 'loss at 2e10')
 lv.shown_route(PR, 'items[2].parts[3]', lambda e, d, s: e + d * 10 ** s, (1.90, 0.70, -0.2341), exact_inputs=(E3, 0.70, sN))
+lv.shown_route(PR, 'items[2].parts[3]', lambda e, d, s: e + d * 10 ** s, (1.90, 0.70, -0.2340), label='slope carried as -0.2340 from -0.1170')
 pslip('items.2.parts.3.widget', 'compute-slope', E3 + (Ls[1] - E3) * 10 ** sC, 'one decade of N at the slope against C')
 raw = Ls[1] * 10 ** ops.loglog_slope([N_lo, N_hi], Ls)
 pslip('items.2.parts.3.widget', 'no-floor', raw, 'straight line through the raw losses')
@@ -499,10 +506,11 @@ pslip('items.3.parts.1.widget', 'natural', math.log(2.70 / 3.20), 'natural-log s
 pslip('items.3.parts.1.widget', 'sign', -sb, 'sign dropped')
 pb, pa = 2.70 * 10 ** sb, 2.60 * 10 ** sa
 cut = pb - pa
-lv.claim(near(pb, float(b9 * b9 / b8), 1e-12) and near(pa, float(a9 * a9 / a8), 1e-12) and round(cut, 3) == 0.054 and round(pb, 4) == 2.2781 and round(pa, 4) == 2.2237,
-         f'P4 one decade on: base {pb:.5f}, A {pa:.5f}, cut {cut:.5f} (power and exact ratio)', covers=[0.054, 2.2781, 2.2237])
+lv.claim(near(pb, float(b9 * b9 / b8), 1e-12) and near(pa, float(a9 * a9 / a8), 1e-12) and round(cut, 3) == 0.054 and round(cut, 4) == 0.0544 and round(pb, 4) == 2.2781 and round(pa, 4) == 2.2237,
+         f'P4 one decade on: base {pb:.5f}, A {pa:.5f}, cut {cut:.5f} (power and exact ratio)', covers=[0.054, 0.0544, 2.2781, 2.2237])
 lv.claim(round(2.70 * 10 ** -0.0738, 4) == 2.2781 and round(2.60 * 10 ** -0.0679, 4) == 2.2237 and round(2.2781 - 2.2237, 3) == 0.054, 'P4 printed working from the 4-place slopes')
 pkey('items.3.parts.2.widget', cut, 'cut at 1e10')
+lv.shown_route(PR, 'items[3].parts[2]', lambda s1, s2: 2.70 * 10 ** s1 - 2.60 * 10 ** s2, (-0.0738, -0.068), label='A slope rounded to 3 places')
 lv.shown_route(PR, 'items[3].parts[2]', lambda s1, s2: 2.70 * 10 ** s1 - 2.60 * 10 ** s2, (-0.0738, -0.0679), exact_inputs=(sb, sa))
 pslip('items.3.parts.2.widget', 'linear', float((b9 - a9) - I4), 'the cut shrinking by 0.06 again')
 pslip('items.3.parts.2.widget', 'base-slope', pb - 2.60 * 10 ** sb, 'base slope used for A')
