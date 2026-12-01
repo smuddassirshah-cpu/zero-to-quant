@@ -239,6 +239,11 @@
       "source": "import numpy as np\n\n\ndef choose_k(X_train, X_val, max_err):\n    X_train = np.asarray(X_train, dtype=float)\n    X_val = np.asarray(X_val, dtype=float)\n    mu = X_train.mean(axis=0)\n    lam, V = np.linalg.eigh((X_train - mu).T @ (X_train - mu))\n    V = V[:, ::-1]\n    T = X_val - mu\n    for k in range(1, X_train.shape[1] + 1):\n        top = V[:, :k]\n        err = ((T - T @ top @ top.T) ** 2).sum(axis=1).mean()\n        if err <= max_err:\n            return k\n    return X_train.shape[1]\n",
       "test": 2,
       "symptom": "Never tries k = 0, so a target the mean already meets returns 1."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef choose_k(X_train, X_val, max_err):\n    mu = X_train.mean(axis=0)\n    lam, V = np.linalg.eigh((X_train - mu).T @ (X_train - mu))\n    V = V[:, ::-1]\n    T = X_val - mu\n    for k in range(X_train.shape[1] + 1):\n        top = V[:, :k]\n        err = ((T - T @ top @ top.T) ** 2).sum(axis=1).mean()\n        if err <= max_err:\n            return k\n    return X_train.shape[1]\n",
+      "test": 3,
+      "symptom": "Uses the inputs as given, so a plain list has no `mean`."
      }
     ]
    },
@@ -246,8 +251,10 @@
     "correct": "Right: the smallest bottleneck that meets the held-out target.",
     "generic": "Not quite. Read the first failing test.",
     "byKey": {
-     "test-3": "Points on the line $y = x$ need one code for a near-zero error: keep the top eigenvectors, largest first.",
-     "test-4": "With 0 codes the held-out point is rebuilt as the training mean: centre with the training mean, and try $k = 0$ first."
+     "test-4": "Centre the held-out point with the training mean: centred on its own mean, one point has error 0 with no codes.",
+     "test-1": "Keep the top eigenvectors, largest eigenvalue first: `eigh` sorts them in ascending order, so reverse its columns.",
+     "test-2": "A target the training mean already meets needs no codes: try $k = 0$ first.",
+     "test-3": "Tests 3 and 4 pass plain lists: turn `X_train` and `X_val` into arrays with `np.asarray` first."
     }
    },
    "explain": {

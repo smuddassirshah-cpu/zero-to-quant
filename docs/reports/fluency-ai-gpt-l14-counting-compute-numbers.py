@@ -143,6 +143,68 @@ assert attention_term({'nl': 12, 'tc': 1024, 'd': 768})[0] == 18874368
 assert round(float(R(315, 100) * 10 ** 23 / (1000 * 312 * 10 ** 12 * R(4, 10)) / 86400), 1) == 29.2
 exhaustive()
 
+def full_value_check(seeds=60):
+    """ENGINE-BACKLOG 1319: train-compute carries "scale": "{10^ce}", so the full count 6ND typed out is accepted.
+    The scale and the full value are rebuilt here from N and D alone; the engine's own grader (fluency-rules.mjs,
+    numericGrade, the numeric widget line for line) grades the typed texts on the widget gen.playerItem hands the player."""
+    import json
+    import subprocess
+    from fluency_check import APP
+    doc = json.load(open(os.path.join(APP, 'content/courses/gpt/fluency-l14-counting-compute.json')))
+    fam = next(x for x in doc['families'] if x['id'] == 'train-compute')
+    assert fam['widget'].get('scale') == '{10^ce}', fam['widget'].get('scale')
+    js = ("import fs from 'node:fs'; import { gen, numericGrade } from './tools/fluency-rules.mjs';"
+          "const q = JSON.parse(fs.readFileSync(0, 'utf8'));"
+          "const r = gen.sample(q.fam, { seeds: q.seeds, set: q.set });"
+          "const out = r.items.map((it, i) => { const w = gen.playerItem(it, { id: q.set }, i).widget;"
+          " return { vars: it.vars, widget: w, graded: (q.texts[i] || []).map((t) => numericGrade(w, t)) }; });"
+          "process.stdout.write(JSON.stringify({ failed: r.failed, items: out }));")
+
+    def run(texts):
+        q = {'fam': fam, 'seeds': seeds, 'set': 'fluency-l14-counting-compute', 'texts': texts}
+        p = subprocess.run(['node', '--input-type=module', '-e', js], cwd=APP, input=json.dumps(q),
+                           capture_output=True, text=True, check=True)
+        return json.loads(p.stdout)
+
+    first = run([])
+    assert first['failed'] == 0 and len(first['items']) >= seeds // 2, (first['failed'], len(first['items']))
+    texts, expect = [], []
+    for it in first['items']:
+        V = {k: sp.Rational(it['vars'][k]) for k in ('nm', 'ne', 'dm', 'de')}    # gen prints drawn numbers as text
+        N = V['nm'] * sp.Integer(10) ** int(V['ne'])
+        D = V['dm'] * sp.Integer(10) ** int(V['de'])
+        C = (FWD_PER_WEIGHT + BWD_PER_WEIGHT) * N * D
+        m, e = normalise(C)
+        w = it['widget']
+        scale = sp.Integer(10) ** e
+        assert float(w['scale']) == float(scale), (w['scale'], e)
+        assert abs(float(w['answer']) - float(m)) < 1e-12
+        tol = float(w['tol']['abs'])
+        # the full value lies inside the accepted band once divided by the scale, exactly and at 2 places
+        m2 = sp.Rational(round(float(m) * 100), 100)
+        assert abs(float(C / scale) - float(w['answer'])) <= tol
+        assert abs(float(m2 * scale / scale) - float(w['answer'])) <= tol
+        assert abs(float(10 * C / scale) - float(w['answer'])) > tol      # ten times too big stays wrong
+        fwd = FWD_PER_WEIGHT * N * D
+        mt = '%.2f' % float(m2)
+        texts.append([mt, mt + 'e' + str(e), mt + 'e+' + str(e), mt + 'E' + str(e), str(int(C)),
+                      str(int(10 * C)), str(int(fwd))])
+        # ten times the full count is the power-of-ten slip exactly when that slip is one place out, else no slip
+        ten = [k for k, v in train_compute(V)[1].items() if abs(float(v) - float(10 * m)) <= tol]
+        expect.append([(True, None)] * 5 + [(False, ten[0] if ten else None), (False, 'forward-only')])
+    res = run(texts)
+    bad = 0
+    for it, want, typed in zip(res['items'], expect, texts):
+        got = [(g['ok'], g['key']) for g in it['graded']]
+        if got != want:
+            bad += 1
+            print('FAIL train-compute full value', it['vars'], list(zip(typed, got)))
+    assert bad == 0, bad
+    print('train-compute full value: %d draws, %d typed texts each, all graded as expected' % (len(texts), len(texts[0])))
+
+
+full_value_check()
+
 S = 'fluency-l14-counting-compute'
 ck = Checker('gpt')
 ck.add(S, 'pass-flops', pass_flops)

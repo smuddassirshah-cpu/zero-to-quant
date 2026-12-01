@@ -2022,6 +2022,11 @@
       "source": "import numpy as np\n\n\ndef corr_from_returns(R):\n    return np.corrcoef(np.asarray(R, dtype=float).T)\n\n\ndef sector_recovery(E, sectors):\n    E = np.asarray(E, dtype=float)\n    U = E / np.sqrt((E ** 2).sum(axis=1, keepdims=True))\n    S = U @ U.T\n    np.fill_diagonal(S, -np.inf)\n    nearest = S.argmax(axis=1)\n    sectors = np.asarray(sectors)\n    return float(np.mean(sectors[nearest] == sectors))\n",
       "test": 8,
       "symptom": "Calls np.corrcoef instead of building the matrix from demeaned columns."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef corr_from_returns(R):\n    X = np.asarray(R, dtype=float)\n    X = X - X.mean(axis=0)\n    X = X / np.sqrt((X ** 2).sum(axis=0))\n    return (X.T @ X).tolist()\n\n\ndef sector_recovery(E, sectors):\n    E = np.asarray(E, dtype=float)\n    U = E / np.sqrt((E ** 2).sum(axis=1, keepdims=True))\n    S = U @ U.T\n    np.fill_diagonal(S, -np.inf)\n    nearest = S.argmax(axis=1)\n    sectors = np.asarray(sectors)\n    return float(np.mean(sectors[nearest] == sectors))\n",
+      "test": 3,
+      "symptom": "Returns the matrix as a list of lists, which has no shape."
      }
     ],
     "data": {
@@ -2124,6 +2129,11 @@
       "source": "import numpy as np\nfrom autograd import Tensor, sgd_step\n\n\ndef fit_embeddings(C, dim, steps, lr, seed):\n    # start: 0.1 * np.random.default_rng(seed).standard_normal((n, dim))\n    # loss: mean over pairs i != j of (E E^T - C)^2; plain gradient descent\n    n = len(C)\n    E = Tensor(0.1 * np.random.default_rng(seed).standard_normal((n, dim)))\n    C = np.asarray(C, dtype=float)\n    M = 1.0 - np.eye(n)\n    for _ in range(steps):\n        E.zero_grad()\n        D = (E @ E.T - C) * M\n        loss = (D ** 2).sum() / (n * (n - 1))\n        loss.backward()\n        sgd_step([E], -lr)\n    return E.data\n",
       "test": 1,
       "symptom": "Steps up the gradient instead of down."
+     },
+     {
+      "source": "import numpy as np\nfrom autograd import Tensor, sgd_step\n\n\ndef fit_embeddings(C, dim, steps, lr, seed):\n    # start: 0.1 * np.random.default_rng(seed).standard_normal((n, dim))\n    # loss: mean over pairs i != j of (E E^T - C)^2; plain gradient descent\n    n = len(C)\n    E = Tensor(0.1 * np.random.default_rng(seed).standard_normal((n, dim)))\n    C = np.asarray(C, dtype=float)\n    M = 1.0 - np.eye(n)\n    for _ in range(steps):\n        E.zero_grad()\n        D = (E @ E.T - C) * M\n        loss = (D ** 2).sum() / (n * (n - 1))\n        if loss.item() < 0.01:\n            break\n        loss.backward()\n        sgd_step([E], lr)\n    return E.data\n",
+      "test": 3,
+      "symptom": "Stops as soon as the loss is below 0.01, long before the fit is done."
      }
     ],
     "data": {
@@ -2137,7 +2147,7 @@
     "generic": "Not quite. Read the first failing test.",
     "byKey": {
      "test-1": "Five steps of size 1 from the given start must match to 6 places: zero the gradient each step, mask the diagonal, divide by $n(n-1)$.",
-     "test-3": "300 steps at step size 10 should bring the typical error to about 0.019."
+     "test-3": "Run all the steps you are given: 300 steps at step size 10 should bring the typical error to about 0.019."
     }
    },
    "hints": [
