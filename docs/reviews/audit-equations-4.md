@@ -47,7 +47,19 @@ Ledger verdicts: correct 346, imprecise 6, misleading 1, wrong 0, unverified 0.
 
 ## Overlap with earlier reads
 
-Filled after the first commit; see the end of this file.
+Read after the blind commit `ddcd158`: `docs/reviews/review-equations-3-4.md` (second reader, with its fix pass), and the author reports `docs/reports/problems-equations.md` and `docs/reports/fluency-equations.md`. No earlier concept audit covers Level 4, `problems-4` or the fluency set (the round 1 audit of this course read Levels 1 to 3).
+
+The earlier review has four conceptual findings on Level 4 files (severity `wrong` or `misleading`): 15 (l16 `screens[4]` `steep` line backwards), 18 (l16 `screens[8]` a typed "n =" marked wrong), 19 (l17 `screens[0]` `n3` line misattributed) and 26 (review-4 `items[2]` "Substituting gives 3 = 5"). All four were fixed before the commit read here, and each fixed sentence has a `correct` row in this ledger. Its other Level 4 findings are layout, voice, continuity or freshness.
+
+| conceptual findings | count |
+|---|---|
+| this audit only | 7 |
+| earlier review only (all fixed before this read) | 4 |
+| both | 0 |
+
+`wrong` findings new to every earlier read: 0 (this audit has no `wrong`).
+
+One link: finding 3 here comes from the fix of earlier finding 16. That fix replaced "slope" by "gradient" or "intercept" across the level and defined gradient at first use (l16 `screens[4]`), but left "intercept" undefined. Earlier finding 14 (the zero-product rule given without a reason) was fixed and the reason now reads correctly (l15 `screens[5].explain.text`, ledger row `correct`).
 
 ## Gates
 
