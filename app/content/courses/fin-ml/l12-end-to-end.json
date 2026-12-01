@@ -253,7 +253,7 @@
         },
         "state": {}
       },
-      "question": "Tap the stage where look-ahead most often hides.",
+      "question": "This pipeline purges its split. Tap the stage to check first for look-ahead when live results fall short.",
       "widget": {
         "kind": "tap-regions",
         "answer": [
@@ -279,17 +279,17 @@
         }
       ],
       "feedback": {
-        "correct": "Features are where most leaks enter.",
+        "correct": "Features are the first place to look for a leak.",
         "generic": "Not quite right. Think about which stage can use tomorrow's data by accident.",
         "byKey": {
-          "split": "The split is where overlapping labels leak, and purging fixes that. Most leaks enter earlier, through features.",
+          "split": "The split is where overlapping labels leak, and this one is purged. Check the features first.",
           "model": "A model only sees what the features give it. The leak is upstream.",
-          "data": "Point-in-time data stops restatements and survivorship. The commonest leak, though, is a feature built with future data.",
+          "data": "Point-in-time data stops restatements and survivorship. Check first for a feature built with future data.",
           "lab": "Labels are meant to look ahead. The damage comes when a feature does too."
         }
       },
       "explain": {
-        "text": "Most leaks live in the features: a window reaching past today, a scaler fitted on all data, a restated fundamental. The split leaks through overlapping labels, which purging fixes. Check these two stages first when live results fall short.",
+        "text": "Many leaks live in the features: a window reaching past today, a scaler fitted on all data, a restated fundamental. The split leaks through overlapping labels, which purging fixes. Check these two stages first when live results fall short.",
         "canvas": {
           "highlight": [
             "feat",
@@ -482,6 +482,16 @@
             "source": "from sklearn.linear_model import LogisticRegression\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.ensemble import GradientBoostingClassifier\nfrom scipy.stats import skew, kurtosis\n\nH, WIDTH, COST_BP = 10, 0.03, 5\n\ndef study_pipeline(seed):\n    prices = make_prices(seed)\n    days = list(range(20, len(prices) - H))          # every day with 20 days behind, H ahead\n    X = features(prices)[days]\n    y = np.array([tb_label(prices, t, WIDTH, H) for t in days])\n    rets = np.diff(np.log(prices))                     # rets[t]: close t to close t + 1\n    models = {\"logistic\": lambda: make_pipeline(StandardScaler(), LogisticRegression(C=1.0)),\n              \"boosting\": lambda: GradientBoostingClassifier(n_estimators=25, max_depth=2, random_state=0)}\n    results = {}\n    for name, make in models.items():\n        p = np.full(len(days), np.nan)\n        for start in range(300, len(days), 90):        # walk forward: test blocks of 90 days\n            stop = min(start + 90, len(days))\n            train = np.arange(0, start - H)              # purge: labels must end before the test block\n            m = make().fit(X[train], y[train])\n            p[start:stop] = m.predict_proba(X[start:stop])[:, 1]\n        test = np.arange(300, len(days))\n        size = np.array([bet_size(v) for v in p[test]])\n        pos = np.round(np.convolve(size, np.ones(H) / H)[:len(size)] * 10) / 10   # average active bets, steps of 0.1\n        r_next = rets[np.array(days)[test]]\n        gross = pos * r_next\n        net = gross - COST_BP / 1e4 * np.abs(np.diff(pos, prepend=pos[0]))\n        results[name] = dict(p=p[test], y=y[test], gross=gross, net=net)\n    best = max(results, key=lambda k: sharpe(results[k][\"net\"]))\n    b = results[best]\n    n = len(b[\"net\"])\n    return {\"model\": best,\n            \"hit_rate\": round(float(np.mean((b[\"p\"] > 0.5) == (b[\"y\"] == 1))), 4),\n            \"base_rate\": round(float(np.mean(b[\"y\"])), 4),\n            \"gross_sharpe\": round(sharpe(b[\"gross\"]), 4),\n            \"net_sharpe\": round(sharpe(b[\"net\"]), 4),\n            \"dsr\": round(dsr(sharpe(b[\"net\"]), n, float(skew(b[\"net\"])), float(kurtosis(b[\"net\"], fisher=False)), len(models)), 4)}\n",
             "test": 9,
             "symptom": "no cost on entering the first position: seed 10 nets 1.755"
+          },
+          {
+            "source": "from sklearn.linear_model import LogisticRegression\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.ensemble import GradientBoostingClassifier\nfrom scipy.stats import skew, kurtosis\n\nH, WIDTH, COST_BP = 10, 0.03, 5\n\ndef study_pipeline(seed):\n    prices = make_prices(seed)\n    days = list(range(20, len(prices) - H))          # every day with 20 days behind, H ahead\n    X = features(prices)[days]\n    y = np.array([tb_label(prices, t, WIDTH, H) for t in days])\n    rets = np.diff(np.log(prices))                     # rets[t]: close t to close t + 1\n    models = {\"logistic\": lambda: make_pipeline(StandardScaler(), LogisticRegression(C=1.0)),\n              \"boosting\": lambda: GradientBoostingClassifier(n_estimators=25, max_depth=2, random_state=0)}\n    results = {}\n    for name, make in models.items():\n        p = np.full(len(days), np.nan)\n        for start in range(300, len(days), 90):        # walk forward: test blocks of 90 days\n            stop = min(start + 90, len(days))\n            train = np.arange(0, start)              # purge: labels must end before the test block\n            m = make().fit(X[train], y[train])\n            p[start:stop] = m.predict_proba(X[start:stop])[:, 1]\n        test = np.arange(300, len(days))\n        size = np.array([bet_size(v) for v in p[test]])\n        pos = np.round(np.convolve(size, np.ones(H) / H)[:len(size)] * 10) / 10   # average active bets, steps of 0.1\n        r_next = rets[np.array(days)[test]]\n        gross = pos * r_next\n        net = gross - COST_BP / 1e4 * np.abs(np.diff(np.concatenate([[0.0], pos])))\n        results[name] = dict(p=p[test], y=y[test], gross=gross, net=net)\n    best = max(results, key=lambda k: sharpe(results[k][\"net\"]))\n    b = results[best]\n    n = len(b[\"net\"])\n    return {\"model\": best,\n            \"hit_rate\": round(float(np.mean((b[\"p\"] > 0.5) == (b[\"y\"] == 1))), 4),\n            \"base_rate\": round(float(np.mean(b[\"y\"])), 4),\n            \"gross_sharpe\": round(sharpe(b[\"gross\"]), 4),\n            \"net_sharpe\": round(sharpe(b[\"net\"]), 4),\n            \"dsr\": round(dsr(sharpe(b[\"net\"]), n, float(skew(b[\"net\"])), float(kurtosis(b[\"net\"], fisher=False)), len(models)), 4)}\n",
+            "test": 2,
+            "symptom": "no purge: training labels overlap the test block"
+          },
+          {
+            "source": "from sklearn.linear_model import LogisticRegression\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.ensemble import GradientBoostingClassifier\nfrom scipy.stats import skew, kurtosis\n\nH, WIDTH, COST_BP = 10, 0.03, 5\n\ndef study_pipeline(seed):\n    prices = make_prices(seed)\n    days = list(range(20, len(prices) - H))          # every day with 20 days behind, H ahead\n    X = features(prices)[days]\n    y = np.array([tb_label(prices, t, WIDTH, H) for t in days])\n    rets = np.diff(np.log(prices))                     # rets[t]: close t to close t + 1\n    models = {\"logistic\": lambda: make_pipeline(StandardScaler(), LogisticRegression(C=1.0)),\n              \"boosting\": lambda: GradientBoostingClassifier(n_estimators=25, max_depth=2, random_state=0)}\n    results = {}\n    for name, make in models.items():\n        p = np.full(len(days), np.nan)\n        for start in range(300, len(days), 90):        # walk forward: test blocks of 90 days\n            stop = min(start + 90, len(days))\n            train = np.arange(0, start - H + 1)              # purge: labels must end before the test block\n            m = make().fit(X[train], y[train])\n            p[start:stop] = m.predict_proba(X[start:stop])[:, 1]\n        test = np.arange(300, len(days))\n        size = np.array([bet_size(v) for v in p[test]])\n        pos = np.round(np.convolve(size, np.ones(H) / H)[:len(size)] * 10) / 10   # average active bets, steps of 0.1\n        r_next = rets[np.array(days)[test]]\n        gross = pos * r_next\n        net = gross - COST_BP / 1e4 * np.abs(np.diff(np.concatenate([[0.0], pos])))\n        results[name] = dict(p=p[test], y=y[test], gross=gross, net=net)\n    best = max(results, key=lambda k: sharpe(results[k][\"net\"]))\n    b = results[best]\n    n = len(b[\"net\"])\n    return {\"model\": best,\n            \"hit_rate\": round(float(np.mean((b[\"p\"] > 0.5) == (b[\"y\"] == 1))), 4),\n            \"base_rate\": round(float(np.mean(b[\"y\"])), 4),\n            \"gross_sharpe\": round(sharpe(b[\"gross\"]), 4),\n            \"net_sharpe\": round(sharpe(b[\"net\"]), 4),\n            \"dsr\": round(dsr(sharpe(b[\"net\"]), n, float(skew(b[\"net\"])), float(kurtosis(b[\"net\"], fisher=False)), len(models)), 4)}\n",
+            "test": 4,
+            "symptom": "purge one day short: the last training label ends inside the test block"
           }
         ]
       },
@@ -504,7 +514,7 @@
       ],
       "feedback": {
         "correct": "The pipeline reproduces the study.",
-        "generic": "Not quite right. Compare each key with the expected output; a wrong purge changes the hit rate first."
+        "generic": "Not quite right. Compare each key with the expected output; leaving out the purge changes the hit rate first."
       },
       "explain": {
         "text": "Each gap is a lesson: the purge (validation), the sizes (l9), the costs (l10) and the DSR with $N = 2$ (l11). The result is weak: a hit rate a little above the base, net Sharpe 0.28 and DSR 0.41."
