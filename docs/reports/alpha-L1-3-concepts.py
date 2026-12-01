@@ -7,6 +7,8 @@ lessons' own solutions, exec'd from the JSON. Three parts:
   B  Monte Carlo on fresh seeds 1..N (default 60, fixed) for every keyed or explained claim about a signal
   C  mutants through the page grader under Pyodide (tools/code-runner.mjs), only with --local-cdn <pkgs>
 A check that fails because the content is wrong stays failing: it is a finding of docs/reviews/audit-alpha-1-3.md.
+Fix pass (round 1): part C names each mutant's test after the byKey line it now belongs to (lines moved to the test
+their mistake first fails); B1b, B6b and B12b check the fresh-seed wording the fix wrote.
 Prints one line per failure and one count line. Exit 0 only when every check passes.
 
     python docs/reports/alpha-L1-3-concepts.py [--seeds 60] [--local-cdn <pkgs>]
@@ -132,6 +134,9 @@ claim = falls if "fall" in kt else rises if "rise" in kt else 1.0
 check("B1 l8 s7 key: neutralising and the IC", hedged or claim >= HOLD, f"key '{key['text']}': on {n} fresh seeds the neutral IC is below the raw IC on {falls:.0%} and above on {rises:.0%} (mean change {d.mean():+.4f}, se {se(d):.4f}); the option marked wrong ('rises') is the commoner outcome")
 k9 = [o for o in at(L8, "screens[9].widget.options") if o.get("correct")][0]["text"]
 check("B2 l8 s9 key: 'at the cost of some IC'", "cost of some IC" not in k9 or falls >= HOLD, f"key '{k9}': the IC falls on only {falls:.0%} of fresh seeds")
+for pth in ("screens[7].explain.text", "screens[7].feedback.correct", "screens[7].widget.options[2].why", "screens[9].explain.text"):
+    t_ = at(L8, pth)
+    check(f"B1b l8 {pth}: 'about as often'", "about as often" not in t_ or 0.3 <= falls <= 0.7, f"the IC falls on {falls:.0%} of fresh seeds")
 check("B3 l8 s9 explain: 'trades IC for a cleaner bet'", "trades IC" not in at(L8, "screens[9].explain.text") or falls >= HOLD, f"neutralising lowers the IC on only {falls:.0%} of fresh seeds")
 # l5 s6: skipping the month
 d = col("mom") - col("m120")
@@ -144,12 +149,15 @@ lag = np.array([x["lag"] for x in S]); ratio_k = lag.mean(axis=0) / lag.mean(axi
 for cid, f, pth, phrase in [("B6 l10 s2 explain", L10, "screens[2].explain.text", "within two days"), ("B7 l10 s9 prose", L10, "screens[9].prose", "within two days"), ("B8 l12 s7 hint", L12, "screens[7].hints[1].text", "within two days")]:
     txt = at(f, pth); named = any(w in txt for w in ("On this seed", "on this seed", "On this panel", "on this panel"))
     check(cid + ": reversal's IC 'halves within two days'", phrase not in txt or named or two >= HOLD, f"the lagged IC is below half its lag-0 value by lag 2 on only {two:.0%} of {n} fresh seeds; mean IC ratio at lags 1 to 4 is {np.round(ratio_k[1:], 2).tolist()} against 0.8^k = [0.8, 0.64, 0.51, 0.41], so it halves at about lag 3, as planted")
+for f_, pth, ph in [(L10, "screens[2].explain.text", "at about lag 3"), (L12, "screens[7].hints[1].text", "in about three days")]:
+    check(f"B6b {f_} {pth}: '{ph}'", ph not in at(f_, pth) or (ratio_k[2] > 0.5 > ratio_k[4]), f"fresh-seed mean IC ratio at lags 2 and 4 is {ratio_k[2]:.2f}, {ratio_k[4]:.2f}: it does not cross half near lag 3")
 check("B9 l10 s2 explain: 'related but not the same'", "not the same" not in at(L10, "screens[2].explain.text") or abs(ratio_k[3] - 0.512) > 0.1, f"fresh-seed mean ratio at lag 3 is {ratio_k[3]:.2f}, the planted 0.8^3 = 0.51: the measured decay is the planted one")
 mh = np.array([x["momh"] for x in S]); rh = np.array([x["revh"] for x in S]); per = mh.mean(axis=0) / np.sqrt([1, 5, 21, 63])
 check("B10 l10 s7 momentum IC/sqrt(h) flat", per.max() / per.min() < 1.3, f"mean IC/sqrt(h) by horizon {np.round(per, 4).tolist()}")
 check("B11 l10 s0 momentum rises, reversal spent", frac(mh[:, 3] > mh[:, 1]) >= HOLD and frac(rh[:, 3] < rh[:, 1]) >= HOLD, f"momentum 63 > 5 on {frac(mh[:, 3] > mh[:, 1]):.0%}; reversal 63 < 5 on {frac(rh[:, 3] < rh[:, 1]):.0%}")
 # l11
 d = col("qw") - col("q5"); lower = frac(d < 0); txt = at(L11, "screens[7].explain.text")
+check("B12b l11 s7 explain: 'only about half the time'", "about half the time" not in txt or 0.3 <= lower <= 0.7, f"whole-sample cut points give a lower Sharpe on {lower:.0%} of fresh seeds")
 check("B12 l11 s7 explain: whole-sample cut points make 'the spread shrink'", "spread shrinks" not in txt or lower >= HOLD, f"whole-sample cut points give a lower spread Sharpe on only {lower:.0%} of {n} fresh seeds (mean change {d.mean():+.2f}, se {se(d):.2f}); the bucket swing is real (top bucket {col('top', 0).mean():.0f} to {col('top', 1).mean():.0f} shares on average)")
 d = col("q10") - col("q5")
 check("B13 l11 s6 deciles lower the Sharpe", d.mean() < 0 and frac(d < 0) > 0.5, f"mean change {d.mean():+.2f}, lower on {frac(d < 0):.0%}")
@@ -174,51 +182,53 @@ MUTANTS = [
  ("l1s6-nocount", L1, 6, 1, [("& full & ", "& ")]),
  ("l1s6-nolisted", L1, 6, 6, [('p["listed"].loc[date] & full', "full")]),
  ("l1s6-rowcount-nolisted", L1, 6, 6, [("vol.count() == window", "len(vol) == window"), ('p["listed"].loc[date] & full', "full")]),
- ("l1s6-ahead-tail", L1, 6, 7, [(".loc[:date].tail(window)", ".tail(window)")]),
- ("l1s6-ahead-centre", L1, 6, 7, [("vol = daily_volume_gbp(p).loc[:date].tail(window)", "v0 = daily_volume_gbp(p); i0 = v0.index.get_loc(date); vol = v0.iloc[max(i0 - 29, 0):i0 + 31]")]),
- ("l1s6-ahead-wholemean", L1, 6, 7, [("vol.mean() >= min_adv_gbp", "daily_volume_gbp(p).mean() >= min_adv_gbp")]),
+ ("l1s6-ahead-tail", L1, 6, 1, [(".loc[:date].tail(window)", ".tail(window)")]),
+ ("l1s6-ahead-centre", L1, 6, 1, [("vol = daily_volume_gbp(p).loc[:date].tail(window)", "v0 = daily_volume_gbp(p); i0 = v0.index.get_loc(date); vol = v0.iloc[max(i0 - 29, 0):i0 + 31]")]),
+ ("l1s6-ahead-wholemean", L1, 6, 2, [("vol.mean() >= min_adv_gbp", "daily_volume_gbp(p).mean() >= min_adv_gbp")]),
  ("l1s7-int", L1, 7, 2, [('return p["listed"] & (adv >= min_adv_gbp)', 'return (p["listed"] & (adv >= min_adv_gbp)).astype(int)')]),
- ("l1s7-wholemean", L1, 7, 4, [(".rolling(window, min_periods=window).mean()", ".mean()")]),
- ("l1s7-centre", L1, 7, 4, [("min_periods=window)", "min_periods=window, center=True)")]),
- ("l1s7-centre-up", L1, 7, 5, [("min_periods=window)", "min_periods=window, center=True)")]),
- ("l1s7-wholemean-fullwin", L1, 7, 5, [("return p", "adv = daily_volume_gbp(p).mean() + 0 * adv\n    return p")]),
- ("l1s7-minp1", L1, 7, 8, [("min_periods=window", "min_periods=1")]),
+ ("l1s7-wholemean", L1, 7, 1, [(".rolling(window, min_periods=window).mean()", ".mean()")]),
+ ("l1s7-centre", L1, 7, 1, [("min_periods=window)", "min_periods=window, center=True)")]),
+ ("l1s7-centre-up", L1, 7, 1, [("min_periods=window)", "min_periods=window, center=True)")]),
+ ("l1s7-wholemean-fullwin", L1, 7, 1, [("return p", "adv = daily_volume_gbp(p).mean() + 0 * adv\n    return p")]),
+ ("l1s7-minp1", L1, 7, 1, [("min_periods=window", "min_periods=1")]),
  ("l2s5-noshift", L2, 5, 1, [(".shift(-1, fill_value=1.0)", "")]),
  ("l2s5-cummax", L2, 5, 2, [("cumprod", "cummax")]),
  ("l2s6-div-per-old-share", L2, 6, 3, [("split * (raw_close + dividend) / raw_close.shift(1) - 1", "split * raw_close / raw_close.shift(1) - 1 + dividend / raw_close.shift(1)")]),
- ("l2s6-firstday-zero", L2, 6, 5, [("return split * (raw_close + dividend) / raw_close.shift(1) - 1", "r = split * (raw_close + dividend) / raw_close.shift(1) - 1\n    return r.where(raw_close.shift(1).notna() | raw_close.isna(), 0.0)")]),
- ("l2s6-bfill", L2, 6, 5, [("raw_close.shift(1)", "raw_close.bfill().shift(1)")]),
+ ("l2s6-firstday-zero", L2, 6, 1, [("return split * (raw_close + dividend) / raw_close.shift(1) - 1", "r = split * (raw_close + dividend) / raw_close.shift(1) - 1\n    return r.where(raw_close.shift(1).notna() | raw_close.isna(), 0.0)")]),
+ ("l2s6-bfill", L2, 6, 4, [("raw_close.shift(1)", "raw_close.bfill().shift(1)")]),
  ("l2s6-nosplit", L2, 6, 0, [("split * (", "(")]),
  ("l3s6-pooled", L3, 6, 1, [("ret.mean(axis=1).mean()", "ret.mean().mean()"), ("ret.loc[:, alive].mean(axis=1).mean()", "ret.loc[:, alive].mean().mean()")]),
  ("l3s6-npfloat", L3, 6, 5, [("round(float(everyone), 4)", "np.round(everyone, 4)"), ("round(float(survivors), 4)", "np.round(survivors, 4)")]),
  ("l3s7-wrong-return", L3, 7, 1, [("ret.loc[last, name]", "ret[name].dropna().iloc[-2]")]),
- ("l3s7-late-as-death", L3, 7, 2, [("not listed[name].iloc[-1]", "not listed[name].all()")]),
+ ("l3s7-late-as-death", L3, 7, 1, [("not listed[name].iloc[-1]", "not listed[name].all()")]),
  ("l4s6-nan-propagates", L4, 6, 3, [("(1 + r.fillna(0.0))", "(1 + r)")]),
- ("l4s6-starts-today", L4, 6, 7, [("range(1, h + 1)", "range(0, h)")]),
- ("l4s6-rolling-shift", L4, 6, 7, [("    fwd = (growth - 1).where(seen)", "    fwd = (1 + ret.fillna(0.0)).rolling(h).apply(np.prod, raw=True).shift(-(h - 1)) - 1")]),
- ("l4s6-notail", L4, 6, 8, [("    fwd.iloc[max(len(ret) - h, 0):] = np.nan   # the window runs past the data\n", "")]),
- ("l4s6-tail-short", L4, 6, 8, [("len(ret) - h, 0", "len(ret) - h + 1, 0")]),
+ ("l4s6-starts-today", L4, 6, 1, [("range(1, h + 1)", "range(0, h)")]),
+ ("l4s6-rolling-shift", L4, 6, 1, [("    fwd = (growth - 1).where(seen)", "    fwd = (1 + ret.fillna(0.0)).rolling(h).apply(np.prod, raw=True).shift(-(h - 1)) - 1")]),
+ ("l4s6-notail", L4, 6, 2, [("    fwd.iloc[max(len(ret) - h, 0):] = np.nan   # the window runs past the data\n", "")]),
+ ("l4s6-tail-short", L4, 6, 2, [("len(ret) - h, 0", "len(ret) - h + 1, 0")]),
  ("l4s7-nosort", L4, 7, 1, [('long.sort_values(["date", "name"]).reset_index(drop=True)', "long.reset_index(drop=True)")]),
  ("l4s7-noreset", L4, 7, 3, [(".reset_index(drop=True)", "")]),
- ("h1c-shift-wrong-way", H1, 0, 2, [(".shift(1, fill_value=False)", ".shift(-1, fill_value=False)")]),
- ("h1c-drop-last-listed-day", H1, 0, 2, [("return total_return(raw_close, split, dividend).where(held)", "return total_return(raw_close, split, dividend).where(held & listed.shift(-1, fill_value=True))")]),
+ ("h1c-shift-wrong-way", H1, 0, 1, [(".shift(1, fill_value=False)", ".shift(-1, fill_value=False)")]),
+ ("h1c-drop-last-listed-day", H1, 0, 1, [("return total_return(raw_close, split, dividend).where(held)", "return total_return(raw_close, split, dividend).where(held & listed.shift(-1, fill_value=True))")]),
  ("h1c-frame-as-mean", H1, 0, 4, [('p["volume_gbp"] = adv_gbp ', 'p["adv_gbp"] = adv_gbp.mean() ')]),
- ("h1c-noshift", H1, 0, 6, [(".shift(1, fill_value=False)", "")]),
+ ("h1c-noshift", H1, 0, 1, [(".shift(1, fill_value=False)", "")]),
  ("h1t-enter-only", H1, 1, 1, [("((b & ~a).sum() + (a & ~b).sum())", "(b & ~a).sum()")]),
  ("h1t-noskip", H1, 1, 3, [("        if a.sum() == 0:\n            continue\n", "")]),
  ("h1t-noempty", H1, 1, 0, [(" if fr else 0.0", "")]),
- ("h1u-from-review-day", H1, 7, 3, [("close.index > d ", "close.index >= d"), ("close.index <= reviews[k + 1]", "close.index < reviews[k + 1]")]),
- ("h1u-nolisted", H1, 7, 4, [("return out & listed", "return out")]),
- ("h1u-partial-window", H1, 7, 5, [("min_periods=window", "min_periods=1")]),
- ("h1u-rank-on-shares", H1, 7, 6, [("gbp = close * shares", "gbp = shares")]),
- ("h1u-centred", H1, 7, 7, [("min_periods=window)", "min_periods=window, center=True)")]),
- ("h1u-same-month", H1, 7, 7, [("held = close.index > d ", "held = month == month[close.index.get_loc(d)]"), ("        if k + 1 < len(reviews):\n            held &= close.index <= reviews[k + 1]", "        held = np.asarray(held)")]),
+ ("h1u-from-review-day", H1, 7, 2, [("close.index > d ", "close.index >= d"), ("close.index <= reviews[k + 1]", "close.index < reviews[k + 1]")]),
+ ("h1u-nolisted", H1, 7, 2, [("return out & listed", "return out")]),
+ ("h1u-partial-window", H1, 7, 1, [("min_periods=window", "min_periods=1")]),
+ ("h1u-rank-on-shares", H1, 7, 1, [("gbp = close * shares", "gbp = shares")]),
+ ("h1u-centred", H1, 7, 1, [("min_periods=window)", "min_periods=window, center=True)")]),
+ ("h1u-same-month", H1, 7, 1, [("held = close.index > d ", "held = month == month[close.index.get_loc(d)]"), ("        if k + 1 < len(reviews):\n            held &= close.index <= reviews[k + 1]", "        held = np.asarray(held)")]),
+ ("h1u-rank-on-close", H1, 7, 6, [("gbp = close * shares", "gbp = close")]),
  ("h1u-ties-keep-all", H1, 7, 8, [('s.sort_values(ascending=False, kind="mergesort").index[:n]', 's[s.rank(ascending=False, method="min") <= n].index')]),
  ("h1u-mean-product", H1, 7, 12, [("gbp.rolling(window, min_periods=window).mean()", "close.rolling(window, min_periods=window).mean() * shares.rolling(window, min_periods=window).mean()")]),
- ("h2m-noskip", H2, 7, 4, [("px.shift(skip)", "px")]),
- ("h2m-nolisted", H2, 7, 5, [("mom = mom.where(px.notna())", "pass")]),
- ("h2m-window-one-early", H2, 7, 6, [("px.shift(lookback)", "px.shift(lookback + 1)")]),
- ("h2m-ahead", H2, 7, 7, [("px.shift(skip)", "px.shift(-skip)")]),
+ ("h2m-noskip", H2, 7, 2, [("px.shift(skip)", "px")]),
+ ("h2m-nolisted", H2, 7, 2, [("mom = mom.where(px.notna())", "pass")]),
+ ("h2m-window-one-early", H2, 7, 2, [("px.shift(lookback)", "px.shift(lookback + 1)")]),
+ ("h2m-ahead", H2, 7, 2, [("px.shift(skip)", "px.shift(-skip)")]),
+ ("h2m-not-pct", H2, 7, 1, [("mom.rank(axis=1, pct=True)", "mom.rank(axis=1)")]),
  ("h2m-ties-min", H2, 7, 8, [("pct=True", 'pct=True, method="min"')]),
  ("l5s4-negshift", L5, 4, 0, [("total.shift(skip)", "total.shift(-skip)")]),
  ("l5s4-noskip", L5, 4, 0, [("total.shift(skip)", "total")]),

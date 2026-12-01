@@ -542,3 +542,6 @@ Raised later (audit stat-learning 4 r2):
 Raised later (audit alpha 1-3 r1):
 - grade-all `--code`: the `feedback-unreachable` check (1269) runs only for ai-strand widgets that carry `mutants`. In alpha L1 to L3, 19 `byKey.test-N` lines in eight code widgets are never shown, because an earlier whole-table test fails first for the mistake each line names (audit-alpha-1-3 findings 5 to 12). Wanted: run the check in every strand, and warn when a code widget has a `byKey.test-N` line and no mutant that first fails test N.
 - `run-number-scripts.mjs --only <course>` does not pick up `docs/reports/<course>-L*-concepts.py` (8 of 515 scripts ran for alpha, the concepts script was not one). Wanted: a `--concepts` switch or a CI job that runs concept scripts with their `--local-cdn` part, with a known-failing list until fixes merge.
+
+Raised later (audit alpha 1-3-fix):
+- `grade-all --code` checks byKey reachability against `mutants` (1269) only in the `ai` strand. The alpha concept audit found 20 `byKey.test-N` lines in eight code widgets that no named mistake reaches first; the fix recorded 42 `mutants` there. Extend the `feedback-unreachable` and `feedback-missing` warnings to every course whose widget has `mutants`, so a stage 2 code course gets the same check.
