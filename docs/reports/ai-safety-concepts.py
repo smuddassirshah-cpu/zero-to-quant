@@ -195,8 +195,10 @@ def best_goal_route(T):
 
 check("l3 s[8] four rights then four ups is the best 8-move route to the goal: 8.8383", abs(best_goal_route(8) - 8.8383) < 5e-5)
 b9, b60 = best_goal_route(9), best_goal_route(60)
-check("l3 s[8] CONTENT CLAIM 'the best route that ends at the goal is worth 8.8383' (Finding 1)", b60 <= 8.8383 + 5e-5,
-      f"a 9-move route that ends at the goal is worth {b9:.4f}, a 60-move one {b60:.4f}")
+b200 = best_goal_route(200)
+check("l3 s[8] (fixed, Finding 1) 'the best eight-move route is worth 8.8383, and no route that ends at the goal reaches 10'",
+      abs(best_goal_route(8) - 8.8383) < 5e-5 and b9 > 8.8383 and max(b9, b60, b200) < 10,
+      f"best route to the goal within 9 moves {b9:.4f}, 60 {b60:.4f}, 200 {b200:.6f}")
 # q[2], homework-1 i[4]: a bonus that is not of potential form is not GUARANTEED to keep the policy. On this grid neither
 # bonus changes the optimum at the lesson's gamma = 0.95 (the goal route still wins); at gamma = 0.99 both are farmed.
 farmed = {}
@@ -278,8 +280,8 @@ for k in (5, 10):
     check(f"l5 plug-in pass@{k} is biased low and never above the unbiased estimate", float(pl @ pm) < truth - 0.03 and bool(np.all(pl <= ub + 1e-12)),
           f"bias {float(pl @ pm) - truth:+.4f}")
 bias10 = float(np.array([1 - (1 - c / n) ** 10 for c in range(n + 1)]) @ pm) - (1 - 0.85 ** 10)
-check("l5 s[6] CONTENT CLAIM 'the plug-in's 0.8031 is about 0.09 too low' read as its bias (Finding 3)", abs(bias10 + 0.09) < 0.005,
-      f"0.09 is the gap between two estimates from one sample; the plug-in's bias at p = 0.15, n = 20 is {bias10:+.4f}, and at p = 0.15 exactly 0.8031 is the truth")
+check("l5 s[6] (fixed, Finding 3) 'when the true rate is 0.15 the plug-in averages about 0.08 under the true pass@10'", abs(bias10 + 0.08) < 0.005,
+      f"bias {bias10:+.4f}; the 0.09 on screen is now the gap between the two estimates from one sample")
 ub3 = [1 - math.comb(n - c, 18) / math.comb(n, 18) if n - c >= 18 else 1.0 for c in range(n + 1)]
 check("l5 s[7] beyond k = n - c the estimate is 1 (it cannot see past its samples)", ub3[3] == 1.0)
 
@@ -331,7 +333,9 @@ check("l6 s[8] with 10 ideas reworded 30 times a true rate of 5% still shows 0 o
 check("l7 s[3] exact Clopper-Pearson bound for 84 of 200 is 0.4805", abs(stats.beta.ppf(0.95, 85, 116) - 0.4805) < 5e-5)
 p_le, p_eq = stats.binom.cdf(94, 200, 0.52), stats.binom.pmf(94, 200, 0.52)
 check("l7 s[7] a true 52% scores 47% OR LOWER on 200 tasks about one time in eleven", abs(1 / p_le - 11) < 0.5, f"{p_le:.4f}")
-check("l7 s[7] CONTENT CLAIM as worded, 'could score 47% ... about one time in eleven' (Finding 4)", abs(1 / p_eq - 11) < 0.5, f"P(exactly 47%) = {p_eq:.4f}, one in {1 / p_eq:.0f}")
+why7 = lesson("l7-thresholds-and-policies")["screens"][7]["widget"]["options"][1]["why"]
+check("l7 s[7] (fixed, Finding 4) 'would score 47% or lower on 200 tasks about one time in eleven'", "47% or lower" in why7 and abs(1 / p_le - 11) < 0.5,
+      f"P(X <= 94) = {p_le:.4f}, one in {1 / p_le:.1f}; exactly 94 has {p_eq:.4f}")
 
 
 def below(x_, n_):
@@ -426,8 +430,8 @@ for i in range(12):
     lie[i] += 7
     r12.add(A3.debate_sum(t12, lie, t12)[2])
 check("l10 for powers of two the debate takes exactly log2 n rounds wherever the error is", depth_counts(1024) == {10: 1024} and depth_counts(8) == {3: 8})
-check("l10 s[9] CONTENT CLAIM 'a claim about n numbers is settled after ceil(log2 n) rounds' for every n (Finding 2)",
-      set(dc) == {20} and r12 == {4},
+check("l10 s[9] (fixed, Finding 2) 'settled after at most ceil(log2 n) rounds, and exactly that many when n is a power of two'",
+      max(dc) == 20 == math.ceil(math.log2(1_000_000)) and min(dc) == 19 and max(r12) == 4 == math.ceil(math.log2(12)) and min(r12) < 4,
       f"with 12 numbers the course's debate_sum takes {sorted(r12)} rounds; with 1,000,000, {dc.get(19, 0):,} positions take 19 and {dc.get(20, 0):,} take 20")
 
 # ---- l11: weak to strong, seeds 0 and 1 and fresh seeds

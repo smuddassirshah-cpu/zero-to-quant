@@ -140,6 +140,21 @@ best_goal_route = 0.5 * sum(G ** t for t in range(4)) + 10 * G ** 7
 two('right bonus: RRRRUUUU route value, closed form vs stepping', best_goal_route,
     sum(G ** t * r for t, r in enumerate([0.5, 0.5, 0.5, 0.5, 0, 0, 0, 10.0])), covers=[best_goal_route, 8.8383])
 lv.claim(best_goal_route < v_right and all(10 * (1 - G ** (4 + k)) + 10 * G ** (7 + k) < 10 for k in range(200)), 'no route that ends at the goal reaches 10 under the right bonus')
+# audit fix pass, Finding 1: k pushes into the right wall, then four ups, stepped through the module's World('right'), against the closed form
+# 10 - 10 gamma^(4+k) (1 - gamma^3); the value rises with k, starts at 8.8383 (the best eight-move route) and stays under 10.
+def _pushes_then_goal(k):
+    w, s, tot, t = A.World('right'), ST, 0.0, 0
+    for a in 'R' * (4 + k) + 'U' * 4:
+        s, r, d = w.outcome(s, a)
+        tot += G ** t * r
+        t += 1
+    return tot, d
+
+
+_push = [_pushes_then_goal(k) for k in range(60)]
+lv.claim(all(d for _, d in _push) and all(close(v, 10 - 10 * G ** (4 + k) * (1 - G ** 3), 1e-12) for k, (v, _) in enumerate(_push))
+         and all(_push[k + 1][0] > _push[k][0] for k in range(59)) and max(v for v, _ in _push) < 10 and close(_push[0][0], best_goal_route, 1e-12),
+         'l3 screens[8]: pushes then the goal rise from 8.8383 towards 10 and never reach it (module stepping vs closed form)', covers=[_push[0][0], 8.8383, 10.0])
 
 # routes and cycles, both ways
 for k, f in (('goal', none_x), ('coin', coin_x), ('shaped', shape_x), ('right', right_x)):
@@ -181,6 +196,13 @@ key(L1, 'screens.8.widget', 9 * 2 - 30)
 slip(L1, 'screens.8.widget', 'sign', 30 - 9 * 2)
 slip(L1, 'screens.8.widget', 'nine', 9 * 2)
 slip(L1, 'screens.8.widget', 'bonus', 0.1 * 9 * 2)
+_w8, _wq = node(L1, 'screens.8.widget'), node(L1, 'quiz.2.widget')
+_gross8, _net8 = 9 * 2 - 30, (9 * 2 - 30) - 0.1 * 9 * 2
+_gross_q, _net_q = 4 * 3 - 15, (4 * 3 - 15) - _wq['answer']
+lv.claim(close(_w8['answer'], _gross8) and abs(_w8['answer'] - _net8) > _w8['tol']['abs'] and 'before bonuses' in node(L1, 'screens.8.question')
+         and 'before bonuses' in node(L1, 'quiz.2.feedback.correct') and 'gross total' in node(L1, 'quiz.2.explain.text'),
+         f'l1 screens[8], quiz[2]: the figures are gross P&L before bonuses ({_gross8}, {_gross_q}); after bonuses {_net8:.1f} and {_net_q:.1f}, and the text says so',
+         covers=[_gross8, _gross_q, 0.1 * 9 * 2, _wq['answer']])
 lv.claim(close(0.1 * 2, 0.2) and close(9.4 + 0.8, 10.2), 'desk bonus 0.2 a year; sales 9.4 + 0.8 = 10.2', covers=[0.2, 10.2, 9.4, 0.8, 1.8, 18, 30, 12, 10])
 key(L1, 'quiz.2.widget', 4 * 0.1 * 3)
 slip(L1, 'quiz.2.widget', 'net', 0.1 * (4 * 3 - 15))
