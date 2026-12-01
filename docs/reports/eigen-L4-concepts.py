@@ -539,8 +539,12 @@ with np.errstate(all='ignore'):
         ck(f'{FILES[f]}#{p} starter fails', k is not None)
         line = at(f, p + '.feedback.byKey.error')
         # the page shows byKey.error only when the source does not load; a starter with `...` left in loads and fails test 1
-        ck(f'{FILES[f]}#{p}.feedback.byKey.error is reached by the mistake it names (a run-time stop)', k == 'error',
+        # fix pass (round 1): a line that names a run-time mistake must be reachable by it; a load-only line must be reached by a load failure
+        names_runtime = any(w in line for w in ('`...`', 'Replace', 'full_matrices', 'column per', 'stopped with'))
+        ck(f'{FILES[f]}#{p}.feedback.byKey.error is reached by the mistake it names (a run-time stop)', not names_runtime or k == 'error',
            f'unfilled or run-time-failing code grades {k}, so the page shows the generic line, never: "{line[:70]}"')
+        kb = page_key(spec, spec['solution'] + '\ndef broken(:\n    pass\n')
+        ck(f'{FILES[f]}#{p}.feedback.byKey.error is a load-failure line, and a syntax slip grades error', 'did not load' in line and kb == 'error', f'{kb}: "{line[:70]}"')
 
     # (file, path, name, [(old, new), ...], key the page grader gave)
     MUT = [
@@ -600,6 +604,10 @@ with np.errstate(all='ignore'):
         k = page_key(spec, src)
         ck(f'{FILES[f]}#{p}: the absolute cut-off `s > tol` (not tol times the largest) fails a hidden test', k is not None,
            'it passes every hidden test here and on the page; e.g. 1e-12 * [[1, 2], [3, 4]] is then sent to the zero matrix')
+        # fix pass (round 1): the added tiny-matrix test is the first to fail, and its byKey line names the absolute cut-off
+        last = f"test-{len(spec['tests'])}"
+        ck(f'{FILES[f]}#{p}: the absolute cut-off first fails the last (tiny-matrix) test, whose byKey line names it', k == last
+           and '`tol` times the largest' in at(f, p + '.feedback.byKey').get(last, '') and 'tiny entries' in spec['how'], str(k))
 
 # ----------------------------------------------------------------------------------------------------
 fails = [x for x in results if not x[1]]

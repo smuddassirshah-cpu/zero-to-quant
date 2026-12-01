@@ -126,7 +126,7 @@
    "type": "problem",
    "difficulty": 2,
    "title": "When the normal equations fail",
-   "prose": "Least squares from lesson 10 solves $\\mathbf{X}^T\\mathbf{X}\\hat{\\boldsymbol{\\beta}} = \\mathbf{X}^T\\mathbf{y}$. Form both sides for this $\\mathbf{X}$. $\\mathbf{X}^T\\mathbf{y} = (11, 11)$.",
+   "prose": "Least squares solves $\\mathbf{X}^T\\mathbf{X}\\hat{\\boldsymbol{\\beta}} = \\mathbf{X}^T\\mathbf{y}$, as in Orthogonality and Least Squares, lesson 10 (The normal equations). Form both sides for this $\\mathbf{X}$. $\\mathbf{X}^T\\mathbf{y} = (11, 11)$.",
    "canvas": {
     "kind": "matrix",
     "params": {
@@ -250,7 +250,7 @@
     }
    },
    "explain": {
-    "text": "The columns of $\\mathbf{X}$ are dependent, so $\\mathbf{X}^T\\mathbf{X}$ is singular and the normal equations give one equation for two unknowns. NumPy's `inv` returns a matrix of `nan` here, or raises an error. We need a rule that picks one answer."
+    "text": "The columns of $\\mathbf{X}$ are dependent, so $\\mathbf{X}^T\\mathbf{X}$ is singular and the normal equations give one equation for two unknowns. NumPy's `inv` raises `LinAlgError: Singular matrix` here. We need a rule that picks one answer."
    }
   },
   {
@@ -614,7 +614,7 @@
   {
    "type": "ladder",
    "difficulty": 3,
-   "prose": "$\\mathbf{X}\\mathbf{X}^+$ is the projection onto the column space, the $\\mathbf{P}$ of lesson 6. Here the column space is the line through $(1, 2, 3)$, and $\\mathbf{X}\\mathbf{X}^+ = \\tfrac{1}{14}\\begin{pmatrix} 1 & 2 & 3 \\\\ 2 & 4 & 6 \\\\ 3 & 6 & 9 \\end{pmatrix}$.",
+   "prose": "$\\mathbf{X}\\mathbf{X}^+$ is the projection onto the column space, the $\\mathbf{P}$ of Orthogonality and Least Squares, lesson 6 (The projection matrix). Here the column space is the line through $(1, 2, 3)$, and $\\mathbf{X}\\mathbf{X}^+ = \\tfrac{1}{14}\\begin{pmatrix} 1 & 2 & 3 \\\\ 2 & 4 & 6 \\\\ 3 & 6 & 9 \\end{pmatrix}$.",
    "canvas": {
     "kind": "matrix",
     "params": {
@@ -826,7 +826,7 @@
     },
     {
      "rung": "step",
-     "text": "The leftover is about $0.4$. The coefficients are of order $10^6$, and opposite in sign because the columns are nearly equal."
+     "text": "The leftover is about $0.6$. The coefficients are of order $10^6$, and opposite in sign because the columns are nearly equal."
     }
    ],
    "feedback": {
@@ -834,7 +834,7 @@
     "generic": "Not quite right. Ask what inverting $0.00000042$ does.",
     "byKey": {
      "close": "You expected continuity. A tiny singular value is nearly zero, but its reciprocal is huge unless we treat it as zero.",
-     "err": "No error: the matrix is invertible in exact arithmetic, only barely."
+     "err": "No error: the columns are independent in exact arithmetic, only barely."
     }
    },
    "explain": {
@@ -845,7 +845,7 @@
   {
    "type": "derive",
    "difficulty": 3,
-   "prose": "Check the pseudoinverse against lesson 10 when $\\mathbf{A}$ has full column rank. Use $\\mathbf{A} = \\mathbf{U}\\boldsymbol{\\Sigma}\\mathbf{V}^T$ with $\\boldsymbol{\\Sigma}$ square and invertible.",
+   "prose": "Check the pseudoinverse against the normal equations when $\\mathbf{A}$ has full column rank. Use $\\mathbf{A} = \\mathbf{U}\\boldsymbol{\\Sigma}\\mathbf{V}^T$ with $\\boldsymbol{\\Sigma}$ square and invertible.",
    "question": "Put the lines of the derivation in order.",
    "widget": {
     "kind": "order",
@@ -960,9 +960,21 @@
       "setup": "X = np.array([[1.0, 2.0, 3.0], [2.0, 4.0, 6.0], [1.0, 0.0, 1.0]])",
       "expect": "True",
       "compare": "isclose"
+     },
+     {
+      "call": "np.round(pinv_svd([[1e-12, 0], [0, 2e-12]], 1e-10) * 1e-12, 4).tolist()",
+      "expect": "[[1.0, 0.0], [0.0, 0.5]]",
+      "compare": "isclose"
      }
     ],
-    "how": "Check runs 7 hidden tests, with entries rounded to 4 decimal places, against a rank-deficient matrix, a tall full-rank matrix, a wide one and the near-copy from the trap. Two tests also fail if your source calls NumPy's own pseudoinverse or `lstsq`. The first run loads NumPy: 1 to 3 seconds."
+    "how": "Check runs 8 hidden tests, with entries rounded to 4 decimal places, against a rank-deficient matrix, a tall full-rank matrix, a wide one and the near-copy from the trap. One test uses a matrix of tiny entries, so compare with `tol` times the largest singular value. Two tests also fail if your source calls NumPy's own pseudoinverse or `lstsq`. The first run loads NumPy: 1 to 3 seconds.",
+    "mutants": [
+     {
+      "source": "import numpy as np\n\ndef pinv_svd(A, tol=1e-10):\n    \"\"\"Pseudoinverse from the SVD. A singular value below\n    tol times the largest one is treated as zero.\"\"\"\n    A = np.asarray(A, dtype=float)\n    U, s, Vt = np.linalg.svd(A, full_matrices=False)\n    keep = s > tol\n    s_inv = np.zeros_like(s)\n    s_inv[keep] = 1.0 / s[keep]\n    return Vt.T @ np.diag(s_inv) @ U.T\n",
+      "test": 8,
+      "symptom": "absolute cut-off: tiny matrix sent to zero"
+     }
+    ]
    },
    "hints": [
     {
@@ -982,7 +994,8 @@
     "correct": "Invert what is large enough, drop the rest.",
     "generic": "Some tests failed. Mark the singular values above the cut-off, invert only those, and rebuild with $\\mathbf{V}$ and $\\mathbf{U}^T$.",
     "byKey": {
-     "error": "Your code stopped with an error. Replace each `...` with an expression."
+     "error": "Your code did not load. Check the brackets, colons and indentation, then run it again.",
+     "test-8": "Test 8 uses a matrix whose singular values are all below `tol`. Compare each one with `tol` times the largest, not with `tol` alone."
     }
    },
    "explain": {
@@ -1059,7 +1072,7 @@
     "correct": "$\\boldsymbol{\\beta} = \\mathbf{X}^+\\mathbf{y}$, whatever the rank.",
     "generic": "Some tests failed. Apply the pseudoinverse, with the same cut-off, to $\\mathbf{y}$.",
     "byKey": {
-     "error": "Your code stopped with an error. Replace the `...` with a product."
+     "error": "Your code did not load. Check the brackets, colons and indentation, then run it again."
     }
    },
    "explain": {
@@ -1166,7 +1179,7 @@
     }
    },
    "explain": {
-    "text": "Every hedge in the line $(1, 2, 3) + t(1, 1, -1)$ hedges equally well, because $F_1 + F_2 - F_3$ is always zero. The pseudoinverse picks $t = 0$, the smallest total square, so it trades the least when cost grows with size squared. It also stays stable when the data change a little."
+    "text": "Every hedge in the line $(1, 2, 3) + t(1, 1, -1)$ hedges equally well, because $F_1 + F_2 - F_3$ is always zero. The pseudoinverse picks $t = 0$, the smallest total square, so it trades the least when cost grows with size squared. With a cut-off, it also stays stable when the data change a little, unless a singular value sits near the cut."
    }
   }
  ],
@@ -1305,7 +1318,7 @@
      {
       "id": "other",
       "text": "$(\\mathbf{A}\\mathbf{A}^T)^{-1}\\mathbf{A}$",
-      "why": "The factors are in the wrong places: the sizes do not even multiply for a tall matrix."
+      "why": "$\\mathbf{A}\\mathbf{A}^T$ is singular for a tall matrix, so it has no inverse. The product would also be tall, the wrong shape for $\\mathbf{A}^+$."
      },
      {
       "id": "inv",
@@ -1316,7 +1329,7 @@
     "shuffle": true
    },
    "feedback": {
-    "correct": "This is the normal-equations solution of lesson 10.",
+    "correct": "This is the solution taught in Orthogonality and Least Squares, lesson 10 (The normal equations).",
     "generic": "Not quite right. For independent columns, $\\mathbf{A}^T\\mathbf{A}$ is invertible."
    },
    "explain": {
