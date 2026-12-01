@@ -155,6 +155,11 @@
       "source": "import math\n\ndef average_code_length(probs, codes):\n    \"\"\"sum of p times the length of its word.\"\"\"\n    return sum(p * len(w) for p, w in zip(probs, codes))\n\ndef code_gap(probs, codes):\n    \"\"\"Average length minus the entropy, in bits.\"\"\"\n    h = -sum(p * math.log(p) for p in probs if p > 0)\n    return average_code_length(probs, codes) - h\n",
       "test": 2,
       "symptom": "The entropy is in nats while the lengths are in bits."
+     },
+     {
+      "source": "import math\n\ndef average_code_length(probs, codes):\n    \"\"\"sum of p times the length of its word.\"\"\"\n    return sum(p * len(w) for p, w in zip(probs, codes))\n\ndef code_gap(probs, codes):\n    \"\"\"Average length minus the entropy, in bits.\"\"\"\n    h = -sum(p * math.log2(p) for p in probs)\n    return average_code_length(probs, codes) - h\n",
+      "test": 7,
+      "symptom": "A chance of 0 reaches `math.log2`, which stops with an error."
      }
     ]
    },
@@ -163,7 +168,9 @@
     "generic": "Some tests failed. Read the first failing row.",
     "byKey": {
      "error": "Your code stopped with an error. A chance of 0 inside `math.log2` raises one: skip it.",
-     "test-7": "Test 7 has a symbol of chance 0. Its word adds nothing to the average and nothing to the entropy."
+     "test-7": "Test 7 has a symbol of chance 0. Its word adds nothing to the average and nothing to the entropy.",
+     "test-1": "Test 1 should weight each word's length by its chance: add up `p * len(w)`, not the chances alone.",
+     "test-2": "Test 2 is off: take the entropy away from the average, and work it in bits with `math.log2`."
     }
    },
    "explain": {
@@ -425,6 +432,11 @@
       "source": "import heapq\n\ndef huffman_code(probs):\n    \"\"\"One bit string per symbol, in the order of probs: a Huffman code.\"\"\"\n    if len(probs) == 1:\n        return [\"0\"]\n    codes = [\"\"] * len(probs)\n    heap = [(p, i, [i]) for i, p in enumerate(probs)]\n    heapq.heapify(heap)\n    count = len(probs)\n    while len(heap) > 1:\n        p0, _, s0 = heapq.heappop(heap)\n        p1, _, s1 = heapq.heappop(heap)\n        for i in s0:\n            codes[i] = \"0\" + codes[i]\n        for i in s1:\n            codes[i] = \"1\" + codes[i]\n        heapq.heappush(heap, (p0, count, s0 + s1))\n        count += 1\n    return codes\n",
       "test": 3,
       "symptom": "A merged node keeps only one part's weight, so the tree is not optimal."
+     },
+     {
+      "source": "import heapq\n\ndef huffman_code(probs):\n    \"\"\"One bit string per symbol, in the order of probs: a Huffman code.\"\"\"\n    if len(probs) == 1:\n        return [\"0\"]\n    probs = sorted(probs, reverse=True)\n    codes = [\"\"] * len(probs)\n    heap = [(p, i, [i]) for i, p in enumerate(probs)]\n    heapq.heapify(heap)\n    count = len(probs)\n    while len(heap) > 1:\n        p0, _, s0 = heapq.heappop(heap)\n        p1, _, s1 = heapq.heappop(heap)\n        for i in s0:\n            codes[i] = \"0\" + codes[i]\n        for i in s1:\n            codes[i] = \"1\" + codes[i]\n        heapq.heappush(heap, (p0 + p1, count, s0 + s1))\n        count += 1\n    return codes\n",
+      "test": 10,
+      "symptom": "Sorts the chances first, so the words come back in sorted order, not in the order of probs."
      }
     ]
    },
@@ -434,7 +446,9 @@
     "byKey": {
      "error": "Your code stopped with an error. Check that the function returns a list of strings.",
      "test-8": "Test 8 has one symbol. The task asks for `[\"0\"]` there.",
-     "test-10": "Test 10 lists the chances out of order. Keep each word at its symbol's position."
+     "test-10": "Test 10 lists the chances out of order. Keep each word at its symbol's position.",
+     "test-1": "Test 1 found two words that clash: give one side of each merge a 0 and the other a 1.",
+     "test-3": "Test 3 averages more than Huffman: push each merged node back with the sum of both weights."
     }
    },
    "explain": {

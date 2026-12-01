@@ -752,6 +752,11 @@
       "source": "import math\nfrom collections import Counter\n\ndef letter_entropy(path):\n    \"\"\"Bits per symbol of the names in path, one stream with an end mark per name.\"\"\"\n    names = open(path).read().splitlines()\n    stream = \"\".join(name + \".\" for name in names)\n    counts = Counter(stream)\n    n = len(stream)\n    h = -sum(c / n * math.log(c / n) for c in counts.values())\n    return round(h, 4)\n",
       "test": 1,
       "symptom": "Uses the natural log, so it gives nats per symbol."
+     },
+     {
+      "source": "import math\nfrom collections import Counter\n\ndef letter_entropy(path):\n    \"\"\"Bits per symbol of the names in path, one stream with an end mark per name.\"\"\"\n    stream = \"\".join(line[:-1] + \".\" for line in open(path))\n    counts = Counter(stream)\n    n = len(stream)\n    h = -sum(c / n * math.log2(c / n) for c in counts.values())\n    return round(h, 4)\n",
+      "test": 2,
+      "symptom": "Cuts the last character off every line, so the final name, which has no line break, loses a letter."
      }
     ]
    },
@@ -777,7 +782,8 @@
     "generic": "Some tests failed. Read the first failing row.",
     "byKey": {
      "error": "Your code stopped with an error. Check the file is opened by the name you were given.",
-     "test-2": "Test 2 reads `ab` and `b`: the stream is `ab.b.`, five symbols. Did you add the end marks?"
+     "test-2": "Test 2 reads `ab` and `b`, so the stream is `ab.b.`. The last line has no line break: cutting a character off each line loses its letter.",
+     "test-1": "Test 1 is off: add `\".\"` after every name, and use `math.log2` for bits, not `math.log`."
     }
    },
    "explain": {
@@ -1006,7 +1012,8 @@
     "correct": "zlib packs the list into 103,135 bytes: 3.6165 bits per byte.",
     "generic": "Some tests failed. Read the first failing row.",
     "byKey": {
-     "error": "Your code stopped with an error. Open the file with `\"rb\"` so `zlib` gets bytes."
+     "error": "Your code stopped with an error. Open the file with `\"rb\"` so `zlib` gets bytes.",
+     "test-1": "Test 1 is off: multiply the packed bytes by 8 to get bits, and compress at level 9."
     }
    },
    "explain": {
