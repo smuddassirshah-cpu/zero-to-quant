@@ -102,7 +102,8 @@ check("reject flags", A["D1 b0=2"]["reject"] is False and A["D1 b0=2 90%"]["reje
       and A["D2 b0=1.5"]["reject"] is False and A["D3"]["reject"] is False)
 check("D3 three points: residuals and t* 12.71", close(A["D3"]["resid"], [-0.3, 0.45, -0.15]) and close(A["D3"]["coef"], [0.8, 0.65]))
 txt = json.dumps(item, ensure_ascii=False)
-for s in ("1.925", "0.0326", "-2.29", "2.29 standard errors", "12.71", "1.96", "4.30"):
+# 12.71, 1.96 and 4.30 left with the test-8 line, which no mistake could reach (fix pass, audit regression 1-3 round 1, finding 15)
+for s in ("1.925", "0.0326", "-2.29", "2.29 standard errors"):
     check("stated: " + s, s in txt)
 check("4.30 is the 95% t* with 2 df (n - 1 slip)", round(stats.t.ppf(0.975, 2), 2) == 4.30)
 

@@ -290,8 +290,8 @@
         "correct": "$\\hat{\\boldsymbol\\beta} = (0.1648, 1.0192, 0.7941)$ and $s^2 = 4.2889$, as statsmodels says.",
         "generic": "Some tests failed. For our data the answer is `[0.1648, 1.0192, 0.7941, 4.2889]`.",
         "byKey": {
-          "test-1": "For our data the answer is `[0.1648, 1.0192, 0.7941, 4.2889]`. If your last number is 3.4312 or 3.6762, you divided by $n$ or $n - 1$.",
-          "error": "Your code stopped with an error. Replace the `...` with an expression for $s^2$."
+          "test-1": "For our data the answer is `[0.1648, 1.0192, 0.7941, 4.2889]`. If your last number is 3.4312 or 3.6762, you divided by $n$ or $n - 1$. If the `...` is left, replace it with an expression for $s^2$.",
+          "error": "Your code did not load, so no test ran. Check for a missing bracket, colon or indent, or a failing line outside the function."
         }
       },
       "explain": {
@@ -972,9 +972,31 @@
             "call": "round(float(ols_summary([[0.5, -1.2, 2.3, 0.8, -0.4, 1.9, -2.1, 0.0, 1.1, -0.7]], [0.9, -0.5, 1.1, 1.6, -0.9, 0.4, -1.3, 0.8, -0.2, 0.3])['f_pvalue']), 4)",
             "expect": "0.0313",
             "compare": "isclose"
+          },
+          {
+            "call": "[round(float(v), 4) for v in ols_summary([[1, 2, 3, 4, 5, 6, 7, 8]], [5.1, 5.9, 4.2, 4.8, 3.1, 3.9, 2.6, 2.4])['pvalues']]",
+            "expect": "[0.0, 0.003]",
+            "compare": "isclose"
           }
         ],
-        "how": "Check runs 13 hidden tests, one per quantity, each rounded to 4 places. The expected values were computed once with statsmodels and are fixed in the tests. The first run loads NumPy and SciPy, which takes several seconds."
+        "how": "Check runs 14 hidden tests, each on one quantity and rounded to 4 places. The expected values were computed once with statsmodels and are fixed in the tests. The first run loads NumPy and SciPy, which takes several seconds.",
+        "mutants": [
+          {
+            "source": "import numpy as np\nfrom scipy import stats\n\ndef ols_summary(cols, y):\n    y = np.array(y, dtype=float)\n    n, k = len(y), len(cols)\n    X = np.column_stack([np.ones(n)] + list(cols))\n    XtX_inv = np.linalg.inv(X.T @ X)\n    beta = XtX_inv @ X.T @ y\n    resid = y - X @ beta\n    sse = resid @ resid\n    sst = ((y - y.mean()) ** 2).sum()\n    df = n - k - 1\n    s2 = sse / df\n    bse = np.sqrt(s2 * np.diag(XtX_inv))\n    t = beta / bse\n    p = 2 * stats.t.sf(t, df)\n    r2 = 1 - sse / sst\n    r2_adj = 1 - (1 - r2) * (n - 1) / df\n    F = ((sst - sse) / k) / (sse / df)\n    F_p = stats.f.sf(F, k, df)\n    return {\"params\": beta, \"scale\": s2, \"bse\": bse,\n            \"tvalues\": t, \"pvalues\": p, \"rsquared\": r2,\n            \"rsquared_adj\": r2_adj, \"fvalue\": F,\n            \"f_pvalue\": F_p}\n",
+            "test": 14,
+            "symptom": "no abs in the p-value: above 1 for a negative slope"
+          },
+          {
+            "source": "import numpy as np\nfrom scipy import stats\n\ndef ols_summary(cols, y):\n    y = np.array(y, dtype=float)\n    n, k = len(y), len(cols)\n    X = np.column_stack([np.ones(n)] + list(cols))\n    XtX_inv = np.linalg.inv(X.T @ X)\n    beta = XtX_inv @ X.T @ y\n    resid = y - X @ beta\n    sse = resid @ resid\n    sst = ((y - y.mean()) ** 2).sum()\n    df = n - k - 1\n    s2 = sse / df\n    bse = np.sqrt(s2 * np.diag(XtX_inv))\n    t = beta / bse\n    p = 2 * stats.norm.sf(np.abs(t))\n    r2 = 1 - sse / sst\n    r2_adj = 1 - (1 - r2) * (n - 1) / df\n    F = ((sst - sse) / k) / (sse / df)\n    F_p = stats.f.sf(F, k, df)\n    return {\"params\": beta, \"scale\": s2, \"bse\": bse,\n            \"tvalues\": t, \"pvalues\": p, \"rsquared\": r2,\n            \"rsquared_adj\": r2_adj, \"fvalue\": F,\n            \"f_pvalue\": F_p}\n",
+            "test": 5,
+            "symptom": "normal tail for the p-values"
+          },
+          {
+            "source": "import numpy as np\nfrom scipy import stats\n\ndef ols_summary(cols, y):\n    y = np.array(y, dtype=float)\n    n, k = len(y), len(cols)\n    X = np.column_stack([np.ones(n)] + list(cols))\n    XtX_inv = np.linalg.inv(X.T @ X)\n    beta = XtX_inv @ X.T @ y\n    resid = y - X @ beta\n    sse = resid @ resid\n    sst = ((y - y.mean()) ** 2).sum()\n    df = n - k - 1\n    s2 = sse / df\n    bse = np.sqrt(s2 * np.diag(XtX_inv))\n    t = beta / bse\n    p = 2 * stats.t.sf(np.abs(t), df)\n    r2 = 1 - sse / sst\n    r2_adj = 1 - (1 - r2) * (n - 1) / df\n    F = ((sst - sse) / k) / (sse / df)\n    F_p = stats.f.sf(F, df, k)\n    return {\"params\": beta, \"scale\": s2, \"bse\": bse,\n            \"tvalues\": t, \"pvalues\": p, \"rsquared\": r2,\n            \"rsquared_adj\": r2_adj, \"fvalue\": F,\n            \"f_pvalue\": F_p}\n",
+            "test": 9,
+            "symptom": "F degrees of freedom swapped"
+          }
+        ]
       },
       "hints": [
         {
@@ -997,12 +1019,13 @@
       ],
       "feedback": {
         "correct": "Every number matches: $\\bar R^2 = 0.6928$, $F = 16.7829$, $p_F = 0.0003$.",
-        "generic": "Some tests failed. The test list shows which quantity is off; `bse` for our data is `[0.6059, 0.183, 0.3838]`.",
+        "generic": "Some tests failed. The test list shows which quantity is off; `bse` for our data is `[0.6059, 0.183, 0.3838]`. If a `...` line is left, fill it in.",
         "byKey": {
           "test-1": "The coefficients are off. They are already computed in the starter; check you did not change `beta`.",
           "test-5": "The $p$-values are off. Use the $t$ distribution with `df` degrees of freedom, and double the upper tail of $|t|$.",
           "test-9": "The $F$ $p$-value is off. Use `stats.f.sf(F, k, df)`, with $k$ first.",
-          "error": "Your code stopped with an error. Fill in every `...` line."
+          "error": "Your code did not load, so no test ran. Check for a missing bracket, colon or indent, or a failing line outside the function.",
+          "test-14": "A negative $t$ needs `np.abs(t)` before the tail. A $p$-value never exceeds 1."
         }
       },
       "explain": {

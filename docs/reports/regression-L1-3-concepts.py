@@ -442,7 +442,7 @@ def level2():
     raw = ols(x + 0.4, y + 0.4)
     chk('l8 s7 raw-return intercept is alpha + (1 - beta) rf = 0.17 on the lesson data', near(raw['a'], 0.17, 0.005) and near(raw['a'], f['a'] + (1 - f['b']) * 0.4, 1e-9))
     se = 2 / math.sqrt(36)
-    kw(L8, 's9', 0.25 / se, {'annual': 3 / se, 'se-only': se}, skip=('annual-se',))   # annual-se: finding 1, below
+    kw(L8, 's9', 0.25 / se, {'annual': 3 / se, 'se-only': se, 'by-n': 0.25 / (2 / 36)}, skip=('annual-se',))   # annual-se: finding 1, below; by-n added by the fix pass
     w = {v['id']: v['value'] for v in node(L8, 's9')['widget']['wrong']}
     named = 12 * 0.25 / (math.sqrt(12) * se)   # "annualised the error with sqrt(12) but not with 12": alpha times 12, error times sqrt 12
     chk('FINDING 1: l8 s9 wrong[annual-se] = 4.5 is the value of the mistake its feedback names (alpha x 12 over error x sqrt 12 = 2.60)', near(w['annual-se'], named, 0.05), 'content %.3f; named mistake gives %.3f; 4.5 is 0.25/(2/36), dividing s by n' % (w['annual-se'], named))
@@ -488,7 +488,9 @@ def level2():
     chk('homework-2 i5 hedge 200,000 and residual sd 15,000', rows[0][1]['answer'] == 0.8 * 250000 and rows[1][1]['answer'] == 0.06 * 250000)
     kw('homework-2', 'i6', (5 / 0.1) ** 2, {'no-sq': 5 / 0.1}, skip=('lin',))   # lin: finding 2, below
     w = {v['id']: v['value'] for v in node('homework-2', 'i6')['widget']['wrong']}
-    chk('FINDING 2: homework-2 i6 feedback for wrong[lin] names a route to 250 whose stated correction ("0.1 squared") gives the key 2,500', near(5 / 0.1 ** 2, 2500), 'line says "You divided 5 by 0.02, not 0.1 squared": 5/0.02 = 250 but 5/0.1^2 = %.0f, not 2,500' % (5 / 0.1 ** 2))
+    # fix pass: the check as first written tested 5/0.1^2 = 2,500, a fact that is false whatever the content says; it now checks that the line names 25/0.1 = 250
+    lin = node('homework-2', 'i6')['feedback']['byKey']['lin']
+    chk('FINDING 2: homework-2 i6 feedback for wrong[lin] names the mistake that gives 250 (25/0.1)', near(5 ** 2 / 0.1, w['lin'], 1e-9) and '25/0.1 = 250' in lin and '(5/0.1)^2 = 2{,}500' in lin, lin)
     tc = stats.t.ppf(0.975, 46)
     chk('homework-2 i7 model answer figures', near(tc, 2.013, 5e-4) and near(0.35 / 0.29, 1.21, 0.005) and near(t2(0.35 / 0.29, 46), 0.23, 0.005) and near(0.35 - tc * 0.29, -0.23, 0.005) and near(0.35 + tc * 0.29, 0.93, 0.005)
         and near((0.62 - 1) / 0.06, -6.33, 0.005) and near(0.35 + 0.38 * 0.4, 0.50, 0.003) and near(2 / math.sqrt(48), 0.29, 0.005) and near((2 * 2 / 0.35) ** 2, 131, 0.6) and near(1.0035 ** 12 - 1, 0.043, 5e-4))
@@ -572,7 +574,10 @@ def level3():
     z = z - (z @ ry) / (ry @ ry) * ry
     r_a = 1 - (ry ** 2).sum() / sst
     Xz = np.column_stack([Xo, z]); r_b = 1 - ((y - Xz @ np.linalg.lstsq(Xz, y, rcond=None)[0]) ** 2).sum() / sst
-    chk('FINDING 8: l9 summary "Extra predictors always raise R2" (a predictor orthogonal to the residuals leaves R2 unchanged; the lesson text says "never lowers")', r_b > r_a + 1e-12, 'R2 %.6f before, %.6f after adding a non-constant predictor' % (r_a, r_b))
+    # fix pass: the check as first written asserted r_b > r_a, which the construction makes false whatever the content says; it now checks the fact and the wording
+    chk('l9: a non-constant predictor orthogonal to the residuals leaves R2 unchanged', near(r_b, r_a, 1e-12), 'R2 %.6f before, %.6f after' % (r_a, r_b))
+    txt8 = load(L9)['summary']['ideas'][2] + ' ' + node('review-3', 'i4')['widget']['options'][1]['why']
+    chk('FINDING 8: l9 summary and review-3 i4 say extra predictors never lower R2, not that they always raise it', 'always raise' not in txt8 and txt8.count('never lower') == 2, txt8)
 
     # ---- l10 ----
     L10 = 'l10-collinearity'
@@ -602,7 +607,10 @@ def level3():
     env = {}; exec(node('l7-summary-table', 's8')['widget']['tests'][3]['setup'], env)
     Xs = sm.add_constant(np.array(env['x'], float)); res = sm.OLS(np.array(env['y'], float), Xs).fit()
     eig = np.linalg.eigvalsh(Xs.T @ Xs)
-    chk('FINDING 9: l10 s4 condition number (largest eigenvalue over smallest) is the "Cond. No." of the l7 summary (statsmodels prints the square root of the eigenvalue ratio of X^T X: 1.30, not 1.69)', near(eig[1] / eig[0], res.condition_number, 0.01), 'eigenvalue ratio %.3f, statsmodels Cond. No. %.3f' % (eig[1] / eig[0], res.condition_number))
+    # fix pass: the check as first written compared two different quantities, so it failed whatever the content said; it now checks the convention and the sentence that reconciles it
+    chk('l10 s4 / l7: statsmodels Cond. No. is the square root of the eigenvalue ratio of X^T X (raw X with constant)', near(math.sqrt(eig[1] / eig[0]), res.condition_number, 1e-6), 'sqrt ratio %.4f, Cond. No. %.4f' % (math.sqrt(eig[1] / eig[0]), res.condition_number))
+    pr9 = node(L10, 's4')['prose']
+    chk('FINDING 9: l10 s4 says statsmodels Cond. No. is on another scale (square root of the eigenvalue ratio of X^T X)', '`Cond. No.`' in pr9 and 'square root of the eigenvalue ratio' in pr9, pr9)
 
     # ---- l11 ----
     L11 = 'l11-assumptions-fail'
@@ -616,7 +624,9 @@ def level3():
     d = (np.diff(e8) ** 2).sum() / (e8 ** 2).sum()
     kw(L11, 's3', d, {'inv': 1 / d, 'two': 2.0})
     chk('l11 s3 squared changes add to 0.55, squares to 1.56, rho about 0.82', near((np.diff(e8) ** 2).sum(), 0.55) and near((e8 ** 2).sum(), 1.56) and near(1 - d / 2, 0.82, 0.005))
-    chk('FINDING 10: l11 s3 the eight "residuals" sum to 0 (as l4 s6 proves residuals of a fit with an intercept must)', abs(e8.sum()) < 1e-9, 'sum %.2f' % e8.sum())
+    # fix pass: the values are kept (they sum to 0.2); the check now asks that the question no longer calls them the whole set of a fit's residuals
+    q10 = node(L11, 's3')['question']
+    chk('FINDING 10: l11 s3 the eight values sum to %.2f, so the question calls them a run from a longer record' % e8.sum(), abs(e8.sum()) < 1e-9 or 'longer record' in q10, q10)
     w = node(L11, 's4')['widget']
     env = {}; exec(w['prelude'], env)
     def ses(xv, yv):
@@ -783,7 +793,10 @@ def monte_carlo():
     Yn = 0.8 * x1 + 1.5 * x2 + rng.normal(size=(20000, n)); c1 = x1 - x1.mean()
     short = (Yn * c1).sum(1) / (c1 ** 2).sum()
     chk('MC l9 s8: leaving x2 out gives a slope averaging beta1 + beta2*delta', near(short.mean(), 0.8 + 1.5 * d, 0.004), 'mean %.4f target %.4f' % (short.mean(), 0.8 + 1.5 * d))
-    chk('FINDING 5: l11 s7 "a linear model with errors averaging zero" and "no perfect collinearity" make the slope unbiased (the short regression above has errors averaging zero and is biased; the errors must average zero at every value of the predictors)', near(short.mean(), 0.8, 0.02), 'true 0.8, mean of the estimates %.3f; its error term 1.5*x2 + eps averages zero once the intercept absorbs its mean' % short.mean())
+    # fix pass: the check as first written asserted the short slope is unbiased, which the simulation shows false whatever the content says; it now checks the fact and the wording
+    chk('MC l11 s7: errors that average zero overall are not enough (short regression, true 0.8)', abs(short.mean() - 0.8) > 0.1, 'mean %.3f' % short.mean())
+    pr5 = node('l11-assumptions-fail', 's7')['prose']
+    chk('FINDING 5: l11 s7 assumption 1 asks the errors to average zero at every value of the predictors', 'zero at every value of the predictors' in pr5, pr5[:120])
     # l10: collinearity inflates standard errors, leaves estimates unbiased and the sum well measured
     n = 100; out = {}
     for r in (0.0, 0.95):
@@ -819,9 +832,14 @@ def monte_carlo():
         xc = xx - xx.mean(1)[:, None]; sx = (xc ** 2).sum(1); bb = (xc * yy).sum(1) / sx; aa = yy.mean(1) - bb * xx.mean(1)
         rr = yy - aa[:, None] - bb[:, None] * xx
         ratio[lab] = np.sqrt((rr ** 2).sum(1) / 198 / sx).mean() / bb.std()
+        ratio[lab + ' intercept'] = np.sqrt((rr ** 2).sum(1) / 198 * (1 / 200 + xx.mean(1) ** 2 / sx)).mean() / aa.std()
         chk('MC l11: autocorrelated errors leave the slope unbiased (%s)' % lab, near(bb.mean(), 0.5, 0.01))
     chk('MC problems-3 i3 p4: with residuals and predictor that both echo (rho 0.7 each) the usual SE is far too small', ratio['persistent x'] < 0.75, 'usual SE / true sd = %.3f' % ratio['persistent x'])
-    chk('FINDING 6: l4 s3, l11 s3, l11 quiz 1 state without condition that autocorrelated residuals make the usual standard errors too small (with a predictor that does not echo, the usual slope SE is right)', ratio['independent x'] < 0.9, 'usual SE / true sd of the slope = %.3f with rho = 0.7 errors and an independent predictor' % ratio['independent x'])
+    # fix pass: the check as first written asserted the slope SE is too small with an independent predictor, which the simulation shows false whatever the content says; it now checks the facts and the wording
+    chk('MC l4 s3 / l11: with an independent predictor the usual slope SE is about right under rho = 0.7 errors', near(ratio['independent x'], 1, 0.05), '%.3f' % ratio['independent x'])
+    chk('MC l4 s3 / l11: the usual intercept SE is too small under rho = 0.7 errors even with an independent predictor (so the fix names the slope)', ratio['independent x intercept'] < 0.6, '%.3f' % ratio['independent x intercept'])
+    t6 = [node('l4-reading-residuals', 's3')['explain']['text'], node('l11-assumptions-fail', 's3')['explain']['text'], node('l11-assumptions-fail', 'q1')['explain']['text']]
+    chk('FINDING 6: l4 s3, l11 s3, l11 quiz 1 tie the too-small slope SE to a predictor that drifts or persists too', all("slope's usual standard error" in t and ('drift' in t or 'persistent' in t) for t in t6), ' | '.join(t6))
     # l11 s5: HAC on independent residuals only adds noise to the SE
     xx = rng.normal(size=(3000, 60)); yy = 0.6 * xx + rng.normal(size=(3000, 60))
     xc = xx - xx.mean(1)[:, None]; sx = (xc ** 2).sum(1); bb = (xc * yy).sum(1) / sx; aa = yy.mean(1) - bb * xx.mean(1); rr = yy - aa[:, None] - bb[:, None] * xx

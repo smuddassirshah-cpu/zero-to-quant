@@ -196,14 +196,26 @@
             "compare": "isclose"
           }
         ],
-        "how": "Check runs 4 hidden tests. Each list is rounded to 4 places and compared with statsmodels' `fit(cov_type=\"HC1\").bse`, computed once and fixed in the tests. The first run loads NumPy, which takes several seconds."
+        "how": "Check runs 4 hidden tests. Each list is rounded to 4 places and compared with statsmodels' `fit(cov_type=\"HC1\").bse`, computed once and fixed in the tests. The first run loads NumPy, which takes several seconds.",
+        "mutants": [
+          {
+            "source": "import numpy as np\n\ndef hc1_se(cols, y):\n    y = np.array(y, dtype=float)\n    n, k = len(y), len(cols)\n    X = np.column_stack([np.ones(n)] + list(cols))\n    bread = np.linalg.inv(X.T @ X)\n    beta = bread @ X.T @ y\n    e = y - X @ beta\n    meat = (X * e ** 2).T @ X\n    V = bread @ meat @ bread * n / (n - k - 1)\n    return np.sqrt(np.diag(V))\n",
+            "test": 1,
+            "symptom": "residuals not made a column: a broadcast error inside test 1"
+          },
+          {
+            "source": "import numpy as np\n\ndef hc1_se(cols, y):\n    y = np.array(y, dtype=float)\n    n, k = len(y), len(cols)\n    X = np.column_stack([np.ones(n)] + list(cols))\n    bread = np.linalg.inv(X.T @ X)\n    beta = bread @ X.T @ y\n    e = y - X @ beta\n    meat = (X * e[:, None] ** 2).T @ X\n    V = bread @ meat @ bread\n    return np.sqrt(np.diag(V))\n",
+            "test": 1,
+            "symptom": "HC0: no n/(n - k - 1) factor"
+          }
+        ]
       },
       "feedback": {
         "correct": "For the 15 months the HC1 errors are `[0.6519, 0.1108, 0.3589]`, against the usual `[0.6059, 0.183, 0.3838]`.",
         "generic": "Some tests failed. For the 15 months the answer is `[0.6519, 0.1108, 0.3589]`.",
         "byKey": {
-          "test-1": "Check the meat: `(X * e[:, None] ** 2).T @ X` weights each row's outer product by $e_i^2$. Then apply the factor $n/(n - k - 1)$.",
-          "error": "Your code stopped with an error. `e[:, None]` turns the residuals into a column so they broadcast across `X`."
+          "test-1": "Check the meat: `(X * e[:, None] ** 2).T @ X` weights each row's outer product by $e_i^2$. Then apply the factor $n/(n - k - 1)$. `e[:, None]` turns the residuals into a column so they broadcast across `X`.",
+          "error": "Your code did not load, so no test ran. Check for a missing bracket, colon or indent, or a failing line outside the function."
         }
       },
       "explain": {

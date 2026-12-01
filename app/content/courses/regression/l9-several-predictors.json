@@ -796,7 +796,19 @@
             "compare": "isclose"
           }
         ],
-        "how": "Check runs 5 hidden tests. Each returns the three coefficients rounded to 6 places, compared with `math.isclose`. The first run loads NumPy, which takes several seconds."
+        "how": "Check runs 5 hidden tests. Each returns the three coefficients rounded to 6 places, compared with `math.isclose`. The first run loads NumPy, which takes several seconds.",
+        "mutants": [
+          {
+            "source": "import numpy as np\n\ndef fit(x1, x2, y):\n    X = np.column_stack([np.ones(len(x1)), x1, x2])\n    y = np.array(y, dtype=float)\n    beta = np.linalg.solve(X @ X.T, X.T @ y)\n    return beta\n",
+            "test": 1,
+            "symptom": "X @ X.T for X.T @ X"
+          },
+          {
+            "source": "import numpy as np\n\ndef fit(x1, x2, y):\n    X = np.column_stack([np.ones(len(x1)), x1, x2])\n    y = np.array(y, dtype=float)\n    beta = np.linalg.solve(X.T * X, X.T * y)\n    return beta\n",
+            "test": 1,
+            "symptom": "* where @ was needed: a shape error inside test 1"
+          }
+        ]
       },
       "hints": [
         {
@@ -820,8 +832,8 @@
         "correct": "For the six days, $\\hat{\\boldsymbol\\beta} = (2.2, 1.0, 3.0)$.",
         "generic": "Some tests failed. For the six days the answer is `[2.2, 1.0, 3.0]`.",
         "byKey": {
-          "test-1": "For the six days the answer is `[2.2, 1.0, 3.0]`. Check you used `@` and `X.T @ X`, not `X @ X.T`.",
-          "error": "Your code stopped with an error. A shape error often means `*` where `@` was needed."
+          "test-1": "For the six days the answer is `[2.2, 1.0, 3.0]`. Check you used `@` and `X.T @ X`, not `X @ X.T`. A shape error often means `*` where `@` was needed.",
+          "error": "Your code did not load, so no test ran. Check for a missing bracket, colon or indent, or a failing line outside the function."
         }
       },
       "explain": {
@@ -1087,7 +1099,7 @@
         }
       },
       "explain": {
-        "text": "$1 - R^2 = 0.0204$, and $\\tfrac{5}{2}$ inflates it to 0.051, so $\\bar R^2 = 0.949$. Plain $R^2$ rose with the noise; adjusted $R^2$ fell. Compare models by $\\bar R^2$, never by $R^2$.",
+        "text": "$1 - R^2 = 0.0204$, and $\\tfrac{5}{2}$ inflates it to 0.051, so $\\bar R^2 = 0.949$. Plain $R^2$ rose with the noise; adjusted $R^2$ fell. Across different $k$ compare $\\bar R^2$, not $R^2$, though it still admits any predictor with $|t| > 1$.",
         "canvas": {
           "values": {
             "r3c2": "0.949"
@@ -1457,7 +1469,7 @@
     "ideas": [
       "A multiple regression gives each predictor its own slope, read with the other predictors held fixed.",
       "The design matrix $\\mathbf{X}$ has a column of ones and one column per predictor; the coefficients solve $\\mathbf{X}^T\\mathbf{X}\\hat{\\boldsymbol\\beta} = \\mathbf{X}^T\\mathbf{y}$.",
-      "Extra predictors always raise $R^2$; adjusted $R^2$ charges for them, and with $n = k + 1$ the fit is exact and tells us nothing."
+      "Extra predictors never lower $R^2$; adjusted $R^2$ charges for them, and with $n = k + 1$ the fit is exact and tells us nothing."
     ],
     "formula": {
       "name": "Multiple regression",
