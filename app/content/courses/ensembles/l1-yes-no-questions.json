@@ -1491,7 +1491,14 @@
             "compare": "equal"
           }
         ],
-        "how": "Check runs 6 hidden tests: both 12-loan features, a tie, a one-value feature and unsorted input. Answers must match exactly."
+        "how": "Check runs 6 hidden tests: both 12-loan features, a tie, a one-value feature and unsorted input. Answers must match exactly.",
+        "mutants": [
+          {
+            "source": "def best_threshold_by_accuracy(x, y):\n    \"\"\"Return (threshold, mistakes) for the best midpoint on one feature.\n    (None, mistakes at the root) when no midpoint beats the root.\"\"\"\n    def wrong(labels):  # mistakes when a side predicts its majority\n        return len(labels) - max(labels.count(0), labels.count(1)) if labels else 0\n    y = list(y)\n    x = sorted(x)\n    best = (None, wrong(y))\n    values = sorted(set(x))\n    for a, b in zip(values, values[1:]):\n        t = round((a + b) / 2, 6)\n        left = [lab for v, lab in zip(x, y) if v <= t]\n        right = [lab for v, lab in zip(x, y) if v > t]\n        m = wrong(left) + wrong(right)\n        if m < best[1]:\n            best = (t, m)\n    return best\n",
+            "test": 1,
+            "symptom": "sorts the values but not their labels"
+          }
+        ]
       },
       "hints": [
         {
@@ -1514,8 +1521,8 @@
         "correct": "The scan finds leverage 3.0 with 2 mistakes, as you did by eye.",
         "generic": "Some tests failed. Use strict `<` so the first, smaller threshold survives a tie, and pair each value with its own label.",
         "byKey": {
-          "test-4": "Thresholds 1.5 and 5.5 both leave 1 mistake. Keep the first one found, 1.5, by replacing only on a strict improvement.",
-          "test-6": "The input is not sorted. Pair values and labels with `zip(x, y)` rather than sorting one list alone."
+          "test-1": "On leverage the scan should give (3.0, 2). The 12 loans are not sorted, so pair each value with its own label using `zip(x, y)`; sorting one list alone mixes them up.",
+          "test-4": "Thresholds 1.5 and 5.5 both leave 1 mistake. Keep the first one found, 1.5, by replacing only on a strict improvement."
         }
       },
       "explain": {
@@ -1745,7 +1752,7 @@
         "generic": "Not quite right. Ask what each copy's best split would be on its own."
       },
       "explain": {
-        "text": "Each copy offers the same best split, leverage at 3.0. With `random_state=0` scikit-learn picks `lev_copy` here; other seeds pick `lev`. The tree's predictions are the same either way."
+        "text": "Each copy offers the same best split, leverage at 3.0. With `random_state=0` scikit-learn picks `lev_copy` here; some other seeds pick `lev`. The tree's predictions are the same either way."
       }
     },
     {

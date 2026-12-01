@@ -119,8 +119,8 @@ chk("l1.sklearn_tree", (tr_.feature[0], round(tr_.threshold[0], 2)) == (0, 3.0) 
 X3 = np.array([[a, a, b] for a, b in X12])
 roots = [int(DecisionTreeClassifier(max_depth=1, random_state=s).fit(X3, y12).tree_.feature[0]) for s in range(20)]
 chk("l1.copies", roots[0] == 1 and set(roots) == {0, 1}, f"root column by seed 0..19: {roots}")
-chk("l1.copies_other_seeds [content: 'other seeds pick lev']", all(r == 0 for r in roots[1:]),
-    f"seeds 3, 4, 6 ... also pick lev_copy: {roots}")
+chk("l1.copies_other_seeds [fix pass: 'some other seeds pick lev']", 0 in roots[1:] and 1 in roots[1:] and "some other seeds pick `lev`" in D("l1-yes-no-questions")["quiz"][0]["explain"]["text"],
+    f"root column by seed: {roots}")
 Xs = np.array(X12) * [100, 1]
 ts = DecisionTreeClassifier(max_depth=2, random_state=0).fit(Xs, y12)
 chk("l1.scale", round(float(ts.tree_.threshold[0]), 2) == 300.0 and (ts.apply(Xs) == t12.apply(X12)).all())
@@ -128,8 +128,8 @@ chk("l1.scale", round(float(ts.tree_.threshold[0]), 2) == 300.0 and (ts.apply(Xs
 F2 = "l2-good-split"
 key(F2, "s0", 10, {"twenty": 20, "zero": 0})
 key(F2, "s1", gini(15, 5), {"nosq": 1 - .75 - .25, "err": 0.25, "sumsq": .75 ** 2 + .25 ** 2})
-chk("l2.s1_two_loans [content: G is the chance two loans drawn at random differ]", close(2 * 15 * 5 / (20 * 19), 0.375, 1e-3),
-    f"without replacement the chance is {2*15*5/(20*19):.4f}; 0.375 needs draws with replacement")
+chk("l2.s1_two_loans [fix pass: two loans drawn with replacement differ with chance G]", close(2 * .75 * .25, 0.375) and round(2 * 15 * 5 / (20 * 19), 4) == .3947
+    and "drawn from the node at random, with replacement," in D(F2)["screens"][1]["explain"]["text"])
 key(F2, "s2", ent(1, 4), {"gini": gini(1, 4), "half": 1.0})
 A_, B_, C_ = [(15, 5), (5, 15)], [(10, 20), (10, 0)], [(1, 0), (19, 20)]
 t3 = D(F2)["screens"][3]["widget"]["rows"]
@@ -212,8 +212,8 @@ key(F8, "s7", 0.6641 - 0.1906, {"end": 0.6641, "full": 0.5983})
 F9 = "l9-fixing-mistakes"
 key(F9, "s8", 1 / (1 + math.exp(-0.30)), {"raw": 0.3})
 e = [x for x in W(D(F9), "s8")["wrong"] if x["id"] == "add-p"][0]
-chk("l9.s8_slip [content: add-p = 'treated each number as a probability and added']", close(e["value"], 0.10 + 0.35 - 0.15, e["tol"]["abs"]),
-    f"adding the three numbers gives 0.30 (the 'raw' slip); the stored value {e['value']} is 0.5 + 0.30")
+chk("l9.s8_slip [fix pass: add-p line names 0.5 + 0.30]", close(e["value"], 0.5 + 0.10 + 0.35 - 0.15, e["tol"]["abs"]) and "$0.5 + 0.30 = 0.8$" in D(F9)["screens"][8]["feedback"]["byKey"]["add-p"],
+    f"stored value {e['value']}")
 key(F9, "q3", 4 * .04 + .64, {"sum": 0, "abs": 1.6})
 chk("l9.s9", close(1.20 - 0.35, 0.85) and round((1.20 - 0.35) / 2, 2) in (0.42, 0.43))
 
@@ -243,8 +243,8 @@ fold = {"logit": [.50, .46, .50, .46, .46], "forest": [.58, .64, .64, .46, .52],
 const = [max(u, 1 - u) for u in fold["up"]]
 margin = [round(a - b, 2) for a, b in zip(fold["forest"], const)]
 chk("l12.s10", [round(np.mean(fold[k]), 3) for k in ("logit", "forest", "boost")] == [.476, .568, .532] and margin[1:4] == [.12, .08, -.06] and round(math.sqrt(.25 / 50), 2) == .07)
-chk("l12.s11_two_of_five [content: 'It wins in two of five folds']", sum(m > 0 for m in margin) == 2,
-    f"forest minus best constant by fold: {margin}: above it in three folds; best of the three models in folds 1, 2 and 5")
+chk("l12.s11_two_of_five [fix pass: 'Its edge comes mostly from two of five folds']", sorted(margin)[-2:] == [.08, .12] and sum(sorted(margin)[-2:]) > sum(margin) - sum(sorted(margin)[-2:])
+    and "Its edge comes mostly from two of five folds." in D(F12)["screens"][11]["widget"]["options"][0]["text"], f"forest minus best constant by fold: {margin}")
 
 # reviews, homework, problem sets
 key("review-1", "i1", gini(6, 2), {"err": .25, "sumsq": .625})
@@ -426,11 +426,13 @@ F1 = "l1-yes-no-questions"
 chk("mut.l1.s7.test-4 (strict <)", mutant(F1, "s7", "row[feature] <= threshold", "row[feature] < threshold") == 4)
 chk("mut.l1.s8.test-4 (<= on ties)", mutant(F1, "s8", "if m < best[1]", "if m <= best[1]") == 4)
 m6 = mutant(F1, "s8", "    y = list(y)\n", "    y = list(y)\n    x = sorted(x)\n")
-chk("mut.l1.s8.test-6 [content: line for 'sorting one list alone']", m6 == 6, f"that program first fails test {m6}, so the test-6 line never shows for it")
+bk1 = D(F1)["screens"][8]["feedback"]["byKey"]
+chk("mut.l1.s8 [fix pass: the line for 'sorting one list alone' sits at the test that program first fails]", "sorting one list alone" in bk1.get(f"test-{m6}", "") and "test-6" not in bk1, f"first fails test {m6}")
 chk("mut.l2.s8.test-9 (no zero filter)", mutant(F2, "s8", " for c in counts if c > 0", " for c in counts") == 9)
 m4 = mutant(F2, "s9", "child = (len(y_left) * impurity(y_left, criterion)\n             + len(y_right) * impurity(y_right, criterion)) / n",
             "child = (impurity(y_left, criterion) + impurity(y_right, criterion)) / 2")
-chk("mut.l2.s9.test-4 [content: line for 'sides averaged without weights']", m4 == 4, f"that program first fails test {m4}, so the test-4 line never shows for it")
+bk2 = D(F2)["screens"][9]["feedback"]["byKey"]
+chk("mut.l2.s9 [fix pass: the line for 'sides averaged without weights' sits at the test that program first fails]", "without weights" in bk2.get(f"test-{m4}", "") and "without weights" not in bk2.get("test-4", ""), f"first fails test {m4}")
 chk("mut.l2.s10.test-3 (>= on ties)", mutant(F2, "s10", "if g > best[2]", "if g >= best[2] and g > 0") == 3)
 chk("mut.l2.s10.test-5 (best starts below 0)", mutant(F2, "s10", "best = (None, None, 0.0)\n    for f", "best = (None, None, -1.0)\n    for f") == 5)
 chk("mut.l4.s7.test-2 (wrong denominator)", mutant(F4, "s7", "mean_right = sum(right) / len(right)", "mean_right = sum(right) / len(left)") == 2)
@@ -444,7 +446,7 @@ chk("mut.hw2.i4 m and depth by test accuracy fails", mutant("homework-2", "i4", 
                                                              "if best is None or f.score(Xte, yte) > best[0]:\n                best = (f.score(Xte, yte), m, d, f)") > 0)
 chk("mut.hw1.i5 shuffled-free stratified K-fold fails", mutant("homework-1", "i5", "cv = TimeSeriesSplit(n_splits=folds)", "cv = folds") > 0)
 mt = mutant("homework-1", "i5", "score = cross_val_score(model, X_train, y_train, cv=cv).mean()", "score = model.fit(X_train, y_train).score(X_test, y_test)")
-chk("mut.hw1.i5 [depth chosen on the TEST rows must fail a hidden test]", mt > 0, "a program that tunes depth on the test rows passes all three hidden tests")
+chk("mut.hw1.i5 [depth chosen on the TEST rows must fail a hidden test]", mt > 0, f"a program that tunes depth on the test rows first fails test {mt}" if mt else "a program that tunes depth on the test rows passes every hidden test")
 w5 = dict(W(D("homework-1"), "i5")); w5["tests"] = [{"setup": "X, y = make_updays(7)", "call": "honest_tree_accuracy(X, y, 300, [1, 2, 3, 5, 8], 5)", "expect": "(2, 0.53)", "compare": "isclose"}]
 chk("fix.hw1.i5 proposed test: solution passes, test-tuned program fails",
     run_tests(w5, w5["solution"]) == 0 and run_tests(w5, w5["solution"].replace("score = cross_val_score(model, X_train, y_train, cv=cv).mean()", "score = model.fit(X_train, y_train).score(X_test, y_test)")) == 1)
@@ -509,8 +511,8 @@ vd = [(R(max_depth=d).fit(Vt, vt).get_n_leaves(), round(mse(R(max_depth=d).fit(V
 chk("l4.vol_depth", [a for a, _ in vd] == [2, 4, 8, 15] and [b for _, b in vd][1:] == [7.04, 7.02, 7.8])
 vm_ = [(R(min_samples_leaf=k).fit(Vt, vt).get_n_leaves(), round(mse(R(min_samples_leaf=k).fit(Vt, vt), Vt, vt), 2), round(mse(R(min_samples_leaf=k).fit(Vt, vt), Ve, ve), 2)) for k in (1, 10, 40)]
 chk("l4.vol_minleaf", [a for a, _, _ in vm_] == [197, 16, 4] and vm_[0][1:] == (.16, 13.86) and vm_[2][2] == 7.04)
-chk("l4.s3_alone [content: with no limit each training day ends alone in a leaf]", len(np.unique(Vt[:, 0])) == 200,
-    f"{len(np.unique(Vt[:,0]))} distinct vols among 200 days: three pairs share a leaf (hence 197 leaves, training MSE 0.16)")
+chk("l4.s3_alone [fix pass: days that share a vol share a leaf]", len(np.unique(Vt[:, 0])) == 197 and "Days that share a vol share a leaf." in D(F4)["screens"][3]["hints"][2]["text"]
+    and "unless another day shares its vol" in D(F4)["screens"][3]["widget"]["options"][0]["text"], f"{len(np.unique(Vt[:,0]))} distinct vols among 200 days")
 t3 = R(max_depth=3).fit(Vt, vt); ln = LinearRegression().fit(Vt, vt)
 chk("l4.extrap", np.round(t3.predict([[60.], [40.]]), 2).tolist() == [35.71, 35.71] and vt.max() == 38.82 and round(ln.intercept_, 3) == 3.051 and round(ln.coef_[0], 4) == .8356 and round(float(ln.predict([[60.]])[0]), 2) == 53.19)
 t2 = R(max_depth=2).fit(V[:200], vt)
@@ -539,9 +541,10 @@ ta, tb = DT(max_depth=2).fit(lg, y12), DT(max_depth=2).fit(lg2, y12)
 qs = np.column_stack([np.linspace(1.0, 5.0, 4001), np.full(4001, 3.0)]); ql = qs.copy(); ql[:, 0] = np.log(ql[:, 0])
 diff = qs[ta.predict(qs) != tb.predict(ql), 0]
 chk("hw1.i3_training_rows", (ta.apply(lg) == tb.apply(lg2)).all())
-chk("hw1.i3_every_prediction [content: after the log 'every prediction is unchanged']", len(diff) == 0,
-    f"new loans with leverage in [{diff.min():.3f}, {diff.max():.3f}] switch sides: threshold 3.0 becomes exp((ln 2.8 + ln 3.2)/2) = {math.exp((math.log(2.8)+math.log(3.2))/2):.4f}")
-chk("hw1.i6_greedy [content: 'grown greedily, so it is not the best depth-3 tree']", t12.score(X12, y12) < 1.0,
+hx = D("homework-1")["items"][3]["explain"]["text"]
+chk("hw1.i3_every_prediction [fix pass: training loans keep their prediction; a new loan near a threshold could switch]", len(diff) > 0 and 2.8 < diff.min() and diff.max() < 3.2
+    and "every prediction is unchanged" not in hx and "every training loan keeps its prediction" in hx, f"new loans in [{diff.min():.3f}, {diff.max():.3f}] switch sides")
+chk("hw1.i6_greedy [fix pass: 'need not be the best depth-3 tree']", t12.score(X12, y12) == 1.0 and "so it need not be the best depth-3 tree" in D("homework-1")["items"][6]["model"],
     "counterexample: the greedy depth-2 tree on the 12 loans has 0 training errors, so it is a best tree; greedy need not be best, it can be")
 
 
@@ -580,7 +583,8 @@ for s in range(20 if FAST else 40):
 chk("l5.one_bootstrap_tree (worse than the full-sample tree on average)", np.mean(d) < -2 * np.std(d) / math.sqrt(len(d)), f"mean accuracy gap {np.mean(d):.4f} (se {np.std(d)/math.sqrt(len(d)):.4f})")
 es, bgs = bag_curve(1); st1 = 1 - DT(max_depth=1).fit(X, y).score(Xn, yn)
 chk("l5.stump_vs_deep", round(st1, 4) == .266 and round(es[99], 4) == .2585 and {int(e.tree_.feature[0]) for e in bgs.estimators_} == {0})
-chk("l5.stumps_flat [content: 'bagged stumps were already flat by 10 trees']", es[9:].max() - es[9:].min() <= 0.005,
+chk("l5.stumps_flat [fix pass: from 10 to 100 trees the bagged stumps 'wobble between 0.24 and 0.26, with no trend']", (round(es[9:].min(), 2), round(es[9:].max(), 2)) == (.24, .26) and abs(np.polyfit(np.arange(91), es[9:], 1)[0]) * 90 < .02
+    and "wobble between 0.24 and 0.26" in D(F5)["screens"][7]["widget"]["options"][3]["why"] and "only a wobble" in D("homework-2")["items"][6]["widget"]["options"][1]["why"],
     f"bagged-stump test error is {es[9]:.4f} at 10 trees and {es[99]:.4f} at 100; from 10 on it ranges {es[9:].min():.4f} to {es[9:].max():.4f}, wider than the 0.0075 gain the screen shows")
 rng = np.random.default_rng(1); q = Xn[:200]; vv = {}
 for dep in (1, None):
@@ -631,7 +635,8 @@ for Bn in (1, 2, 3, 5, 6, 50, 75, 100, 150):
 chk("l7.oob_curve", okc and par["z"][4] == 36 and .22 <= min(par["o"][74:]) and max(par["o"][74:]) <= .24)
 dz, sc, warned = zrows; zero = dz.sum(1) == 0; pr5 = dz.argmax(1)
 chk("l7.no_oob_rows (zero row, scored as class 0, warning)", warned and not np.isnan(dz).any() and close(sc, np.mean(pr5 == y9)) and (pr5[zero] == 0).all())
-chk("l7.s5_skip [content: skipping uncovered rows 'is what oob_score=True does']", close(sc, np.mean(pr5[~zero] == y9[~zero])),
+chk("l7.s5_skip [fix pass: 'Apart from the skipped rows, which scikit-learn scores as class 0']", not close(sc, np.mean(pr5[~zero] == y9[~zero])) and close(sc, np.mean(np.where(zero, 0, pr5) == y9))
+    and "Apart from the skipped rows, which scikit-learn scores as class 0" in D(F7)["screens"][5]["explain"]["text"],
     f"at B = 5 sklearn reports {sc:.4f} (36 uncovered rows scored as class 0); skipping them gives {np.mean(pr5[~zero]==y9[~zero]):.4f}")
 ov = [(round(RF(n_estimators=100, max_features=m, oob_score=True).fit(X9, y9).oob_score_, 4), round(cross_val_score(RF(n_estimators=100, max_features=m), X9, y9, cv=5).mean(), 4)) for m in (1, 2, 4, 8)]
 chk("l7.oob_vs_cv", ov == [(.7425, .765), (.7725, .7725), (.7675, .7725), (.7775, .7725)] and round(math.sqrt(.77 * .23 / 400), 3) == .021)
@@ -666,7 +671,7 @@ imp = [.3437, .2333, .2226, .0219, .1581, .0203, 0.0]
 chk("l8.charts", np.round(fb.feature_importances_, 4).tolist() == imp and round(fb.score(Xt, yt), 4) == .76 and np.round(pt.importances_mean, 4).tolist() == [.1608, .0289, .0146, .0002, -.0078, -.0023, 0.0])
 chk("l8.train_perm", np.round(ptr.importances_mean, 4).tolist() == [.2858, .1542, .1175, .0387, .08, .064, 0.0] and fb.score(Xb, yb) == 1.0)
 se_l = ptr.importances_std[4] / math.sqrt(10)
-chk("l8.se_shuffle [content: ten shuffles of 400 rows have 'a standard error near 0.007']", .005 <= se_l <= .009, f"measured standard error of loan_id's mean drop: {se_l:.4f}")
+chk("l8.se_shuffle [fix pass: 'a standard error near 0.003']", round(se_l, 3) == .003 and "standard error near 0.003" in D(F8)["screens"][6]["widget"]["options"][3]["why"], f"measured standard error of loan_id's mean drop: {se_l:.4f}")
 abl = {}
 for nm, cols in (("ttm", [0, 1, 3, 4, 5, 6]), ("cov", [0, 2, 3, 4, 5, 6]), ("both", [0, 3, 4, 5, 6])):
     gq = RF(n_estimators=100).fit(Xb[:, cols], yb); abl[nm] = round(gq.score(Xt[:, cols], yt), 4)
@@ -676,7 +681,8 @@ pd = {}
 for v in (-2.5, -1, 1, 1.5, 2.5):
     Z = Xt.copy(); Z[:, 0] = v; pd[v] = fb.predict_proba(Z)[:, 1].mean()
 chk("l8.pdp", round(pd[-1], 4) == .1906 and round(pd[1], 4) == .6641 and round(pd[2.5] - pd[-2.5], 4) == .5983)
-chk("l8.pdp_flat [content: the curve flattens because 'trees cannot extrapolate past the leverage they saw']", Xb[:, 0].max() < 1.5,
+chk("l8.pdp_flat [fix pass: 'Only 17 of 400 training loans have leverage above 1.5']", Xb[:, 0].max() > 2.5 and int((Xb[:, 0] > 1.5).sum()) == 17 and pd[2.5] - pd[1.5] < .05
+    and "Only 17 of 400 training loans have leverage above 1.5" in D(F8)["screens"][7]["explain"]["text"] and "cannot extrapolate" not in D(F8)["screens"][7]["explain"]["text"],
     f"the curve is flat from 1.5 ({pd[1.5]:.3f}) to 2.5 ({pd[2.5]:.3f}), inside the training range (max leverage {Xb[:,0].max():.2f}, {int((Xb[:,0]>1.5).sum())} loans above 1.5)")
 rng = np.random.default_rng(3); xa = rng.integers(0, 2, 4000); xb_ = rng.integers(0, 2, 4000); yx = ((xa ^ xb_) ^ (rng.random(4000) < .1)).astype(int)
 fx = RF(n_estimators=50).fit(np.column_stack([xa, xb_]), yx); pdx = [fx.predict_proba(np.column_stack([np.full(4000, v), xb_]))[:, 1].mean() for v in (0, 1)]
@@ -783,7 +789,7 @@ for s in range(1, 7 if FAST else 13):
 gn, lk = np.array(gn), np.array(lk)
 chk("l11.daily_leak_mc (random validation fraction: loss 'improves' on noise, test loss worse than base rate)", lk[:, 0].mean() > 0 and lk[:, 1].mean() > .03, f"mean validation gain {lk[:,0].mean():.4f}, test loss minus base rate {lk[:,1].mean():.4f}")
 tb = D(F11)["screens"][7]["canvas"]["params"]["rows"]
-chk("l11.gap [content: 'validate on a later block, with a gap', yet the block starts the day after training]", "961" not in tb[1][0],
+chk("l11.gap [fix pass: the prose says a real run would drop the last 10 training days]", "961" in tb[1][0] and "drop the last 10 training days" in D(F11)["screens"][7]["prose"] and abs(gn[:, 1].mean() - gn[:, 3].mean()) < .002,
     f"train 1 to 960, block from 961: the last 10 training labels use returns from days 961 to 970. Measured effect here is small: mean best loss {gn[:,1].mean():.4f} without a gap, {gn[:,3].mean():.4f} with 10 rows purged")
 
 
@@ -845,7 +851,8 @@ for p_ in P:
     pos = np.where(p_ > .5, 1.0, -1.0); prev = np.concatenate([[0.], pos[:-1]]); pnl.append((round((pos * nxt[I]).sum() * 1000), round(.001 * np.abs(pos - prev).sum() * 1000)))
 chk("l12.table", hits == [.476, .568, .532] and round(T.mean(), 3) == .484 and [round(roc_auc_score(T, p_), 3) for p_ in P] == [.456, .572, .536])
 chk("l12.pnl", [g_ - c_ for g_, c_ in pnl] == [-204, 80, 102] and pnl[1] == (201, 121) and pnl[2] == (171, 69), str(pnl))
-chk("l12.logit_turns [content, option 'logit': logistic has 'fewer turns' and loses because it is 'wrong more often than not']", pnl[0][1] == min(c_ for _, c_ in pnl) and pnl[0][0] < 0,
+chk("l12.logit_turns [fix pass: logistic turns most; costs of £217k turn a £13k gain into a £204k loss]", pnl[0][1] == max(c_ for _, c_ in pnl) and pnl[0] == (13, 217)
+    and "Costs of £217k turn a £13k gain before costs into a £204k loss." in D(F12)["screens"][7]["widget"]["options"][2]["why"],
     f"logistic pays the MOST in costs (£{pnl[0][1]}k against £{pnl[1][1]}k and £{pnl[2][1]}k) and is £{pnl[0][0]}k up before costs")
 P2_, T2_, _ = walk(Xs_, ys_, list(KFold(5, shuffle=True, random_state=0).split(Xs_)))
 chk("l12.shuffled_table", [round(float(np.mean((p_ > .5) == T2_)), 3) for p_ in P2_] == [.45, .567, .579] and round(max(T2_.mean(), 1 - T2_.mean()), 3) == .513)
@@ -858,16 +865,21 @@ for kind, ns in (("threshold", 6 if FAST else 12), ("none", 4 if FAST else 8)):
         Pk, Tk, _ = walk(Xa_, ya_, list(KFold(5, shuffle=True, random_state=0).split(Xa_)))
         o.append(float(np.mean((Pk[2] > .5) == Tk)) - float(np.mean((fit3(Xa_, ya_)[2].predict_proba(Xf)[:, 1] > .5) == yf)))
     out[kind] = (np.mean(o), np.std(o) / math.sqrt(len(o)))
-chk("l12.shuffle_leak [content: shuffled folds 'let the trees learn each period from its neighbours'; 't of 4.09 measures a leak, not an edge']",
-    out["threshold"][0] > 2 * out["threshold"][1] or out["none"][0] > 2 * out["none"][1],
+s9 = json.dumps({k: D(F12)["screens"][9][k] for k in ("widget", "hints", "feedback", "explain")}, ensure_ascii=False) + D(F12)["summary"]["trap"]
+claims = [p_ for p_ in ("measures a leak", "learn each period from its neighbours", "only ever flatter", "leak in", "keeps the leak", "inflate the tree models") if p_ in s9]
+detected = out["threshold"][0] > 2 * out["threshold"][1] or out["none"][0] > 2 * out["none"][1]
+chk("l12.shuffle_leak [fix pass: screen 10 claims no leak this generator cannot show; the larger t is put down to 980 days and the real signal]",
+    (detected or not claims) and "980 scored days halve the standard error of 250" in D(F12)["screens"][9]["explain"]["text"],
+    f"leak phrases left: {claims}; "
     "boosting, shuffled 5-fold accuracy minus true accuracy on the next 500 days of the same series: "
     f"threshold data {out['threshold'][0]:+.4f} (se {out['threshold'][1]:.4f}), no-signal data {out['none'][0]:+.4f} (se {out['none'][1]:.4f}). "
-    "No inflation is detectable on this generator; the larger t comes from 980 scored days instead of 250 and from the planted signal")
+    + ("Inflation detected at two standard errors." if detected else "No inflation detectable at two standard errors."))
 
 # printed chains at their printed precision (validator [shown-arithmetic] leads)
-chk("print.review-1.i2 [content: 0.6 x 0.375 + 0.4 x 0.219 = 0.3125]", round(0.6 * 0.375 + 0.4 * 0.219, 4) == 0.3125, f"as printed the left side is {0.6*0.375+0.4*0.219:.4f}; 0.3125 needs the unrounded 0.21875")
-chk("print.l7.q2 [content: 0.632^3 = 0.253]", round(0.632 ** 3, 3) == 0.253, f"0.632^3 = {0.632**3:.4f}; 0.253 is (1 - 1/e)^3 = {(1-math.exp(-1))**3:.4f}")
-chk("print.l12.q2 [content: 0.04 / 0.0316 = 1.26]", round(0.04 / 0.0316, 2) == 1.26, f"as printed the quotient is {0.04/0.0316:.4f}; 1.26 needs the unrounded 0.031623")
+chk("print.review-1.i2 [fix pass: 1 - 0.015625 - 0.765625 = 0.21875; 0.6 x 0.375 + 0.4 x 0.21875 = 0.3125]", close(1 - 0.015625 - 0.765625, 0.21875) and close(0.6 * 0.375 + 0.4 * 0.21875, 0.3125)
+    and "0.4 \\times 0.21875 = 0.3125" in D("review-1")["items"][2]["explain"]["text"])
+chk("print.l7.q2 [fix pass: 0.632^3 = 0.252]", round(0.632 ** 3, 3) == 0.252 and 500 * 0.252 == 126 and "0.632^3 = 0.252" in D(F7)["quiz"][2]["explain"]["text"] and "500 \\times 0.252" in D(F7)["quiz"][2]["widget"]["accept"])
+chk("print.l12.q2 [fix pass: 0.04 / sqrt(0.25/250) = 1.26]", round(0.04 / math.sqrt(0.25 / 250), 2) == 1.26 and "0.04 / \\sqrt{0.25/250} = 1.26" in D(F12)["quiz"][2]["explain"]["text"])
 
 # coverage of numeric widgets by section A
 tot_k = tot_s = 0

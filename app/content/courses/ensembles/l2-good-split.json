@@ -254,7 +254,7 @@
         }
       },
       "explain": {
-        "text": "$1 - 0.75^2 - 0.25^2 = 0.375$. By symmetry A's right side, 5 D and 15 R, also scores 0.375. $G$ is the chance that two loans drawn from the node at random have different outcomes."
+        "text": "$1 - 0.75^2 - 0.25^2 = 0.375$. By symmetry A's right side, 5 D and 15 R, also scores 0.375. $G$ is the chance that two loans drawn from the node at random, with replacement, have different outcomes."
       }
     },
     {
@@ -1168,7 +1168,14 @@
             "compare": "isclose"
           }
         ],
-        "how": "Check runs 9 hidden tests. They cover splits A, B and C, a split moving no rows, three rating classes and the 12-loan root. The 12-loan gains match scikit-learn's own impurity drop at that root. Values are compared with math.isclose."
+        "how": "Check runs 9 hidden tests. They cover splits A, B and C, a split moving no rows, three rating classes and the 12-loan root. The 12-loan gains match scikit-learn's own impurity drop at that root. Values are compared with math.isclose.",
+        "mutants": [
+          {
+            "source": "from collections import Counter\nfrom math import log2\n\ndef impurity(labels, criterion=\"gini\"):\n    \"\"\"Gini or entropy (bits) of labels; 0.0 if empty.\"\"\"\n    n = len(labels)\n    if n == 0:\n        return 0.0\n    ps = [c / n for c in Counter(labels).values()]\n    if criterion == \"gini\":\n        return 1 - sum(p * p for p in ps)\n    return -sum(p * log2(p) for p in ps)\n\ndef split_gain(y_left, y_right, criterion=\"gini\"):\n    parent = list(y_left) + list(y_right)\n    n = len(parent)\n    child = (impurity(y_left, criterion) + impurity(y_right, criterion)) / 2\n    return round(impurity(parent, criterion) - child, 6)\n",
+            "test": 1,
+            "symptom": "averages the two sides without weights"
+          }
+        ]
       },
       "hints": [
         {
@@ -1192,7 +1199,8 @@
         "correct": "Your gains match scikit-learn's at the root of the 12-loan tree: 0.209921 with Gini.",
         "generic": "Some tests failed. Weight each side's impurity by its number of rows, divide by `n`, and pass `criterion` through.",
         "byKey": {
-          "test-4": "Split C should gain only 0.012821. If you got about 0.25, the sides were averaged without weights."
+          "test-1": "Split B should gain 0.166667. If you got about 0.2778, the sides were averaged without weights.",
+          "test-4": "Split C should gain only 0.012821: its one pure loan carries a weight of 1 in 40."
         }
       },
       "explain": {

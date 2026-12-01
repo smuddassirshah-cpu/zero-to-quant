@@ -182,7 +182,7 @@
         "generic": "Not quite right. Does the log change which loans sit above or below a threshold?"
       },
       "explain": {
-        "text": "The log is increasing, so it keeps the loans' order. The same partitions are available with the same gains. Thresholds move to the midpoint of the logged values, but every prediction is unchanged."
+        "text": "The log is increasing, so it keeps the loans' order. The same partitions are available with the same gains. Thresholds move to the midpoint of the logged values, so every training loan keeps its prediction; only a new loan between the two training loans beside a threshold could switch sides."
       }
     },
     {
@@ -298,13 +298,29 @@
             "call": "honest_tree_accuracy(X, y, 300, [1, 2, 3, 4, 6, 8], 5)",
             "expect": "(2, 0.815)",
             "compare": "isclose"
+          },
+          {
+            "setup": "X, y = make_updays(7)",
+            "call": "honest_tree_accuracy(X, y, 300, [1, 2, 3, 5, 8], 5)",
+            "expect": "(2, 0.53)",
+            "compare": "isclose"
           }
         ],
-        "how": "Check runs 3 hidden tests: two books of up-days from `make_updays(seed)` and the loan book of lesson 3. Each pair is compared with math.isclose. The first run loads scikit-learn, which takes 10 to 30 seconds; later runs are quick."
+        "how": "Check runs 4 hidden tests: three books of up-days from `make_updays(seed)` and the loan book of lesson 3. Each pair is compared with math.isclose. The first run loads scikit-learn, which takes 10 to 30 seconds; later runs are quick.",
+        "mutants": [
+          {
+            "source": "from sklearn.model_selection import TimeSeriesSplit, cross_val_score\nfrom sklearn.tree import DecisionTreeClassifier\n\ndef honest_tree_accuracy(X, y, n_train, depths, folds):\n    \"\"\"Rows are in time order. Return (chosen depth, test accuracy\n    rounded to 4 places).\"\"\"\n    X_train, y_train = X[:n_train], y[:n_train]\n    X_test, y_test = X[n_train:], y[n_train:]\n    cv = TimeSeriesSplit(n_splits=folds)\n    best, best_score = None, -1.0\n    for d in depths:\n        model = DecisionTreeClassifier(max_depth=d, random_state=0)\n        score = model.fit(X_train, y_train).score(X_test, y_test)\n        if score > best_score:\n            best, best_score = d, score\n    final = DecisionTreeClassifier(max_depth=best, random_state=0)\n    final.fit(X_train, y_train)\n    return best, round(float(final.score(X_test, y_test)), 4)\n",
+            "test": 4,
+            "symptom": "chooses the depth on the test rows"
+          }
+        ]
       },
       "feedback": {
         "correct": "The honest number for the up-day model is close to a coin flip, as it should be for daily direction.",
-        "generic": "Some tests failed. Slice by time, cross-validate on the training rows only, and refit before scoring the test rows."
+        "generic": "Some tests failed. Slice by time, cross-validate on the training rows only, and refit before scoring the test rows.",
+        "byKey": {
+          "test-4": "On this book the test rows prefer depth 8, and walk-forward CV picks depth 2. Choose the depth on the training rows only."
+        }
       },
       "explain": {
         "text": "On `make_updays(3)` walk-forward CV picks depth 1 and scores 57% on 100 days, within noise of the 52% always-down rate. On the loan book CV picks depth 2 and scores 81.5%. The procedure never lets the test rows influence a choice."
@@ -319,7 +335,7 @@
       ],
       "kind": "longform",
       "prompt": "A risk committee reviews a new credit model, fitted on 4,000 past loans. It is a depth-3 decision tree on leverage, interest cover and sector. A member asks why it is a tree and not the logistic regression the bank used before. Write the answer you would give the committee. Explain what each model can and cannot do, and the trade-offs for this decision. Then say what you would check before the tree is approved.",
-      "model": "**Recommendation.** Adopt the depth-3 tree as the decision screen only after it passes the same out-of-time tests as the logistic model. Keep the logistic model as its challenger.\n\n**What each model is.**\n- The tree is at most 8 rules, each a short chain of thresholds. One might read *leverage above 3.5 and cover below 3 → decline*. It predicts each leaf's default rate.\n- Logistic regression is a weighted sum of the features passed through the logistic curve. It gives every borrower a smooth probability, and each coefficient is a change in log-odds per unit of the feature.\n\n**Why the tree.**\n- A committee can read every rule aloud and check it against credit policy. A decline can be explained by the rule that fired.\n- It finds thresholds and interactions on its own (high leverage matters only when cover is low). Logistic regression needs hand-made features to capture them.\n- It needs no scaling and is unaffected by any order-keeping transform, so outliers in leverage do not drag it.\n\n**What the tree cannot do.**\n- Its probabilities are coarse: at most 8 values, so ranking within a leaf is lost. Borrowers either side of a threshold get very different answers for a tiny change.\n- It is unstable: refit on a slightly different sample and the questions can change. The policy can then flip between reviews.\n- It cannot extrapolate: a borrower beyond the training range gets the edge leaf's rate, which understates risk in a downturn.\n- It was grown greedily, so it is not the best depth-3 tree, only a good one.\n\n**What logistic regression gives and lacks.** Smooth, monotone, stable probabilities that are often well calibrated and degrade gracefully outside the data. It misses thresholds and interactions unless we add them, and its coefficients are harder to turn into a written policy.\n\n**What I would check before signing off.**\n1. Out-of-time performance of both models on later vintages (walk-forward), on AUC and on precision and recall at the approval cut-off.\n2. Calibration: in each leaf, and in each logistic score band, does the predicted default rate match the observed one?\n3. Stability: refit the tree on bootstrap samples and on rolling windows; do the splits and leaf rates stay put?\n4. Leaf sizes: every leaf should hold enough defaults (say 30 or more) for its rate to mean something.\n5. Behaviour in a stressed period and at the edges of the data, where the tree is flat.\n6. Sense of each rule: higher leverage or lower cover should never lower the predicted risk.",
+      "model": "**Recommendation.** Adopt the depth-3 tree as the decision screen only after it passes the same out-of-time tests as the logistic model. Keep the logistic model as its challenger.\n\n**What each model is.**\n- The tree is at most 8 rules, each a short chain of thresholds. One might read *leverage above 3.5 and cover below 3 → decline*. It predicts each leaf's default rate.\n- Logistic regression is a weighted sum of the features passed through the logistic curve. It gives every borrower a smooth probability, and each coefficient is a change in log-odds per unit of the feature.\n\n**Why the tree.**\n- A committee can read every rule aloud and check it against credit policy. A decline can be explained by the rule that fired.\n- It finds thresholds and interactions on its own (high leverage matters only when cover is low). Logistic regression needs hand-made features to capture them.\n- It needs no scaling and is unaffected by any order-keeping transform, so outliers in leverage do not drag it.\n\n**What the tree cannot do.**\n- Its probabilities are coarse: at most 8 values, so ranking within a leaf is lost. Borrowers either side of a threshold get very different answers for a tiny change.\n- It is unstable: refit on a slightly different sample and the questions can change. The policy can then flip between reviews.\n- It cannot extrapolate: a borrower beyond the training range gets the edge leaf's rate, which understates risk in a downturn.\n- It was grown greedily, so it need not be the best depth-3 tree, only a good one.\n\n**What logistic regression gives and lacks.** Smooth, monotone, stable probabilities that are often well calibrated and degrade gracefully outside the data. It misses thresholds and interactions unless we add them, and its coefficients are harder to turn into a written policy.\n\n**What I would check before signing off.**\n1. Out-of-time performance of both models on later vintages (walk-forward), on AUC and on precision and recall at the approval cut-off.\n2. Calibration: in each leaf, and in each logistic score band, does the predicted default rate match the observed one?\n3. Stability: refit the tree on bootstrap samples and on rolling windows; do the splits and leaf rates stay put?\n4. Leaf sizes: every leaf should hold enough defaults (say 30 or more) for its rate to mean something.\n5. Behaviour in a stressed period and at the edges of the data, where the tree is flat.\n6. Sense of each rule: higher leverage or lower cover should never lower the predicted risk.",
       "rubric": [
         {
           "points": 2,
