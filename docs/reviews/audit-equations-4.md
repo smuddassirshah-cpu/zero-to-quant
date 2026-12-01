@@ -82,3 +82,31 @@ Fixer (Opus), branch `fix14-equations-4` from `f1f037e`.
 7. fixed differently | Own enumeration: of 17,482 draws the bracket-dropped $x$ equals $y_0$ in 200, but the full pair equals $(y_0, x_0)$ in only 86, so the auditor's condition would remove 200 draws, not 86. Added `"xs != y0 or ys != x0"` to `where` (gen.js supports `or`; both are existing lets), which removes exactly the 86 collisions. Concepts script: the fluency enumeration hard-coded the old `where`, so it now applies the new condition when the file carries it (the check itself is unchanged and still fails without the condition).
 
 Gates: validator 0 errors (6441 warnings, as before); concepts script 331 checks, exit 0; `run-number-scripts --only equations` 6 of 6 passed; voice scan 35: 0 and 0; playthrough l14, l15, l16, l17 and `--fluency equations/fluency-l15-swapping-in`, desktop and `--mobile`, all passed; grade-all on the five changed files, 0 failures. No keys, slips or hidden tests changed; one tolerance changed (finding 4).
+
+## Fix-pass read
+
+Reader blind to the findings above. Range `f1f037e..faafa0a`, course folder only: seven changed strings or values in five files.
+
+| # | File, path | Claim | Verdict | Basis |
+|---|---|---|---|---|
+| 1 | `fluency-l15-swapping-in.json`, `families[0].where[4]` | `xs != y0 or ys != x0` keeps the two wrong answers apart | correct | Enumerated the whole draw range with exact fractions (venv Python): 37,800 draws, 17,482 pass the four old conditions, 86 of those have (xs, ys) = (y0, x0), for example x0 = -5, m = -1, c = -7, a = 5, b = -2. The new condition removes exactly those 86 and leaves 17,396. The float form the engine evaluates agrees with the exact test on every draw. `gen.js` parses `or` (line 106). The bracket-dropped answer never equals the key, since that needs c = bc, and c = 0 and b = 1 are excluded. |
+| 2 | `l14-two-clues.json`, line 433 prose | Two equations that must both be true at once, for the same $t$ and $d$, are simultaneous equations | correct | Standard definition. $2t + d = 11$, $3t + d = 15$ recomputed: t = 4, d = 3. |
+| 3 | `l15-swapping-in.json`, `summary.ideas[2]` | Never divide by an unknown that could be 0, or you may lose an answer | correct | The lesson's own case $x^2 = 2x$: dividing by $x$ leaves $x = 2$ and loses $x = 0$. Three sentences, longest 15 words. |
+| 4 | `l16-where-lines-cross.json`, line 585 explain | The intercepts, where the lines cross the $y$-axis, are 1 and 4 | correct | $y = 2x + 1$ and $y = 2x + 4$ at $x = 0$. The definition of intercept is the standard one and comes before its later uses at lines 1048 and 1120. |
+| 5 | same string | "so they stay 3 apart" | imprecise | The vertical gap is 3 at every $x$. The distance between the lines is $3/\sqrt{5} \approx 1.34$ (computed). The gap needs its direction. |
+| 6 | same string | They never meet, so they are parallel: $2x + 1 = 2x + 4$ gives $1 = 4$, false | correct | Subtract $2x$ from both sides. Distinct lines in a plane that never meet are parallel. |
+| 7 | `l16-where-lines-cross.json`, drag-point P `tol` 0.6 to 0.3 | Only the break-even point grades as right | correct | Target (10, 25): $10 + 1.5 \times 10 = 25 = 2.5 \times 10$. P snaps to 0.5 on both axes (`plane.js` line 1463) and the widget uses Euclidean distance (`drag-point.js` line 62). The nearest other snap points are 0.5 away, outside 0.3; the old 0.6 accepted four neighbours such as (10.5, 25), where the brokers differ by £0.50. The target is itself a snap point, so it stays reachable. Playthrough of the lesson green, desktop and `--mobile`. |
+| 8 | `l17-two-baskets.json`, line 385 `why` (option `flip`) | X is dearer, so add the 3 to $y$: $x = y + 3$ | correct | "X costs £3.00 more than Y" is $x = y + 3$. With $2x + 3y = 41$: y = 7, x = 10, and 20 + 21 = 41. |
+| 9 | `l17-two-baskets.json`, line 763 formula | 2 unknowns need 2 facts whose baskets are not multiples of each other | correct | For $a_1x + b_1y = c_1$, $a_2x + b_2y = c_2$ there is one solution exactly when $(a_1, b_1)$ and $(a_2, b_2)$ are not multiples, so the condition on the baskets is the right one. It also covers $2a + b = 20$ with $4a + 2b = 45$, which the old wording let through. Matches line 625. |
+
+Verdict: 0 wrong, 1 imprecise, 0 misleading (9 rows). Validator 0 errors at `faafa0a`.
+
+Fix for row 5, `l16-where-lines-cross.json` line 585, `explain.text`:
+
+```
+"text": "At $m = 2$ both lines climb 2 for every 1 across. Their **intercepts**, the heights where they cross the $y$-axis, are 1 and 4, so one line stays 3 above the other. They never meet, so they are **parallel**: $2x + 1 = 2x + 4$ gives $1 = 4$, which is false.",
+```
+
+Outside the diff:
+- `l17-two-baskets.json` line 969, `summary.ideas`: "Two unknowns need two facts that are not multiples of each other" keeps the wording that line 763 dropped. It is true as a necessary condition, but it no longer matches the formula. Suggested: "Two unknowns need two facts whose baskets are not multiples of each other."
+- `l17-two-baskets.json` line 763: a gap fact such as $x = y + 3$ has no basket in the lesson's sense. The rule still holds once it is written $x - y = 3$; no change proposed.
