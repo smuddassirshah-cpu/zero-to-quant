@@ -204,3 +204,7 @@ Rows 23: correct 21, imprecise 2, wrong 0, misleading 0, unverified 0.
 2. l9-scale-first.json | `screens[4].explain.text` | imprecise, minor | "Often" is stated with no rate and backed by four tests run at other α values, where survival is the less likely outcome | Row 23: 0.567 of 2,000 fresh panels at α = 0.1; 0.377 down to 0.084 at the tests' α values | Replace the second sentence with: "On other panels chance can make that link strong enough: at $\alpha = 0.1$ size survives on more than half of fresh panels, and it survives in four of the five hidden tests." (One sentence, so the explanation stays at three.)
 
 Scripts for this read are in the round folder `stat-learning-r2-read` (`l3sim.py`, `l3mc.py`, `l3win.py`, `l9.py`, `misc.py`).
+
+## Orchestrator follow-ups (fix-pass read 1 and 2)
+
+Applied by the orchestrator under the session 14 rule (one sentence each): l3 `screens[0].prose` "swings far off at 1 hour"; l9 `screens[4].explain.text` second sentence as the reader wrote it. Gates: validator 0 errors, voice 0 and 0, concepts r1 1,322 and r2 317 checks with 0 failures, `grade-all --code` on both files 0 failures, playthrough of l3 and l9 green desktop and `--mobile`.
