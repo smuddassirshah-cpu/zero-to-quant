@@ -1246,11 +1246,55 @@
       "call": "lookahead_check(lambda x: honest_engine(x).iloc[:-1], b, 250)",
       "expect": "False",
       "compare": "equal"
+     },
+     {
+      "setup": "b = make_bars(500); pad = lambda x: _run(x, target_positions(np.sign(x['close'].shift(-1) / x['close'] - 1).ffill().fillna(0.0), 10_000))",
+      "call": "lookahead_check(pad, b, 250)",
+      "expect": "False",
+      "compare": "equal"
+     },
+     {
+      "setup": "b = make_bars(500)",
+      "call": "lookahead_check(lambda x: honest_engine(x) * (1 + 1e-6 * (len(x) == 500)), b, 250)",
+      "expect": "False",
+      "compare": "equal"
+     }
+    ],
+    "mutants": [
+     {
+      "source": "import numpy as np\n\ndef lookahead_check(run, bars, cut):\n    \"\"\"True when nothing before row cut depends on what comes after it.\"\"\"\n    full = run(bars)\n    part = run(bars.iloc[:cut])\n    noisy = run(noise_after(bars, cut)).iloc[:cut]\n\n    def same(a, b):\n        return a.shape == b.shape and bool(np.allclose(a.to_numpy(float), b.to_numpy(float), rtol=0, atol=1e-9))\n\n    return same(part, full) and same(noisy, full)\n",
+      "test": 1,
+      "symptom": "full run not cut"
+     },
+     {
+      "source": "import numpy as np\n\ndef lookahead_check(run, bars, cut):\n    \"\"\"True when nothing before row cut depends on what comes after it.\"\"\"\n    full = run(bars).iloc[:cut]\n    part = run(bars.iloc[:cut])\n    noisy = run(noise_after(bars, cut)).iloc[:cut]\n\n    def same(a, b):\n        return a.shape == b.shape and bool(np.allclose(a[\"equity\"].to_numpy(float), b[\"equity\"].to_numpy(float), rtol=0, atol=1e-9))\n\n    return same(part, full) and same(noisy, full)\n",
+      "test": 2,
+      "symptom": "equity only"
+     },
+     {
+      "source": "import numpy as np\n\ndef lookahead_check(run, bars, cut):\n    \"\"\"True when nothing before row cut depends on what comes after it.\"\"\"\n    full = run(bars).iloc[:cut]\n    part = run(bars.iloc[:cut])\n    noisy = run(noise_after(bars, cut)).iloc[:cut]\n\n    def same(a, b):\n        return bool(((a - b).abs().max().max() or 0) < 1e-9)\n\n    return same(part, full) and same(noisy, full)\n",
+      "test": 7,
+      "symptom": "pandas alignment hides a missing row"
+     },
+     {
+      "source": "import numpy as np\n\ndef lookahead_check(run, bars, cut):\n    \"\"\"True when nothing before row cut depends on what comes after it.\"\"\"\n    full = run(bars).iloc[:cut]\n    part = run(bars.iloc[:cut])\n    noisy = run(noise_after(bars, cut)).iloc[:cut]\n\n    def same(a, b):\n        return a.shape == b.shape and bool(np.allclose(a.to_numpy(float), b.to_numpy(float), rtol=0, atol=1e-9))\n\n    return same(part, full)\n",
+      "test": 8,
+      "symptom": "the noisy form is never used"
+     },
+     {
+      "source": "import numpy as np\n\ndef lookahead_check(run, bars, cut):\n    \"\"\"True when nothing before row cut depends on what comes after it.\"\"\"\n    full = run(bars).iloc[:cut]\n    part = run(bars.iloc[:cut])\n    noisy = run(noise_after(bars, cut)).iloc[:cut]\n\n    def same(a, b):\n        return a.shape == b.shape and bool(np.allclose(a.to_numpy(float), b.to_numpy(float), rtol=0.05, atol=0))\n\n    return same(part, full) and same(noisy, full)\n",
+      "test": 9,
+      "symptom": "a 5% relative tolerance"
+     },
+     {
+      "source": "import numpy as np\n\ndef lookahead_check(run, bars, cut):\n    \"\"\"True when nothing before row cut depends on what comes after it.\"\"\"\n    full = run(bars).iloc[:cut]\n    part = run(bars.iloc[:cut])\n    noisy = run(noise_after(bars, cut)).iloc[:cut]\n\n    def same(a, b):\n        return a.shape == b.shape and bool(np.allclose(a.to_numpy(float), b.to_numpy(float), rtol=1e-5, atol=1e-8))\n\n    return same(part, full) and same(noisy, full)\n",
+      "test": 9,
+      "symptom": "np.allclose's default tolerance"
      }
     ],
     "prelude": "import numpy as np, pandas as pd\n\ndef make_bars(n=1260, seed=2301, mu=0.0003, sigma=0.012, phi=0.06):\n    rng = np.random.default_rng(seed)\n    eps = sigma * rng.standard_normal(n)\n    r = np.empty(n)\n    prev = 0.0\n    for t in range(n):\n        r[t] = mu + phi * prev + eps[t]        # AR(1) log returns: weak momentum\n        prev = r[t] - mu\n    close = 100 * np.exp(np.cumsum(r))\n    prev_close = np.r_[100.0, close[:-1]]\n    gap = 0.5 * r + 0.002 * rng.standard_normal(n)   # half of each day's move is overnight\n    open_ = prev_close * np.exp(gap)\n    w = sigma * 0.5 * np.abs(rng.standard_normal((2, n)))\n    high = np.maximum(open_, close) * np.exp(w[0])\n    low = np.minimum(open_, close) * np.exp(-w[1])\n    volume = np.round(rng.lognormal(np.log(2e6), 0.3, n))\n    idx = pd.bdate_range(\"2019-01-02\", periods=n)\n    return pd.DataFrame({\"open\": open_, \"high\": high, \"low\": low,\n                         \"close\": close, \"volume\": volume}, index=idx)\n\n# level 1 pieces, already defined (as written in l3 and l4)\ndef momentum_signal(close, lookback):\n    \"\"\"+1, -1 or 0 at each bar: the sign of the lookback-day return, 0 where undefined.\"\"\"\n    return np.sign(close.pct_change(lookback)).fillna(0)\n\ndef target_positions(signal, max_units):\n    \"\"\"Whole shares to hold: signal times max_units, NaN as 0, capped at +/- max_units.\"\"\"\n    s = pd.Series(signal, dtype=float)\n    s = s.fillna(0).clip(-1, 1)           # no signal yet: hold nothing\n    return np.round(s * max_units).astype(int)\n\ndef orders_from_targets(targets):\n    \"\"\"Shares to trade each day: today's target minus yesterday's, from flat on day 0.\"\"\"\n    t = pd.Series(targets)\n    orders = t.diff()\n    orders.iloc[0] = t.iloc[0]            # day 0 builds its target from nothing\n    return orders\n\nclass Portfolio:\n    def __init__(self, cash):\n        self.cash = float(cash)\n        self.shares = 0\n\n    def fill(self, qty, price, cost=0.0):\n        \"\"\"Buy qty shares (sell if negative) at price, paying cost.\"\"\"\n        if qty == 0:\n            return                          # no trade, no cost\n        self.cash -= qty * price + cost     # a sale (qty < 0) raises cash\n        self.shares += qty\n\n    def equity(self, price):\n        \"\"\"Cash plus the shares marked at price.\"\"\"\n        return self.cash + self.shares * price\n\ndef sharpe(returns, periods=252):\n    \"\"\"Annualised Sharpe ratio: sqrt(periods) * mean / sample sd (as in l9).\"\"\"\n    r = pd.Series(returns, dtype=float).dropna()\n    if len(r) < 2:\n        return 0.0\n    sd = r.std(ddof=1)\n    if sd < 1e-12:                # no spread: rounding noise is not risk\n        return 0.0\n    return float(np.sqrt(periods) * r.mean() / sd)\n\ndef fill_at_next_open(orders, bars):\n    o = np.asarray(orders)[:-1]\n    t = np.flatnonzero(o != 0) + 1\n    return pd.Series(bars[\"open\"].to_numpy()[t], index=bars.index[t])\n\ndef backtest(bars, targets, cash0=1_000_000, costs=None):\n    targets = pd.Series(np.asarray(targets), index=bars.index)\n    orders = orders_from_targets(targets)\n    fills = fill_at_next_open(orders, bars)\n    pf = Portfolio(cash0)\n    rows = []\n    for t, (date, close) in enumerate(bars[\"close\"].items()):\n        if date in fills.index:\n            qty = int(orders.iloc[t - 1])\n            price = fills[date]\n            cost = 0.0 if costs is None else costs(qty, price)\n            pf.fill(qty, price, cost)\n        rows.append((pf.shares, pf.cash, pf.equity(close)))\n    return pd.DataFrame(rows, columns=[\"shares\", \"cash\", \"equity\"], index=bars.index)\n\ndef trade_cost(qty, price, per_share=0.005, minimum=1.0, half_spread_bp=2.0):\n    if qty == 0:\n        return 0.0\n    q = abs(qty)\n    return max(per_share * q, minimum) + q * price * half_spread_bp / 10_000\n\ndef _run(bars, targets, costs=None):\n    out = backtest(bars, targets, costs=costs)\n    out.insert(0, \"target\", np.asarray(targets))\n    return out\n\ndef honest_engine(bars):\n    return _run(bars, target_positions(momentum_signal(bars[\"close\"], 1), 10_000))\n\ndef honest_engine_with_costs(bars):\n    return _run(bars, target_positions(momentum_signal(bars[\"close\"], 1), 10_000), costs=trade_cost)\n\ndef peek_engine(bars):\n    close = bars[\"close\"]\n    signal = np.sign(close.shift(-1) / close - 1).fillna(0.0)\n    return _run(bars, target_positions(signal, 10_000))\n\ndef peek_engine_with_costs(bars):\n    close = bars[\"close\"]\n    signal = np.sign(close.shift(-1) / close - 1).fillna(0.0)\n    return _run(bars, target_positions(signal, 10_000), costs=trade_cost)\n\ndef scaled_engine(bars):\n    close = bars[\"close\"]\n    vol = close.pct_change().std()\n    signal = momentum_signal(close, 1) * 0.005 / vol\n    return _run(bars, target_positions(signal, 10_000))\n\ndef scaled_engine_with_costs(bars):\n    close = bars[\"close\"]\n    vol = close.pct_change().std()\n    signal = momentum_signal(close, 1) * 0.005 / vol\n    return _run(bars, target_positions(signal, 10_000), costs=trade_cost)\n\ndef centred_engine(bars):\n    close = bars[\"close\"]\n    signal = np.sign(close - close.rolling(5, center=True).mean()).fillna(0.0)\n    return _run(bars, target_positions(signal, 10_000))\n\ndef late_engine(bars):\n    # honest for its first 300 rows, then it reads tomorrow's close\n    close = bars[\"close\"]\n    signal = momentum_signal(close, 1).to_numpy().copy()\n    peek = np.sign(close.shift(-1) / close - 1).fillna(0.0).to_numpy()\n    signal[300:] = peek[300:]\n    return _run(bars, target_positions(pd.Series(signal, index=close.index), 10_000))\n\ndef noise_after(bars, cut, seed=0):\n    # the same bars, with every price after row cut scaled by seeded noise\n    rng = np.random.default_rng(seed)\n    out = bars.copy()\n    k = np.exp(0.02 * rng.standard_normal(len(bars) - cut))\n    for col in [\"open\", \"high\", \"low\", \"close\"]:\n        out[col] = np.r_[bars[col].to_numpy()[:cut], bars[col].to_numpy()[cut:] * k]\n    return out\n",
     "budget": 10000,
-    "how": "Check runs 7 hidden tests on `make_bars(500)`: the honest engine with and without costs (True at cuts 100, 250 and 400) and three planted leaks (False). Two more use a cut at the very last row and an engine whose output is one row short. Compared with ==. `noise_after`, the engines and `make_bars` are already defined; the first run loads NumPy and pandas, 10 to 30 seconds."
+    "how": "Check runs 9 hidden tests on `make_bars(500)`: the honest engine with and without costs (True at cuts 100, 250 and 400) and three planted leaks (False). Two more use a cut at the very last row and an engine whose output is one row short. The last two plant leaks that only the noisy form, or a tolerance of 1e-9, can catch. Compared with ==. `noise_after`, the engines and `make_bars` are already defined; the first run loads NumPy and pandas, 10 to 30 seconds."
    },
    "hints": [
     {
@@ -1277,8 +1321,9 @@
     "byKey": {
      "test-1": "The honest engine failed your check. Compare only the first `cut` rows of each run.",
      "test-2": "Engine C passed. Compare every column, the targets included.",
-     "test-3": "Engine B passed. Compare every row before the cut, to within 1e-9.",
-     "test-7": "An engine with a row missing passed. Check that the shapes match before the values."
+     "test-7": "An engine with a row missing passed. Check that the shapes match before the values.",
+     "test-8": "A leaky engine passed the cut form by chance: its padded last signal matched. Run the noisy form too: `run(noise_after(bars, cut)).iloc[:cut]`.",
+     "test-9": "A leak of one part in a million passed. Compare to within 1e-9, with `rtol=0`."
     }
    },
    "explain": {
@@ -1354,7 +1399,7 @@
     "generic": "Not quite right. Ask what each run can see when the cut is at the end."
    },
    "explain": {
-    "text": "At the last row nothing is hidden, and at the first nothing is compared. Both pass trivially. Cut at several points in the middle, so a leak that starts late is still caught.",
+    "text": "At the last row nothing is hidden, and at the first nothing is compared. Neither cut can catch a leak. Cut at several points in the middle, so a leak that starts late is still caught.",
     "canvas": {
      "tone": {
       "l3": "err"
@@ -1761,11 +1806,11 @@
     ]
    },
    "feedback": {
-    "correct": "An empty comparison always agrees.",
+    "correct": "An empty comparison catches nothing.",
     "generic": "Not quite right. How many rows lie before the cut?"
    },
    "explain": {
-    "text": "With the cut at 0 there are no rows to compare, so it always passes. Cuts belong in the middle of the data."
+    "text": "With the cut at 0 there are no rows to compare, so nothing can be caught. Our engines even stop with an error on an empty frame. Cuts belong in the middle of the data."
    }
   }
  ]

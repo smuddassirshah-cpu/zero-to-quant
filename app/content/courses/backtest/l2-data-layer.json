@@ -643,9 +643,38 @@
             "call": "validate_bars(make_bars(1))",
             "expect": "[]",
             "compare": "equal"
+          },
+          {
+            "setup": "df = make_bars(30); df.iloc[7, df.columns.get_loc('open')] = df['high'].iloc[7] + 0.5",
+            "call": "validate_bars(df)",
+            "expect": "['high-below-body']",
+            "compare": "equal"
+          },
+          {
+            "setup": "df = make_bars(30); df.iloc[9, df.columns.get_loc('open')] = df['low'].iloc[9] - 0.5",
+            "call": "validate_bars(df)",
+            "expect": "['low-above-body']",
+            "compare": "equal"
           }
         ],
-        "how": "Check runs 11 hidden tests: clean `make_bars(30)`, `make_bars()` and a single bar, then `planted(...)` copies of `make_bars(30)` with one problem each and one with three. `planted` is already defined. Lists are compared with ==, so the order matters. The first run loads NumPy and pandas, which takes about 15 seconds."
+        "mutants": [
+          {
+            "source": "import numpy as np\nimport pandas as pd\n\ndef validate_bars(df):\n    \"\"\"A sorted list of problem codes; [] for clean bars.\"\"\"\n    problems = set()\n    idx = df.index\n    if (idx[1:] < idx[:-1]).any():\n        problems.add(\"dates-not-rising\")\n    if idx.duplicated().any():\n        problems.add(\"duplicate-date\")\n    if df[\"close\"].isna().any():\n        problems.add(\"nan-close\")\n    top = df[[\"open\", \"close\"]].max(axis=1)\n    bottom = df[[\"open\", \"close\"]].min(axis=1)\n    if (df[\"high\"] < top).any():\n        problems.add(\"high-below-body\")\n    if (df[\"low\"] > bottom).any():\n        problems.add(\"low-above-body\")\n    if (df[\"volume\"] < 0).any():\n        problems.add(\"negative-volume\")\n    days = idx.values.astype(\"datetime64[D]\")\n    return sorted(problems)\n",
+            "test": 9,
+            "symptom": "gap check missing"
+          },
+          {
+            "source": "import numpy as np\nimport pandas as pd\n\ndef validate_bars(df):\n    \"\"\"A sorted list of problem codes; [] for clean bars.\"\"\"\n    problems = set()\n    idx = df.index\n    if (idx[1:] < idx[:-1]).any():\n        problems.add(\"dates-not-rising\")\n    if idx.duplicated().any():\n        problems.add(\"duplicate-date\")\n    if df[\"close\"].isna().any():\n        problems.add(\"nan-close\")\n    top = df[[\"open\", \"close\"]].max(axis=1)\n    bottom = df[[\"open\", \"close\"]].min(axis=1)\n    if (df[\"high\"] < df[\"close\"]).any():\n        problems.add(\"high-below-body\")\n    if (df[\"low\"] > bottom).any():\n        problems.add(\"low-above-body\")\n    if (df[\"volume\"] < 0).any():\n        problems.add(\"negative-volume\")\n    days = idx.values.astype(\"datetime64[D]\")\n    if (np.busday_count(days[:-1], days[1:]) > 5).any():\n        problems.add(\"gap\")\n    return sorted(problems)\n",
+            "test": 12,
+            "symptom": "high compared with the close alone"
+          },
+          {
+            "source": "import numpy as np\nimport pandas as pd\n\ndef validate_bars(df):\n    \"\"\"A sorted list of problem codes; [] for clean bars.\"\"\"\n    problems = set()\n    idx = df.index\n    if (idx[1:] < idx[:-1]).any():\n        problems.add(\"dates-not-rising\")\n    if idx.duplicated().any():\n        problems.add(\"duplicate-date\")\n    if df[\"close\"].isna().any():\n        problems.add(\"nan-close\")\n    top = df[[\"open\", \"close\"]].max(axis=1)\n    bottom = df[[\"open\", \"close\"]].min(axis=1)\n    if (df[\"high\"] < top).any():\n        problems.add(\"high-below-body\")\n    if (df[\"low\"] > df[\"close\"]).any():\n        problems.add(\"low-above-body\")\n    if (df[\"volume\"] < 0).any():\n        problems.add(\"negative-volume\")\n    days = idx.values.astype(\"datetime64[D]\")\n    if (np.busday_count(days[:-1], days[1:]) > 5).any():\n        problems.add(\"gap\")\n    return sorted(problems)\n",
+            "test": 13,
+            "symptom": "low compared with the close alone"
+          }
+        ],
+        "how": "Check runs 13 hidden tests: clean `make_bars(30)`, `make_bars()` and a single bar, then `planted(...)` copies of `make_bars(30)` with one problem each and one with three. The last two move one open above the high or below the low. `planted` is already defined. Lists are compared with ==, so the order matters. The first run loads NumPy and pandas, which takes about 15 seconds."
       },
       "hints": [
         {
@@ -668,8 +697,9 @@
         "correct": "Every planted problem is caught, and clean bars pass.",
         "generic": "Some tests failed. Check each code on its own planted frame, and return `sorted(problems)`.",
         "byKey": {
-          "test-2": "Your checks complain about clean bars. Compare the high with the larger of open and close, not with the close alone.",
-          "test-9": "The gap was missed. Seven business days are missing between two rows, so `busday_count` there is 8."
+          "test-9": "The gap was missed. Seven business days are missing between two rows, so `busday_count` there is 8.",
+          "test-12": "An open above the high was missed. Compare the high with the larger of open and close, not with the close alone.",
+          "test-13": "An open below the low was missed. Compare the low with the smaller of open and close, not with the close alone."
         }
       },
       "explain": {
@@ -876,9 +906,32 @@
             "call": "calls",
             "expect": "['AAPL']",
             "compare": "equal"
+          },
+          {
+            "setup": "d = tempfile.mkdtemp(); calls = []; f = ranged_fetch(calls); x = cached_fetch('AAPL', f, d, start='2019-01-02', end='2021-12-31'); y = cached_fetch('AAPL', f, d, start='2019-01-02', end='2023-10-31')",
+            "call": "str(x.index[-1].date())",
+            "expect": "'2021-12-31'",
+            "compare": "equal"
           }
         ],
-        "how": "Check runs 8 hidden tests with two fakes that are already defined: `ranged_fetch(calls)`, whose `fetch(ticker, start, end)` slices five years of seeded bars, and the undated `counting_fetch(calls)` from before. The tests list the folder, count downloads and read the last date of each answer. The first run loads NumPy and pandas, which takes about 15 seconds."
+        "mutants": [
+          {
+            "source": "import os\nimport pandas as pd\n\ndef cached_fetch(ticker, fetch, cache_dir=\"cache\", start=None, end=None):\n    dated = start is not None or end is not None\n    name = f\"{ticker}.csv\"\n    path = os.path.join(cache_dir, name)\n    if os.path.exists(path):\n        return pd.read_csv(path, index_col=0, parse_dates=True)\n    df = fetch(ticker, start, end) if dated else fetch(ticker)\n    if df.empty:\n        return df\n    os.makedirs(cache_dir, exist_ok=True)\n    df.to_csv(path)\n    return df\n",
+            "test": 1,
+            "symptom": "dates not in the file name"
+          },
+          {
+            "source": "import os\nimport pandas as pd\n\ndef cached_fetch(ticker, fetch, cache_dir=\"cache\", start=None, end=None):\n    dated = start is not None or end is not None\n    name = f\"{ticker}_{start}_{end}.csv\"\n    path = os.path.join(cache_dir, name)\n    if os.path.exists(path):\n        return pd.read_csv(path, index_col=0, parse_dates=True)\n    df = fetch(ticker, start, end) if dated else fetch(ticker)\n    if df.empty:\n        return df\n    os.makedirs(cache_dir, exist_ok=True)\n    df.to_csv(path)\n    return df\n",
+            "test": 7,
+            "symptom": "undated call writes AAPL_None_None.csv"
+          },
+          {
+            "source": "import os\nimport pandas as pd\n\ndef cached_fetch(ticker, fetch, cache_dir=\"cache\", start=None, end=None):\n    dated = start is not None or end is not None\n    name = f\"{ticker}_{start}_{end}.csv\" if dated else f\"{ticker}.csv\"\n    path = os.path.join(cache_dir, name)\n    if os.path.exists(path):\n        return pd.read_csv(path, index_col=0, parse_dates=True)\n    df = fetch(ticker)\n    if df.empty:\n        return df\n    os.makedirs(cache_dir, exist_ok=True)\n    df.to_csv(path)\n    return df\n",
+            "test": 9,
+            "symptom": "dates in the name but never passed to fetch"
+          }
+        ],
+        "how": "Check runs 9 hidden tests with two fakes that are already defined: `ranged_fetch(calls)`, whose `fetch(ticker, start, end)` slices five years of seeded bars, and the undated `counting_fetch(calls)` from before. The tests list the folder, count downloads and read the last date of each answer. The first run loads NumPy and pandas, which takes about 15 seconds."
       },
       "hints": [
         {
@@ -901,8 +954,9 @@
         "correct": "Two ranges, two files, and the 2023 request ends in 2023.",
         "generic": "Some tests failed. Build the name from ticker, start and end when dated, and pass the dates to `fetch`.",
         "byKey": {
-          "test-3": "The 2019 to 2023 request came back ending in 2021: the dates are not in the file name yet.",
-          "test-7": "Undated calls must still write `AAPL.csv`, so code from earlier screens keeps working."
+          "test-1": "Both requests wrote the same file: the dates are not in the file name yet.",
+          "test-7": "Undated calls must still write `AAPL.csv`, so code from earlier screens keeps working.",
+          "test-9": "The 2019 to 2021 request came back ending in 2023. Pass `start` and `end` on to `fetch`."
         }
       },
       "explain": {
