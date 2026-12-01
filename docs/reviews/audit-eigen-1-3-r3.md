@@ -12,12 +12,12 @@ The mathematics of all three levels is sound. Every key, table cell, slip value 
 
 | | serious | minor | total |
 |---|---|---|---|
-| wrong | 0 | 1 | 1 |
-| imprecise | 0 | 2 | 2 |
+| wrong | 0 | 0 | 0 |
+| imprecise | 0 | 3 | 3 |
 | misleading | 0 | 1 | 1 |
 | total | 0 | 4 | 4 |
 
-Ledger verdicts: correct 3,570, imprecise 3 (two rows belong to finding 2), wrong 1, misleading 1, unverified 0.
+Ledger verdicts: correct 3,570, imprecise 4 (two rows belong to finding 2), wrong 0, misleading 1, unverified 0. Finding 3 was graded `wrong` in the blind commit (`11b8449`) and is regraded `imprecise` here; the reason is under the finding.
 
 ## Findings
 
@@ -25,7 +25,7 @@ Ledger verdicts: correct 3,570, imprecise 3 (two rows belong to finding 2), wron
 
 2. `l4-where-it-settles.json` | `summary.ideas[2]` and `screens[4].explain.text` | imprecise, minor | "With $|\lambda_2| = 1$, as in a swap, it never settles" and "Settling needs every other eigenvalue to satisfy $|\lambda| < 1$" are false when the second eigenvalue is $+1$. | A chain with two absorbing states, $\begin{pmatrix} 1 & 0.5 & 0 \\ 0 & 0 & 0 \\ 0 & 0.5 & 1 \end{pmatrix}$, has eigenvalues 1, 1, 0 and settles from every start after one step; so does $\mathbf{I}$. What a second eigenvalue of $+1$ costs is the single limit: the limit then depends on the start. Only $\lambda = -1$ (or a complex eigenvalue of size 1) keeps the swing alive (Norris 1.8; Strang 10.3). The quiz line "Look for an eigenvalue other than 1 with $|\lambda| = 1$" and the problems-1 line "every eigenvalue other than 1" are already exact. Concepts script: counterexample check. | `summary.ideas[2]`: "The next eigenvalue sets the speed: the gap shrinks by $|\lambda_2|$ each step. With $\lambda_2 = -1$, as in a swap, it never settles." `screens[4].explain.text`: "Settling to one limit from every start needs every other eigenvalue to satisfy $|\lambda| < 1$. Here $\lambda = -1$, so $(-1)^k$ keeps the swing alive. Such a chain is called periodic."
 
-3. `homework-2.json` | `items[9].feedback.byKey.test-5` (and `test-7`) | wrong, minor (session 14 ruling: a `test-N` line whose named mistake first fails another test) | The test-5 line tells the learner to take columns as portfolios "cross terms included". Neither mistake first fails test 5. | Under the page grader (Pyodide 0.27.7, `grade-all --code` on my own programs): rows of `W` as portfolios first fails test 2; no cross terms at all first fails test 2; cross terms kept for the first pair but dropped for the third asset passes test 5 and first fails test 7. Test 5 cannot see the third asset's cross terms: for its third column $(1, -1, 1)$ they are $2(1)(1)(0.2) + 2(-1)(1)(0.2) = 0$, so $[5.2, 0.6, 14]$ is unchanged. The one program I found that first fails test 5 is a formula written out for two assets, which leaves the third asset out altogether. The test-7 line, where the dropped cross terms do surface, names no mistake. | `test-5`: "Test 5 expects 5.2, 0.6 and 14 for three assets. A formula written out for two assets leaves the third out. Sum `W * (Sigma @ W)` down each column, for any number of assets." `test-7`: "Test 7 expects 0 for $(1, 1, -2)$: the third asset returns half of A plus half of B every day, so that portfolio never moves. A value above 0 means the cross terms with the third asset are missing." Optional, for an engine or author pass: change the third column of `W` in tests 4 to 6 to $(1, 1, 1)$ (expected variance 5.2; the pair-only formula gives 4.4), so that test 5 does see those terms.
+3. `homework-2.json` | `items[9].feedback.byKey.test-5` (and `test-7`) | imprecise, minor | The test-5 line tells the learner to take columns as portfolios "cross terms included". Taken at its word, neither mistake first fails test 5, and test 5 cannot see the cross terms a three-asset program is most likely to drop. | Under the page grader (Pyodide 0.27.7, `grade-all --code` on my own programs): rows of `W` as portfolios first fails test 2; no cross terms at all first fails test 2; cross terms kept for the first pair but dropped for the third asset passes test 5 and first fails test 7. Test 5 cannot see the third asset's cross terms: for its third column $(1, -1, 1)$ they are $2(1)(1)(0.2) + 2(-1)(1)(0.2) = 0$, so $[5.2, 0.6, 14]$ is unchanged. The one program I found that first fails test 5 is a formula written out for two assets, which leaves the third asset out altogether. The test-7 line, where the dropped cross terms do surface, names no mistake. | `test-5`: "Test 5 expects 5.2, 0.6 and 14 for three assets. A formula written out for two assets leaves the third out. Sum `W * (Sigma @ W)` down each column, for any number of assets." `test-7`: "Test 7 expects 0 for $(1, 1, -2)$: the third asset returns half of A plus half of B every day, so that portfolio never moves. A value above 0 means the cross terms with the third asset are missing." Optional, for an engine or author pass: change the third column of `W` in tests 4 to 6 to $(1, 1, 1)$ (expected variance 5.2; the pair-only formula gives 4.4), so that test 5 does see those terms. **Grade.** The blind commit called this `wrong` under a strict reading of the session 14 ruling. It is `imprecise`: the line is reached by a mistake it loosely names (the two-asset formula does lack the third asset's cross terms), which my own blind run showed and both earlier rounds had recorded. What remains is a test that hides one form of the mistake and a test-7 line that does not diagnose it.
 
 4. `homework-3.json` | `items[8].model`, part (d), first sentence | misleading, minor | "Five yields move together, so five separate hedges would hedge the same level move five times, with five instruments." Five single-yield hedges hedge nothing twice. | Hedging each of the five sensitivities sets the book's exposure vector to zero, so its P&L variance is $\mathbf{0}^T\boldsymbol{\Sigma}\mathbf{0} = 0$: a complete hedge, with no move covered more than once. The two-component hedge is the cheaper one, not the more accurate one: the same model answer says it leaves about 11% of the P&L variance. A learner should not carry away that key-rate hedging over-hedges (Tuckman and Serrat, *Fixed Income Securities*, ch. 5 and 6, key rates against PCA). | Replace the sentence with: "Five separate hedges would remove all the yield risk, but they need five instruments. The five yields move almost together, so most of that risk has only two dimensions. The gain is cost and simplicity, not accuracy."
 
@@ -40,12 +40,33 @@ Ledger verdicts: correct 3,570, imprecise 3 (two rows belong to finding 2), wron
 
 ## Overlap with earlier reads
 
-Filled in after the blind commit; see the section at the end.
+Filled after the blind commit (`11b8449`). Then opened: `docs/reviews/audit-eigen-1-3.md` (round 1: 11 findings, 3 `wrong`; its overlap table counts 14 more from `review-1.4.md` and `review-problems-1.4-c.md`), `docs/reviews/audit-eigen-1-3-r2.md` (round 2: 6 findings, 0 `wrong`) and both fix passes. Each of my four findings was searched for in all of them.
+
+| | Count |
+|---|---|
+| Found by this audit only | 4 (findings 1 to 4) |
+| Found by earlier reads only | 31 (round 2: 6; round 1: 11; before round 1: 14; all fixed before this read) |
+| Found by both (same defect) | 0 |
+
+New `wrong` that no earlier read found: **0** in this round, and **0** from the fix-pass read of the round 2 fix (appended to `docs/reviews/audit-eigen-1-3-r2.md`). That is inside the convergence limit of one new `wrong` per three levels.
+
+Notes on the overlap.
+
+- None of the 17 defects of rounds 1 and 2 survives. Each fixed sentence is a `correct` row in this ledger.
+- Finding 2 sits beside round 1's finding 8, which rewrote `summary.ideas[0]` and the trap of l4 and moved the condition "into `ideas[2]`". The round 2 reader, reading that fix, noted that the identity matrix is the exception to idea 2 and left idea 3 ("covers the swap") alone. No read tested idea 3 against a second eigenvalue of $+1$.
+- Finding 3 is a difference of evidence, not of method. Rounds 1 and 2 both ran a two-asset formula, saw it first fail test 5, and passed the line. Neither ran a program that keeps every variance and drops only the third asset's cross terms; that one passes test 5 and reaches test 7.
+- Finding 4 is the first sentence of the paragraph round 2 corrected (its finding 1, the 3.3% reading). The round 2 fix changed the second sentence and the first bullet and kept the first sentence. No read questioned "five times".
+- Finding 1 is in text no earlier read commented on.
+- Round 2 and I both saw, and neither counted, the two `[wrong-band]` warnings on the crab part and the wide `axis` drag region of l11 screen 0 (its line quotes the on-axis 5.00; at the edges of the region the caption reads 5.66 and 4.10).
+
+## Fix-pass read (round 2 fix)
+
+Done after the blind commit, on `git diff cbc7228..94319ca -- app/content/courses/eigen/` (8 files, 24 changed strings and 12 new `mutants` entries, among them the edit outside the findings in l11 screen 9). Every row is `correct`; **0 `wrong`**. The table is appended to `docs/reviews/audit-eigen-1-3-r2.md` as `## Fix-pass read (round 2 fix)`. The one sentence of that paragraph I do fault (finding 4) is old text the fix left in place.
 
 ## Gates
 
 - `node tools/validate.mjs`: 0 errors (6,444 warnings repo-wide; on these files only style and `[wrong-band]` warnings, listed above).
 - `node tools/run-number-scripts.mjs --only eigen`: 4 of 4 passed.
 - `node tools/grade-all.mjs --file <f> --code --local-cdn <pkgs>` on `l12-yield-curve.json`, `homework-2.json`, `homework-3.json`: 0 failures (5 Python widgets).
-- `docs/reports/eigen-L1-3-concepts-r3.py`: 403 checks, 4 failing (findings 1 to 4), exit 1. Each failing check reads the sentence or test from the JSON and passes once the fix above is pasted.
+- `docs/reports/eigen-L1-3-concepts-r3.py`: 403 checks, 4 failing (findings 1 to 4), exit 1; exit 0 expected after the fix pass. Each failing check reads the sentence or test from the JSON and passes once the fix above is pasted.
 - No playthrough (content unchanged).
