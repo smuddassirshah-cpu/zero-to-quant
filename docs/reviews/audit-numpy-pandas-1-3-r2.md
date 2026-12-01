@@ -92,3 +92,44 @@ Open point, `homework-2` `ffill`: fixed by two added hidden tests, not by reword
 Scripts: `numpy-pandas-L1-3-concepts-r2.py` checks `l1.summary.ideas[1]` and `h2.fills.explain` corrected, as each tested only the library fact and could never pass; now 1,052 checks, 0 failing. `numpy-pandas-L3-numbers.py` pinned the old "12.135 or 12.285" text; it now pins the new text and checks the rounded figures.
 
 Gates: validator 0 errors (6,443 warnings, one new `O2-long-sentence` on finding 2's sentence); voice scan 35: 0 and 0; `run-number-scripts --only numpy-pandas` 5 of 5 passed; `grade-all --code --file` on the five files: 0 failures; playthrough of the five files desktop and `--mobile`: all passed.
+
+## Fix-pass read
+
+Fable reader, branch `fpread14-numpy-pandas-1-3-r2` at `45f17b2`, diff `3a191f9..45f17b2` of the course folder only. Bases are my own runs: pandas 2.2.3 and NumPy 2.0.2 in the venv, pandas 2.2.3 under Pyodide 0.27.7 (`grade-all --code` and a scratch node harness that runs every hidden test on 14 codings per task), and pandas 2.3.3 and 3.1.2 installed in scratch for the version question.
+
+| # | File, path | Claim | Verdict | Basis |
+|---|---|---|---|---|
+| 1 | `homework-2` `h-worst-returns` test 7 | Model passes; no-`ffill` program fails on a `fill_method` warning | imprecise | Pyodide: model passes 7 of 7, starter fails all, the mutant first fails test 7. One correct coding fails it: `df["close"] = df["close"].ffill()` then `df.pct_change()["close"]` warns because of the unfilled `volume` column (`DataFrame.pct_change`), with the right dates. See the note below. |
+| 2 | `homework-2` `h-risk-summary` test 10 | Same check, with `worst` −0.0176 | imprecise | Pyodide: model passes 10 of 10, starter fails all, the mutant first fails test 10. Same false failure from the `volume` column. −0.0176 = 95.10 / 96.80 − 1 recomputed. |
+| 3 | `homework-2` both new mutants, `test` 7 and 10 | A no-`ffill` program first fails the named test | correct | `grade-all --code` 0 failures and my harness, under pandas 2.2.3 only (see note). |
+| 4 | `homework-2` mutant `symptom` "pct_change pads the gap by its deprecated default" | | correct | Warning text of 2.2.3: "The default fill_method='pad' in Series.pct_change is deprecated". Field is not shown on the page (AUTHORING, engine pass 7). |
+| 5 | `homework-2` `how`: 7 hidden tests, 10 hidden tests | | correct | Counted: 7 and 10. |
+| 6 | `homework-2` `byKey` `test-7` and `test-10` | "Without `ffill` first, it fills the gap by itself, a default pandas has deprecated and will remove." | imprecise | True of the named program on 2.2.3. The same line is shown to two codings it does not describe: `pct_change(fill_method="ffill")`, with or without an earlier `ffill` (a different warning, not a default), and the row 1 coding, which did call `ffill`. |
+| 7 | `homework-2` fills task `explain` | "a slice in `.iloc` or plain brackets counts positions, but one whole number in plain brackets, as in `s[3]`, is a label" | imprecise | On index `[3, 2, 1, 0]`: `s[3]` is the label 3, `s[1:3]` takes positions 1 and 2. The old text carried "on whole-number labels"; without it the claim is false on 2.2.3 for a date index, where `s[3]` is position 3 with a `FutureWarning`. |
+| 8 | `l1-not-lists` `summary.ideas[1]` | Different lengths raise `ValueError`, unless one array holds a single element, which is reused | correct | `np.array([1.,2.,3.]) + np.array([10.])` gives `[11. 12. 13.]`; lengths 3 and 2 raise `ValueError`. NumPy "Broadcasting", general rules. |
+| 9 | `l10-rolling` ladder prose | "scaled to a year by $\sqrt{252}$: a year has about 252 trading days" | correct | Hull, section 15.4, uses 252. The old text called $\sqrt{252}$ the day count. |
+| 10 | `l11` `month_end_closes` mutants `mean` and `first`, both `test` 1 | | correct | Mine: `mean` gives `[12.14, 12.28, 12.59]`, `first` gives `[12.22, 12.18, 12.4]`; both first fail test 1; model passes 6 of 6. |
+| 11 | `l11` `byKey` `test-1` | "12.14 or 12.28 means `mean`; 12.22 means `first`" | correct | Same run. The floats are 12.135000000000002 and 12.285 (stored just below), so 12.14 and 12.28. |
+| 12 | `l7` `clean_prices` mutants `bfill`, `interpolate`, `dropna()`, all `test` 1 | | correct | Mine: `[12.55, 12.31, 12.62, 12.62, 12.44]`, `[12.55, 12.31, 12.465, 12.62, 12.44, 12.44]`, `[12.55, 12.31, 12.62, 12.44]`; each first fails test 1; model passes 8 of 8. |
+| 13 | `l7` mutant symptoms "each gap takes a later close", "each gap uses a later close" | | imprecise | The last gap, 11 March, has no later close: `bfill` leaves it NaN and the row is dropped, `interpolate` pads it with 12.44. Only the 6 March gap uses a later close. Not shown on the page. |
+| 14 | `l7` `byKey` `test-1` | "12.62 on 6 March means `bfill` and 12.465 means `interpolate`, which both use a later price. Missing rows mean `dropna()` without `subset`." | imprecise | Values right; 12.465 = (12.31 + 12.62) / 2. But `bfill` also returns a missing row (five rows, 11 March dropped), so "missing rows" does not single out `dropna()`. Four rows does. |
+
+Verdict: 0 wrong, 6 imprecise (rows 1, 2, 6, 7, 13, 14), 0 misleading.
+
+### The no-`ffill` tests (rows 1 to 3)
+
+- Is the no-`ffill` program wrong by what is taught? Yes, by the task: both prose texts say to forward-fill, and `l7` teaches `ffill` as the step before returns. No lesson names `fill_method` or the warning, so the `test-N` line is the only place the learner meets it. On 2.2.3 the program's output is identical on every other test, so a warning check is the only test that can tell it apart; no value test can.
+- Correct codings, pandas 2.2.3 under Pyodide, both tasks: `ffill` then `pct_change()`, `ffill` then `pct_change(fill_method=None)`, `ffill` then `close / close.shift(1) - 1`, `ffill` then `diff() / shift(1)`, whole-frame `df.ffill()`, `fillna(method="ffill")`, and `ffill().dropna()` first all pass. Three fail on the warning: `ffill` on `close` then frame-wide `df.pct_change()["close"]` (a false failure; `l13` teaches frame-wide `pct_change`), and `pct_change(fill_method="ffill")` with or without an earlier `ffill` (defensible: deprecated, and a `ValueError` on pandas 3).
+- A program that calls `warnings.simplefilter("ignore")` inside the function and skips `ffill` passes. Not worth a test.
+- Versions. pandas 2.3.3: same as 2.2.3 on all rows. pandas 3.1.2: the pad default is gone, `pct_change` warns nothing and leaves NaN, so the no-`ffill` program fails on values instead: `worst_returns` first fails test 1 (also 4, 6, 7), `risk_summary` first fails test 5 (also 7) and passes test 10. The model passes all tests on all three versions. So the tests never pass a no-`ffill` program and never fail the model on any version, but on pandas 3 both `mutants` entries would report `mutant-wrong-test` (first fail 1 and 5, not 7 and 10), the `test-10` line would be unreachable, and "will remove" would be stale. Add that to the Pyodide upgrade notes; nothing to change now.
+
+### Paste-ready fixes
+
+1. Rows 1 and 2, `homework-2`, tests 7 and 10: drop the `volume` column from the setup text only. Replace the `text = ...` line of both setups with
+   `text = "date,close\n2024-04-12,96.40\n2024-04-11,\n2024-04-10,95.10\n2024-04-09,96.80\n2024-04-08,95.10\n2024-04-05,94.00\n"` (JSON-escaped as the other tests are). Checked on 2.2.3: model and the `ffill`-then-frame coding pass, no-`ffill` Series and frame codings still fail on the warning, expected values unchanged.
+2. Row 6, `test-7` (and `test-10` with its number): "Test 7 expects no `fill_method` warning from `pct_change`. Call `ffill` on the closes first and give `pct_change` no fill option. Its own gap filling is deprecated and pandas will remove it."
+3. Row 7: "`.loc[a:b]` slices by label and keeps both ends; a slice in `.iloc` or plain brackets counts positions, but on these whole-number labels `s[3]` is a label."
+4. Row 13: symptoms "bfill: the 6 March gap takes a later close" and "interpolate: the 6 March gap uses a later close".
+5. Row 14, last sentence: "Four rows mean `dropna()` without `subset`."
+
+Outside the diff: `h-risk-summary` has no test with a missing latest close, so `last` never separates a filled from an unfilled `close`; the prose does not say which is wanted, so this is a prose gap, not a test gap.
