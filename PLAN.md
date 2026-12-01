@@ -298,6 +298,7 @@ Superseded 5 Nov: the topic-3.2 and topic-3.3 lines duplicated 2a Phase 3 "Exams
 - [ ] Audit interview courses and Stages 2 and 3
 - [ ] Audit Stage 1, then Stage 0
 - [x] Audit session 14 (1 Dec): session 13 open items closed (integrals L4, limits L4 and L5, multivar L4 and L5, equations L4) and functions L4, quadratics L4; researcher route started: elimination, least-squares, numpy-pandas, testing L1 to L3 closed; regression and eigen L1 to L3 at round 4, ensembles, fin-ml, validation, stat-learning L1 to L3 at round 2 (`docs/reports/concept-audit-next.md`)
+- [x] Audit session 15 (1 Dec): session 14 open rounds closed (regression, eigen, stat-learning, validation, fin-ml, ensembles L1 to L3) and eigen L4, stat-learning L4, testing L4, so eigen, stat-learning and testing are fully closed; alpha, backtest and arma L1 to L3 started (open: alpha round 3, backtest round 4, arma round 3 owed). Log `docs/reports/concept-audit-log.md`, next `docs/reports/concept-audit-next.md`.
 - [ ] Audit topic, stage and mock exams after their courses close
 - [ ] Every course closed under the convergence rule (at most one new `wrong` per three levels)
 
