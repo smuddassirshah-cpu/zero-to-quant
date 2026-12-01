@@ -106,7 +106,7 @@ Opus fixer, branch `fix-s15-stat-learning-4` from `fdca5a7`. Network values belo
 9. fixed | $(30 + 32 + 40)/3 = 102/3 = 34$, median 32; computed twice (by hand and by a script check). Text as proposed.
 10. fixed | Page runtime: each solution passes (6, 11 and 6 tests), each starter first fails test 1, and the named program first fails the new last test (`fixed-100` test 6, `inertia-nearest` test 11, `guard-on-w1` test 6). Expects recomputed twice: 2968 by hand ($576 + 484 + 400 + 324 + 400 + 784$) and by the solution; $[-0.9, 2.1, 0.3042]$ by hand ($w_1 x = 1$, error $-1$, slopes 4 and $-1$, loss $0.5 \times 0.78^2$) and by the solution; $[0.1, 0.9667]$ by the solution natively and in the page runtime. Each widget gains a `mutants` entry for its program and a `byKey` line for the new test (l15 `test-6`, l16 `test-11`, l17 `test-6`); `how` counts updated.
 
-Fixed 5, fixed differently 5, disputed 0.
+Fixed 6 (2, 4, 6, 7, 9, 10), fixed differently 4 (1, 3, 5, 8), disputed 0 (count corrected by the orchestrator from the fixer's report).
 
 Keys and slips: no graded key or slip changed. Three hidden tests added (above), each with a mutant and a reachable `byKey` line.
 
