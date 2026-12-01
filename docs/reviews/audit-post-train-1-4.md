@@ -198,3 +198,8 @@ Fresh Fable reader, blind to the audit above `## Fix pass` and to the earlier re
 2. problems-4.json | `items[2].parts[3].question` | imprecise, minor | The fixed sentence takes off "the bound 0.0688" and still calls the result "the debiased win rate". Part 3 now says the bound is the most selection adds on average, so subtracting it over-corrects. | Simulation: the best of 50 averages 2.249 standard errors, 0.0553, not 0.0688. The graded answer does not move: $0.59 - 0.0688 = 0.5212$ and $0.59 - 0.0553 = 0.5347$ are both under $0.5 + 2 \times 0.0246 = 0.5492$. | Replace the question with: `Taking off the bound 0.0688 from part 3, is the win rate that is left still more than two standard errors above 0.5?`
 
 Notes, no finding: row 29 states an average over first draws, which is the standard reading of the 83% figure. Row 24 names hidden test 9, which the learner sees only on failing it. Row 15's Greshake et al. reference and the Benjamini and Yekutieli theorem number were not reachable from the sandbox; the claims rest on the derivations given.
+
+#### Fix-pass read status
+
+1. Fixed. l2 `quiz[2].widget.options[2].why` now reads: blocking is safe and is what our `encode` does (no '<' in the alphabet), it also refuses honest messages, plain characters keep them, and many real tokenisers map a typed marker to the special id by default. Consistent with screen 7's "also safe"; key unchanged.
+2. Fixed. problems-4 `items[2].parts[3].question` now asks about "the win rate that is left", not "the debiased win rate". Recomputed: SE 0.02459, $\sqrt{2\ln 50} = 2.7971$, bound 0.0688, $0.59 - 0.0688 = 0.5212$, 0.86 SE above 0.5; best of 50 averages 2.249 SE (quadrature), leaving 1.41. Graded answer unchanged.
