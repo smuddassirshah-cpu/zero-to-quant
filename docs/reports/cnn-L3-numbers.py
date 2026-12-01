@@ -614,6 +614,50 @@ _mb = [0.7 * p + 0.3 * q for p, q in zip(WTS['mlp'], WTS['mlp-aug'])]
 mix = float(np.mean([accB(mlpB, _mb, shiftB(Xh, dx, dy), yh) for dx, dy in SH]))
 lv.claim(accx >= 0.98 and 0.05 < c1 - mix < 0.10 and round(c1 - mix, 2) == 0.08,
          f'homework plant 9: an MLP part way to the augmented one (0.7 of the plain weights, 0.3 of the augmented) trails the CNN by {c1 - mix:.4f}, above 0.05 and below 0.10; the CNN meets the bar')
+
+# =================== 8. concept audit fix pass (docs/reviews/audit-cnn-1-3.md) ===================
+# finding 3: the exit recipe retrained on seeds no other check uses (11 to 30); l10 s9 and the summary state their range and spread
+FX = list(range(11, 31))
+FTE = [accB(cnnB, o.fit(o.cnn_logits, o.init_cnn(16, s), Xt, yt, 30, 0.02, s, cosine=True)[0], Xh, yh) for s in FX]
+f_lo, f_hi, f_sd, f_low = min(FTE), max(FTE), float(np.std(FTE)), sum(v < 0.98 for v in FTE)
+print(f'fresh exit seeds 11 to 30: {[round(v, 4) for v in FTE]}; range {f_lo:.4f} to {f_hi:.4f}, sd {f_sd:.4f}, {f_low} below 0.98, at {time.time() - T0:.0f} s')
+for pth in ('screens[9].prose', 'summary'):
+    E(L10, pth, round(f_lo, 3)); E(L10, pth, round(f_hi, 3)); E(L10, pth, FX[0]); E(L10, pth, FX[-1])
+lv.claim(len(FX) == 20 and not set(FX) & {0, 1, 2} and 0 < f_low < len(FX) and f_lo < 0.98 <= f_hi,
+         f'seeds 11 to 30 are 20 seeds apart from 0, 1 and 2; {f_low} of them land below 0.98, so the recipe does not always clear the bar', covers=[20, 0, 1, 2])
+lv.claim(f_low == 5 and round(f_sd, 3) == 0.004 and round(2 / len(yh), 3) == round(f_sd, 3),
+         f'5 of the 20 fresh seeds are under 0.98; the seed-to-seed sd {f_sd:.4f} is about 0.004, two digits of 540', covers=[5, 0.004, 2, 540])
+E(L10, 'screens[9].explain.text', f_low); E(L10, 'screens[9].explain.text', len(FX))
+# finding 1: filter F1 (index 1 of the exit weights) has every weight and its bias negative, so its ReLU map is 0 on every digit
+Wx, bx = WTS['exit'][0], WTS['exit'][1]
+f1 = int(np.flatnonzero(np.isclose(Wx[:, 0, 1, 0], -1.1, atol=0.006) & np.isclose(Wx[:, 0, 0, 0], -0.6, atol=0.006))[0])
+allX = np.concatenate([Xt, Xv, Xh])
+f1_max = float(np.maximum(convB(allX, Wx[f1:f1 + 1], bx[f1:f1 + 1]), 0).max())
+lv.claim(int((Wx[f1] < 0).sum()) == 9 and bx[f1] < 0 and allX.min() >= 0 and f1_max == 0,
+         f'l9 s8: F1 (filter {f1}) has nine negative weights and bias {bx[f1]:.3f}; grey levels are at least 0, and its ReLU map is 0 on all {len(allX)} digits', covers=[0])
+
+
+# finding 6: a global average pool (conv, ReLU, mean over the 64 positions, dense 16 to 10) trained by the exit recipe
+def gapA(P, X):
+    return o.conv2d(X, P[0], P[1], 1, 1).relu().mean(axis=(2, 3)) @ P[2] + P[3]
+
+
+def gapB(P, X):
+    return np.maximum(convB(X, P[0], P[1]), 0).mean(axis=(2, 3)) @ P[2] + P[3]
+
+
+GCL, GSH = [], []
+for s in range(3):
+    g_ = np.random.default_rng(s)
+    Pg = o.fit(gapA, [g_.standard_normal((16, 1, 3, 3)) * math.sqrt(2 / 9), np.zeros(16), g_.standard_normal((16, 10)) / 4.0, np.zeros(10)], Xt, yt, 30, 0.02, s, cosine=True)[0]
+    GCL.append(accB(gapB, Pg, Xh, yh)); GSH.append(float(np.mean([accB(gapB, Pg, shiftB(Xh, dx, dy), yh) for dx, dy in SH])))
+print(f'global-pool net, seeds 0 to 2: held out {[round(v, 3) for v in GCL]}, one-pixel shifts {[round(v, 3) for v in GSH]}')
+lv.claim(max(GCL) < 0.8 < accx and all(1 - b / a < 1 - c1 / accx for a, b in zip(GCL, GSH)),
+         'l12 quiz 3: a global-pool net trained by the exit recipe stays below 0.8 held out on three seeds, yet loses a smaller share to one-pixel shifts than the digits CNN', covers=[0.8])
+hA = np.maximum(convB(Xh, Wx, bx), 0); hS = np.maximum(convB(shiftB(Xh, 1, 0), Wx, bx), 0)
+rch = lambda a, b: float(np.mean(np.linalg.norm((a - b).reshape(len(a), -1), axis=1) / np.linalg.norm(a.reshape(len(a), -1), axis=1)))  # noqa: E731
+lv.claim(rch(hA.mean(axis=(2, 3)), hS.mean(axis=(2, 3))) < 0.1 < rch(poolB(hA), poolB(hS)),
+         'l12 quiz 3: a one-pixel shift barely moves the 16 map averages and moves the pooled maps a lot', covers=[16])
 print(f'done at {time.time() - T0:.0f} s')
 lv.check_wrongs()
 lv.report()
