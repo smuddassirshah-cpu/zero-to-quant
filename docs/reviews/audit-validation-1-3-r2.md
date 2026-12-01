@@ -142,10 +142,43 @@ Pattern: file | JSON path | severity, serious or minor | problem | evidence and 
 
 4. `l12-too-many-models.json` | `screens[7].prose` | imprecise, minor | "Their best Sharpe averages about a fifth under $\sqrt{2\ln N}/\sqrt T$" is stated for any $N$. The shortfall is a fifth only near $N = 40$. The same lesson uses $N = 3$ (0.49 against a rule value of 0.86, 43% under) and $N = 15$ (25% under). | Script check `l12.s7.fifth-for-every-N`, by quadrature: 52% at $N = 2$, 43% at 3, 35% at 5, 28% at 10, 25% at 15, 20% at 40, 17% at 100, 13% at 1,000. The summary note already names its case and is correct. | Replace the first two sentences with: "Take $N$ independent noise strategies over $T$ years. Their best Sharpe averages a little under $$\frac{\sqrt{2 \ln N}}{\sqrt T}.$$ For 40 tries it is about a fifth under; for 3 tries, over two fifths." Keep the rest. Basis: $E[\max_{40}] = 2.161$ against 2.716, and $E[\max_3] = 0.846$ against 1.482.
 
-5. `l3-tuning.json` | `screens[3].explain.text` | imprecise, minor | "a wider, more cautious band, nearly twice the true noise of the mean". On data like the lesson's (200 loans, 15 features, ridge with $\alpha = 10$, 5 shuffled folds) the fold sd, computed as the lesson computes it, averages 1.74 times the sd of the CV mean. | Script check `l3.s3.mc.nearly-twice`, 5,000 datasets, seed 303. The neighbouring claim, that $\text{sd}/\sqrt{k}$ runs too small, is confirmed (`l3.s3.mc.se-too-small`). | Replace the last sentence with: "We use the plain fold sd instead: a wider, more cautious band, about 1.7 times the true noise of the mean on data like these."
+5. `l3-tuning.json` | `screens[3].explain.text` | imprecise, minor | "a wider, more cautious band, nearly twice the true noise of the mean". The ratio depends on the data. On the screen's own design (200 loans, 15 features, ridge, 5 shuffled folds) the fold sd, computed as the lesson computes it, averages 1.73 to 1.77 times the sd of the CV mean. On 400 loans with 8 features it is 1.85. | Script check `l3.s3.mc.nearly-twice`, 5,000 datasets, seed 303: 1.74 at $\alpha = 10$. Own runs of 4,000 datasets: 1.77 and 1.73 for 200 by 15 at $\alpha = 10$ and 1; 1.85 for 400 by 8. The round 1 fixer measured 1.88 on 400 by 8, which is where the phrase came from. The neighbouring claim, that $\text{sd}/\sqrt{k}$ runs too small, is confirmed (`l3.s3.mc.se-too-small`). | Replace the last sentence with: "We use the plain fold sd instead: a wider, more cautious band, about 1.7 to 1.9 times the true noise of the mean on data like these."
 
 6. `l5-shuffling-lies.json` | `screens[10].explain.text` | imprecise, minor | "shuffled folds let your volatility model copy them". The screen is about a paper's model of 12-month stock returns. The learner's volatility model is the earlier example, not the model doing the copying here. | Read against `screens[10].prose`; script check `l5.s10.whose-model` flags the phrase. | Replace with: "Neighbouring months share most of their label, so the target is highly autocorrelated. Smooth features reveal those neighbours, and shuffled folds let a flexible model copy them, as your volatility model did. The desk asks for the walk-forward number, built in the next lesson."
 
 7. `l6-walking-forward.json` | `screens[6].widget.options[1].why` | imprecise, minor | "Before the change expanding wins narrowly in folds 2 to 7". Fold 7's test block is days 956 to 1,091 and holds the rule change at day 1,000; the chart marks it "rule change". Only folds 2 to 6 come before it. | Script check `l6.s6.folds-before-the-change` (`TimeSeriesSplit(10)` on 1,500 rows). The fold values themselves are right: expanding is lower in folds 2 to 7. | Replace with: "Expanding wins narrowly in folds 2 to 7, up to and including the fold that holds the change: more data, steadier coefficients."
 
 8. `l11-dead-companies.json` | `quiz[1].explain.text` | imprecise, minor | "on our panel, leaving out the firm delisted in month 114 lifts the mean by about 0.5 point a year" does not say what it is left out of. Added to today's 45, that firm lowers the mean by 0.49 points. Left out of all 60, it lifts the mean by 0.37 points. | Script checks `l11.q-last-day.month-114.value` (0.49) and `l11.q-last-day.month-114` (0.37), from `make_panel()`. The intended reading matches the 46-firm set-up of the question. | Replace the last sentence with: "A firm that slides for years before it is delisted costs far more: on our panel, adding the firm delisted in month 114 to today's 45 lowers the mean by about 0.5 point a year."
+
+## Overlap with earlier reads
+
+Read after the blind commit `a064629`: `docs/reviews/audit-validation-1-3.md` (round 1: 20 findings, four observations, its fix pass and the orchestrator correction), and through it the conceptual findings of `review-2.1.md` (5) and `review-problems-validation-1-3.md` (6). `review-holes-1.6-2.1.md` and `review-reuse-af-hits-reauthor-validation.md` hold no conceptual finding on these files.
+
+| | count | which |
+|---|---|---|
+| By this audit only | 6 | findings 1, 2, 3, 5, 7, 8 |
+| By both, same defect at the same site | 2 | finding 4 (round 1 finding 8), finding 6 (a round 1 observation with no verdict, never fixed) |
+| By earlier reads only, fixed before this round | 29 | round 1 findings 1 to 7, 9 to 14 and 16 to 20 (18; finding 15 was withdrawn as mistaken), and the 11 of the two reviews |
+| By earlier reads only, still standing | 3 | round 1 observations on `l5` screen 7, `l5` quiz `q-hit` and `l8` screen 7 |
+
+Notes on the lineage.
+
+- Findings 3, 5 and 8 are in text the round 1 fix pass wrote, at sites round 1 named for another defect (its findings 11, 9 and 4). They count as new here: the defect did not exist before the fix. Finding 5's phrase "nearly twice" was first written by the round 1 auditor.
+- Finding 4 is the same defect as round 1 finding 8 in a new form. "A little under" became "about a fifth under", which still fits only one $N$. Round 1's own evidence (28%, 20%, 17%) already showed the spread.
+- Finding 1 is in the hidden test the fix pass added. No earlier read tested it with correct code that reaches the splitter another way.
+- Finding 2, the one `wrong`, is in original text. No earlier read names it.
+- The unverified 0.45 was unverified in round 1 too, with the same result (direction holds, value not rebuilt). Its inbox request was not acted on. It is raised again.
+- The three standing observations were not found blind in this round. All three are true and minor. Suggested wording, for the fixer to check: `l8-regime-shift` `screens[7].explain.text`, "the two halves" to "the two parts" (they hold 1,000 and 500 days); `l5-shuffling-lies` `quiz[1].widget.options[1].text`, "About 7 points better than a coin" to "About 7 points better than the base rate" (58.1% is 8.1 points over a coin and 7.1 over 51.0%); `l5` `screens[7]`, the key 6 is also the count of training days before the block, so a learner who counts the wrong side is marked right (a change of block, not of wording, would be needed; no text proposed).
+
+New `wrong` in this round: 1 (finding 2), with none standing from the fix-pass read. That is at the convergence limit of one per three levels.
+
+## Gates
+
+- `node tools/validate.mjs`: exit 0, 0 errors (6,491 warnings in the repo). `content/manifest.json` unchanged.
+- `node tools/run-number-scripts.mjs --python <venv> --only validation`: 4 of 514 scripts, 4 passed, 0 new failures, exit 0.
+- `docs/reports/validation-L1-3-concepts-r2.py` (this round): exit 1. 182 checks, 9 failing, one or two per finding (finding 3 has two). Every other check passes.
+- Proof that the fixes close the checks: with `ZQ_VALIDATION_DIR` set to a scratch copy carrying the paste-ready fixes of findings 1 to 8, the same script prints 182 checks, 0 failed, exit 0. `voice-scan.py 35 --summary` on that copy: 0 sentences over 35 words, 0 explanations over three sentences.
+- `docs/reports/validation-L1-3-concepts.py` (round 1, run, not edited): exit 0, 375 checks, 0 failed.
+- `node tools/grade-all.mjs --local-cdn <pkgs> --code --strict-feedback --file <each of the 22 files>`: 221 widgets checked, 44 Python code widgets run, 0 failures, exit 0.
+- No playthrough: no content file was changed.
+- Inbox: three bullets appended under "Raised later (audit validation r2)".

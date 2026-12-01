@@ -7,13 +7,14 @@ that fails because the content is wrong stays failing and is a finding in
 docs/reviews/audit-validation-1-3-r2.md.
 
 Run from the repo root:  <venv python> docs/reports/validation-L1-3-concepts-r2.py
+ZQ_VALIDATION_DIR=<folder> points it at a scratch copy of the course folder (used to prove the paste-ready fixes close the checks).
 """
 import json, math, os, re, sys, warnings
 from math import comb, sqrt, log, pi, asin
 import numpy as np
 
 warnings.filterwarnings("ignore")
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "app", "content", "courses", "validation")
+ROOT = os.environ.get("ZQ_VALIDATION_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "app", "content", "courses", "validation")
 FAILS, N = [], [0]
 
 
