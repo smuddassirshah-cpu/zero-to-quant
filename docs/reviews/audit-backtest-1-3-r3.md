@@ -124,3 +124,34 @@ At this audit's final commit; content unchanged from base `10bec57`.
 - Voice and playthrough: not run. This audit edits no content.
 
 Inbox: 3 bullets appended blind under "Raised later (audit backtest r3)".
+
+## Fix pass
+
+Opus fixer, branch `fix-s15-backtest-r3` from `ba1540a`. Each basis below is my own, independent of the auditor's.
+
+1. fixed differently. Severity: false as stated, so `wrong`: $3.33/0.97 = 3.433$, which prints as 3.43, not 3.44. The auditor's inputs 3.335 and 0.970 are right for the 1,259 scored days (my run of l11 `screens[10]`'s prelude and solution: gross 3.3347 bp, turnover 0.9698, quotient 3.4385), but the course's own `turnover` over all 1,260 rows gives 0.9706, which prints as 0.971. So I kept the inputs, which are true under both counts, and printed the quotient they give at the 1 dp the question asks: "$3.33/0.97 = 3.4$ bp". Basis: $3.33/0.97 = 3.433$ and $3.3347/0.9698 = 3.4385$ both round to 3.4; the key 3.439 (tol 0.05), the canvas point at 3.44 and "About 3.4 bp" all agree.
+2. fixed. Severity: false as stated, so `wrong`: $0.02 \times 0.224 = 0.00448$, not 0.00447. Now "$\sqrt{0.05} = 0.2236$, and $0.02 \times 0.2236 = 0.00447$". Basis: $0.02 \times 0.2236 = 0.004472$; $\sqrt{0.05} = 0.223607$. Key 44.72 bp unchanged.
+3. fixed (one sentence shortened: "and 18 returns make the true spread wider still, about 0.91", to keep it under 20 words and the explanation at three sentences). Basis: Lo (2002) derives $(1 + SR^2/2)/T$ as the asymptotic variance of the IID estimator; my own simulation (200,000 samples of 18 normal monthly returns, true annual Sharpe 1.4, two seeds) gives a spread of 0.909 and 0.911 against the formula's 0.849. Key 0.8492 unchanged.
+4. fixed. Basis: the plain `t.diff()` returns `[nan, 4000, 0, 6000, -20000]`; NaN is not equal to 0, so it first fails test 1, whose line now names day 0. I also added it to the screen's `mutants` (test 1, "day 0 left NaN"); `grade-all --strict-feedback` and the round 3 script confirm it first fails test 1.
+5. fixed. Basis: NumPy `allclose` tests $|a - b| \le \text{atol} + \text{rtol}\,|b|$ with defaults 1e-8 and 1e-5; atol alone exceeds the $5 \times 10^{-9}$ gap, so `rtol=0` alone still accepts `_drift`. The line now names both parts and the fix `rtol=0, atol=1e-9`.
+6. fixed. Basis: on a day with no trade the strategy return is position times the share's return. The new rows satisfy that on all eight days; hits 3 of 6 (key 0.5), all days 3/8 = 0.375 (slip `all`), buy and hold up on days 1, 3, 5, 6 and 7, 5/8 = 0.625 (slip `bench`), recomputed by hand and by script. Explain ("Days 1, 4 and 7 made money; days 2, 5 and 8 lost ... the price fell" on day 4) still holds.
+7. fixed. Basis: Yahoo Finance's historical-data notes: "Close price adjusted for splits"; "Adjusted close price adjusted for splits and dividend and/or capital gain distributions". yfinance with `auto_adjust=False` returns those two columns.
+8. fixed. Basis: the same screen's order line, "Order: target minus current holding", and its hint 2.
+
+### Class scan (found by the fixer, counted with round 3)
+
+I scanned every learner-facing string of all 24 backtest files (all levels, not only 1 to 3) with a wider pattern than the auditor's: $/$, $\times$, ×, $\cdot$, $+$, $-$, $\frac{a}{b}$, results followed by % and `\approx`, 131 equations; I then evaluated every chain and every $\sqrt{}$ equation by hand (about 60 more). No further equation is false at its printed precision. Found by the fixer: 0.
+
+### Keys, slips and tests
+
+- No graded key or slip changed. The l12 `screens[4]` table changed; its key 0.5 and slips 0.375 and 0.625 were recomputed twice and are unchanged.
+- One mutant added (l3 `screens[6]`, test 1). No hidden test added or changed.
+- Checks updated to read the new text: round 3 script line for l11 `screens[1]` (now the quotient of the printed inputs to 1 dp); `docs/reports/backtest-L3-numbers.py` line for the same sentence (now 3.4, with an assertion that the unrounded inputs give the same).
+
+### Gates
+
+- Validator: 0 errors, 6,505 warnings. Voice scan 35: 0 and 0.
+- Concepts scripts: round 1 exit 0 (506 checks), round 2 exit 0 (282), round 3 exit 0 (1,127 checks, 0 failed).
+- Number scripts `--only backtest`: 7 of 7 passed.
+- `grade-all --code --strict-feedback --file`: l3-signal-to-position and homework-1, 3 widgets each, 0 failures.
+- Playthrough desktop and `--mobile`: l2, l3, l7, l9, l11, l12 and homework-1, all passed.

@@ -459,7 +459,7 @@ says("l12", "screens[11].widget.options[3].text", f"{sh(gross1.pct_change()):.2f
 says("l12", "screens[11].explain.text", f"{mA['turnover']:.2f}", f"{tau1:.2f}")
 h8 = pd.DataFrame({"open": [50.0, 51.0, 49.0], "close": [50.5, 50.0, 52.0]}); check("C l12 screens[8] explain: 200 shares, £3 cost", int(10_000 // 50) == 200 and abs(tc(200, 50.0) - 3) < 1e-9)
 # l11
-says("l11", "screens[1].explain.text", f"{g1bp:.2f}", f"{tau1:.2f}", f"= {g1bp / tau1:.2f}$ bp")
+says("l11", "screens[1].explain.text", f"{g1bp:.2f}", f"{tau1:.2f}", f"= {round(g1bp, 2) / round(tau1, 2):.1f}$ bp")  # fix pass: the quotient of the printed inputs, to the 1 dp the question asks
 fn11 = at("l11", "screens[1].canvas.params.functions")
 for fnj, lb in zip(fn11, (1, 5, 20)):
     p_, dp_, r_ = vec(lb); s0 = sh((p_ * r_).iloc[:-1]); s1 = sh((p_ * r_ - dp_ * 1e-4).iloc[:-1])

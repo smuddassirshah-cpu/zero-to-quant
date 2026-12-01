@@ -462,7 +462,7 @@
         "generic": "Not quite right. Ask what each layer needs to exist before it can run."
       },
       "explain": {
-        "text": "Each layer reads only the one before it. The signal never knows how many shares we hold; the order never knows why we want them. That separation lets a size cap or a risk limit edit the target without touching the research.",
+        "text": "Each layer takes the output of the one before it, and the order also reads the current holding. The signal never knows how many shares we hold; the order never knows why we want them. That separation lets a size cap or a risk limit edit the target without touching the research.",
         "canvas": {
           "labels": {
             "n0": "Data",
@@ -916,6 +916,11 @@
             "source": "import pandas as pd\n\ndef orders_from_targets(targets):\n    \"\"\"Shares to trade each day: today's target minus yesterday's, from flat on day 0.\"\"\"\n    t = pd.Series(targets)\n    orders = t.diff().fillna(0)\n    return orders\n",
             "test": 2,
             "symptom": "day 0 order left at 0"
+          },
+          {
+            "source": "import pandas as pd\n\ndef orders_from_targets(targets):\n    \"\"\"Shares to trade each day: today's target minus yesterday's, from flat on day 0.\"\"\"\n    t = pd.Series(targets)\n    orders = t.diff()\n    return orders\n",
+            "test": 1,
+            "symptom": "day 0 left NaN"
           }
         ],
         "how": "Check runs 6 hidden tests: a flip, a single day, a run of unchanged targets, repeated flips, a check that the orders add back up to the targets, and that a dated index is kept. Lists are compared with ==, and 4000.0 equals 4000. The first run loads NumPy and pandas, which takes about 15 seconds."
@@ -941,7 +946,7 @@
         "correct": "Orders that add back up to the targets.",
         "generic": "Some tests failed. Take `t.diff()` and set day 0's order to the first target.",
         "byKey": {
-          "test-1": "Your orders differ on the screen's example. Each is today's target minus yesterday's, so the flip from +10,000 to −10,000 is −20,000.",
+          "test-1": "Your orders differ on the screen's example. Each is today's target minus yesterday's, so the flip from +10,000 to −10,000 is −20,000. Day 0 has no yesterday: its order is the first target, 0 here, not NaN.",
           "test-2": "A single target must be bought in full on day 0, from flat."
         }
       },
