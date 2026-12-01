@@ -131,3 +131,33 @@ At this audit's final commit; content unchanged from base `3981fd4`.
 - Voice and playthrough: not run. This audit edits no content.
 
 Inbox: 2 bullets appended blind under "Raised later (audit backtest r2)".
+
+## Fix pass
+
+Opus fixer, branch `fix-s15-backtest-r2` from base `1e223a9`; first fix commit `de5f071`. Each finding was checked by my own run or derivation before it was applied.
+
+1. fixed differently | True as stated. Basis: page grader under Pyodide (`grade-all --strict-feedback` on a scratch copy that pinned the `astype(int)` mutant to test 4 reported "first fails test 2, not 4") and the native replay: `astype(int)`, `np.trunc` and `np.ceil` first fail test 2 (−666.67 gives −666, 333.33 gives 334); only `np.floor` reaches test 4. New `test-2`: "333.33 should be 333 shares and −666.67 should be −667: round to the nearest share. `astype(int)` alone cuts towards zero, so call `np.round` first." It departs from the auditor's text so that rounding up (`np.ceil`), which also lands on test 2, is answered too. `test-4` ends "Round to the nearest share, do not round down." Mutants added to the widget: no cap (test 1), `astype(int)` (test 2), `np.floor` (test 4).
+2. fixed | True as stated. Basis: native pytest replay with the widget's own prelude, postlude and seven tests (`backtest_L1_3_pytest_harness.py` and the r2 subprocess replay): a missing second function and one named `check_engine_with_costs` both first fail test 5; both checks merged into one function first fail test 7. Auditor's text applied to `test-5` and `test-7`.
+3. fixed differently | True as stated. Basis: the eight days drawn trade 1 + 7 × 2 = 15 units, turnover 15/8 = 1.875, drag 1.875 × 252 × 0.00025 = 0.118125 (11.8%), outside 0.126 ± 0.001; the lesson's `turnover` gives 1.875. The prose now ends "Take a long run, where the entry from 0 no longer matters.", which states the reading without giving the turnover away (the nudge asks for it). New slip `entry` 0.1181 ± 0.0006 with the line "You counted the entry from 0 over the eight days drawn: 15 units in 8 days. Over a long run every day is a flip of 2."
+4. fixed differently | True as stated. Basis: CAGR 0.03024 and maximum drawdown −23.11%; |MDD|/CAGR = 7.64, but climbing back needs 1/0.7689 − 1 = 30.06%, which takes ln(1.3006)/ln(1.03024) = 8.82 years. The auditor's "the fall cost nearly eight years of growth" still reads as a time, and in compound terms a 23% fall undoes 8.8 years of 3% growth, so the sentence now gives the recovery itself: "Rule A grows 3% a year and once fell 23%: climbing back needs a 30% gain, nearly nine years of its growth."
+5. fixed differently | True as stated. Basis: pandas 2.2.3, `pct_change(periods=-5)` is `x / x.shift(-5) - 1`, so at day t it is (p_t − p_{t+5}) / p_{t+5}: the return from day t+5 back to day t (checked on `make_bars()` against that formula to 1e-12, and on a hand series). With f = p_{t+5}/p_t − 1 the forward five-day return the item means, it equals −f/(1 + f): not the forward return, opposite in sign on every bar where f ≠ 0 (agreement 0.0%) and different in size by 1/(1 + f). The option is still rightly wrong, since it reads close[t+5]. New `why`: "`pct_change(-5)` is today's close over the close five bars ahead, minus 1. That reads the future, which the loop cannot see, and its sign is opposite to the coming return."
+6. fixed | True as stated. Basis: costs lower a curve, so a net strategy against a gross benchmark understates the strategy's lead, while a gross strategy against a net benchmark flatters it (the error `quiz[3]` keys); a total-return strategy against a price-only index is flattered by the dividend yield. Auditor's text applied.
+
+Keys and slips: no key changed. One slip added, l11 `screens[4]` `wrong` `entry` = 0.1181, computed twice (15/8 × 252 × 2.5e-4 = 0.118125 by hand; the round 1 script's slip list and the r2 check `l11.s4.convention` from the lesson's `turnover`). The l3 `screens[5]` test-2 figures (333, −667) are the hidden test's own expectation.
+
+Tests: no hidden test added; every named mistake was already caught, only routed to the wrong line. Mutants added: 3 at l3 `screens[5]`.
+
+Checks updated to read the JSON: r2 script `mut.l3.s5.t2.astype` and `.t2.trunc` (now target test 2), `mut.l8.s7.t5.missing` and `.t5.misnamed` (target test 5), `l10.s4.digout` and `l11.s4.convention` (read the sentence, the prose and the new slip), new `rev1.vector.neg.def`, `rev1.vector.neg.sign`, `mut.l8.s7.starter`, `mut.l8.s7.t5.names`. Round 1 script: the l11 slip list adds the eight-day figure; `backtest_L1_3_mutants.py` `l3s5-trunc` moves from `info2` to target 2.
+
+Replay of every `byKey.test-N` line. An inventory of the course finds 66 lines in 23 code widgets, each with at least one wrong program. `grade-all --code --strict-feedback` under Pyodide: the 17 files other than l8 exit 0 (45 Python widgets; feedback checks ran on every widget with mutants); l8 on a scratch copy with `screens[7]` removed, 0 failures (`screens[4]` and its six mutants); the full l8 file fails only at `screens[7]` (solution-fails, examples-fail: the Pyodide `fd` error, known tool limit). The widgets without authored mutants (l2 `screens[2]`, l7 `screens[7]`, homework-1 `items[1]`, homework-2 `items[1]` and `items[9]`) are replayed by the round 1 script's mutants through the page grader under Pyodide and natively by the r2 script. The l8 `screens[7]` pytest widget was checked in a native pytest harness (round 1 harness and the r2 replay: solution passes, starter fails, each line's mistake first fails its test) and its solution in the browser playthrough. Observation, not a finding: in homework-1 `items[1]`, `sort_index()` without `kind="stable"` passes all ten tests, since the 12-row frame sorts stably either way; `test-4` gives the stable sort as advice, not as the mistake it names.
+
+Gates at `de5f071`:
+
+- Concepts: `backtest-L1-3-concepts-r2.py` exit 0, 282 checks, 0 failed; `backtest-L1-3-concepts.py` (with its Pyodide mutants and pytest harness) exit 0, 506 checks, 0 failed.
+- Number scripts: `--changed 1e223a9` 21 of 21 passed, 0 new failures; `--only backtest` 7 of 7 passed.
+- Validator: 0 errors, 6,504 warnings (`content/manifest.json` not committed).
+- Voice (`voice-scan.py 35`): 0 explanations over three sentences, 0 sentences over 35 words.
+- `grade-all --code --strict-feedback`: as in the replay paragraph above (17 files 0 failures; l8 only the known `screens[7]` pytest limit).
+- Playthrough, desktop and `--mobile`: l3, l8 (its `screens[7]` pytest solution runs in the browser), l10, l11, l12 and the review-1 set all pass (12 runs).
+
+Fix-pass `wrong` count for the convergence log: 3 fixed (findings 1, 2, 5); disputed 0.
