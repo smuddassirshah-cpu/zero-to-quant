@@ -217,3 +217,24 @@ Follow-ups
 2. l10-small-steps.json | `screens[6].explain.text` | imprecise, minor | "1.39 to 2.09" reads as the range on every seed; it is the range of this screen's three panels. | Row 10: fresh panels give 1.32 to 4.10. | Replace the second sentence with: "On these three panels depth 2 scores 1.39 to 2.09: far below the stumps, though still above the noise floor of 1."
 
 Outside the range, not counted: homework-1 `items[4].feedback.byKey.test-7` names a missing pure-node check, but a program without that check passes all 8 tests (the no-gain rule already returns the leaf), so the line is reached only by other mistakes.
+
+## Fix pass (fix-pass read follow-ups)
+
+Opus fixer, branch `fix-s15-ensembles-r2b`, from `28d752c`. Own runs in the round folder `ensembles-r2b-fix` (`l6.py`, `l10.py`, `mut.py`, two probe copies of homework-1), `OMP_NUM_THREADS=1`.
+
+1. fixed. Own run, two independent sets of 200 fresh books (`make_loans` 8-feature generator of l5 `screens[10]`, 400 loans each, scored on 2,000 new loans): seeds 1000 to 1199 with test seeds + 50000 and forest seed 0 give 0.774 points (standard error 0.050), 167 wins, 5 ties, 28 losses; seeds 3000 to 3199 with test seeds + 70000 and forest seed = book seed give 0.761 points (0.054), 168 wins, 3 ties, 29 losses. True as stated: 0.5 and 17 hold only for the unnamed test seeds b + 5000. Last sentence now: "On 200 fresh books, each scored on 2,000 new loans, $m = 2$ gained about 0.8 points on average and won on about five in six: modest, and not on every book." (167 / 200 = 0.835, 5 / 6 = 0.833.) One sentence, so the explanation stays at three.
+2. fixed. Own run: the screen's three hidden-test panels give depth 2 at 1.8458, 1.3853 and 2.0899; 30 fresh `make_regime` panels (seeds 500 to 529) give 1.22 to 2.71. True as stated. Text: "On these three panels depth 2 scores 1.39 to 2.09: far below the stumps, though still above the noise floor of 1."
+3. fixed differently (true as stated: `wrong`, minor). Under Pyodide (`grade-all --code`, probe copies): dropping the pure-node stop alone passes all 8 tests, and so does taking a split that gains nothing alone (best gain starting at `float("-inf")`). Derivation: on a pure node `gini` is exactly 0.0 and so is every child's, so every split gains exactly 0.0 and the strict `>` from 0.0 refuses it; the program then returns the same `{"leaf": majority(y)}`. No test can tell a missing pure-node check alone, so no test 9 was added. What first fails test 7, confirmed under Pyodide by a probe that recorded each as test 6 (`mutant-wrong-test: first fails test 7`): (a) no pure-node stop together with a split that gains nothing (`-inf` start, or `>=`), which returns `{"feature": 0, "threshold": 1.5, ...}`; (b) a `predict_one` that reads a split at the root, which raises a `KeyError` on a one-leaf tree. New `byKey.test-7`: "These two rows are pure, so the answer is `{\"leaf\": 1}`. Stop at a pure node and never take a split that gains nothing. `predict_one` must also work when the whole tree is one leaf." Both programs added to `mutants` with `test: 7`. The other line, `byKey.test-8`, is reached first only by the recorded `>=` mutant (rechecked: it passes tests 1 to 7). Not counted, for the next reader: a program that splits when nothing gains (with the pure-node stop) passes all 8 tests, but scikit-learn itself makes such a split (checked: on `[[1], [1], [2], [2]]`, `y = [0, 1, 0, 1]` it splits at 1.5 for every `random_state`), so the item's no-gain rule is its own and a test for it was not added.
+
+Counts: 2 fixed, 1 fixed differently, 0 disputed.
+
+Keys and slips: none changed. Tests: none added or changed; homework-1 `items[4]` gains two recorded mutants (test 7) and a new `byKey.test-7` line.
+
+Checks: `ensembles-L1-3-concepts-r2.py` gains three checks (the L6 sentence recomputed on seeds 1000 to 1199, the L10 sentence's scope, the homework-1 test-7 line with its two mutants) and two recorded-mutant checks from its existing loop; its round 2 L6 check of "seeds 100 to 123" now applies only while that text is present.
+
+Gates (`OMP_NUM_THREADS=1`):
+
+- `ensembles-L1-3-concepts-r2.py`: exit 0, 1,111 checks, 0 failing (275 s). `ensembles-L1-3-concepts.py`: exit 0, 248 checks, 0 failing.
+- Validator: 0 errors, 6,503 warnings. Voice 35: 0 over 35 words, 0 explanations over three sentences.
+- `grade-all --code --file`: 0 failures on homework-1, l6 and l10 (8 Python code widgets run, the three homework-1 mutants among them).
+- Playthrough of l6, l10 and homework-1, desktop and `--mobile`: all 6 passed.
