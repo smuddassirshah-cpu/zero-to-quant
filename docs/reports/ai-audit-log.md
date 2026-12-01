@@ -9,7 +9,7 @@
 | post-train | L1 to L4 | 2 | 3 | 7 | 0 | 10 | 45 (all fixed before the audit) | 0 | yes (1 content wrong in 4 levels; 2 miscounted test totals counted minor, DECISIONS session AO; fix pass 10 fixed, 0 disputed) | 0 | 10 | 28 rows, all correct |
 | llm-apps | L1 to L3 | 1 | 1 | 12 | 0 | 12 | 21 (all fixed before the audit) | 1 | yes (1 new wrong in 3 levels; fix pass 13 fixed, 0 disputed; read findings fixed; voice gate restored, 7 long sentences split) | 2 | 11 | 27 rows, 0 wrong, 4 imprecise (fixed) |
 | interp | L1 to L4 | 1 | 1 | 6 | 2 | 9 | 47 (all fixed before the audit) | 0 | yes (1 new wrong in 4 levels; fix pass 8 fixed, 1 disputed: unverified (paper credit, KNOWN_ISSUES); read findings fixed; 24 rows paper not reachable) | 1 | 8 | 41 rows, 0 wrong, 4 imprecise (fixed) |
-| ml-int | L1 to L3 | 3 | 1 | 2 | 0 | 3 | 54 (all fixed before the audit) | 0 | pending fix pass and fix-pass read (1 new wrong in 3 levels: rule met) | 1 | 2 |  |
+| ml-int | L1 to L3 | 3 | 1 | 2 | 0 | 3 | 54 (all fixed before the audit) | 0 | rule met; fix pass 3 fixed, 0 disputed (1c6d6af, merged); fix-pass read pending (Fable limit) | 1 | 2 |  |
 | backprop | L1 to L4 | 1 | 2 | 4 | 1 | 6 | 19 (all fixed before the audit) | 1 | no (2 new wrong in 4 levels; fix pass 7 fixed, 0 disputed; read finding fixed; round 2 due) | 2 | 5 | 20 rows, 0 wrong, 2 imprecise (fixed) |
 | cnn | L1 to L3 | 1 | 3 | 5 | 1 | 9 | 23 (all fixed before the audit) | 0 | no (3 new wrong, all minor; fix pass then round 2) | 0 | 9 |  |
 | ai-safety | L1 to L3 | 1 | 1 | 9 | 0 | 7 | 18 (all fixed before the audit) | 3 | pending fix pass and fix-pass read (1 new wrong in 3 levels: rule met; 11 rows paper or policy not reachable) | 0 | 10 |  |
