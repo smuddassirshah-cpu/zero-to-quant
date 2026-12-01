@@ -1,0 +1,77 @@
+# Concept audit, round 2 (blind): post-train L1 to L4
+
+Auditor: session AO, round 2, branch `ao-audit-post-train-r2`. Binding brief: `docs/briefs/concept-audit.md` with `docs/briefs/ai-audit-ao.md`. Read blind: no earlier review, audit, ledger, concepts script or author report of this course was opened before the ledger and the findings below were written and committed.
+
+Scope: all 16 lessons, `review-1` to `review-4`, `homework-1` to `homework-4`, `problems-1` to `problems-4`, and the modules `post_ops_l1.py` to `post_ops_l4.py` with the two data files the widgets load. Stage 2 course (topic 2.9).
+
+Outputs: this file, the ledger `docs/reports/audit-post-train-1-4-r2-ledger.md` (267 rows) and the simulation script `docs/reports/post-train-concepts-r2.py` (148 checks, 5 notes).
+
+## Result
+
+- Ledger: 267 rows. 250 `correct`, 3 `wrong`, 9 `imprecise`, 0 `misleading`, 5 `unverified`.
+- Findings: 10. 3 `wrong` (all `minor`), 7 `imprecise` (all `minor`), 0 `misleading`. Serious 0, minor 10.
+- No finding touches a definition, a theorem, a method, a convention or a graded key. Every graded key, slip value and wrong option was recomputed; none is wrong and no slip value is right under a valid alternative method.
+- Two ledger rows are `imprecise` or `unverified` without a finding: l11 S[9].explain ("the binomial sum is the best case", true for the positively correlated judges the lesson teaches) and the five paper figures listed below.
+
+## Gates run
+
+| gate | result |
+|---|---|
+| `node tools/validate.mjs` | 0 errors (manifest restored afterwards) |
+| number scripts `post-train-L1` to `L4`, `ZQ_NUMBERS_STRICT=1`, through `run-number-scripts.mjs` with the venv | 4 of 4 passed |
+| `node tools/grade-all.mjs --file <path> --code --local-cdn <pkgs>` on all 28 content files | exit 0 on every file: each solution passes, each starter fails, each mutant fails |
+| `docs/reports/post-train-concepts-r2.py` (venv, one BLAS thread, 45 s) | exit 1: 145 checks pass, 3 fail, all three being finding 1 (one line per prompt). It exits 0 once finding 1 is fixed |
+| playthrough | not run: SESSION PROTOCOL 5 gives the second read `grade-all.mjs --file` with no browser, and no content file was changed |
+
+## Findings
+
+Pattern: `N. file | JSON path | severity, tag | problem | evidence and basis | exact fix`.
+
+1. `l1-base-or-assistant.json` | `screens[1].widget.options[1].why` | wrong, minor | "Capitals together get under a tenth." is false. | A forward pass of the shipped base weights (concepts script C1) gives the 26 capitals together 0.190, 0.228 and 0.221 on the three prompts. Only the four capitals on the canvas (W, A, H, T) sum under a tenth: 0.084, 0.093, 0.078. The key (a new line is the likeliest) is unaffected. | Replace the `why` with: `The four capitals shown get under a tenth between them, and all 26 about a fifth. A blank line comes first.` The number script should check the new sentence (sum over the capitals of `gpt_ops_l2.VOCAB`).
+
+2. `l4-a-fine-tuning-run.json` | `screens[5].widget.how` | wrong, minor | "Submit runs 4 hidden tests." The widget has 5 tests, and the same line describes "Test 5". | `len(tests) == 5`; `grade-all.mjs` runs five. A learner counting rows sees a fifth the line did not announce. | Replace `Submit runs 4 hidden tests.` with `Submit runs 5 hidden tests.`
+
+3. `l8-dpo.json` | `screens[5].widget.how` | wrong, minor | "Submit runs 6 hidden tests." The widget has 7 tests, and the same line describes "Test 7". | `len(tests) == 7`. | Replace `Submit runs 6 hidden tests.` with `Submit runs 7 hidden tests.`
+
+4. `l6-a-reward-model.json` | `screens[5].explain.text`, `summary.ideas[2]` | imprecise, minor | The lesson presents 0.74 as the ceiling that noisy labels set. 0.74 is the true weights' score on one draw of 100 test pairs. The ceiling of this generator is higher. | Concepts script C5: on 400,000 fresh pairs from `make_pairs` the true weights score 0.819. On 100 pairs that estimate has standard error $\sqrt{0.82 \times 0.18/100} = 0.038$, so 0.74 is two standard errors low. The idea (labels cap accuracy; the fit sits at the true weights' level) is right, and `screens[6]` already says the 0.80 against 0.74 is luck. Level 4 of this course teaches the error bar that is missing here. | `screens[5].explain.text`: `The worse answer wins with chance 0.3775. Close pairs are near coin flips, so no model can call them reliably. Over many pairs the true weights score about 0.82, the ceiling; on these 100 they score 0.74, a draw with standard error 0.04.` `summary.ideas[2]`: `Noisy labels cap accuracy: the true weights score 0.74 on the 100 test pairs and about 0.82 over many. Accuracy on training pairs (0.82 for the fit) flatters the model.` Add the 0.82 to the L2 number script as a seeded simulation with a tolerance.
+
+5. `l16-judges-and-many-benchmarks.json` | `screens[8].feedback.byKey.fine` | imprecise, minor | "three of 20 can easily be chance" overstates it. | With 20 independent benchmarks and no real change, three or more significant wins has chance $P(\mathrm{Bin}(20, 0.025) \ge 3) = 0.013$; counting significant changes either way, 0.075 (concepts script C15, note). One false win is likely (0.40), three are not. The trap itself (selective reporting hides the family) stands. | Replace the line with: `That is the trap: reporting only the benchmarks that improved. Without the 17 others no correction is possible, and one of the three may well be chance.`
+
+6. `l8-dpo.json` | `screens[6].explain.text`, `screens[6].widget.options[1].why`, `screens[9].widget.options[1].why`; `review-2.json` | `items[9].widget.options[0].text` | imprecise, minor | "Drop them and nothing stops the policy drifting", "there is no leash", "the policy can drift as far as the pairs push it". Without the reference terms the loss still has a finite optimum. What is lost is the tie to the SFT model. | Derivation: without $\pi_{\text{ref}}$ the loss is $-\ln\sigma(\beta[\ln\pi(y_w) - \ln\pi(y_l)])$, whose optimum under Bradley-Terry labels is $\pi \propto e^{r/\beta}$: lesson 7's optimum with a uniform reference (an entropy bonus). Concepts script C7 confirms it from two starting points: $(0.087, 0.237, 0.644, 0.032)$ at $\beta = 1$, against $\pi^* = (0.147, 0.299, 0.541, 0.013)$. The graded keys (DPO needs the frozen reference; the optimum is no longer $\pi^*$) are right. | `l8 screens[6].explain.text`: `The reference log-ratios are where the KL penalty went. Drop them and the policy settles at $\pi \propto e^{r/\beta}$, whatever the SFT model said. Nothing then ties it to the reference.` `l8 screens[6].widget.options[1].why`: `The margin compares policy and reference on both answers. Without $\pi_{\text{ref}}$ nothing ties the policy to the SFT model.` `l8 screens[9].widget.options[1].why`: `Without the reference ratio nothing ties the policy to the SFT model.` `review-2 items[9].widget.options[0].text`: `The tie to the SFT model is gone: the pairs alone set the policy`.
+
+7. `l16-judges-and-many-benchmarks.json` | `screens[11].prose`, `screens[11].explain.text` | imprecise, minor | "the best Sharpe ratio of 200 would average about 1.37" and "beats it about one time in nine" hold for independent strategies only. The screen says "noise" and drops "independent", which `screens[7]` states for checkpoints. | Concepts script C15: 200 independent noise strategies over 4 years give 1.37 and 1 in 9; with pairwise correlation 0.5 the best averages 0.97. A fund's 200 strategies usually share positions. The bound 1.63 holds under any dependence. | `screens[11].prose`, second sentence: `If the strategies were independent noise, the best Sharpe ratio of 200 would average about 1.37, under the bound $\sqrt{2\ln N}/\sqrt T$ (T in years).` `screens[11].explain.text`: `The bound gives 1.63; the best of 200 independent noise strategies beats it about one time in nine. Ten winners of 200 are the benchmarks a model card reports: ask for the 200.`
+
+8. `l13-error-bars.json` | `screens[7]` (prose, option 0, hints 0 to 2, feedback, explain), `summary.trap` | imprecise, minor | A score of 0.841 on 500 questions cannot occur: $0.841 \times 500 = 420.5$. | 420 right is 0.840 and 421 is 0.842. The lesson's own point is that a score is a mean of 0/1 outcomes on $n$ questions. | In `screens[7]` and `summary.trap` replace `0.841` by `0.840`, `0.159` by `0.160` and `0.005` by `0.004`. Everything else on the screen stays true: $\sqrt{0.840 \times 0.160/500} = 0.0164$; the gap's standard error is $\sqrt{0.840 \times 0.160/500 + 0.836 \times 0.164/500} = 0.0233$; $0.004/0.0164 = 0.24$ is "under a third"; 0.0164 is "more than three times the gap". Update the L4 number script's literals to match.
+
+9. `l1-base-or-assistant.json` | `screens[8].widget.options[2].why` | imprecise, minor | "Only three embedding rows are added" leaves out the head. | Lesson 2 `screens[3]` adds, per new id, a row of `wte`, a column of `head_w` and an entry of `head_b`: 195 numbers, of which 96 are embedding rows. The option's point (no layer is added) is right. | Replace with: `No layer is added: only three embedding rows and three head outputs, for the special markers of the next lesson.`
+
+10. `l3-loss-masking.json` | `screens[6].explain.text`, `screens[8].explain.text`, `summary.ideas[1]` | imprecise, minor | "With 8 it is 2.05 whatever the question", "only the reply decides the loss", "a longer question never changes a reply's score". The reply's token losses are conditional on the question, so the masked loss does change with the question's content. Only its length drops out of the denominator. | $\ell_i = -\ln p_\theta(y_i \mid x, y_{<i})$ depends on $x$. The lesson's own `screens[7]` table shows it: the same reply frame scores 1.64 after one question and 0.91 after another (homework-1 tests 1 and 2). | `screens[6].explain.text`: `With 19 in the denominator the same reply losses score 0.86, and a longer question would push it lower still. With 8 they give 2.05 however long the question is.` `screens[8].explain.text`: `The denominator counts the ones in the mask, so the question's length cannot change the average.` `summary.ideas[1]`: `The masked loss divides by the mask's sum, so the question's length never enters the average: 2.05, not 0.86.`
+
+## Checked and passed (points an auditor would expect to fail)
+
+- Conventions are stated where they first matter: nats throughout; $\mathrm{KL}(\pi\|\pi_{\text{ref}})$ with the direction named and the reverse offered as a slip; Elo's "expected score" with a draw at one half; the plug-in $\hat p(1-\hat p)/n$ for a score and $n - 1$ for $s_d$, each written on the screen that uses it; two-sided tests named; McNemar's uncorrected form written out before it is asked.
+- Hypotheses kept: majority voting and the binomial sum need independent judges (stated, and the trap tests it); swap-and-average needs a slot bias that adds the same amount to the chance in both orders (stated; C10 shows a log-odds bias does not cancel exactly); Benjamini-Hochberg's guarantee is given for independent or positively dependent tests; Bonferroni for any dependence; the label-noise correction assumes one flip rate for every pair; DPO's optimum equals RLHF's "under Bradley-Terry labels".
+- Finite sample against asymptotic: the Wald interval's failure near 1 is taught with Wilson's; the `sqrt(2 ln N)` figure is called a bound and the exact average for 20 independent scores (1.87) is given beside it; the reward-model fit is separated from sampling luck (0.02 of the 0.09 gap).
+- Code that passes but teaches a wrong method: none found. The reward model is scored on held-out pairs; the SFT checkpoint is chosen on held-out conversations; `clustered_se` sums by cluster id, not by runs; `benjamini_hochberg` is the step-up rule; the REINFORCE toy puts the penalty inside the reward, which is an unbiased direction because $E[\nabla\ln\pi] = 0$.
+- Explanations that reach the right number by wrong reasoning: none found.
+
+## For a networked session (paper not reachable from the sandbox)
+
+These rest on a paper's exact figure or wording. I recall each as stated in the content, and none is contradicted by anything I could derive, but the brief does not allow a pass from memory.
+
+| file | path | figure | source to check |
+|---|---|---|---|
+| l1 | `screens[4].prose` | about 13,000 SFT prompts; 300 billion pretraining tokens | Ouyang et al. 2022, table 6; Brown et al. 2020, section 2.2 |
+| l1 | `screens[4].explain.text` | LIMA fine-tuned on 1,000 examples | Zhou et al. 2023, abstract |
+| l4 | `screens[6].explain.text` | SFT trained for 16 epochs, past the validation-loss minimum | Ouyang et al. 2022, section 3.5 |
+| l6 | `screens[9].explain.text` | labellers ranked between 4 and 9 answers per prompt | Ouyang et al. 2022, section 3.5 |
+| homework-3 | `items[2].widget.lines[6].why` | the RL stage of Constitutional AI keeps a KL penalty to a reference | Bai et al. 2022 (Constitutional AI), section 4, and the RLHF paper it follows |
+
+## Engine and inbox bullets (for the main session to copy to `docs/BACKLOG-INBOX.md`)
+
+- Validator: when a code widget's `how` says "Submit runs N hidden tests", N must equal `tests.length` (findings 2 and 3; both lines also name a test number above N).
+- Validator or number-script lint: a stated score `p` "on n questions" should make `p * n` a whole number to the decimals shown (finding 8).
+
+## Overlap with earlier reads
+
+Filled after the commit of the sections above: see the end of this file.
