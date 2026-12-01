@@ -45,7 +45,7 @@ add('l2s8-caught-nodates-to-fetch', L2, S, 8, 9, [('df = fetch(ticker, start, en
 add('l3s3-t6', L3, S, 3, 1, [('.fillna(0)', '')], 'NaN signals left in')
 add('l3s5-t1-nan', L3, S, 5, 1, [('s.fillna(0).clip(-1, 1)', 's.clip(-1, 1)')], 'NaN not filled')
 add('l3s5-t1-clip', L3, S, 5, 1, [('s.fillna(0).clip(-1, 1)', 's.fillna(0)')], 'no cap')
-add('l3s5-trunc', L3, S, 5, 'info2', [('np.round(s * max_units).astype(int)', '(s * max_units).astype(int)')], 'astype(int) truncation: first fails test 2, which has no line')
+add('l3s5-trunc', L3, S, 5, 2, [('np.round(s * max_units).astype(int)', '(s * max_units).astype(int)')], 'astype(int) truncation (audit r2 finding 1 fix: byKey.test-2 names it)')
 add('l3s5-t4-floor', L3, S, 5, 4, [('np.round(s * max_units)', 'np.floor(s * max_units)')], 'floors instead of rounding')
 add('l3s6-t2', L3, S, 6, 2, [('orders = t.diff()\n    orders.iloc[0] = t.iloc[0]            # day 0 builds its target from nothing', 'orders = t.diff().fillna(0)')], 'day 0 order left at 0')
 add('l3s6-t4-flip', L3, S, 6, 1, [('    return orders', '    flip = (t * t.shift(1)) < 0\n    orders[flip] = t[flip]\n    return orders')], 'a flip trades only the new target, -10,000 (the mistake the line names)')

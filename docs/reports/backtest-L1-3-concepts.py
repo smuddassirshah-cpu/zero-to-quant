@@ -70,7 +70,7 @@ NUM = [  # (file, widget path, key, [slip values in wrong[] order])
  ('l9-sharpe', 'screens[11].widget', lo(1.4, 1.5, 12), [math.sqrt((1 + 1.4 ** 2 / 2) / 1.5), lo(1.4, 1.5, 12) / R12]), ('l9-sharpe', 'quiz[0].widget', 0.03 / 0.9 * R252, [0.03 / 0.9 * 252, 0.03 / 0.9]),
  ('l10-drawdown-calmar', 'screens[2].widget', 1160461 / 1397068 - 1, [0, 1160461 / 1e6 - 1, 1 - 1160461 / 1397068]), ('l10-drawdown-calmar', 'screens[3].widget', 0.98 ** 5 - 1, [-0.02, -0.1, 1 - 0.98 ** 5]),
  ('l10-drawdown-calmar', 'quiz[0].widget', 200 / 250 - 1, [200 / 300 - 1, 0.2]),
- ('l11-turnover', 'screens[2].widget', 4 / 6, [3 / 6, 4 / 5]), ('l11-turnover', 'screens[3].widget', 0.9 / 5, [0.4 / 5, 2.6 / 5]), ('l11-turnover', 'screens[4].widget', 2 * 252 * 2.5e-4, [252 * 2.5e-4, 2 * 2.5e-4]),
+ ('l11-turnover', 'screens[2].widget', 4 / 6, [3 / 6, 4 / 5]), ('l11-turnover', 'screens[3].widget', 0.9 / 5, [0.4 / 5, 2.6 / 5]), ('l11-turnover', 'screens[4].widget', 2 * 252 * 2.5e-4, [252 * 2.5e-4, 2 * 2.5e-4, 15 / 8 * 252 * 2.5e-4]),
  ('l11-turnover', 'screens[6].widget', 252 / 1260 * 2.5, [2.5, 252 * 2.5]), ('l11-turnover', 'quiz[0].widget', 2 / 4, [1 / 4, 2 / 3]), ('l11-turnover', 'quiz[2].widget', 2 / 0.25, [2 * 0.25]),
  ('l12-benchmark', 'screens[3].widget', (0.0166 - 0.0138 * 0.0035) / 100 * 252, [(0.0166 - 0.0138 * 0.0035) / 100, (0.0166 - 0.0035) / 100 * 252]),
  ('l12-benchmark', 'screens[4].widget', 3 / 6, [3 / 8, 5 / 8]), ('l12-benchmark', 'quiz[1].widget', (0.05 - 1.2 * 0.04) / 100 * 252, [(0.05 - 0.04) / 100 * 252]),
