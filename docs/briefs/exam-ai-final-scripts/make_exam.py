@@ -1053,8 +1053,8 @@ D.append(item(
 doc = {
     'id': 'mock-ai-final',
     'name': 'AI strand final',
-    'style': 'research',
-    'models': 'A stage exit test over all six AI topics, set as the closing exam of the optional AI strand; no outside test uses this format.',
+    'style': 'ai',
+    'strand': 'ai',
     'description': 'The final for the optional AI strand, outside the four stage exams. It covers all six AI topics in four papers, each on its own clock. '
                    'Paper A is foundations: neurons, information, backpropagation and first language models. Paper B is deep learning. '
                    'Paper C is reinforcement learning and language models. Paper D is interpretability, papers, safety and interviews. '
