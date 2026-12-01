@@ -57,11 +57,11 @@
           },
           {
             "id": "cost",
-            "text": "Subtract costs, at several levels"
+            "text": "Fix the cost levels to charge, before any P&L is seen"
           },
           {
             "id": "wf",
-            "text": "Run the walk-forward P&L and deflate its Sharpe by the trial count"
+            "text": "Run the walk-forward P&L at those costs and deflate its Sharpe by the trial count"
           },
           {
             "id": "write",
@@ -469,9 +469,21 @@
             "call": "_run(11)['dsr']",
             "expect": "0.6058",
             "compare": "isclose"
+          },
+          {
+            "call": "_run(10)['net_sharpe']",
+            "expect": "1.7542",
+            "compare": "isclose"
           }
         ],
-        "how": "Check runs 8 hidden tests: every key for seed 7 and two for seed 11. Each seed runs once, about 2 s a run. Expected values come from running the solution in Pyodide, rounded to 4 places. `make_prices`, `tb_label`, `features`, `bet_size`, `sharpe` and `dsr` are already defined. The first run loads scikit-learn, NumPy and SciPy, which takes 10 to 30 seconds."
+        "how": "Check runs 9 hidden tests: every key for seed 7, two for seed 11 and the net Sharpe for seed 10, whose first position is not 0. Each seed runs once, about 2 s a run. Expected values come from running the solution in Pyodide, rounded to 4 places. `make_prices`, `tb_label`, `features`, `bet_size`, `sharpe` and `dsr` are already defined. The first run loads scikit-learn, NumPy and SciPy, which takes 10 to 30 seconds.",
+        "mutants": [
+          {
+            "source": "from sklearn.linear_model import LogisticRegression\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.ensemble import GradientBoostingClassifier\nfrom scipy.stats import skew, kurtosis\n\nH, WIDTH, COST_BP = 10, 0.03, 5\n\ndef study_pipeline(seed):\n    prices = make_prices(seed)\n    days = list(range(20, len(prices) - H))          # every day with 20 days behind, H ahead\n    X = features(prices)[days]\n    y = np.array([tb_label(prices, t, WIDTH, H) for t in days])\n    rets = np.diff(np.log(prices))                     # rets[t]: close t to close t + 1\n    models = {\"logistic\": lambda: make_pipeline(StandardScaler(), LogisticRegression(C=1.0)),\n              \"boosting\": lambda: GradientBoostingClassifier(n_estimators=25, max_depth=2, random_state=0)}\n    results = {}\n    for name, make in models.items():\n        p = np.full(len(days), np.nan)\n        for start in range(300, len(days), 90):        # walk forward: test blocks of 90 days\n            stop = min(start + 90, len(days))\n            train = np.arange(0, start - H)              # purge: labels must end before the test block\n            m = make().fit(X[train], y[train])\n            p[start:stop] = m.predict_proba(X[start:stop])[:, 1]\n        test = np.arange(300, len(days))\n        size = np.array([bet_size(v) for v in p[test]])\n        pos = np.round(np.convolve(size, np.ones(H) / H)[:len(size)] * 10) / 10   # average active bets, steps of 0.1\n        r_next = rets[np.array(days)[test]]\n        gross = pos * r_next\n        net = gross - COST_BP / 1e4 * np.abs(np.diff(pos, prepend=pos[0]))\n        results[name] = dict(p=p[test], y=y[test], gross=gross, net=net)\n    best = max(results, key=lambda k: sharpe(results[k][\"net\"]))\n    b = results[best]\n    n = len(b[\"net\"])\n    return {\"model\": best,\n            \"hit_rate\": round(float(np.mean((b[\"p\"] > 0.5) == (b[\"y\"] == 1))), 4),\n            \"base_rate\": round(float(np.mean(b[\"y\"])), 4),\n            \"gross_sharpe\": round(sharpe(b[\"gross\"]), 4),\n            \"net_sharpe\": round(sharpe(b[\"net\"]), 4),\n            \"dsr\": round(dsr(sharpe(b[\"net\"]), n, float(skew(b[\"net\"])), float(kurtosis(b[\"net\"], fisher=False)), len(models)), 4)}\n",
+            "test": 9,
+            "symptom": "no cost on entering the first position: seed 10 nets 1.755"
+          }
+        ]
       },
       "hints": [
         {
@@ -590,7 +602,7 @@
         "generic": "Not quite right. Work each line from the printed output."
       },
       "explain": {
-        "text": "Against the majority-class guess the model gains 2.2 points of accuracy. Costs take 0.04 off the Sharpe because sizes are averaged and rounded. A DSR of 0.41 means the result is about as likely luck as not."
+        "text": "Against the majority-class guess the model gains 2.2 points of accuracy. Costs take 0.04 off the Sharpe because sizes are averaged and rounded. A DSR of 0.41 means the Sharpe is below what the better of two noise trials is expected to show."
       }
     },
     {

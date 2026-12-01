@@ -160,13 +160,6 @@
             "tol": {
               "abs": 0.0015
             }
-          },
-          {
-            "id": "bonf",
-            "value": 0.95,
-            "tol": {
-              "abs": 0.0005
-            }
           }
         ]
       },
@@ -450,7 +443,7 @@
       "widget": {
         "kind": "longform",
         "prompt": "Write up the seed-11 run of `full_study` at 5 bp in the l12 template. Give the question, data and method, and a results table gross and net at 5, 10 and 20 bp. The net Sharpes are 0.76, 0.71 and 0.59; gross is 0.82. Then give the trial count, the DSR with the calculation shown, what failed, next steps and a verdict. Run facts: hit rate 0.5683, base rate 0.5277, 271 test days and effective $n$ 28. Daily net P&L has skew −0.17 and kurtosis 8.56, and two configurations were tried.",
-        "model": "**Question.** Can three price features predict a 10-day triple-barrier label (±3%) on one synthetic share? They are the 5-day return, the 20-day return and the ratio of 5-day to 20-day volatility. Would trading it pay after costs?\n\n**Data.** 600 days of seeded synthetic prices (seed 11): a slow AR(1) drift plus daily noise of 1%. The data are synthetic, so nothing here is evidence about a real market.\n\n**Method.** Labels: 1 if the upper barrier is touched first, or the price is higher at day 10. Features use only data up to each close. Walk-forward: test blocks of 90 days from row 300 (271 test days). Each block trains on all earlier rows minus a 10-day purge. Two configurations, logged before the first run: scaled logistic regression ($C = 1$) and gradient boosting (25 trees, depth 2). Positions: the AFML size $2\\Phi(z) - 1$, averaged over the 10 open bets and rounded to 0.1. Costs charged on every change in position.\n\n**Results.**\n\n| | Value |\n|---|---|\n| Model kept | logistic |\n| Hit rate / base rate | 0.568 / 0.528 (majority guess 0.528) |\n| Sharpe gross | 0.82 |\n| Net at 5 / 10 / 20 bp | 0.76 / 0.71 / 0.59 |\n| Trials | 2 |\n| DSR at 5 bp | 0.61 |\n| Effective $n$ | 28 of 271 days |\n\n**DSR.** Daily Sharpe $0.7631/\\sqrt{252} = 0.0481$. With $N = 2$ and $V = 1/270$: $E[\\max] = 0.0609 \\times 0.5772 \\times \\Phi^{-1}(1 - \\tfrac{1}{2e}) = 0.0609 \\times 0.5772 \\times 0.900 = 0.0316$. Skew −0.17, kurtosis 8.56, so $\\hat\\sigma_{SR} = \\sqrt{(1 + 0.17 \\times 0.0481 + 1.89 \\times 0.0481^2)/270} = 0.0612$. $z = (0.0481 - 0.0316)/0.0612 = 0.27$, DSR $= \\Phi(0.27) = 0.61$. Even against zero, the PSR is only 0.78.\n\n**What failed.** Boosting was tried and dropped: its net Sharpe was below logistic's on the same folds. The hit rate beat the majority-class guess by 4.1 points, on only 28 independent labels. That edge has a standard error of about 9 points. The DSR of 0.61 means a net Sharpe of 0.76 is not evidence of skill. Daily P&L is autocorrelated because positions average 10 days of bets. So the daily $n$ of 271 flatters even this DSR.\n\n**Next.** Fix the rule now and test it, unchanged, on a new seed or a later period, counted as trial 3. Lengthen the test period until the effective $n$ exceeds 100. Do not tune on these 271 days again.\n\n**Verdict.** No reliable edge found. Do not trade.",
+        "model": "**Question.** Can three price features predict a 10-day triple-barrier label (±3%) on one synthetic share? They are the 5-day return, the 20-day return and the ratio of 5-day to 20-day volatility. Would trading it pay after costs?\n\n**Data.** 600 days of seeded synthetic prices (seed 11): a slow AR(1) drift plus daily noise of 1%. The data are synthetic, so nothing here is evidence about a real market.\n\n**Method.** Labels: 1 if the upper barrier is touched first, or the price is higher at day 10. Features use only data up to each close. Walk-forward: test blocks of 90 days from row 300 (271 test days). Each block trains on all earlier rows minus a 10-day purge. Two configurations, logged before the first run: scaled logistic regression ($C = 1$) and gradient boosting (25 trees, depth 2). Positions: the AFML size $2\\Phi(z) - 1$, averaged over the 10 open bets and rounded to 0.1. Costs charged on every change in position.\n\n**Results.**\n\n| | Value |\n|---|---|\n| Model kept | logistic |\n| Hit rate / base rate | 0.568 / 0.528 (majority guess 0.528) |\n| Sharpe gross | 0.82 |\n| Net at 5 / 10 / 20 bp | 0.76 / 0.71 / 0.59 |\n| Trials | 2 |\n| DSR at 5 bp | 0.61 |\n| Effective $n$ | 28 of 271 days |\n\n**DSR.** Daily Sharpe $0.7631/\\sqrt{252} = 0.0481$. With $N = 2$ and $V = 1/270$: $E[\\max] = 0.0609 \\times 0.5772 \\times \\Phi^{-1}(1 - \\tfrac{1}{2e}) = 0.0609 \\times 0.5772 \\times 0.900 = 0.0316$. Skew −0.17, kurtosis 8.56, so $\\hat\\sigma_{SR} = \\sqrt{(1 + 0.17 \\times 0.0481 + 1.89 \\times 0.0481^2)/270} = 0.0612$. $z = (0.0481 - 0.0316)/0.0612 = 0.27$, DSR $= \\Phi(0.27) = 0.61$. Even against zero, the PSR is only 0.78.\n\n**What failed.** Boosting was tried and dropped: its net Sharpe was below logistic's on the same folds. The hit rate beat the majority-class guess by 4.1 points, on only 28 independent labels. That edge has a standard error of about 9 points. The DSR of 0.61 means a net Sharpe of 0.76 is not evidence of skill.\n\n**Next.** Fix the rule now and test it, unchanged, on a new seed or a later period, logged as a confirmation run. Lengthen the test period until the effective $n$ exceeds 100. Do not tune on these 271 days again.\n\n**Verdict.** No reliable edge found. Do not trade.",
         "rubric": [
           {
             "points": 1,
@@ -474,7 +467,7 @@
           },
           {
             "points": 1,
-            "text": "Next steps framed as a fixed test on new data, counted in the trial log"
+            "text": "Next steps framed as a fixed test on new data, recorded in the trial log as a confirmation run"
           },
           {
             "points": 1,

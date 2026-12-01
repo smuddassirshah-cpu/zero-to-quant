@@ -189,9 +189,10 @@ check(len(TESTS) == 14 and len(W["examples"]) == 1 and len(TESTS) > len(W["examp
 check(W["examples"][0] in TESTS, "the example is test 1 and is also a hidden test")
 check("14 hidden tests" in W["how"] and "12 shares" in W["how"], "`how` states 13 tests and 12 shares")
 check("k = 5" in bykey["test-11"] and "return_rank(df, 5)" in TESTS[10]["call"], "test 11 uses k = 5")
-check("15th date" in bykey["test-10"] and "[14]" in TESTS[9]["setup"], "test 10 changes closes after the 15th date")
+check("[14]" in TESTS[9]["setup"], "test 10 changes closes after the 15th date")
 check("`k = 2`" in bykey["test-5"] and "return_rank(df, 2)" in TESTS[4]["call"], "test 5 uses k = 2")
-check(set(bykey) == {"test-%d" % i for i in range(1, 15)}, "a byKey line for each of the 14 tests")
+# audit 14 fix pass: no recorded mistake first fails test 10 or test 12, so those two lines were removed
+check(set(bykey) == {"test-%d" % i for i in range(1, 15) if i not in (10, 12)}, "a byKey line for each test a recorded mistake first fails")
 
 print("checks failed:", len(FAILS))
 raise SystemExit(1 if FAILS else 0)

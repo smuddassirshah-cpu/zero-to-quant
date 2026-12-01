@@ -5,7 +5,7 @@
   "minutes": 15,
   "objectives": [
     "Apply fractional differencing and choose its order.",
-    "Pick the smallest $d$ that passes a stationarity rule, fitted on training data."
+    "Pick the smallest $d$ that passes a stated rule, fitted on training data."
   ],
   "skills": [
     "fm-features"
@@ -2554,7 +2554,7 @@
         "generic": "Not quite. Watch the caption and the shape as $d$ passes 0.3, 0.5 and 0.8."
       },
       "explain": {
-        "text": "Somewhere between the level and the return there are lines that have lost the trend but still track the level. At $d = 0.4$ the correlation is 0.864; at $d = 1$ it is 0.036. This lesson finds that middle and chooses it with a rule.",
+        "text": "Somewhere between the level and the return there are lines that have lost most of the trend but still track the level. At $d = 0.4$ the correlation is 0.864; at $d = 1$ it is 0.036. This lesson finds that middle and chooses it with a rule.",
         "canvas": {
           "params": {
             "d": 0.4
@@ -3083,7 +3083,7 @@
       "type": "ladder",
       "difficulty": 2,
       "title": "The smallest d that passes",
-      "prose": "We need a stationarity score. The **variance ratio** compares 20-day changes with 1-day changes: $$\\text{VR} = \\frac{\\text{Var}(x_{t+20} - x_t)}{20\\,\\text{Var}(x_{t+1} - x_t)}.$$ A random walk gives 1; noise gives $1/20$. Our rule: pass when VR is below 0.2.",
+      "prose": "We need a score for how walk-like a series still is. The **variance ratio** compares 20-day changes with 1-day changes: $$\\text{VR} = \\frac{\\text{Var}(x_{t+20} - x_t)}{20\\,\\text{Var}(x_{t+1} - x_t)}.$$ A random walk gives 1; noise gives $1/20$. Our rule: pass when VR is below 0.2.",
       "canvas": {
         "kind": "plane",
         "params": {
@@ -3492,7 +3492,7 @@
             "id": "habit",
             "region": {
               "x": [
-                0.93,
+                0.98,
                 1.05
               ],
               "y": [
@@ -3518,8 +3518,8 @@
             "id": "later",
             "region": {
               "x": [
-                0.43000000000000005,
-                0.92
+                0.43,
+                0.97
               ],
               "y": [
                 -1,
@@ -3557,7 +3557,7 @@
         }
       },
       "explain": {
-        "text": "Memory falls and stationarity rises as $d$ grows, so the best $d$ is the first that passes. Here that is 0.4, with correlation 0.864; $d = 1$ keeps 0.036. The formal test, ADF, comes in the time-series course.",
+        "text": "Memory falls and the series gets less walk-like as $d$ grows, so we take the first $d$ that passes: 0.4, with correlation 0.864. VR is a rule of thumb for persistence, not a stationarity test: the fixed window leaves 7% of the level in the $d = 0.4$ series. The formal test, ADF, comes in the time-series course.",
         "canvas": {
           "points": {
             "pick": {
@@ -3672,10 +3672,22 @@
             "call": "memory_kept(x, smallest_d(x, grid, vr, 0.2))",
             "expect": "0.529",
             "compare": "isclose"
+          },
+          {
+            "setup": "x = make_logprice(5)",
+            "call": "smallest_d(x, grid, lambda y: round(vr(y), 3), 0.224)",
+            "expect": "0.4"
           }
         ],
-        "how": "Check runs 8 hidden tests on `make_logprice(5)` and `make_logprice(11)`. They check correlations rounded to 3 places and the first passing $d$ at cutoffs 0.2 and 0.25. They also expect `None` when nothing passes. The first run loads NumPy, which takes a few seconds.",
-        "prelude": "import numpy as np\n\ndef make_logprice(seed, n=1500):\n    \"\"\"Seeded log price: a random walk with drift, 0.04% a day on average, 1.2% daily sd.\"\"\"\n    rng = np.random.default_rng(seed)\n    return np.log(100) + np.cumsum(0.0004 + 0.012 * rng.standard_normal(n))\n\ndef ffd_weights(d, threshold):\n    \"\"\"Weights w_0, w_1, ... kept while |w_k| >= threshold.\"\"\"\n    w, k = [1.0], 1\n    while k < 100000:\n        nxt = -w[-1] * (d - k + 1) / k\n        if abs(nxt) < threshold:\n            break\n        w.append(nxt)\n        k += 1\n    return np.array(w)\n\ndef frac_diff(x, d, threshold=1e-4):\n    x = np.asarray(x, dtype=float)\n    w = ffd_weights(d, threshold)\n    out = np.full(len(x), np.nan)\n    if len(w) <= len(x):\n        out[len(w) - 1:] = np.convolve(x, w, mode='valid')\n    return out\n\ndef vr(y, k=20):\n    \"\"\"Variance ratio: var of k-day changes over k times var of 1-day changes.\"\"\"\n    y = np.asarray(y, dtype=float)\n    y = y[~np.isnan(y)]\n    return float(np.var(y[k:] - y[:-k]) / (k * np.var(y[1:] - y[:-1])))\n\ngrid = [round(0.05 * i, 2) for i in range(21)]\n"
+        "how": "Check runs 9 hidden tests on `make_logprice(5)` and `make_logprice(11)`. They check correlations rounded to 3 places and the first passing $d$ at cutoffs 0.2 and 0.25. They also expect `None` when nothing passes, and a score equal to the cutoff to fail. The first run loads NumPy, which takes a few seconds.",
+        "prelude": "import numpy as np\n\ndef make_logprice(seed, n=1500):\n    \"\"\"Seeded log price: a random walk with drift, 0.04% a day on average, 1.2% daily sd.\"\"\"\n    rng = np.random.default_rng(seed)\n    return np.log(100) + np.cumsum(0.0004 + 0.012 * rng.standard_normal(n))\n\ndef ffd_weights(d, threshold):\n    \"\"\"Weights w_0, w_1, ... kept while |w_k| >= threshold.\"\"\"\n    w, k = [1.0], 1\n    while k < 100000:\n        nxt = -w[-1] * (d - k + 1) / k\n        if abs(nxt) < threshold:\n            break\n        w.append(nxt)\n        k += 1\n    return np.array(w)\n\ndef frac_diff(x, d, threshold=1e-4):\n    x = np.asarray(x, dtype=float)\n    w = ffd_weights(d, threshold)\n    out = np.full(len(x), np.nan)\n    if len(w) <= len(x):\n        out[len(w) - 1:] = np.convolve(x, w, mode='valid')\n    return out\n\ndef vr(y, k=20):\n    \"\"\"Variance ratio: var of k-day changes over k times var of 1-day changes.\"\"\"\n    y = np.asarray(y, dtype=float)\n    y = y[~np.isnan(y)]\n    return float(np.var(y[k:] - y[:-k]) / (k * np.var(y[1:] - y[:-1])))\n\ngrid = [round(0.05 * i, 2) for i in range(21)]\n",
+        "mutants": [
+          {
+            "source": "import numpy as np\n\ndef memory_kept(x, d):\n    y = frac_diff(x, d)\n    ok = ~np.isnan(y)\n    return round(float(np.corrcoef(y[ok], x[ok])[0, 1]), 3)\n\ndef smallest_d(x, ds, stat_fn, cutoff):\n    for d in ds:\n        y = frac_diff(x, d)\n        if stat_fn(y[~np.isnan(y)]) <= cutoff:\n            return d\n    return None\n",
+            "test": 9,
+            "symptom": "`<=` lets a score equal to the cutoff pass: returns 0.35, whose VR rounds to 0.224"
+          }
+        ]
       },
       "hints": [
         {
@@ -3699,7 +3711,7 @@
         "generic": "Some tests failed. Correlate only where `y` exists, and test the cutoff with a strict `<`."
       },
       "explain": {
-        "text": "Looping from small $d$ upwards returns the first pass, which is the most memory a passing series can keep. A stricter cutoff only moves the answer up the grid. Seed 11 gives a different $d$: the choice depends on the data, so it is fitted on training data only.",
+        "text": "Looping from small $d$ upwards returns the first pass, which is the most memory a passing series can keep. A stricter cutoff only moves the answer up the grid. Seed 2 passes at 0.35, not 0.4: the choice depends on the data, so it is fitted on training data only.",
         "canvas": {
           "highlight": {
             "rows": [
@@ -4313,8 +4325,8 @@
             ],
             [
               "Price over 200-day mean − 1",
-              "",
-              "yes"
+              "0.420",
+              "no (VR 1.09)"
             ]
           ]
         },
@@ -4327,7 +4339,7 @@
         "options": [
           {
             "id": "practical",
-            "text": "A ratio to a long moving average is simpler and carries similar memory, with no $d$ or threshold to choose",
+            "text": "A ratio to a long moving average is simpler and keeps part of the same memory, with no $d$ or threshold to choose",
             "correct": true
           },
           {
@@ -4337,8 +4349,8 @@
           },
           {
             "id": "nonstat",
-            "text": "The $d = 0.4$ series is not stationary",
-            "why": "It passes the rule we set: VR 0.185 is below 0.2."
+            "text": "The $d = 0.4$ series fails the VR rule",
+            "why": "It passes: VR 0.185 is below 0.2."
           },
           {
             "id": "trees",
@@ -4365,14 +4377,14 @@
         }
       ],
       "feedback": {
-        "correct": "Correct. Fractional differencing is a real tool, but ratios to long averages capture much of the same memory with fewer choices.",
+        "correct": "Correct. Fractional differencing is a real tool, but ratios to long averages capture part of the same memory with fewer choices.",
         "generic": "Not quite. Think about what a simpler feature already gives the tree.",
         "byKey": {
           "nonstat": "It passes the rule. The issue is cost against a simpler rival."
         }
       },
       "explain": {
-        "text": "Each extra choice ($d$, threshold, test, the 1,000-day warm-up) is one more thing to fit and defend. A ratio to a 200-day mean gives a tree much of the same 'stretched or cheap' signal. Use fractional differencing when you have long histories and a model that needs the level.",
+        "text": "Each extra choice ($d$, threshold, test, the 281-day warm-up) is one more thing to fit and defend. A ratio to a 200-day mean gives a tree part of the same 'stretched or cheap' signal, and it is stationary although it fails our VR rule. Use fractional differencing when you have long histories and a model that needs the level.",
         "canvas": {
           "highlight": {
             "rows": [
@@ -4388,7 +4400,7 @@
     "ideas": [
       "Levels ($d = 0$) keep memory and drift; returns ($d = 1$) are stationary and forget. Fractional $d$ sits between.",
       "Weights follow $w_k = -w_{k-1}(d - k + 1)/k$; a fixed-width window drops weights below a threshold.",
-      "Choose the smallest $d$ that passes a stated test, on training data. Our seeded walk passes VR at $d = 0.4$ with correlation 0.864."
+      "Choose the smallest $d$ that passes a stated rule, on training data. VR below 0.2 is a persistence rule, not a stationarity test; our seeded walk passes it at $d = 0.4$ with correlation 0.864."
     ],
     "formula": {
       "name": "Fractional differencing",
@@ -4496,7 +4508,7 @@
           {
             "id": "fine",
             "text": "Nothing: $d$ is a property of the series",
-            "why": "$d$ depends on the data it is fitted on: seed 5 and seed 11 give different answers."
+            "why": "$d$ depends on the data it is fitted on: seed 5 gives 0.4 and seed 2 gives 0.35."
           },
           {
             "id": "short",
