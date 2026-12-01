@@ -7,7 +7,8 @@ A check that fails because the content is wrong stays failing (it is then a find
 
 Run from the repo root (about 8 minutes, one thread):
     OMP_NUM_THREADS=1 <venv python> docs/reports/ensembles-L1-3-concepts-r4.py
-Prints one line per failure and one count line. Exit 0 when every check passes.
+Prints one line per failure and one count line. Exit 0 when every check passes. At the blind commit 8 checks fail, all on content: findings 2, 3 and 4 of
+docs/reviews/audit-ensembles-1-3-r4.md (one, one and six sites).
 
 Sections: A decision trees (l1 to l4, review-1, homework-1, problems-1); B averaging (l5 to l8, review-2,
 homework-2, problems-2); C boosting (l9 to l12, review-3, homework-3, problems-3); D how-line counts of every
@@ -166,9 +167,10 @@ check('l2.s6 key, slips, ceilings', close(w['answer'], gini([10, 6, 4]), 1e-9) a
 w = at(l2, 'screens', 7, 'widget'); hA = ent([15, 5]); igB = 1 - (30 * ent([10, 20]) + 10 * 0) / 40
 check('l2.s7 key and slips', close(w['answer'], 1 - hA, 5e-4) and close(wrong_by_id(w)['sum']['value'], 2 - 2 * round(hA, 3), 5e-4) and close(wrong_by_id(w)['child']['value'], hA, 5e-4))
 check('l2.s7 B information gain 0.311 quoted', close(igB, 0.311, 5e-4) and 0.311 in nums(at(l2, 'screens', 7, 'feedback', 'correct')) and 0.311 in nums(at(l2, 'screens', 7, 'explain', 'text')))
-# the slip line for 0.378 must describe a computation that gives 0.378 (finding 1 if it does not)
-fb = at(l2, 'screens', 7, 'feedback', 'byKey', 'sum')
-check('l2.s7 byKey.sum names a computation that yields its slip value 0.378', not fb.startswith('You subtracted 0.811 without weighting'), 'the named mistake, 1 - 0.811 - 0.811, gives -0.622; 0.378 is (1 - 0.811) + (1 - 0.811)')
+# the slip line for 0.378 quotes the computation it attributes to the learner; that computation gives the slip value
+# (blind finding 1 read the words alone, 1 - 0.811 - 0.811; withdrawn after the overlap read: the line's own formula is 2 - 2 x 0.811)
+fb = at(l2, 'screens', 7, 'feedback', 'byKey', 'sum'); mfb = re.search(r'not \$(\d) - (\d) \\times ([\d.]+)\$', fb)
+check('l2.s7 byKey.sum quotes a computation that yields its slip value 0.378', bool(mfb) and close(int(mfb.group(1)) - int(mfb.group(2)) * float(mfb.group(3)), wrong_by_id(w)['sum']['value'], 5e-4) and close(2 * (1 - round(hA, 3)), wrong_by_id(w)['sum']['value'], 5e-4), fb)
 # l2 s7 explain: Monte Carlo of the two empirical rates on the lesson's own loan generator
 def gains_all(X, y):
     out = []; n = len(y); P = [n - y.sum(), y.sum()]

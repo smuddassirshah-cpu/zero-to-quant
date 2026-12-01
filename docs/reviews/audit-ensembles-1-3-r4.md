@@ -23,19 +23,19 @@ Also `course.json` (level map), `app/content/curriculum.json` (stage) and the le
 
 ## Ledger and script summary
 
-- Ledger: `docs/reports/audit-ensembles-1-3-r4-ledger.md`, 3,740 rows. Verdicts: correct 3,729, imprecise 11, wrong 0, misleading 0, unverified 0. The 11 imprecise rows are the sites of the five findings below.
-- Concepts script: `docs/reports/ensembles-L1-3-concepts-r4.py`, 318 checks, each reading the JSON at its path. It takes about five minutes on one thread. Exit code 1: 9 checks fail, all on content (findings 1 to 4, six of them the six `how` lines of finding 4). Finding 5 is a timing claim and is measured with `grade-all --timing`, not in the script.
-- Named mistakes: every `byKey.test-N` line (14 lines in 8 widgets) was replayed twice. Once under Pyodide 0.27.7 through the page grader (`grade-all --code` on temporary copies carrying my own mutants), and once in section E of the script. Each named mistake first fails the test its line names. There is no `byKey.error` line.
+- Ledger: `docs/reports/audit-ensembles-1-3-r4-ledger.md`, 3,740 rows. Verdicts: correct 3,731, imprecise 9, wrong 0, misleading 0, unverified 0. The 9 imprecise rows are the sites of findings 2, 3 and 4. (At the blind commit `c3ce2b3` the count was 3,729 and 11; the two extra rows belonged to findings 1 and 5, withdrawn below.)
+- Concepts script: `docs/reports/ensembles-L1-3-concepts-r4.py`, 318 checks, each reading the JSON at its path. It takes about five minutes on one thread. Exit code 1: 8 checks fail, all on content (finding 2, finding 3 and the six `how` lines of finding 4).
+- Named mistakes: every `byKey.test-N` line (14 lines in 8 widgets) was replayed twice. Once under Pyodide 0.27.7 through the page grader (`grade-all --code` on temporary copies carrying my own mutants), and once in section E of the script. Each line is reached by a program that first fails the test it names. There is no `byKey.error` line.
 
 ## Verdict
 
 | severity | serious | minor | total |
 |---|---|---|---|
 | wrong | 0 | 0 | 0 |
-| imprecise | 0 | 5 | 5 |
+| imprecise | 0 | 3 | 3 |
 | misleading | 0 | 0 | 0 |
 
-No `wrong` in the three levels, and none in the round 3 fix. Five minor imprecisions: one slip line whose words do not give its value, one "has 16 leaves" that is an upper bound, one option about an attribute the lesson's model does not have, six `how` lines whose test breakdown misreads, and one timing phrase.
+No `wrong` in the three levels, and none in the round 3 fix. Three minor imprecisions: a "has 16 leaves" that is an upper bound, an option about an attribute the lesson's model does not have, and six `how` lines whose breakdown of the tests misreads. Two blind findings (1 and 5) are withdrawn and not counted; their text is kept below with the reason.
 
 ## What was checked
 
@@ -54,7 +54,7 @@ No `wrong` in the three levels, and none in the round 3 fix. Five minor imprecis
    - lesson 10: stumps score 0.91 to 1.48 times the variance of $y$ on 60 `make_regime` seeds; depth 2 is below them on all.
    - lesson 11: the right monotone rule costs at most 0.004 of log loss on 40 seeds and the reversed rule at least 0.06; with a random validation fraction on noise the later test is worse than the base rate on 30 of 30 series.
    - lesson 12: on 30 threshold panels the forest beats logistic on 80% and boosting on 77%; the best tree clears two standard errors on 30%.
-5. `how` lines: the stated test count of all 44 code widgets against `tests`, and every stated count of trees, models, stumps and seconds (61, 150, 300, 200 trees; 15 and 6 models; at most 200 trees per fit; up to 300 stumps). Seconds were read from `grade-all --code --timing --jobs 1` under Pyodide.
+5. `how` lines: the stated test count of all 44 code widgets against `tests`, and every stated count of trees, models, stumps and seconds (61, 150, 300, 200 trees; 15 and 6 models; at most 200 trees per fit; up to 300 stumps). Seconds were read from `grade-all --code --timing --jobs 1` under Pyodide; the first run shared the machine with my simulations, so its figures are upper bounds (see finding 5).
 6. scikit-learn behaviour stated in the text: tie-breaking by `random_state`, `<=` goes left, stratified unshuffled folds for an integer `cv`, `ccp_alpha` pruning at a break-even value, the OOB warning and rows of zeros, classifier and regressor `max_features` defaults, `validation_score_` and `n_iter_`, `monotonic_cst`, `TimeSeriesSplit` with `gap`.
 7. Course pointers: the nine lesson titles the text cites exist in the named courses (estimation l11, limits-thm l9, stat-learning l2, l9, l13, l14, validation l5, l6, l7, l9, l12), and every "screen N", "part N" and "lesson N" pointer inside the course leads to the screen it describes.
 8. Code that teaches a method: no solution tunes on the test set or looks ahead; homework-1 and homework-2 tune on training rows only, lesson 12 stops boosting in time order.
@@ -71,20 +71,20 @@ Range `1896024..b486dfe`, content strings only. Every new or changed sentence is
 | `homework-1.json` `items[4].feedback.byKey.test-9` | A query exactly at a threshold goes left: test with `<=` in `predict_one` | correct | Named mistake replayed: first failing test is 9. |
 | `homework-2.json` `items[6].explain.text` | Every stump splits on the same strong feature, risk rising the same way; the vote of 500 is one cut on it | correct | 100 bagged stumps on book 1: the vote changes once along a leverage grid (script `h2.stumps`); all bootstrap stumps split on leverage. |
 | `l12-trees-on-returns.json` `screens[4].widget.how` | Tests 1 to 3 each fit 15 small models and test 4 fits 6 | correct | 5 folds by 3 models, and 2 folds by 3 models (script D). |
-| same line | "a few seconds in all" (phrase kept by the fix) | imprecise, minor | 3.6, 3.2, 2.8 and 1.1 s under Pyodide, 10.7 s in all. Finding 5. |
+| same line | "a few seconds in all" (phrase kept by the fix) | correct | 1.3, 1.1, 1.0 and 0.4 s under Pyodide on an idle machine, 3.8 s in all. My blind figure of 10.7 s was taken under load; see finding 5, withdrawn. |
 | `l4-predicting-numbers.json` `screens[5].widget.options[3].why` | On fresh seeds the line wins on `make_linear` about 19 times in 20; the tree wins on `make_step` about 9 in 10 | correct | 95.7% and 87.8% over 2,000 fresh seeds each. |
 | `l4-predicting-numbers.json` `screens[7].widget.tests[3]`, `widget.how` | 4 hidden tests; a training row exactly at the threshold; the split at 26.0 matches scikit-learn's root | correct | Solution passes, starter fails; scikit-learn's root threshold is 26.02, the same partition. |
 | `l4-predicting-numbers.json` `screens[7].feedback.byKey.test-4` | The row at $x = 2$ belongs to the left leaf only; the right leaf is just 100 | correct | Building the right leaf with `>=` first fails test 4 (grade-all, script E). |
 | `l5-bagging.json` `screens[7].hints[1].text` | Whatever the resample, every stump splits on leverage and calls the high side riskier | correct | 1,000 bootstrap stumps, no exception. |
 | `l5-bagging.json` `screens[7].explain.text` | Their vote is one cut: 0.2660 to 0.2585 | correct | Refit: single stump 0.2660, 100 bagged stumps 0.2585. |
 | `l6-random-forest.json` `screens[8].widget.options[2].why` | "Look at the last row: a mean vote of 0.934 against 96% defaulted." | correct | The 0.9 to 1.0 row is the last of the table. |
-| `l7-out-of-bag.json` `screens[7].widget.how` | The longest test grows 300 trees and takes a few seconds at most | correct | 50 + 5 × 50 = 300; 2.1 s under Pyodide. |
+| `l7-out-of-bag.json` `screens[7].widget.how` | The longest test grows 300 trees and takes a few seconds at most | correct | 50 + 5 × 50 = 300; 0.9 s by the fixer's timing, 2.1 s on my loaded run. |
 
-No `wrong` in the fix pass. One minor imprecision, a phrase the fix left in place.
+No `wrong`, `imprecise` or `misleading` in the fix pass: all 14 rows are correct.
 
 ## Findings
 
-1. `l2-good-split.json` | `screens[7].feedback.byKey.sum` | imprecise, minor | The line says "You subtracted 0.811 without weighting each side by one half". That mistake gives $1 - 0.811 - 0.811 = -0.622$, not the slip value 0.378. | The slip 0.378 is $2 - 2 \times 0.811$, the two sides' separate drops added, as the line's own formula admits. Recomputed in the script (`l2.s7 byKey.sum`). The key 0.189 and the other slip are right. | Paste: "You added the two sides' drops, $(1 - 0.811) + (1 - 0.811)$. Weight each side by one half instead: the gain is $1 - 0.811$." Basis: $(1 - 0.811) + (1 - 0.811) = 0.378$.
+1. **Withdrawn after the overlap read (not counted).** The blind text is kept for the record. `l2-good-split.json` | `screens[7].feedback.byKey.sum` | ~~imprecise, minor~~ | The line says "You subtracted 0.811 without weighting each side by one half". Read as $1 - 0.811 - 0.811$ that gives $-0.622$, not the slip value 0.378. | Reason for withdrawal: the line goes on "$1 - 0.811$, not $2 - 2 \times 0.811$". It names the learner's computation itself, each side's drop from 1 added without the halves, and that is 0.378. Rounds 2 and 3 passed the row on that reading, and it is the natural one. The script now checks that the quoted computation gives the slip value; the ledger row is `correct`.
 
 2. `l9-fixing-mistakes.json` | `screens[6].explain.text` | imprecise, minor | "Each depth-4 tree has 16 leaves for 40 trades". Sixteen is the most a depth-4 tree can have, not what these trees have. | The six depth-4 trees of this run on `make_trades(7)` have 14, 10, 10, 11, 7 and 8 leaves (scikit-learn 1.6.1; script `l9.s6`). Lesson 4's own canvas shows 15 leaves at depth 4. The conclusion holds: training MSE is 3.5, 2.1 and 0.77 after rounds 1 to 3. | Paste, first sentence only: "Each depth-4 tree has up to 16 leaves for 40 trades, so two or three rounds memorise them." Basis: $2^4 = 16$ is a bound (ISLP 8.1.1).
 
@@ -99,8 +99,44 @@ No `wrong` in the fix pass. One minor imprecision, a phrase the fix left in plac
    - l11 `screens[7]`: "Check runs 4 hidden tests: three on days from the predefined `make_daily(seed, n)`, and one on a toy series with a perfect signal."
    Basis: the `tests` arrays of the six widgets.
 
-5. `l12-trees-on-returns.json` | `screens[4].widget.how` | imprecise, minor | "Tests 1 to 3 each fit 15 small models and test 4 fits 6, a few seconds in all." The counts are right; the time is not a few seconds in all. | `grade-all --code --timing --jobs 1` under Pyodide 0.27.7: 3,622, 3,237, 2,810 and 1,082 ms, 10.7 s in all, on a machine where the other timed lines hold (61 trees 1.1 s, 150 trees 2.4 s, 300 trees 2.1 s, 200 trees 3.3 s). The sentence was edited in the round 3 fix, which kept the phrase. | Paste, second sentence: "Tests 1 to 3 each fit 15 small models and test 4 fits 6. Each test takes a few seconds, about 10 in all." Basis: the timings above.
+5. **Withdrawn after the overlap read (not counted).** `l12-trees-on-returns.json` | `screens[4].widget.how` | ~~imprecise, minor~~ | Blind text: "a few seconds in all" against 3.6, 3.2, 2.8 and 1.1 s, 10.7 s in all, from `grade-all --code --timing`. | Reason for withdrawal: that run shared the machine with my own Monte Carlo runs. The round 3 fixer had timed the same four cases at 1.05, 1.06, 0.87 and 0.36 s. Rerun alone, they take 1.29, 1.13, 0.97 and 0.37 s, 3.8 s in all. The phrase is true. The other timing lines hold on the loaded run, so they hold with room on a quiet one.
 
 No finding needs more than a sentence, and none changes a graded answer.
 
-Smaller observations, not findings: `homework-3.json` `items[0]` says its tests run "under a second"; the 300-stump test took 1.13 s here, the others 0.07 to 0.53 s, which is within timing noise. The measured $\rho$ and $\sigma^2$ of lesson 6 screen 4 (0.11, 0.146; 0.04, 0.175) come out at 0.10, 0.157 and 0.038, 0.184 on my 200 books; the floors agree to the printed precision, and the lesson presents the numbers as one measurement.
+Smaller observations, not findings: the measured $\rho$ and $\sigma^2$ of lesson 6 screen 4 (0.11, 0.146; 0.04, 0.175) come out at 0.10, 0.157 and 0.038, 0.184 on my 200 books; the floors agree to the printed precision, and the lesson presents the numbers as one measurement. In lesson 12 screen 10 the cells 0.579 and 0.513 give $t = 4.13$ by hand against the printed 4.09, which is exact from the unrounded rates; no key depends on it. `l2-good-split.json` `screens[9].feedback.byKey.test-4` names no mistake and is reached by a program that treats a one-row side as no split (script E).
+
+## Overlap with earlier reads
+
+Read after commit `c3ce2b3` (ledger, script and findings committed blind): `audit-ensembles-1-3.md` (round 1 and its fix pass), `audit-ensembles-1-3-r2.md` (round 2), `audit-ensembles-1-3-r3.md` (round 3, its "Checked and left alone" list and its fix pass), `review-problems-ensembles-1-3.md`, the ensembles lines of `review-2.1.md`, the three earlier ledgers at the rows of my findings, and the ensembles rows of `docs/reports/concept-audit-log.md`.
+
+| This round's finding | Earlier reads |
+|---|---|
+| 1, l2 `screens[7]` `byKey.sum` (withdrawn) | Rounds 2 and 3 pass the row as `correct`, "slip value recomputed from the mistake its line names". They are right: the line quotes $2 - 2 \times 0.811$. Withdrawn. |
+| 2, l9 `screens[6].explain.text`, "has 16 leaves" | Rounds 2 and 3 pass the row as `correct`, on the curves and the training MSE. Neither counts the leaves. New here, imprecise. |
+| 3, l11 `quiz[3]` option "stored in the model" | Rounds 2 and 3 pass both rows as `correct` on Strobl et al. and the user guide. No read names the missing attribute of `HistGradientBoostingClassifier`. New here, imprecise. |
+| 4, six `how` lines "N hidden tests on ... and one ..." | Round 3 lists the same six lines under "Checked and left alone": the count includes the extra case and equals the number of tests. I agree on the count and still rate the wording imprecise, because the breakdown it gives is not the tests' and the course's colon form avoids it. Not a finding of any earlier read. |
+| 5, l12 `screens[4].widget.how`, "a few seconds in all" (withdrawn) | Round 3 finding 3 corrected the model counts in this sentence; its fixer timed the cases at 3.3 s in all. My blind timing was taken under load. Withdrawn. |
+
+| Conceptual findings | Count |
+|---|---|
+| Found by this round only (findings 2, 3 and 4) | 3 |
+| Found by earlier reads only (43 before round 3 and 6 of round 3; all fixed before `45832e0` and read as correct here) | 49 |
+| Found by both | 0 |
+
+New `wrong` this round that no earlier read found: **0**, in the audit and in the fix-pass read. Under the convergence rule (at most one new `wrong` per three levels, fix-pass read done) the course meets the count for closing.
+
+None of this round's findings contradicts an earlier fix. The six fixes of round 3 read as correct, and the two hidden tests it added are each first failed by the mistake their new line names.
+
+## Gates
+
+All Python runs with `OMP_NUM_THREADS=1`, at `45832e0` content.
+
+- Validator: `node tools/validate.mjs`, 0 errors, 6,509 warnings (`content/manifest.json` restored, not committed).
+- Number scripts: `run-number-scripts.mjs --only ensembles`, 3 of 3 passed, exit 0.
+- Voice: `voice-scan.py 35` on the course, 0 sentences over 35 words, 0 explanations over three sentences.
+- This round's concepts script: `ensembles-L1-3-concepts-r4.py`, 318 checks, 8 failing, exit 1. The eight are findings 2, 3 and 4 (six sites).
+- Earlier concepts scripts: `ensembles-L1-3-concepts.py` 248 checks, 0 failing, exit 0; `-r2.py` 1,116 checks, 0 failing, exit 0; `-r3.py` 359 checks, 0 failing, exit 0 (its Pyodide replay is skipped without `--local-cdn` and not counted).
+- `grade-all.mjs --code --file` on each of the 15 files with code widgets (l1 to l12, homework-1 to homework-3): 137 widgets and 44 Python code widgets, 0 failures, exit 0 each.
+- Named-mistake replay under Pyodide: 21 programs in 8 temporary widget copies. 16 first fail the test their line names. The other five are controls: two equivalent programs pass every test, a swapped-weights program first fails test 1 of l2 screen 10 (its own line), and two leaks in homework-1 item 6 first fail tests 2 and 3, which carry no line.
+- Playthrough: not run. No content was changed.
+- Inbox: no engine limit met; nothing appended to `docs/BACKLOG-INBOX.md`.
