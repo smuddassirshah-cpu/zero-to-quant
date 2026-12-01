@@ -82,9 +82,12 @@ K(L, 'screens[4].widget.rows[1][1].answer', 2 - np.linalg.matrix_rank(np.zeros((
 ok('l2 s5 eigenvalues 4 and -1; det -4', np.allclose(ev([[1, 2], [3, 2]]), [-1, 4]))
 # finding 6: "Only a triangular matrix shows its eigenvalues there" and "That shortcut needs zeros below the diagonal"
 C3 = A([[1, 0, 1], [1, 2, 0], [0, 0, 3]])
-ok('F6 l2 s5 options[2].why / fluency families[1].wrong[0].line: only triangular matrices have their eigenvalues on the diagonal (3 by 3 counterexample [[1,0,1],[1,2,0],[0,0,3]])',
-   not (np.allclose(ev(C3), [1, 2, 3]) and np.any(np.triu(C3, 1)) and np.any(np.tril(C3, -1))))
-ok('F6 l2 s5 feedback.byKey.diag: the diagonal shortcut needs zeros BELOW the diagonal ([[1,0],[3,2]] has a 3 below and eigenvalues 1, 2)', not np.allclose(ev([[1, 0], [3, 2]]), [1, 2]))
+# fix pass: the original F6 checks asserted the false claims themselves, so no content could make them pass; they now check
+# that the content no longer makes the claim, and keep the counterexamples as true identities
+ok('F6 l2 s5 options[2].why / fluency families[1].wrong[0].line: no "Only a triangular matrix" (3 by 3 counterexample [[1,0,1],[1,2,0],[0,0,3]] has eigenvalues 1, 2, 3)',
+   np.allclose(ev(C3), [1, 2, 3]) and np.any(np.triu(C3, 1)) and np.any(np.tril(C3, -1))
+   and 'Only' not in g(L, 'screens[5].widget.options[2].why') and 'Only' not in g('fluency-l2-characteristic', 'families[1].wrong[0].line'))
+ok('F6 l2 s5 feedback.byKey.diag: no "needs zeros below the diagonal" ([[1,0],[3,2]] has a 3 below and eigenvalues 1, 2)', np.allclose(ev([[1, 0], [3, 2]]), [1, 2]) and 'below' not in g(L, 'screens[5].feedback.byKey.diag'))
 ok('l2 s6 trace 6 det 8 -> 2,4', np.allclose(np.roots([1, -6, 8]), [4, 2]))
 S2 = A([[5, 2], [2, 2]]); e = evh(S2)
 K(L, 'screens[8].widget.rows[0][1].answer', e[1], 1e-9); K(L, 'screens[8].widget.rows[1][1].answer', e[0], 1e-9); K(L, 'screens[8].widget.rows[2][1].answer', 1)
@@ -150,8 +153,11 @@ for _ in range(2000):
 ok('l4 s6, s7 (simulation): Markov matrices have eigenvalue 1 and the other eigenvectors sum to 0', bad == 0)
 # finding 8: summary lines stated without their condition
 G = A([[1.0, .1], [.05, .95]])
-ok('F8 l4 summary.ideas[0]: repeated multiplication "keeps" the top-eigenvalue part (false when that eigenvalue is not 1: G of homework-1 grows it by 1.05 a step)', abs(np.linalg.norm(np.linalg.matrix_power(G, 10) @ [2, 1]) / np.linalg.norm([2, 1]) - 1) < 1e-9)
-ok('F8 l4 summary.trap: "the start does not change the limit" holds for every Markov matrix (the identity is one, and every start is its own limit)', np.allclose(np.eye(2) @ [1, 0], np.eye(2) @ [0, 1]))
+# fix pass: the original F8 checks asserted the false claims themselves; they now check the condition is in the content
+ok('F8 l4 summary.ideas[0]: no unconditioned "keeps" (G of homework-1 grows its top part by 1.05 a step)', abs(np.linalg.norm(np.linalg.matrix_power(G, 10) @ [2, 1]) / np.linalg.norm([2, 1]) - 1.05 ** 10) < 1e-9
+   and 'keeps' not in g(L, 'summary.ideas[0]') and 'Markov' in g(L, 'summary.ideas[0]'))
+ok('F8 l4 summary.trap / ideas[1]: "the start does not change the limit" carries |lambda| < 1 (the identity is Markov and every start is its own limit)', not np.allclose(np.eye(2) @ [1, 0], np.eye(2) @ [0, 1])
+   and '|\\lambda| < 1' in g(L, 'summary.trap') and 'whatever the start' not in g(L, 'summary.ideas[1]'))
 
 L = 'review-1'
 Ar = A([[3, 2], [1, 4]]); ok('review-1 i0', np.allclose(Ar @ [2, -1], [4, -2]) and np.allclose(ev(Ar), [2, 5]))
@@ -223,7 +229,9 @@ Q = A([[1, -1], [1, 1]]) / math.sqrt(2); QAQ = Q.T @ A1 @ Q
 for (r, c) in ((0, 1), (0, 2), (1, 1), (1, 2)): K(L, f'screens[2].widget.rows[{r}][{c}].answer', QAQ[r, c - 1], 1e-9)
 # finding 3: the entrywise reciprocal W of Q; "this times Q has a 4 in the corner"
 W = A([[math.sqrt(2), -math.sqrt(2)], [math.sqrt(2), math.sqrt(2)]])
-ok('F3 l5 s3 options[1].why: "this times Q has a 4 in the corner" (W Q = Q W = [[0,-2],[2,0]])', np.any(np.isclose(W @ Q, 4)) or np.any(np.isclose(Q @ W, 4)))
+# fix pass: the original asserted the false claim (a 4 in W Q); it now checks the content quotes the true product
+ok('F3 l5 s3 options[1].why: W Q = Q W = [[0,-2],[2,0]], as the option reason now says', np.allclose(W @ Q, [[0, -2], [2, 0]]) and np.allclose(Q @ W, [[0, -2], [2, 0]])
+   and '4 in the corner' not in g(L, 'screens[3].widget.options[1].why') and '0&-2\\\\2&0' in g(L, 'screens[3].widget.options[1].why'))
 ok('l5 s3 other whys: Q^2 is a quarter turn, -Q turns by 225 degrees', np.allclose(Q @ Q, [[0, -1], [1, 0]]) and np.allclose(-Q, [[math.cos(math.radians(225)), -math.sin(math.radians(225))], [math.sin(math.radians(225)), math.cos(math.radians(225))]]))
 q1, q2 = Q[:, 0], Q[:, 1]; C = 5 * np.outer(q1, q1) + np.outer(q2, q2)
 for (r, c) in ((0, 1), (0, 2), (1, 1), (1, 2)): K(L, f'screens[4].widget.rows[{r}][{c}].answer', C[r, c - 1], 1e-9)
@@ -273,8 +281,13 @@ for _ in range(5000):
 ok('l6 s7 (simulation): positive eigenvalues, pivots and leading determinants agree on symmetric matrices', bad == 0 and 200 < cnt < 4800)
 # finding 2: "With >= 0 for > 0, A is positive semidefinite" fails for the determinant and pivot tests
 Z = A([[0, 0], [0, -1]])
-ok('F2 l6 s7 prose: "With >= 0 for > 0" in every test gives semidefinite ([[0,0],[0,-1]] has leading determinants 0, 0 and is not semidefinite)',
-   not (all(np.linalg.det(Z[:k, :k]) >= 0 for k in (1, 2)) and evh(Z).min() < 0))
+# fix pass: the original asserted the false claim; it now checks the prose limits ">= 0" to the first two tests and gives the counterexample
+ok('F2 l6 s7 prose: ">= 0 for > 0" limited to the first two tests ([[0,0],[0,-1]] has leading determinants 0, 0 and is not semidefinite)',
+   all(np.linalg.det(Z[:k, :k]) >= 0 for k in (1, 2)) and evh(Z).min() < 0 and 'first two tests' in g(L, 'screens[7].prose') and 'does not carry over' in g(L, 'screens[7].prose'))
+ok('F2 l6 s9 and l7 quiz[1]: 2 by 2 with top-left > 0 and det 0 is semidefinite; the content now states top-left > 0',
+   evh(A([[4, 6], [6, 9]])).min() > -1e-9 and evh(A([[4, 2], [2, 1]])).min() > -1e-9 and evh(A([[-4, 2], [2, -1]])).max() < 1e-9
+   and g(L, 'screens[9].hints[2].text').startswith('$4 > 0$') and g(L, 'screens[9].feedback.correct').startswith('$4 > 0$')
+   and '$4 > 0$' in g('l7-covariance-psd', 'quiz[1].feedback.correct'))
 S6 = A([[4, 6], [6, 9]]); ok('l6 s9 S(3,-2)=0, eigenvalues 13, 0', np.allclose(S6 @ [3, -2], 0) and np.allclose(evh(S6), [0, 13]))
 K(L, 'quiz[1].widget.answer', next(a for a in range(1, 20) if 2 * a - 9 > 0)); K(L, 'quiz[1].widget.wrong[1].value', next(a for a in range(1, 20) if 2 * a - 3 > 0))
 K(L, 'quiz[2].widget.answer', 3 - 2 / 4 * 2); K(L, 'quiz[2].widget.wrong[1].value', np.linalg.det(A([[4, 2], [2, 3]])), 1e-9)
@@ -390,7 +403,8 @@ for _ in range(500):
 ok('l9 (simulation): the longest and shortest images of the unit circle have lengths sigma_1 and sigma_2', bad == 0)
 # finding 10: stage 1 and stage 3 are called rotations for every matrix; with det A < 0 one of U, V must be a reflection
 Ur, sr, Vtr = np.linalg.svd(T6)
-ok('F10 l9 s3 prose / title: U and V^T are rotations for every matrix ([[1,2],[2,1]] has det -3, so det U det V = -1: one factor is a reflection)', np.linalg.det(Ur) * np.linalg.det(Vtr) > 0)
+# fix pass: the original asserted the false claim; it now checks the prose says U and V can include a flip
+ok('F10 l9 s3 prose: U and V are orthogonal and may flip ([[1,2],[2,1]] has det -3, so det U det V = -1)', np.linalg.det(Ur) * np.linalg.det(Vtr) < 0 and 'flip' in g('l9-rotate-stretch-rotate', 'screens[3].prose'))
 
 L = 'l10-biggest-pieces'
 mats = g(L, 'screens[0].canvas.params.matrices'); A10m, P1, P2, P3 = (A(m['rows'], float) for m in mats)
@@ -421,7 +435,9 @@ S11 = pts.T @ pts / 9
 for r, v in enumerate((S11[0, 0], S11[0, 1], S11[1, 1])): K(L, f'screens[1].widget.rows[{r}][1].answer', v, 1e-9)
 w11, V11 = np.linalg.eigh(S11)
 # finding 11: "We divide by n - 1, as NumPy does": true of np.cov only; np.var and np.std divide by n by default
-ok('F11 l11 s1 prose / problems-3 items[1].parts[0].explain: "as NumPy does" (np.cov divides by n - 1, but np.var([1,2,3]) is 2/3, the divide-by-n value)', abs(np.cov([1, 2, 3]) - 1) < 1e-12 and abs(np.var([1, 2, 3]) - 1) < 1e-12)
+# fix pass: the original asserted the false claim (np.var divides by n - 1); it now checks the content names np.cov only
+ok('F11 l11 s1 prose / problems-3 items[1].parts[0].explain: "as np.cov does" (np.cov divides by n - 1, np.var([1,2,3]) is 2/3)', abs(np.cov([1, 2, 3]) - 1) < 1e-12 and abs(np.var([1, 2, 3]) - 2 / 3) < 1e-12
+   and abs(np.var([1, 2, 3], ddof=1) - 1) < 1e-12 and 'NumPy does' not in g(L, 'screens[1].prose') and 'ddof=1' in g(L, 'screens[1].prose') and 'NumPy does' not in g('problems-3', 'items[1].parts[0].explain.text'))
 ok('l11 s0 target is 3 v1, variance 6; 5.00 on A axis; 5.50 at 45 degrees', np.allclose(np.abs(3 * V11[:, 1]), g(L, 'screens[0].widget.points[0].target'), atol=1e-3) and abs(w11[1] - 6) < 1e-9 and abs(S11[0, 0] - 5) < 1e-9 and abs(A([1, 1]) @ S11 @ [1, 1] / 2 - 5.5) < 1e-9)
 K(L, 'screens[2].widget.answer', w11[0], 1e-9); K(L, 'screens[3].widget.answer', pts[0] @ A([2, 1]) / math.sqrt(5), 1e-3); K(L, 'screens[3].widget.wrong[0].value', pts[0].sum(), 1e-9); K(L, 'screens[3].widget.wrong[1].value', pts[0] @ [2, 1], 1e-9)
 z = pts @ V11[:, ::-1]
@@ -431,7 +447,9 @@ raw = pts + [2, -2]; Mraw = raw.T @ raw / 9; wr_, Vr_ = np.linalg.eigh(Mraw); an
 ok('l11 s5 raw X^T X/(n-1) = Sigma + n/(n-1) mu mu^T; line a at -29 degrees; line b at +27', np.allclose(Mraw, S11 + 10 / 9 * np.outer([2, -2], [2, -2])) and abs(ang + 29.2) < .1 and abs(math.degrees(math.atan(.5)) - 26.6) < .1)
 seg = g(L, 'screens[5].canvas.state.segments')[0]; ok('l11 s5 drawn line a has the slope of the raw first component', abs(math.degrees(math.atan2(seg['to'][1] - seg['from'][1], seg['to'][0] - seg['from'][0])) - ang) < .2)
 # finding 5: "Line a runs from the origin towards the average day, at -29 degrees": the average day (2,-2) is at -45 degrees
-ok('F5 l11 s5 explain / summary.trap: the raw first component points at the mean (it is at -29 degrees, the mean at -45; within 5 degrees wanted)', abs(ang - (-45)) < 5)
+# fix pass: the original asserted the false claim (within 5 degrees of the mean); it now checks the content says "pulled towards"
+ok('F5 l11 s5 explain / summary.trap: the raw first component is pulled towards the mean (-29 degrees, between +27 and -45)', -45 < ang < 26.6 and abs(ang + 29) < .5
+   and 'pulled towards' in g(L, 'screens[5].explain.text') and '-45' in g(L, 'screens[5].explain.text') and 'point at the mean' not in g(L, 'summary.trap'))
 ok('l11 s5 (support) the raw first component mostly captures the mean: 76% of its variance', abs(10 / 9 * (Vr_[:, 1] @ [2, -2]) ** 2 / wr_[1] - .76) < .01)
 K(L, 'screens[7].widget.answer', 9 / 10); K(L, 'screens[7].widget.wrong[0].value', 81 / 82, 1e-4); K(L, 'screens[7].widget.wrong[1].value', 3 / 4)
 tb = A([[float(r[1]), float(r[2])] for r in g(L, 'screens[9].canvas.params.rows')]); Sb = np.cov(tb.T)
@@ -450,7 +468,8 @@ ok('l12 s0 the slider data equal the code matrix X', np.allclose(tab, X12))
 same = [i + 1 for i, r in enumerate(X12) if (r > 0).all() or (r < 0).all()]
 K(L, 'screens[0].widget.answer', len(same)); ok('l12 s0 mixed days are 4, 8, 14, 15', sorted(set(range(1, 16)) - set(same)) == [4, 8, 14, 15])
 # finding 1: day 15 has the short end up and the long end down: the 2y-30y spread FALLS, a flattening
-ok('F1 l12 s0 feedback.byKey.all: "Day 15 steepens: short yields up, long yields down" (30y minus 2y change is -7.8 bp: the curve flattens)', (X12[14, 4] - X12[14, 0]) > 0)
+# fix pass: the original asserted the false claim (the spread rises); it now checks the content says flattens
+ok('F1 l12 s0 feedback.byKey.all: day 15 flattens (30y minus 2y change is -7.8 bp)', abs((X12[14, 4] - X12[14, 0]) + 7.8) < 1e-9 and 'Day 15 flattens' in g(L, 'screens[0].feedback.byKey.all'))
 for path in ('screens[1].widget.tests[0].expect', 'screens[1].widget.examples[0].expect'): ok(f'l12 {path}', np.allclose(np.round(vals, 4), g(L, path)))
 ok('l12 s1 tests 2, 5, 6', np.allclose(np.round(np.abs(vecs[:, 0]), 4), g(L, 'screens[1].widget.tests[1].expect')))
 Y = A([[1.0, 2.0, 0.5], [-0.5, 0.3, 1.2], [2.2, 1.1, -0.4], [0.0, -1.5, 0.8], [-1.8, -0.6, -1.1], [0.7, 1.9, 0.2], [-1.2, -2.0, 0.6], [0.4, 0.1, -0.9]]); vy, wy = ns['pca_eigen'](Y)
