@@ -10,7 +10,7 @@ Ledger `docs/reports/audit-cnn-1-3-ledger.md`: 1,914 rows, 1,896 correct, 3 wron
 
 - Validator: 0 errors. Number scripts through the runner (`cnn-L1-numbers`, `cnn-L2-numbers`, `cnn-L3-numbers`): 3 passed, 0 failing.
 - `node tools/grade-all.mjs --file <path> --code --jobs 1 --local-cdn <pkgs>` on each of the 21 files: 0 failures (every model solution passes, every starter fails, every mutant is caught).
-- `docs/reports/cnn-concepts.py` (venv, one BLAS thread, 190 s): 62 checks, 60 pass, 2 fail, 3 notes, exit 1. The two failures are findings 1 and 2; each reads its content file and passes once the false sentence is gone. Notes are findings 3, 5 and 6.
+- `docs/reports/cnn-concepts.py` (venv, one BLAS thread, 190 s): 55 checks, 53 pass, 2 fail, 3 notes, exit 1. The two failures are findings 1 and 2; each reads its content file and passes once the false sentence is gone. Notes are findings 3, 5 and 6.
 - Playthrough: not run. No content file is changed by an audit (SESSION PROTOCOL 5).
 
 ## Claims the brief asked to be run (all hold unless a finding says otherwise)
@@ -71,4 +71,14 @@ Nothing: no claim rests on a paper's exact figure.
 
 ## Overlap with the earlier reviews
 
-Filled after this file and the ledger were committed (second commit).
+Read after the first commit: `docs/reviews/review-cnn.md` (levels 1 and 2, with its fix pass), `docs/reviews/review-cnn-3.md` (level 3, with its fix pass) and the cnn lines of `docs/reviews/review-ai-backlog-stage2.md`. Counted as conceptual: a finding about what a sentence, hint, explanation or model answer claims. Not counted: findings about hidden tests, mutants, slip ids, item counts and the ops-module notes.
+
+| | this audit only | earlier reviews only | both |
+|---|---:|---:|---:|
+| All conceptual findings | 9 | 23 (13 in levels 1 and 2, 9 in level 3, 1 in the backlog read) | 0 |
+| Of which `wrong` (earlier: `error`) | 3 | 6 | 0 |
+
+- The 23 earlier findings were fixed before this audit read the merged text, so none could be found twice; each fixed sentence was re-read here as a ledger row and is `correct`.
+- None of the nine audit findings appears in an earlier review. Two sit beside earlier ones: the level 3 read corrected F7's line on l9 screen 8 and left F1's (finding 1); the level 1 and 2 read corrected the average-pooling sentences of l6 screens 2 and 5 and left the `feedback.correct` line (finding 2).
+- Finding 8 is fix-pass text: the `limits-thm` sentence was added by the level 1 fix pass at the earlier reader's request, and nobody read it afterwards.
+- Convergence rule: three new `wrong` in three levels that no earlier read found, so `cnn` does not close on this round. After the Opus fix pass and its fix-pass read it needs another blind audit.
