@@ -451,8 +451,11 @@ par = get(f, 'screens[1].canvas.params.params'); C('l11 S1 two lines and the cou
 C('l11 S1 key', close(get(f, 'screens[1].widget.answer'), isv[-1] - ia[-1], 6e-3) and close(nums(get(f, 'screens[0].prose'))[4], isv[-1], 6e-3) and len(dead) == 15)
 e = get(f, 'screens[1].explain.text'); last = sorted(int(P[c].last_valid_index()) for c in dead); n_ = nums(e)
 C('l11 S1 lead of 13%% by month 29', n_[0] == 29 and close(n_[2], 100 * (isv[29] / ia[29] - 1), 0.5))
-drop = next(m for m in range(121) if par['cnt'][m] < 60); stated = int(re.search(r'delisted in month (\d+)', e).group(1))
-C('l11 S1 explain: month of the first delisting against the slider', stated in (drop - 1, drop),
+drop = next(m for m in range(121) if par['cnt'][m] < 60); _m = re.search(r'delisted in month (\d+)', e)
+_lands = re.search(r'first delisting loss lands at month (\d+) and the last at month (\d+), leaving (\d+)', e)   # fix pass r3 wording
+stated = int(_m.group(1)) if _m else int(_lands.group(1))
+C('l11 S1 explain: month of the first delisting against the slider', stated in (drop - 1, drop) and (_lands is None or (int(_lands.group(1)), int(_lands.group(2))) == (last[0] + 1, last[-1] + 1)
+  and par['cnt'][last[-1] + 1] == 46 and par['cnt'][last[-1] + 2] == int(_lands.group(3)) == 45),
   'panel row %d holds the loss, which lands at slider month %d; the caption count stays 60 until month %d; the same explain counts "month 29" on the slider' % (last[0], last[0] + 1, drop))
 sb = (12 * P[alive].mean(axis=1).mean(), 12 * P.mean(axis=1).mean()); e = nums(get(f, 'screens[2].explain.text'))
 C('l11 S2 13.17%%, 7.40%%, 5.77 points, dead firms -17.7%%', close(e[1], 100 * sb[0], 6e-3) and close(e[3], 100 * sb[1], 6e-3) and close(e[4], 100 * (sb[0] - sb[1]), 6e-3) and close(e[-1], 100 * 12 * np.nanmean(P[dead].to_numpy()), 0.06))
@@ -763,6 +766,22 @@ if not NO_CODE:
     inner = w['solution'].replace('from sklearn.model_selection import TimeSeriesSplit\n', '').replace('    cv = TimeSeriesSplit(', '    from sklearn.model_selection import TimeSeriesSplit\n    cv = TimeSeriesSplit(')
     C('l6 S7 known limit: correct code importing inside the function fails only test 6, and how and byKey.test-6 say so', first_fail(w, inner) == 6 and 'keep its import at the top' in w['how']
       and 'the test swaps that name' in J('l6-walking-forward')['screens'][7]['feedback']['byKey']['test-6'])
+
+# ================================================================== fix pass (round 3): the new sentences, read from the JSON
+f = 'l5-shuffling-lies'; why = opt(f, 'screens[3].widget.options', 'luck')['why']
+C('fix l5 S3 names data seeds 0 to 15 and the range 1.2 to 3.4', 'Across data seeds 0 to 15 the gap ranges from 1.2 to 3.4 times' in why and close(q16.min(), 1.2, 0.05) and close(q16.max(), 3.4, 0.05) and (q16 > 1).all())
+f = 'l6-walking-forward'; txt = opt(f, 'quiz[0].widget.options', 'fine')['why'] + ' ' + get(f, 'quiz[0].explain.text')
+C('fix l6 quiz1 "over five years" and "the next 1,360"', 'never refitted in over five years' in txt and 5 < 1360 / 252 < 6 and 'predicting the next 1,360' in txt and nums(get(f, 'quiz[0].prose'))[1] == 1360)
+f = 'l7-purging'; e = get(f, 'screens[10].explain.text'); t8 = [t for t in get(f, 'screens[8].widget.tests') if 'h=20' in t['setup']][0]
+C('fix l7 S10 quotes the blocked-fold purge of screen 8 (50 blocks, h = 20, embargo 5)', 'purging a 20-day label in blocked folds, with an embargo of 5, raised the error from 10.31 to 14.47' in e
+  and t8['call'] == 'list(purged_cv_mse(X, y, 50, 20, 5))' and np.allclose(json.loads(t8['expect']), [10.31, 14.47], atol=0.005))
+f = 'l9-knows-the-answer'
+C('fix l9 S4 explain: this centred 21-day window leaks 10 label days (label days 1 to 21)', 'this centred 21-day window leaks 10 days of the label' in get(f, 'screens[4].explain.text') and shift(21) == 10
+  and len([d for d in range(-shift(21), 21 - shift(21)) if 1 <= d <= 21]) == 10)
+C('fix l9 S4 fb.correct: moved (w - 1) // 2 days earlier, 10 for w = 21', '$(w - 1) // 2$ days earlier: 10 days for $w = 21$' in get(f, 'screens[4].feedback.correct') and all(shift(w) == (w - 1) // 2 for w in (3, 4, 5, 20, 21)))
+f = 'l12-too-many-models'; p = get(f, 'screens[8].prose'); pN = 1 - stats.norm.cdf(math.sqrt(2 * math.log(40))) ** 40
+C('fix l12 S8: the largest averages less than the bound and passes it about one time in eight for N = 40', 'averages less than $\\sqrt{2 \\ln N}$, and for $N = 40$ passes it about one time in eight' in p
+  and all(emax(n) < math.sqrt(2 * math.log(n)) for n in (3, 40, 100)) and round(1 / pN) == 8, 'P = %.4f, one in %.2f' % (pN, 1 / pN))
 
 print('%d checks, %d failed' % (N[0], len(FAILS)))
 sys.exit(1 if FAILS else 0)

@@ -130,3 +130,35 @@ Run at the blind commit's content (base `8741223`; no content file was edited).
 
 Two bullets appended blind to `docs/BACKLOG-INBOX.md` under "Raised later (audit validation r3)": the mutant-reach check runs on ai-strand files only (26 `byKey.test-N` lines here had no mutant; mine are in the concepts script), and a "seeded datasets" figure needs a number script that names its generator (finding 9, third round).
 
+
+## Fix pass
+
+Opus fixer, audit session 15, branch `fix-s15-validation-r3`, base `d0c2c60`. Each basis below is my own run or derivation; run files are in the round folder `validation-r3-fix`.
+
+1. fixed differently | "Across data seeds 0 to 15 the gap ranges from 1.2 to 3.4 times, always the same way." "Data seeds" because screen 2 also names a shuffle seed (0). | The lesson's own `make_vol` prelude and `shuffled_vs_ordered` solution, shuffle seed 0: data seeds 0 to 15 give ratios 1.221 to 3.355, all above 1. Shuffle seeds 0 to 15 on data seed 7 give 2.19 to 2.30, so the printed range belongs to the data seeds.
+2. fixed | True as stated: `wrong`. 1,360 / 252 = 5.40 years (5.44 at 250); the whole 1,500 days is 5.95 (6.00). `why`: "one never refitted in over five years"; explain: "predicting the next 1,360", the count in the item's own prose.
+3. fixed differently | "On our volatility data, purging a 20-day label in blocked folds, with an embargo of 5, raised the error from 10.31 to 14.47." The embargo is named because screen 8's figures come from `purged_cv_mse(X, y, 50, 20, 5)` on `make_vol(7, h=20)`, expect `[10.3097, 14.467]` (its hidden test 4).
+4. fixed | "For a day-0 prediction, this centred 21-day window leaks 10 days of the label." pandas 2.2.3: `rolling(21, center=True)` at day 0 covers days −10 to 10, so label days 1 to 10 of the label's 1 to 21; `rolling(20, center=True)` covers −10 to 9 (9 days).
+5. fixed | "The centred column is the trailing one moved $(w - 1) // 2$ days earlier: 10 days for $w = 21$." Same pandas run: the shift is 1, 1, 2, 9, 10 for $w$ = 3, 4, 5, 20, 21, which is $(w - 1) // 2$; $w // 2$ fails at 4 and 20.
+6. fixed differently | Middle sentence: "Target encoding and selection use $y$, so test labels enter the features and lift their scores 0.45 and 0.74 above the honest ones." I left out the "0.26 against −0.48" pair: the bar is the difference, which the new number script computes; the levels add a figure the screen does not need. The first sentence changed with finding 9.
+7. fixed | "The first delisting loss lands at month 31 and the last at month 115, leaving 45." The lesson's `make_panel()`: the 15 dead firms' last returns (all −0.5) are in rows 30, 41, ..., 114; the panel's compounded all-firm mean reproduces the slider's `ia` line, where index $m$ is the value after rows 0 to $m - 1$. So the losses land at slider months 31 and 115; `cnt` reads 46 at month 115 and 45 from 116. The 13% lead at month 29 is 145.59 / 129.14 = 1.127.
+8. fixed | "The largest of $N$ standard normals averages less than $\sqrt{2 \ln N}$, and for $N = 40$ passes it about one time in eight." $1 - \Phi(\sqrt{2 \ln 40})^{40} = 0.1239$, one in 8.1. $E[\max_N Z]$ by numerical integration: 0.8463 < 1.4823 ($N = 3$), 2.1608 < 2.7162 (40), 2.5076 < 3.0349 (100).
+9. fixed differently | The bar now has a generator. New number script `docs/reports/validation-l10-leak-bars-numbers.py` uses the lesson's own `make_noise` (screen 7 prelude), seeds 1 to 20, unshuffled `KFold(5)`; each bar is CV $R^2$ with the step fitted on all rows minus CV $R^2$ with it refitted in each training fold. Selection: `make_noise(seed)`, 100 rows and 500 columns, `SelectKBest(f_regression, k=10)` then `LinearRegression`: 0.7390. The other three: `make_noise(seed, n=200, p=50)`. Scale (`StandardScaler`, `Ridge()`): 0.0001. PCA (`PCA(3)`, `LinearRegression`): −0.0134. Target encoding, a category of 40 groups of 5 rows (row $i$ in group $i$ mod 40, so each test fold holds one row of every group), each row mapped to its group's mean label: 0.4452, positive on every seed (0.40 to 0.48); fresh seeds 100 to 139 give a mean of 0.449, range 0.40 to 0.48. Two routes agree to 1e-9: target encoding by a dict of group means and by `np.bincount`; scale and PCA by scikit-learn and by plain NumPy (closed-form ridge, SVD). So 0.45 holds as printed. The PCA bar does not: it is −0.01, not 0.00. Changed with it: bar value `pca` −0.01; caption "Scale: 0.00. PCA: −0.01. Target encoding: 0.45. Selection: 0.74."; prose "Each is a mean over seeds 1 to 20 of pure noise, where target encoding uses 40 groups of 5 rows."; explain "their bars are 0.00 and −0.01: no inflation"; option `many` why and `byKey.many` "PCA uses all 50 columns and (still) does not inflate the score here" (the old "leaks nothing" also sat against screen 9's "Fitted on all rows, it has seen the test rows"); `review-3` `r-noise-select` option `pca` why "On the noise data of Lesson 10 it did not inflate the score: its bar was −0.01." `homework-3` `items[8]` "added 0.45 to CV $R^2$ on noise" is unchanged and asserted. The script asserts every one of these sites.
+
+Course-wide search for the changed figures: "16 seeds" (problems-1 is the 3,000-flat resplit, another setting), "six years" (l6 `screens[10]`, 72 monthly blocks, correct), "10.31" (l7 screen 8, unchanged), "month 30" / "month 114" (l11 `screens[2]`, `quiz[0]` and `quiz[1]` count panel rows, the convention screen 2 sets), "0.45" and "0.00" for Lesson 10 (homework-3, review-3: handled above).
+
+Keys and slips changed: none. The PCA bar is a canvas value, not a graded key. Tests added: none (no code finding).
+
+Checks that read old text, updated to read the new: `validation-L1-3-concepts.py` l5.S3 (numbers after "ranges from"); `-r2.py` l5.s3.16-seeds ("seeds 0 to 15"), l10.s5.qualitative (|PCA bar| ≤ 0.01), l11.s1.explain (months first + 1 and last + 1); `-r3.py` l11 S1 explain (reads the new wording and checks 31, 115 and the count). `-r3.py` gained six "fix" checks, one per new sentence of findings 1 to 5 and 8.
+
+Gates at the fix commit.
+
+- Concepts scripts: `validation-L1-3-concepts.py` 375 checks, 0 failed, exit 0; `-r2.py` 196, 0 failed, exit 0; `-r3.py` 439, 0 failed, exit 0.
+- New number script `validation-l10-leak-bars-numbers.py`: 11 checks, exit 0, about 3 s.
+- `run-number-scripts --changed d0c2c60`: 19 of 19 passed, 0 new failures (run with `--timeout 600`; a first run at the default 150 s, beside the three concepts scripts and the playthroughs, timed out 3 scripts, which then passed).
+- Validator: 0 errors, 6,503 warnings (as at the base). `content/manifest.json` not committed.
+- Voice (`voice-scan.py 35`, course folder): 0 sentences over 35 words, 0 explanations over three sentences.
+- `grade-all --code --file` on l5, l6, l7, l9, l10, l11, l12: 0 failures each (no code was edited).
+- Playthrough desktop and `--mobile` of l5, l6, l7, l9, l10, l11, l12 and `review-3`: all passed.
+
+Counts: fixed 5 (2, 4, 5, 7, 8), fixed differently 4 (1, 3, 6, 9), disputed 0.

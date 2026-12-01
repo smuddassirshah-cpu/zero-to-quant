@@ -316,7 +316,7 @@ nn = KNeighborsRegressor(n_neighbors=1).fit(Xv[:800], yv[:800]).kneighbors(Xv[80
 q = nums(get(L5, 'screens.3.prose'))
 check('l5.S3 closest training row is a neighbouring day 69% of the time; median 272 days in the ordered split; 22.4% against 15.2%',
       abs(q[0] - 100 * np.mean(hits)) < 0.6 and abs(q[1] - np.median(np.arange(800, 1000) - nn)) < 0.5 and abs(q[3] - yv[800:].mean()) < 0.06 and abs(q[4] - yv[:800].mean()) < 0.06, f'{np.mean(hits):.3f}, {np.median(np.arange(800, 1000) - nn)}, {yv[800:].mean():.2f}, {yv[:800].mean():.2f}')
-rat = [np.divide(*two_scores(*make_vol(s), 0)[::-1]) for s in range(16)]; q = nums(get(L5, 'screens.3.widget.options.3.why'))
+rat = [np.divide(*two_scores(*make_vol(s), 0)[::-1]) for s in range(16)]; q = [None] + nums(get(L5, 'screens.3.widget.options.3.why').split('ranges from')[1])  # fix pass r3: the line now names seeds 0 to 15
 check('l5.S3 simulation: across 16 seeds the gap runs from 1.2 to 3.4 times, always the same way', min(rat) > 1 and abs(min(rat) - q[1]) < 0.06 and abs(max(rat) - q[2]) < 0.06, f'{min(rat):.2f} to {max(rat):.2f}')
 check('l5.S4 autocorrelation tests by the printed formula', all(abs((lambda x, k: float(((x - x.mean())[:-k] * (x - x.mean())[k:]).sum() / ((x - x.mean()) ** 2).sum()))(np.array(x, float), k) - w) < 1e-6 for x, k, w in (([1, 2, 3, 4, 5], 1, 0.4), ([1, -1, 1, -1, 1, -1], 1, -0.833333), ([1, -1, 1, -1, 1, -1], 2, 0.666667))))
 v0 = get(L5, 'screens.5.canvas.state.values'); s0 = two_scores(*make_vol(7, phi=0.0), 0)
