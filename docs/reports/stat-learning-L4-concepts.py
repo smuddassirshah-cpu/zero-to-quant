@@ -693,7 +693,7 @@ if m_:
     check(F17 + ' | screens[8].feedback.correct "three jump to %s" (fresh model seeds)' % m_.group(2), near3 >= 0.9 * NS, 'three units on seeds 1 to %d: %d near %s, %d at 0.93 or more' % (NS, near3, m_.group(2), sum(v >= 0.93 for v in three)))
 # fix pass: the line now names seed 0 and gives the spread over seeds 0 to 19 (page runtime, tools/code-runner.mjs: two units
 # 0.5067 to 0.8367, three 0.7667 to 0.9733 with 9 of 20 at 0.93 or more, eight 0.9533 to 0.9733; natively the same ranges)
-m2 = re.search(r'With seed 0, one or two units score near (\d\.\d+), three (\d\.\d+) and eight (\d\.\d+)\. Over seeds 0 to (\d+), two units score (\d\.\d+) to (\d\.\d+), three (\d\.\d+) to (\d\.\d+) and eight (\d\.\d+) to (\d\.\d+)', fc)
+m2 = re.search(r'With seed 0, one or two units score near (\d\.\d+), three (\d\.\d+) and eight (\d\.\d+)\. Over seeds 0 to (\d+), two units score (\d\.\d+) to (\d\.\d+) and three (\d\.\d+) to (\d\.\d+)\. Eight score (\d\.\d+) to (\d\.\d+)', fc)
 check(F17 + ' | screens[8].feedback.correct names its seed (fix pass)', bool(m_) or bool(m2), 'line "%s"' % fc[:90])
 check(F17 + ' | screens[8].prose names seed 0 (fix pass)', 'test accuracy at seed 0' in at(F17, 'screens[8].prose'), 'prose')
 if m2:
@@ -762,9 +762,9 @@ for s in range(600, 600 + N):
     xa, ya = make_impact(200, s); t_ = [sp(k, xa, ya).score(xa[:, None], ya) for k in range(2, 41)]
     nonmono += (np.diff(t_) < -1e-9).any()
 note(F18 + ' | screens[5]', 'fresh impact samples whose training R2 falls somewhere between 2 and 40 knots: %d of %d' % (nonmono, N))
-# fix pass: the claims now are "rises across all five bars", "test fit falls after 3 knots" and "adding knots to those already
+# fix pass: the claims now are "rises at each bar", "test fit falls after 3 knots" and "adding knots to those already
 # there never lowers training R2". SplineTransformer's uniform knots for k are a subset of those for 2k - 1 (nested spaces).
-if 'rises across all five bars' in at(F18, 'screens[5].widget.options[0].text'):
+if 'rises at each bar' in at(F18, 'screens[5].widget.options[0].text'):
     tb = [b18['train'][k] for k in ('2', '3', '5', '10', '40')]
     check(F18 + ' | screens[5].widget.options[0].text training R2 rises across the five bars', all(a < b for a, b in zip(tb, tb[1:])), 'bars %s' % tb)
 if 'test fit falls after 3 knots' in at(F18, 'screens[5].widget.options[1].why'):

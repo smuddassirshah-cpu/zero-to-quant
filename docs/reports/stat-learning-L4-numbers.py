@@ -528,9 +528,19 @@ lv.expect("l16", "screens[4].widget.tests[9].expect", "[1, 0, 1]")
 import json  # noqa: E402
 _CONTENT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'app', 'content', 'courses', 'stat-learning')
 ntests = lambda name, i: len(json.load(open(os.path.join(_CONTENT, name + '.json')))['screens'][i]['widget']['tests'])
-ok(ntests('l16-groups-nobody-labelled', 4) == 10 and ntests('l17-a-small-network', 8) == 7 and ntests('l19-which-learner', 7) == 6 and ntests('l19-which-learner', 8) == 6,
-   "test counts match each `how`: l16 s4 10, l17 s8 7, l19 s7 6, l19 s8 6")
-lv.expect("l16", "screens[4].widget.how", 10)
+# audit round 1 fix pass: l16 s4, l15 s8 and l17 s7 each gained a hidden test (the label check, n_val = 30, a negative input)
+ok(ntests('l16-groups-nobody-labelled', 4) == 11 and ntests('l17-a-small-network', 8) == 7 and ntests('l19-which-learner', 7) == 6 and ntests('l19-which-learner', 8) == 6
+   and ntests('l15-widest-street', 8) == 6 and ntests('l17-a-small-network', 7) == 6,
+   "test counts match each `how`: l16 s4 11, l17 s8 7, l19 s7 6, l19 s8 6, l15 s8 6, l17 s7 6")
+lv.expect("l16", "screens[4].widget.how", 11)
+lv.expect("l15", "screens[8].widget.how", 6)
+lv.expect("l17", "screens[7].widget.how", 6)
+# the three new expects, by hand: swapped labels 576 + 484 + 400 + 324 + 400 + 784; one step from w1 = -0.5, x = -2 (w1 x = 1 > 0)
+ok((10 - 34) ** 2 + (12 - 34) ** 2 + (14 - 34) ** 2 + (30 - 12) ** 2 + (32 - 12) ** 2 + (40 - 12) ** 2 == 2968, "l16 s4 test 11: 2968")
+_e = 2 * 1 - 3; _w1, _w2 = -0.5 - 0.1 * (_e * 2 * -2), 2 - 0.1 * (_e * 1)
+ok([round(_w1, 4), round(_w2, 4), round(0.5 * (_w2 * max(0.0, _w1 * -2) - 3) ** 2, 4)] == [-0.9, 2.1, 0.3042], "l17 s7 test 6: [-0.9, 2.1, 0.3042]")
+lv.expect("l16", "screens[4].widget.tests[10].expect", 2968)
+lv.expect("l17", "screens[7].widget.tests[5].expect", "[-0.9, 2.1, 0.3042]")
 
 # l17 q2 wrong[]: the wrong order gives -1; the dropped term gives 6
 W1_ = np.array([[1, 2], [0, 1]]); w2_ = np.array([3, -1])
