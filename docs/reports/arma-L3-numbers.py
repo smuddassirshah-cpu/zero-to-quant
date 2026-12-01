@@ -236,6 +236,8 @@ cross = [int(np.argmax(spread(ph) <= 1.5)) for ph in (0.9, 0.98)]
 claim(cross == [5, 16], 'noisy paths first reach 1.5 on days 5 and 16 (seed 7, shocks e[1:] assumed)', str(cross))
 lv.expect('l12', 'screens[0].explain.text', r(hl(0.9), 1)); lv.expect('l12', 'screens[0].explain.text', round(hl(0.98)))
 lv.expect('l12', 'screens[2].widget.answer', r(hl(0.8), 3))
+lv.expect('l12', 'screens[2].hints[2].text', r(math.log(0.5), 5)); lv.expect('l12', 'screens[2].hints[2].text', r(math.log(0.8), 5))  # fixer 4
+lv.expect('l12', 'screens[2].explain.text', r(r(math.log(0.5), 5) / r(math.log(0.8), 5), 3))
 for ph_, pl in ((0.5, 3), (0.99, 3)):
     lv.expect('l12', 'screens[2].explain.text', r(hl(ph_), pl))
 lv.expect('l12', 'screens[3].hints[2].text', r(hl(0.98), 2))

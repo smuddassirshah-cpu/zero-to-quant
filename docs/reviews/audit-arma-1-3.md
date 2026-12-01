@@ -177,4 +177,15 @@ Gates at the fix commit:
 | `grade-all --code --file` on all 15 edited files | 0 failures (l5 and homework-3 code widgets run under Pyodide) |
 | playthrough, 15 edited files, desktop and `--mobile` | 30 of 30 green; l6 replayed on desktop after its last edit, green |
 
-Seen while running the validator, not changed (not findings of this audit; for the next round): four printed divisions or products that are false at their printed precision, flagged by the validator's `shown-arithmetic` rule at the base commit as well. `review-1` `items[0].explain.text` "0.1823 - 0.1054 = 0.0770" (0.0769); `l5` `screens[5].hints[2].text` "1.96 \times 0.0447 = 0.0877" (0.0876); `l8` `screens[2].hints[2].text` "0.631^2 = 0.399" (0.398); `l12` `screens[2].explain.text` "-0.6931 / -0.2231 = 3.106" (3.107).
+### Found by the fixer, counted with round 1
+
+The validator's `shown-arithmetic` rule flagged these at the base commit too. Each is `wrong`, minor (a printed figure false at its printed precision), and was fixed in a second commit at the orchestrator's request. Each fix was recomputed twice: by script and by hand. Keys and slips are unchanged.
+
+F1. `review-1` | `items[0].explain.text` | wrong, minor | "0.1823 - 0.1054 = 0.0770" is false: $0.1823 - 0.1054 = 0.0769$. The operands now have 5 places: "$0.18232 - 0.10536 = 0.07696 = \ln(108/100)$, or 0.0770 to 4 places". $\ln 1.2 = 0.182322$ and $\ln 0.9 = -0.105361$, and $0.18232 - 0.10536 = 0.07696$ by hand. Key 0.0770 unchanged.
+F2. `l5-own-past` | `screens[5].hints[2].text` | wrong, minor | "1.96 \times 0.0447 = 0.0877" is false: $1.96 \times 0.0447 = 0.087612$, which is 0.0876. Now "$1.96 \times 0.04472 = 0.0877$". $1/\sqrt{500} = 0.0447214$, and $0.08944 - 0.0017888 = 0.0876512$ by hand. The prose's "sd 0.0447" is a correct rounding and stays.
+F3. `l8-partial` | `screens[2].hints[2].text` | wrong, minor | "0.631^2 = 0.399" is false: $0.631^2 = 0.398161$, which is 0.398. Now "$0.6314^2 = 0.399$". Series A has $\hat\rho_1 = 0.631409$ (printed 0.6314 in l5, l6 and l8), and $0.36 + 0.03768 + 0.000986 = 0.398666$ by hand. The table cell 0.399 and the explain line stay.
+F4. `l12-half-life` | `screens[2].explain.text` (with `hints[2].text`) | wrong, minor | "-0.6931 / -0.2231 = 3.106" is false: the quotient is 3.10668, which is 3.107. The hint and explain now print $\ln 0.5 = -0.69315$ and $\ln 0.8 = -0.22314$, giving 3.10635, so 3.106. By hand, $0.22314 \times 3.1 = 0.691734$, and the remainder $0.001416/0.22314 = 0.00635$. The key 3.106 (exact 3.10628) and the `flip` slip 0.322 are unchanged.
+
+Checks: `arma-L1-3-concepts.py` has four new checks (`[fixer 1]` to `[fixer 4]`). Each reads the operands and the result from the JSON and redoes the operation at the precision of the printed result. All four fail on the pre-fix text, run through `ZQ_ARMA_DIR` on a scratch copy. `arma-L1-numbers.py`, `arma-L2-numbers.py` and `arma-L3-numbers.py` now assert the new operands and results.
+
+Second-commit gates: concepts default exit 0, 248 checks, 0 failed. Concepts `--pyodide` exit 0, 224 checks, 0 failed. `run-number-scripts --only arma`: 8 of 8 passed. Validator: 0 errors, 6,501 warnings, with no `shown-arithmetic` warning left in arma. Voice: 0 and 0. `grade-all --code --file`: 0 failures on all four files. Playthrough of l5, l8, l12 and review-1: green on desktop and `--mobile`.

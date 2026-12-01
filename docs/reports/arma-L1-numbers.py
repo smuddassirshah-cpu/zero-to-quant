@@ -231,7 +231,9 @@ for path, ph in (('screens[9].widget.options[1].text', 'single spike'), ('screen
 
 # ---------------- review-1 and homework-1 ----------------
 lv.expect('review', 'items[0].widget.answer', r(math.log(1.08), 3))
-lv.expect('review', 'items[0].explain.text', r(math.log(1.2), 4)); lv.expect('review', 'items[0].explain.text', r(-math.log(108 / 120), 4))
+# fix pass (fixer 1): operands at 5 places so the printed difference holds at its own precision
+lv.expect('review', 'items[0].explain.text', r(math.log(1.2), 5)); lv.expect('review', 'items[0].explain.text', r(-math.log(108 / 120), 5))
+lv.expect('review', 'items[0].explain.text', r(r(math.log(1.2), 5) + r(math.log(108 / 120), 5), 5)); lv.expect('review', 'items[0].explain.text', r(math.log(1.08), 4))
 lv.expect('review', 'items[3].widget.answer', 1.2 / 0.01)
 lv.expect('review', 'items[3].widget.wrong[1].value', 1.2 * 0.99)
 lv.expect('review', 'items[4].widget.answer', r(0.25 / 0.19, 4))

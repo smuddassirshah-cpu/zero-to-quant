@@ -112,6 +112,7 @@ lv.expect('l5', 'screens[2].widget.rows[3][1].answer', r((d[1:] * d[:-1]).sum() 
 claim(all(0.09 <= round(ra[k], 2) <= 0.10 for k in (15, 16, 17)), 'lags 15 to 17 reach about 0.09 to 0.10', str(np.round(ra[15:18], 4)))
 lv.expect('l5', 'screens[4].question', r(0.6 ** 15, 4))
 lv.expect('l5', 'screens[5].widget.answer', r(band(500), 4))
+lv.expect('l5', 'screens[5].hints[2].text', r(1 / math.sqrt(500), 5)); lv.expect('l5', 'screens[5].hints[2].text', r(1.96 * r(1 / math.sqrt(500), 5), 4))  # fixer 2
 lv.expect('l5', 'screens[5].widget.wrong[2].value', r(1.645 / math.sqrt(500), 4))
 lv.expect('l5', 'screens[5].widget.wrong[1].value', r(1.96 / 500, 4))
 bart = math.sqrt((1 + 0.36) / (1 - 0.36) / 500)            # Bartlett sd of an AR(1) acf at long lags
@@ -245,6 +246,7 @@ claim_text('l8', 'screens[1].explain.text', 'both newest coefficients are small'
 pa = pacf(A, nlags=20); pb = pacf(Bb, nlags=20)
 lv.expect('l8', 'screens[3].hints[2].text', r(pa[1], 3)); lv.expect('l8', 'screens[3].hints[2].text', r(pa[3], 3))
 lv.expect('l8', 'screens[2].hints[2].text', r(ra[1] ** 2, 3)); lv.expect('l8', 'screens[2].hints[2].text', r(ra[2], 3))
+lv.expect('l8', 'screens[2].hints[2].text', r(ra[1], 4)); lv.expect('l8', 'screens[2].hints[2].text', r(r(ra[1], 4) ** 2, 3))  # fixer 3
 for k, pl in ((1, 3), (2, 2), (3, 3), (4, 3), (5, 3)):
     lv.expect('l8', 'screens[4].prose', r(pb[k], pl))
 lv.expect('l8', 'screens[4].widget.options[2].why', r(pb[11], 3))
