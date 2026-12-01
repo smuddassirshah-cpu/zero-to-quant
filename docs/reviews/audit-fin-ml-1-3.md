@@ -146,7 +146,21 @@ Pattern: `N. file | JSON path | severity, tag | problem | evidence and basis | e
 
 ## Overlap with earlier reads
 
-To be filled after the blind commit.
+Read after the blind commit `e5f0816`: `docs/reviews/review-2.1.md` (the four 2.1 courses, with its fix pass), `docs/reviews/review-problems-fin-ml-1-3.md` (the three problem sets, with its fix pass), `docs/reviews/review-holes-1.6-2.1.md` (it does not cover fin-ml) and the author reports `docs/reports/fin-ml-1.md` to `fin-ml-3.md`. No earlier concept audit of fin-ml exists.
+
+Conceptual and number findings on fin-ml files (style, layout, reuse and id-naming findings left out):
+
+| | count |
+|---|---|
+| found by this audit only | 37 |
+| found by an earlier review only | 17 (10 in `review-2.1`, 7 in `review-problems-fin-ml-1-3`) |
+| found by both | 0 |
+
+All 17 earlier findings were fixed before the commit I read, and each fix holds: I recomputed the lines they touched (l9 `q-round` 0.195 and 0.212, l11 `q-short` 0.32 and 1.56, `nosr` and `signflip`, l8 "27 weekdays" and the `shift(-1)` wording, l10's note on `turnover` and the entry, l12 "−1.76499…", homework-2 "9 future days", and the problem-set slips and bands). So the zero overlap says the earlier fixes are sound, not that the reads disagree. All 15 `wrong` findings here (16 ledger rows) are new to every earlier read. Three of them contradict a line of the author reports or of the file itself: `fin-ml-2.md` records "Seed 11: passes at a different d (tested)" while the lesson's hidden test expects 0.4 (finding 3); the VR rule is recorded there as "the stationarity rule" (finding 16); no report recomputes the ratio row of l6 screen 10 (finding 1).
+
+## Changes after the blind commit
+
+None to the ledger, the findings or the script. This section, the overlap table and the inbox bullets were added.
 
 ## Gates
 
