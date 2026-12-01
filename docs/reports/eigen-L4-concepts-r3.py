@@ -145,6 +145,17 @@ check('l13 s10 slips', wrongs('l13', 'screens[10].widget.wrong') == {'factor': 1
 check('l13 s10 congruence trace 16', abs(np.trace(M.T @ S @ M) - 16) < 1e-9); has('l13', 'screens[10].explain.text', 'trace is 16')
 near('l13', 'quiz[0].widget.answer', 12); check('l13 q-det slip', wrongs('l13', 'quiz[0].widget.wrong') == {'sum': 7})
 check('l13 q-notsim key', correct_ids('l13', 'quiz[1].widget.options') == ['b'] and np.allclose(sorted(np.roots([1, -5, 6])), [2, 3]))
+# Fix pass (round 3 findings 1 and 2)
+_d = get('l13', 'quiz[1].widget.options[3]')
+check('l13 q-notsim d is diag(2, 3) and P (trace 5, det 6) has distinct eigenvalues 2 and 3, so P diagonalises to it', r'\begin{pmatrix} 2 & 0 \\ 0 & 3 \end{pmatrix}' in _d['text'] and np.allclose(sorted(np.roots([1, -5, 6]).real), [2, 3]))
+has('l13', 'quiz[1].widget.options[3].why', 'eigenvalues are 2 and 3, distinct', 'diagonalises to exactly this matrix'); lacks('l13', 'quiz[1].widget.options[3].why', 'Trace 5 and determinant 6 again, so')
+_ok = True; _rf = np.random.default_rng(15)
+for t in range(100):
+    Xr, Yr = _rf.standard_normal((2, 3, 3)); A0 = _rf.standard_normal((3, 3)); Mf = np.linalg.inv(Xr) @ Yr
+    _ok &= np.allclose(np.linalg.inv(Mf) @ A0 @ Mf, np.linalg.inv(Yr) @ Xr @ A0 @ np.linalg.inv(Xr) @ Yr, atol=1e-6)
+check('l13 s9 flip: M = X^-1 Y gives M^-1 A M = Y^-1 X A X^-1 Y (100 random triples)', _ok)
+has('l13', 'screens[9].widget.options[3].why', r'\mathbf{Y}^{-1}\mathbf{X}\,\mathbf{A}\,\mathbf{X}^{-1}\mathbf{Y}', r'$\mathbf{X}^{-1}$ on the left of $\mathbf{A}$ and $\mathbf{X}$ on the right')
+check('l13 s9 displayed line has X^-1 left of A and X right of it', r'\mathbf{X}^{-1}\,\mathbf{A}\,\mathbf{X}' in get('l13', 'screens[9].prose'))
 near('l13', 'quiz[2].widget.answer', (1j * -1j).real); check('l13 q-edge key', correct_ids('l13', 'quiz[3].widget.options') == ['a'])
 
 # ============================================================ l14 systems of differential equations
@@ -158,12 +169,21 @@ check('l14 s1 key AX', np.allclose(table('l14', 'screens[1].widget.rows'), A @ X
 check('l14 s1 eigenvalues -1 and -3', np.allclose(A @ X, X @ np.diag([-1, -3])))
 c = np.linalg.solve(X, u0); check('l14 s2 key c', np.allclose(table('l14', 'screens[2].widget.rows'), c.reshape(2, 1)))
 e1, e3 = math.exp(-1), math.exp(-3)
-has('l14', 'screens[3].prose', f'{e1:.4f}', f'{e3:.4f}')
+has('l14', 'screens[3].prose', f'{e1:.5f}', f'{e3:.5f}')
 near('l14', 'screens[3].widget.answer', 0.5 * (e1 + e3), 5e-5); has('l14', 'screens[3].feedback.correct', f'{0.5 * (e1 + e3):.4f}', f'{0.5 * (e1 - e3):.4f}')
 w = wrongs('l14', 'screens[3].widget.wrong'); check('l14 s3 slips', abs(w['diag'] - math.exp(-2)) < 5e-5 and abs(w['nohalf'] - (e1 + e3)) < 5e-5 and abs(w['slow'] - e1) < 5e-5)
-NOTES.append(f'l14 s3/s6 printed inputs: (0.3679 + 0.0498)/2 = {(0.3679 + 0.0498) / 2:.5f} and (0.3679 - 0.0498)/2 = {(0.3679 - 0.0498) / 2:.5f}, ties at 4 places; the screens print 0.2088 and 0.1590 (the exact values are {0.5 * (e1 + e3):.5f} and {0.5 * (e1 - e3):.5f})')
-check('l14 s3/s6 printed 0.2088 and 0.1590 are within half a unit of the printed-input arithmetic', abs((0.3679 + 0.0498) / 2 - 0.2088) <= 5.0001e-5 and abs((0.3679 - 0.0498) / 2 - 0.1590) <= 5.0001e-5)
-has('l14', 'screens[3].hints[2].text', '0.3679 + 0.0498', '0.2088'); has('l14', 'screens[6].hints[2].text', '0.3679 - 0.0498', '0.1590')
+# Fix pass (round 3 finding 3): the printed inputs are read from the prose; every printed half-sum must equal
+# round(arithmetic on those inputs, 4) with no half-unit tie, and must also round the exact value.
+_pin = [float(v) for v in re.findall(r'\\approx (\d\.\d+)', get('l14', 'screens[3].prose'))]
+check('l14 s3 prose prints e^-1 and e^-3', len(_pin) == 2 and abs(_pin[0] - e1) <= 5e-6 and abs(_pin[1] - e3) <= 5e-6, str(_pin))
+_hp, _hm = (_pin[0] + _pin[1]) / 2, (_pin[0] - _pin[1]) / 2
+NOTES.append(f'l14 s3/s6 printed inputs {_pin}: half-sum {_hp:.6f}, half-difference {_hm:.6f}; exact {0.5 * (e1 + e3):.6f} and {0.5 * (e1 - e3):.6f}')
+check('l14 s3/s6 half-sum and half-difference of the printed inputs are not half-unit ties', abs(abs(_hp * 1e4 % 1) - 0.5) > 0.01 and abs(abs(_hm * 1e4 % 1) - 0.5) > 0.01)
+_ins = f'{_pin[0]:.5f} + {_pin[1]:.5f}', f'{_pin[0]:.5f} - {_pin[1]:.5f}'
+for _p in ('screens[3].widget.accept', 'screens[3].hints[2].text', 'screens[3].explain.text'): has('l14', _p, _ins[0], f'{round(_hp, 4):.4f}')
+has('l14', 'screens[3].explain.text', _ins[1], f'{round(_hm, 4):.4f}'); has('l14', 'screens[6].hints[2].text', _ins[1], f'{round(_hm, 4):.4f}')
+check('l14 s3/s6 printed 0.2088 and 0.1590 round both the printed-input arithmetic and the exact values', f'{_hp:.4f}' == f'{0.5 * (e1 + e3):.4f}' == '0.2088' and f'{_hm:.4f}' == f'{0.5 * (e1 - e3):.4f}' == '0.1590')
+lacks('l14', 'screens[3].hints[2].text', '0.3679 + 0.0498'); lacks('l14', 'screens[6].hints[2].text', '0.3679 - 0.0498')
 check('l14 s3 is the first column of e^A', np.allclose(expm(A)[:, 0], [0.5 * (e1 + e3), 0.5 * (e1 - e3)]))
 check('l14 s4 sum is e^-t', all(abs((expm(A * t) @ u0).sum() - math.exp(-t)) < 1e-12 for t in np.linspace(0, 3, 13)))
 near('l14', 'screens[4].widget.answer', math.log(2), 5e-5)
@@ -282,6 +302,11 @@ NOTES.append(f'l16 s0 hint: a day at or beyond B has chance exp(-3.6) = {math.ex
 _q = stats.multivariate_normal([0, 0], [[1, -0.6], [-0.6, 1]]).cdf([-1.2, -1.2])
 NOTES.append(f'l16 s0 hint: opposite-sign days at correlation 0.6 have chance arccos(0.6)/pi = {math.acos(0.6) / math.pi:.3f}; a day at least 1.2 sd each way in opposite directions has chance {2 * _q:.5f}')
 check('l16 s0 hint: a day like B, 1.2 sd or more each in opposite directions, is rare (under 1 in 500)', 2 * _q < 0.002)
+# Fix pass (round 3 finding 4): the hint claims rarity for moves of B's size in opposite directions, not for opposite signs
+has('l16', 'screens[0].hints[2].text', '(1.2, -1.2)', 'each stock moved 1.2 sd, in opposite directions', 'correlation of 0.6', 'moves that large in opposite directions')
+lacks('l16', 'screens[0].hints[2].text', 'almost never')
+check('l16 s0 B is at (1.2, -1.2)', abs(pb['x'] - 1.2) < 1e-9 and abs(pb['y'] + 1.2) < 1e-9)
+check('l16 s0 opposite signs alone are common (about 0.30), so the hint must not claim that', abs(math.acos(0.6) / math.pi - 0.2952) < 1e-3)
 near('l16', 'screens[1].widget.answer', 0.6 * 2); check('l16 s1 slips', wrongs('l16', 'screens[1].widget.wrong') == {'same': 2, 'rho': 0.6, 'inv': round(2 / 0.6, 4)})
 Sg = np.array([[1, 0.75], [0.75, 2.25]]); Lg = np.linalg.cholesky(Sg); xd = np.array([2., -1.]); wsol = np.linalg.solve(Lg, xd)
 check('l16 s2 Sigma from vols', np.allclose(Sg, [[1, 0.5 * 1.5], [0.5 * 1.5, 1.5 ** 2]]) and abs(Lg[1, 1] ** 2 - 1.6875) < 1e-12)
@@ -339,7 +364,12 @@ check('l17 s3 key', np.allclose([r[0] for r in table('l17', 'screens[3].widget.r
 check('l17 s4 X+ and key', np.allclose(mat('l17', 'screens[4].canvas.params.matrices', 'Xp') / 28, Xp) and abs(get('l17', 'screens[4].widget.answer') - bmin[0]) < 5e-5)
 w = wrongs('l17', 'screens[4].widget.wrong'); check('l17 s4 slips', abs(w['sum'] - 11 / 14) < 5e-5 and abs(w['first'] - 1 / 28) < 5e-5)
 Pj = Xd @ Xp; check('l17 s5 X X+ and X+ X are the projections', np.allclose(mat('l17', 'screens[5].canvas.params.matrices', 'P') / 14, Pj) and np.allclose(Pj @ Pj, Pj) and np.allclose(Xp @ Xd, 0.5 * np.ones((2, 2))))
-near('l17', 'screens[5].widget.answer', (Pj @ yd)[2], 5e-5); check('l17 s5 slip', abs(wrongs('l17', 'screens[5].widget.wrong')['proj'] - 9 / 14) < 5e-5)
+near('l17', 'screens[5].widget.answer', (Pj @ yd)[2], 5e-5)
+# Fix pass (round 3 finding 5): every least-squares solution gives the same fitted vector
+_ns = np.array([1., -1.]); _fits = [Xd @ (bmin + s * _ns) for s in np.linspace(-5, 5, 21)]
+check('l17 s5 every least-squares beta gives the fitted vector 11/14 (1, 2, 3)', all(np.allclose(Xd.T @ Xd @ (bmin + s * _ns), Xd.T @ yd) for s in np.linspace(-5, 5, 21)) and all(np.allclose(f_, 11 / 14 * np.array([1, 2, 3])) for f_ in _fits))
+has('l17', 'screens[5].explain.text', r'\tfrac{11}{14}(1, 2, 3)', 'Every least-squares solution', 'same fitted vector, not only the shortest'); lacks('l17', 'screens[5].explain.text', 'leaves the projection unchanged')
+check('l17 s5 slip', abs(wrongs('l17', 'screens[5].widget.wrong')['proj'] - 9 / 14) < 5e-5)
 Xn = np.array([[1, 1], [2, 2], [3, 3.000001]]); sn = np.linalg.svd(Xn, compute_uv=False); bn = np.linalg.pinv(Xn) @ yd
 cs = get('l17', 'screens[6].canvas.state')
 check('l17 s6 singular values and reciprocal', abs(cs['values']['sv']['s1'] - sn[0]) < 5e-5 and abs(cs['values']['sv']['s2'] / sn[1] - 1) < 1e-3 and abs(cs['values']['inv']['s2'] / (1 / sn[1]) - 1) < 1e-3)
