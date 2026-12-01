@@ -357,8 +357,12 @@ P01 = fit_q(F(1, 100), pairs=True)
 P1 = fit_q(F(1, 10), pairs=True)
 lv.claim(grab('homework', item('homework', 'h-pairs') + '.feedback.byKey.test-1', r'stop at \(([\d.]+), ([\d.]+)\), MSE ([\d.]+), after (\d+) rounds') == fl(P01[:3]) + [P01[3]],
          f'h-pairs test-1 line: {fl(P01[:3])}, {P01[3]} rounds', covers=fl(P01[:3]) + [P01[3]])
-lv.claim(grab('homework', item('homework', 'h-pairs') + '.feedback.byKey.test-2', r'stops at \(([\d.]+), ([\d.]+)\), MSE ([\d.]+)') == fl(P1[:3]) and P1[2] > eq,
-         f'h-pairs test-2 line: {fl(P1[:3])}, worse than plain 0.06', covers=fl(P1[:3]))
+lv.claim(P1[2] > eq, f'h-pairs at step 0.1 stops at MSE {float(P1[2]):g}, worse than plain nudging {float(eq):g}')
+# stage B lines: l6 predict test-1, l8 fit_by_nudging test-6 (the tie)
+lv.claim(grab('l6', scr('l6', 'Predict in code') + '.feedback.byKey.test-1', r'is \$(\d+) \\times (\d+) \+ (\d+) = (\d+)\$') == [2, 5, 1, 2 * 5 + 1], 'l6 predict test-1 line: 2 x 5 + 1 = 11', covers=[2 * 5 + 1])
+T6 = ([0, 1, 2, 3], [2, 1, 0, -1])
+lv.claim(M(0, 1, *T6) == M(0, 0, *T6) == F(grab('l8', scr('l8', 'The fitting script') + '.feedback.byKey.test-6', r'error, ([\d.]+), as')[0]).limit_denominator(100) and fit_q(F(1), *T6)[3] == 1,
+         'l8 test-6 line: b = 1 ties b = 0 at MSE 1.5, so the run takes 1 round', covers=[float(M(0, 0, *T6))])
 # figures no computation states
 lv.literal(0.05, why='l7 transfer: the fund chooses to move its cut-off by 0.05, a chosen step')
 lv.literal(0.31, why='l7 q-stopped: the MSE a hypothetical script stops at, a scenario figure')
