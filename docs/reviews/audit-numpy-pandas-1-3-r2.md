@@ -1,0 +1,59 @@
+# Concept audit, round 2 (blind): numpy-pandas levels 1 to 3
+
+- Commit read: `d3d6626` (round 1 and its fix pass are in this base). Branch `audit14-numpy-pandas-1-3-r2`.
+- Scope: topic 1.1, Stage 1, full ledger. 13 lessons (`l1-not-lists` to `l13-joining-on-dates`), `review-1` to `review-3`, `homework-1` to `homework-3`. The course has no problem sets and no fluency sets on these levels.
+- Blind: no earlier review, audit, ledger, concepts script or author report for this course was opened before the first commit of this file. The overlap section was filled afterwards.
+- Ledger: `docs/reports/audit-numpy-pandas-1-3-r2-ledger.md`, 2,931 rows.
+- Script: `docs/reports/numpy-pandas-L1-3-concepts-r2.py`, 1,038 checks, run with the venv Python (NumPy 2.0.2, pandas 2.2.3, the versions in Pyodide 0.27.7).
+- Sources: NumPy User Guide (Broadcasting; Indexing on ndarrays; Random Generator) and the `numpy.std` reference; pandas User Guide (Indexing and selecting data; Copy-on-Write; Working with missing data; Windowing operations; Time series, resampling; Group by; Merge, join, concatenate and compare; Reshaping and pivot tables); McKinney, *Python for Data Analysis* 3e, ch. 5 and 6; Tsay, *Analysis of Financial Time Series* 3e, s. 1.1; Hull, *Options, Futures and Other Derivatives*, ch. 15.4; Casella and Berger 2e, s. 4.5 and 5.2; Chan, *Quantitative Trading*, ch. 3 (look-ahead); Granger and Newbold (1974); Working (1960); IEEE 754-2019 s. 5.11.
+
+## Verdict
+
+The three levels teach correct methods. Every graded key, slip value, printed output and canvas figure recomputes. Every code solution passes its hidden tests under the page grader, every starter fails, and every `mutants` entry first fails the test it names and has a `byKey` line for it. The hidden tests reject each method the lessons warn against: chained assignment (both forms, the second under copy-on-write), `bfill` and `interpolate`, `shift(-1)`, a same-day signal, a centred window, an unsorted newest-first frame and a return that crosses tickers.
+
+Five findings, none of which changes a graded answer. One is `wrong` by the watch-list rule (a feedback line quotes two figures the learner never sees). One `imprecise` finding is serious: a rule about plain square brackets that is true of a slice and false of a single label.
+
+| severity | serious | minor | total |
+|---|---|---|---|
+| wrong | 0 | 1 | 1 |
+| imprecise | 1 | 2 | 3 |
+| misleading | 0 | 1 | 1 |
+| total | 1 | 4 | 5 |
+
+Ledger verdicts: correct 2,926, wrong 1, imprecise 3, misleading 1, unverified 0.
+
+## Findings
+
+1. `l11-daily-to-monthly.json` | `screens[7].feedback.byKey["test-1"]` | **wrong, minor** | The line says "12.135 or 12.285 means `mean`". The starter ends `return me.round(2)`, so a learner who used `mean` is shown 12.14 and 12.28 in the failing row, and neither quoted figure appears. 12.285 also rounds down, because the float is just below it. | Evidence: `df["close"].resample("ME").mean().round(2).tolist()` is `[12.14, 12.28, 12.59]` under pandas 2.2.3; check `l11.s7 fb.test-1 '12.135 or 12.285 means mean'` fails in the script. Basis: watch-list rule, a line naming a mistake that gives another value. | Fix, paste-ready: `"test-1": "Test 1 expects `[12.05, 12.25, 12.66]`. 12.14 or 12.28 means `mean`; 12.22 means `first`."`
+
+2. `homework-2.json` | `items[8]` (`h-fills-report`) `.explain.text`, second sentence | **imprecise, serious** | "`.loc[a:b]` slices by label and keeps both ends, while `.iloc` and plain square brackets on whole-number labels count positions." That is true of a slice only. One whole number in plain brackets is a label lookup: on the task's own frame `fills["value"][3]` is the fill with id 3, not the fourth row. The task is about ids that are whole numbers, so a learner carries the rule straight into the case where it fails silently. | Evidence: with index `[4, 3, 6, 2]`, `s[2]` is the value labelled 2 and `s[1]` raises `KeyError`, while `s[1:3]` takes positions 1 and 2; check `h2.fills.explain` fails. Basis: pandas User Guide, "Indexing and selecting data", the `[]` table (a scalar is a label, a slice of integers is positional). | Fix, replacing that sentence: "`.loc[a:b]` slices by label and keeps both ends. `.iloc[a:b]` counts positions, and so does a plain `[a:b]` slice, even on whole-number labels. One whole number in plain brackets, such as `s[3]`, is read as a label."
+
+3. `l1-not-lists.json` | `summary.ideas[1]` | **imprecise, minor** | "Different lengths raise a `ValueError`." An array of length 1 combines with any length. Lesson 4 teaches the rule, but the summary line stays in the learner's notes as an "always". | Evidence: `np.array([1.0, 2.0, 3.0]) + np.array([10.0])` gives `[11. 12. 13.]`; check `l1.summary.ideas[1]` fails. Basis: NumPy User Guide, "Broadcasting", general rules. | Fix: "Two arrays of the same length combine position by position. Different lengths raise a `ValueError`, unless one array holds a single element, which is reused."
+
+4. `l10-rolling.json` | `screens[4].prose`, first sentence | **imprecise, minor** | "A daily standard deviation is scaled to a year by $\sqrt{252}$, the number of trading days." The apposition calls $\sqrt{252}$ the number of trading days. 252 is; $\sqrt{252}$ is 15.87. | Basis: Hull ch. 15.4 (252 trading days a year, volatility per year is the daily figure times $\sqrt{252}$). | Fix: "A daily standard deviation is scaled to a year by $\sqrt{252}$: a year has about 252 trading days."
+
+5. `l7-gaps.json` | `screens[11].feedback` (`generic`, and no `test-1` line) | **misleading, minor** | A learner who fills with `bfill` or `interpolate`, the look-ahead this lesson warns against, first fails test 1. There is no `test-1` line, so the reply is "Check the volumes and the rows before the first price", which names two causes that are not the mistake. The tests do reject the look-ahead; only the line misdirects. | Evidence: `bfill`, `interpolate` and `dropna()` each first fail test 1 natively and under Pyodide; check `l7.s11 a bfill ...` fails. | Fix, add to `byKey`: `"test-1": "Test 1 expects `[12.55, 12.31, 12.31, 12.62, 12.44, 12.44]`: each gap takes the close before it. 12.62 on 6 March means `bfill` and 12.465 means `interpolate`. Both use a later price."` Basis for the figures: `bfill` copies 7 March's 12.62; the straight line gives (12.31 + 12.62) / 2 = 12.465.
+
+## Watch list
+
+- **Numeric slips recomputed from the named mistake.** All 159 `wrong[]` values on the 68 numeric widgets recompute from the mistake their `byKey` line names, and each lies outside the key's band (`slip ...` checks). None is correct under a valid alternative method: where a convention decides the answer (252 days, simple returns, `ddof`), the item or its code states it.
+- **Keys, accept figures and printed figures.** Every key recomputes; every "What does it print?" option was produced by running the code and comparing the text (`[1.1  0.99]`, `[101.   102.01  99.99]`, `0.5`, `12.445`, `0.026`, `0.005`, `6 1`). The model answers of the three long-form items recompute to every printed digit. No validator `[shown-arithmetic]` warning is raised on these files.
+- **Canvas labels and positions.** Tap-region ids quoted in feedback (`r2c1`, `P-0-1`, `M-1-1` and so on) name the cells their lines describe. Slider captions (`l2` screen 0, `l9` screen 1, `l10` screen 0, `l11` screen 1, `l13` screen 1) match the values at every stop. The two seeded paths on `l4` screen 6 match `default_rng(7)` and `default_rng(8)` to the penny, and the rebased chart on `l13` screen 10 matches the test data. No canvas here has a dragged point.
+- **Code widgets.** 47 widgets. `grade-all --code` under Pyodide 0.27.7: 0 failures. Own programs: 171 (wrong programs for each `test-N` line, correct alternatives, and probes), run in the script's copy of the page judge and again under Pyodide through `tools/code-runner.mjs`; the two agree on all 171. Each wrong program first fails the test whose line describes it, except where noted in finding 5. No wrong program passes every hidden test. No correct alternative fails one: `np.diff` returns, `unstack` and `pivot_table` for `pivot`, `np.where` and `mask` for the `.loc` write, compounding daily returns by month, a drawdown measured to the later trough, and text dates where the index is ISO text all pass.
+- **Methods the lessons warn against.** Chained assignment: the starter of `loss_flags` fails test 1, and `df["flag"][mask] = -1` fails test 7, which runs under copy-on-write; the line "it warns today and writes nothing in pandas 3" is true under pandas 2.2.3 (`ChainedAssignmentError` warning, then no write with `mode.copy_on_write`). Look-ahead: `bfill`, `interpolate`, `shift(-1)`, an unshifted signal, `center=True` and unshifted holdings are each rejected in `clean_prices`, `worst_returns`, `risk_summary` (test 7), `log_returns` (test 3), `daily_pnl`, `moving_average` (test 3), `rolling_vol`, `ma_strategy`, `book_pnl` and `trend_returns` (tests 1 and 5). Dtype: the integer array on `l1` screen 4 stores 99 with no warning, and `prices *= 1.01` on `homework-1` raises `UFuncTypeError`; both as stated.
+- **`byKey.error`.** Every `error` line says the code did not load. Errors raised at call time (a shapes error, `NameError` for an unquoted rule, `TypeError` from `pivot` or `normal`, `KeyError`, a missing file) are named in `test-1` lines, where they fire, and each is the exception the mistake raises.
+- **Lesson pointers.** None in these files ("last lesson", "lesson N", "level N" do not occur).
+- **Hypotheses and conventions.** Sample against population standard deviation is stated at first use (`l2` screen 5) and again where pandas differs. 252 trading days and the independence behind the square root rule are stated at first use (`l2` screen 9) and in `l10`. Simple returns are defined in `l1`, log returns in `l9`, and `l10` says which the volatility uses. Hit rate, drawdown, gross and net exposure and weights each carry their definition in the item. Three Monte Carlo checks back the empirical claims: the square root of time (20,000 years of 252 days), a same-day moving average signal earning a spurious gain on a random walk while the shifted one earns none (300 walks), and levels of independent random walks correlating while their returns do not (400 pairs).
+
+Two observations that are not findings. `with_returns` on `l8` screen 10 also answers a look-ahead (`shift(-1)`) with its generic line only; the mistake is less central there. Several `test-N` lines describe their test without naming a mistake (`moving_average` test 5, `fills_report` tests 11 to 13); they are true as descriptions.
+
+## Overlap with earlier reads
+
+Filled after the blind commit; see below.
+
+## Gates
+
+- `node tools/validate.mjs`: 0 errors, 6,442 warnings (course-wide; on these files only style warnings and seven `[float-example]` notes on example rows).
+- `node tools/run-number-scripts.mjs --only numpy-pandas`: 5 of 507 scripts, 5 passed, 0 new failures.
+- `node tools/grade-all.mjs --file <each of the 19 files> --code --local-cdn <pkgs>`: 175 widgets checked, 47 Python code widgets run, 0 failures.
+- `docs/reports/numpy-pandas-L1-3-concepts-r2.py`: 1,038 checks, 4 failing, exit 1. The four are findings 1, 2, 3 and 5 and stay failing until the content changes. Finding 4 is wording and has no check.
