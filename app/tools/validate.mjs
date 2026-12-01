@@ -974,6 +974,22 @@ const bankCodeRules = (file, where, w) => {
   if (hn && Array.isArray(w.tests) && +hn[1] !== w.tests.length) warn(file, `${where}.how`, `[bank-code] how says ${hn[1]} hidden tests and the item has ${w.tests.length}`);
   if (Array.isArray(w.tests) && (w.tests.length < 6 || w.tests.length > 10)) warn(file, `${where}.tests`, `[bank-code] ${w.tests.length} hidden tests: a bank code item has six to ten`);
 };
+/* ENGINE-BACKLOG 1413: a `how`, prose or question line that states how many tests Submit runs ("Submit runs 5 hidden tests", "There are
+   twelve hidden tests", "Check runs 4 tests") must give the number the page runs: the widget's tests, or for a cumulative part the merged
+   tests of the parts so far (either is accepted). A count of a subset ("One hidden test checks ...") is not read. */
+const HIDDEN_WORD = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15 };
+const HIDDEN_RE = /\b(?:(runs?)\s+(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)\s+(?:hidden\s+)?tests?|(?:are|has|have)\s+(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)\s+hidden\s+tests?)\b/gi;
+const hiddenCount = (file, where, w, texts, counts) => {
+  if (!Array.isArray(w.tests)) return;
+  for (const [k, t] of texts) {
+    if (typeof t !== 'string') continue;
+    for (const m of t.matchAll(HIDDEN_RE)) {
+      const said = m[2] || m[3], n = HIDDEN_WORD[said.toLowerCase()] ?? +said;
+      if (!counts.includes(n)) warn(file, k, `[hidden-count] says "${m[0]}" but Submit runs ${counts.join(' or ')} (${counts.length > 1 ? 'this part\'s tests or the cumulative tests of the parts so far' : 'tests.length'}): the learner counts them`);
+    }
+  }
+};
+
 const checkWidget = (file, where, w, canvas, ctx = {}) => {
   if (!isObj(w)) { err(file, where, 'widget must be an object'); return null; }
   if (!WIDGETS.has(w.kind)) { err(file, `${where}.kind`, `unknown widget kind "${w.kind}"`); return null; }
@@ -1354,6 +1370,7 @@ const checkWidget = (file, where, w, canvas, ctx = {}) => {
       break;
     }
     case 'code':
+      if (!ctx.part) hiddenCount(file, where, w, [[`${where}.how`, w.how], [`${where.replace(/\.widget$/, '')}.prose`, ctx.prose], [`${where.replace(/\.widget$/, '')}.question`, ctx.question]], [Array.isArray(w.tests) ? w.tests.length : 0]);
       req(file, where, w, ctx.bank ? ['starter'] : ['language', 'starter']);   // a bank code item may leave language out (Python)
       /* item 304: language is "python" (Pyodide) or "cpp" (clang in the browser); a starter with #include is C++ */
       if (w.language != null && !['python', 'cpp'].includes(w.language)) err(file, `${where}.language`, 'language is "python" or "cpp"');
@@ -2050,7 +2067,7 @@ const checkParts = (file, where, it, ctx) => {
     if (!isObj(p.widget)) { err(file, `${at}.widget`, 'required field missing'); return; }
     if (p.widget.kind === 'longform') err(file, `${at}.widget`, 'a part cannot be longform: the learner marks a written answer, which a follow-up cannot wait for');
     if (ctx.label === 'bank' && p.widget.kind === 'code' && p.widget.language === 'cpp') err(file, `${at}.widget`, 'a C++ code part cannot run in the bank deck (compile time in a deck of 8); use Python or a reading item');
-    const keys = checkWidget(file, `${at}.widget`, p.widget, p.canvas, { question: p.question, prose: p.prose ?? it.prose, allowLongform: false, feedback: p.feedback, explain: p.explain ?? it.explain, bank: ctx.label === 'bank' });
+    const keys = checkWidget(file, `${at}.widget`, p.widget, p.canvas, { question: p.question, prose: p.prose ?? it.prose, allowLongform: false, feedback: p.feedback, explain: p.explain ?? it.explain, bank: ctx.label === 'bank', part: true });
     checkFeedback(file, `${at}.feedback`, p.feedback, keys);
     checkExplain(file, `${at}.explain`, p.explain);
     checkShuffledPosition(file, at, p, it);
@@ -2063,6 +2080,16 @@ const checkParts = (file, where, it, ctx) => {
       const from = it.parts.slice(0, k).reduce((a, q, j) => (isObj(q) && isObj(q.widget) && q.widget.kind === 'code' && q.widget.cumulative === false && (q.widget.language || 'python') === (p.widget.language || 'python') ? j : a), 0);   // an earlier part with cumulative: false starts a fresh merge
       it.parts.slice(from, k + 1).forEach(q => { const w = isObj(q) && q.widget; if (w && w.kind === 'code' && (w.language || 'python') === (p.widget.language || 'python')) (Array.isArray(w.tests) ? w.tests : []).forEach(t => { const j = JSON.stringify(t); if (!merged.includes(j)) merged.push(j); }); });
       if (merged.length > 15) err(file, `${at}.widget.tests`, `the cumulative tests of this part come to ${merged.length} (at most 15): trim an earlier part's tests or set cumulative: false`);
+    }
+    if (p.widget.kind === 'code') {
+      const own = Array.isArray(p.widget.tests) ? p.widget.tests.length : 0, counts = [own];
+      if (p.widget.cumulative !== false) {
+        const merged = new Set();
+        const from = it.parts.slice(0, k).reduce((a, q, j) => (isObj(q) && isObj(q.widget) && q.widget.kind === 'code' && q.widget.cumulative === false && (q.widget.language || 'python') === (p.widget.language || 'python') ? j : a), 0);
+        it.parts.slice(from, k + 1).forEach(q => { const w = isObj(q) && q.widget; if (w && w.kind === 'code' && (w.language || 'python') === (p.widget.language || 'python')) (Array.isArray(w.tests) ? w.tests : []).forEach(t => merged.add(JSON.stringify(t))); });
+        if (merged.size !== own) counts.push(merged.size);
+      }
+      hiddenCount(file, `${at}.widget`, p.widget, [[`${at}.widget.how`, p.widget.how], [`${at}.prose`, p.prose], [`${at}.question`, p.question]], counts);
     }
   });
   return 'parts';
