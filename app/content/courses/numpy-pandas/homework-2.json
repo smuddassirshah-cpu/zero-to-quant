@@ -69,6 +69,13 @@
         "language": "python",
         "starter": "import io\nimport pandas as pd\n\ndef worst_returns(text, n=3):\n    df = ...\n    close = ...\n    ret = ...\n    return ret.nsmallest(n).index.tolist()\n",
         "solution": "import io\nimport pandas as pd\n\ndef worst_returns(text, n=3):\n    df = pd.read_csv(io.StringIO(text), index_col=\"date\", parse_dates=True).sort_index()\n    close = df[\"close\"].ffill()\n    ret = close.pct_change().dropna()\n    return ret.nsmallest(n).index.tolist()\n",
+        "mutants": [
+          {
+            "source": "import io\nimport pandas as pd\n\ndef worst_returns(text, n=3):\n    df = pd.read_csv(io.StringIO(text), index_col=\"date\", parse_dates=True).sort_index()\n    close = df[\"close\"]\n    ret = close.pct_change().dropna()\n    return ret.nsmallest(n).index.tolist()\n",
+            "test": 7,
+            "symptom": "no ffill: pct_change pads the gap by its deprecated default"
+          }
+        ],
         "tests": [
           {
             "setup": "text = \"date,close,volume\\n2024-04-12,96.40,2950\\n2024-04-11,,\\n2024-04-10,95.10,3300\\n2024-04-09,96.80,2700\\n2024-04-08,95.10,3100\\n2024-04-05,94.00,2800\\n\"",
@@ -105,6 +112,12 @@
             "call": "len(worst_returns(text, 10))",
             "expect": "5",
             "compare": "equal"
+          },
+          {
+            "setup": "text = \"date,close\\n2024-04-12,96.40\\n2024-04-11,\\n2024-04-10,95.10\\n2024-04-09,96.80\\n2024-04-08,95.10\\n2024-04-05,94.00\\n\"\nimport warnings\nwith warnings.catch_warnings(record=True) as caught:\n    warnings.simplefilter(\"always\")\n    out = worst_returns(text)\npadded = [str(m.message)[:50] for m in caught if \"fill_method\" in str(m.message)]",
+            "call": "(padded, [str(x)[:10] for x in out])",
+            "expect": "([], ['2024-04-10', '2024-04-11', '2024-04-08'])",
+            "compare": "equal"
           }
         ],
         "examples": [
@@ -121,7 +134,7 @@
             "compare": "equal"
           }
         ],
-        "how": "Check runs 6 hidden tests on small vendor files. Each list of dates must match exactly, in order. The first run loads pandas, which can take ten seconds or more; later runs are quick."
+        "how": "Check runs 7 hidden tests on small vendor files. Each list of dates must match exactly, in order. The first run loads pandas, which can take ten seconds or more; later runs are quick."
       },
       "feedback": {
         "correct": "Sorted, filled, then ranked.",
@@ -129,7 +142,8 @@
         "byKey": {
           "test-1": "Test 1 expects 10 April, 11 April, then 8 April. If 11 April is missing, fill the gap before computing returns; if it leads, you filled with 0.",
           "test-5": "Test 5 starts with a missing close. Forward-fill cannot fill it, so that day has no return and must not appear.",
-          "error": "Your code stopped with an error. Check each `...` line in turn."
+          "test-7": "Test 7 expects no `fill_method` warning from `pct_change`. Call `ffill` on the closes first, and leave `fill_method` out or set it to `None`. The gap filling inside `pct_change` is deprecated, and pandas will remove it.",
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
@@ -143,13 +157,30 @@
         "pd-frames"
       ],
       "title": "A risk summary from a file",
-      "prose": "Return a dict for a risk report. `last`: the latest close, 2 places. `gaps`: missing closes in the file. Then forward-fill and take daily returns. `worst_day` and `worst`: the worst return's date and value, 4 places. `vol`: the returns' sample standard deviation times $\\sqrt{252}$, 4 places.",
+      "prose": "Return a dict for a risk report. `last`: the latest close, 2 places. `gaps`: missing closes in the file. Then forward-fill and take daily simple returns. `worst_day` and `worst`: the worst return's date and value, 4 places. `vol`: the returns' sample standard deviation times $\\sqrt{252}$, 4 places.",
       "question": "Complete `risk_summary(text)`.",
       "widget": {
         "kind": "code",
         "language": "python",
         "starter": "import io\nimport math\nimport pandas as pd\n\ndef risk_summary(text):\n    df = ...\n    ret = ...\n    return {\n        \"last\": ...,\n        \"gaps\": ...,\n        \"worst_day\": ...,\n        \"worst\": ...,\n        \"vol\": ...,\n    }\n",
         "solution": "import io\nimport math\nimport pandas as pd\n\ndef risk_summary(text):\n    df = pd.read_csv(io.StringIO(text), index_col=\"date\", parse_dates=True).sort_index()\n    close = df[\"close\"].ffill()\n    ret = close.pct_change().dropna()\n    return {\n        \"last\": round(float(close.iloc[-1]), 2),\n        \"gaps\": int(df[\"close\"].isna().sum()),\n        \"worst_day\": ret.idxmin().strftime(\"%Y-%m-%d\"),\n        \"worst\": round(float(ret.min()), 4),\n        \"vol\": round(float(ret.std() * math.sqrt(252)), 4),\n    }\n",
+        "mutants": [
+          {
+            "source": "import io\nimport math\nimport pandas as pd\n\ndef risk_summary(text):\n    df = pd.read_csv(io.StringIO(text), index_col=\"date\", parse_dates=True).sort_index()\n    close = df[\"close\"].fillna(0)\n    ret = close.pct_change().dropna()\n    return {\n        \"last\": round(float(close.iloc[-1]), 2),\n        \"gaps\": int(df[\"close\"].isna().sum()),\n        \"worst_day\": ret.idxmin().strftime(\"%Y-%m-%d\"),\n        \"worst\": round(float(ret.min()), 4),\n        \"vol\": round(float(ret.std() * math.sqrt(252)), 4),\n    }\n",
+            "test": 3,
+            "symptom": "gaps filled with 0, not forward-filled: a fake -1.0 on 11 April"
+          },
+          {
+            "source": "import io\nimport math\nimport pandas as pd\n\ndef risk_summary(text):\n    df = pd.read_csv(io.StringIO(text), index_col=\"date\", parse_dates=True).sort_index()\n    close = df[\"close\"].ffill()\n    ret = close.pct_change().dropna()\n    return {\n        \"last\": round(float(close.iloc[-1]), 2),\n        \"gaps\": int(df[\"close\"].isna().sum()),\n        \"worst_day\": ret.min().strftime(\"%Y-%m-%d\"),\n        \"worst\": round(float(ret.min()), 4),\n        \"vol\": round(float(ret.std() * math.sqrt(252)), 4),\n    }\n",
+            "test": 1,
+            "symptom": "`ret.min()` used for the worst date: the whole call fails"
+          },
+          {
+            "source": "import io\nimport math\nimport pandas as pd\n\ndef risk_summary(text):\n    df = pd.read_csv(io.StringIO(text), index_col=\"date\", parse_dates=True).sort_index()\n    close = df[\"close\"]\n    ret = close.pct_change().dropna()\n    return {\n        \"last\": round(float(close.iloc[-1]), 2),\n        \"gaps\": int(df[\"close\"].isna().sum()),\n        \"worst_day\": ret.idxmin().strftime(\"%Y-%m-%d\"),\n        \"worst\": round(float(ret.min()), 4),\n        \"vol\": round(float(ret.std() * math.sqrt(252)), 4),\n    }\n",
+            "test": 10,
+            "symptom": "no ffill: pct_change pads the gap by its deprecated default"
+          }
+        ],
         "tests": [
           {
             "setup": "text = \"date,close,volume\\n2024-04-12,96.40,2950\\n2024-04-11,,\\n2024-04-10,95.10,3300\\n2024-04-09,96.80,2700\\n2024-04-08,95.10,3100\\n2024-04-05,94.00,2800\\n\"",
@@ -204,6 +235,12 @@
             "call": "risk_summary(text)[\"vol\"]",
             "expect": "0.898",
             "compare": "equal"
+          },
+          {
+            "setup": "text = \"date,close\\n2024-04-12,96.40\\n2024-04-11,\\n2024-04-10,95.10\\n2024-04-09,96.80\\n2024-04-08,95.10\\n2024-04-05,94.00\\n\"\nimport warnings\nwith warnings.catch_warnings(record=True) as caught:\n    warnings.simplefilter(\"always\")\n    out = risk_summary(text)\npadded = [str(m.message)[:50] for m in caught if \"fill_method\" in str(m.message)]",
+            "call": "(padded, out[\"worst\"])",
+            "expect": "([], -0.0176)",
+            "compare": "equal"
           }
         ],
         "examples": [
@@ -220,16 +257,19 @@
             "compare": "equal"
           }
         ],
-        "how": "Check runs 9 hidden tests, one field at a time, on small vendor files. Numbers must match exactly after rounding. The first run loads pandas, which can take ten seconds or more; later runs are quick."
+        "how": "Check runs 10 hidden tests, one field at a time, on small vendor files. Numbers must match exactly after rounding. The first run loads pandas, which can take ten seconds or more; later runs are quick."
       },
       "feedback": {
         "correct": "One clean pass from file to report.",
         "generic": "Some tests failed. Each test checks one field; read which field the first failure names.",
         "byKey": {
+          "test-1": "Test 1 expects `last`, 96.4. The dict is built in one call, so an error on any line fails here first: `ret.idxmin()` gives the worst date, `ret.min()` the worst value.",
           "test-2": "Test 2 counts missing closes in the file as sent: 1. Count before you fill.",
-          "test-4": "Test 4 expects −0.0176 on 10 April. A −1.0 means a gap became a £0.00 price.",
+          "test-3": "Test 3 expects 10 April as the worst day. 11 April means a gap became a £0.00 price, a fake −1.0.",
+          "test-4": "Test 4 expects −0.0176, the return on 10 April, as a decimal rounded to 4 places.",
           "test-5": "Test 5 expects 0.2273. Check `ddof`: pandas `std` divides by n − 1, and the annual factor is the square root of 252.",
-          "error": "Your code stopped with an error. `ret.idxmin()` gives the worst date; `ret.min()` the worst value."
+          "test-10": "Test 10 expects no `fill_method` warning from `pct_change`. Call `ffill` on the closes first, and leave `fill_method` out or set it to `None`. The gap filling inside `pct_change` is deprecated, and pandas will remove it.",
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
@@ -346,7 +386,7 @@
         "byKey": {
           "test-1": "Test 1 expects long 11216.0 and short −12161.0. A positive short means you took absolute values too early.",
           "test-2": "Test 2 has no shorts, so `short` is 0.0. Summing an empty selection gives 0.",
-          "error": "Your code stopped with an error. Check that `value` multiplies `price` by `qty`."
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
@@ -868,6 +908,28 @@
         "language": "python",
         "starter": "import pandas as pd\n\ndef fills_report(ids, ticker, side, qty, price, a, b):\n    \"\"\"The day's fills as a frame, a span of values, the last confirmed fill and the net value.\"\"\"\n    ...\n",
         "solution": "import pandas as pd\n\ndef fills_report(ids, ticker, side, qty, price, a, b):\n    fills = pd.DataFrame({\"ticker\": ticker, \"side\": side, \"qty\": qty, \"price\": price}, index=ids)\n    fills.loc[fills[\"side\"] == \"sell\", \"qty\"] *= -1          # one .loc call writes into fills itself\n    fills[\"value\"] = fills[\"qty\"] * fills[\"price\"]          # NaN where the price is missing\n    span = fills.loc[a:b, \"value\"]                          # labels, both ends kept, in row order\n    confirmed = fills[\"value\"].dropna()\n    return {\"fills\": fills, \"span\": span,\n            \"last\": confirmed.index[-1],                    # by position: the last row left\n            \"net\": float(confirmed.sum())}\n",
+        "mutants": [
+          {
+            "source": "import pandas as pd\n\ndef fills_report(ids, ticker, side, qty, price, a, b):\n    fills = pd.DataFrame({\"ticker\": ticker, \"side\": side, \"qty\": qty, \"price\": price}, index=ids)\n    fills.loc[fills[\"side\"] == \"sell\", \"qty\"] *= -1          # one .loc call writes into fills itself\n    fills[\"value\"] = fills[\"qty\"] * fills[\"price\"]          # NaN where the price is missing\n    span = fills[\"value\"].iloc[1:7]                          # labels, both ends kept, in row order\n    confirmed = fills[\"value\"].dropna()\n    return {\"fills\": fills, \"span\": span,\n            \"last\": confirmed.index[-1],                    # by position: the last row left\n            \"net\": float(confirmed.sum())}\n",
+            "test": 1,
+            "symptom": "`iloc[1:7]`, a positional slice"
+          },
+          {
+            "source": "import pandas as pd\n\ndef fills_report(ids, ticker, side, qty, price, a, b):\n    fills = pd.DataFrame({\"ticker\": ticker, \"side\": side, \"qty\": qty, \"price\": price}, index=ids)\n    fills.loc[fills[\"side\"] == \"sell\", \"qty\"] *= -1          # one .loc call writes into fills itself\n    fills[\"value\"] = fills[\"qty\"] * fills[\"price\"]\n    fills = fills.sort_index()          # NaN where the price is missing\n    span = fills.loc[a:b, \"value\"]                          # labels, both ends kept, in row order\n    confirmed = fills[\"value\"].dropna()\n    return {\"fills\": fills, \"span\": span,\n            \"last\": confirmed.index[-1],                    # by position: the last row left\n            \"net\": float(confirmed.sum())}\n",
+            "test": 1,
+            "symptom": "frame sorted by id"
+          },
+          {
+            "source": "import pandas as pd\n\ndef fills_report(ids, ticker, side, qty, price, a, b):\n    fills = pd.DataFrame({\"ticker\": ticker, \"side\": side, \"qty\": qty, \"price\": price}, index=ids)\n    fills[fills[\"side\"] == \"sell\"][\"qty\"] *= -1          # one .loc call writes into fills itself\n    fills[\"value\"] = fills[\"qty\"] * fills[\"price\"]          # NaN where the price is missing\n    span = fills.loc[a:b, \"value\"]                          # labels, both ends kept, in row order\n    confirmed = fills[\"value\"].dropna()\n    return {\"fills\": fills, \"span\": span,\n            \"last\": confirmed.index[-1],                    # by position: the last row left\n            \"net\": float(confirmed.sum())}\n",
+            "test": 1,
+            "symptom": "chained write through `fills[mask][\"qty\"]`: the sells stay positive"
+          },
+          {
+            "source": "import pandas as pd\n\ndef fills_report(ids, ticker, side, qty, price, a, b):\n    fills = pd.DataFrame({\"ticker\": ticker, \"side\": side, \"qty\": qty, \"price\": [0 if p is None else p for p in price]}, index=ids)\n    fills.loc[fills[\"side\"] == \"sell\", \"qty\"] *= -1          # one .loc call writes into fills itself\n    fills[\"value\"] = fills[\"qty\"] * fills[\"price\"]          # NaN where the price is missing\n    span = fills.loc[a:b, \"value\"]                          # labels, both ends kept, in row order\n    confirmed = fills[\"value\"].dropna()\n    return {\"fills\": fills, \"span\": span,\n            \"last\": confirmed.index[-1],                    # by position: the last row left\n            \"net\": float(confirmed.sum())}\n",
+            "test": 1,
+            "symptom": "missing price filled with 0"
+          }
+        ],
         "prelude": "def day():\n    \"\"\"A short day of seven fills, as fills_report takes them.\"\"\"\n    ids = [4, 1, 6, 2, 7, 3, 5]\n    ticker = [\"BARC\", \"VOD\", \"BARC\", \"SHEL\", \"VOD\", \"BARC\", \"SHEL\"]\n    side = [\"buy\", \"buy\", \"sell\", \"buy\", \"sell\", \"buy\", \"sell\"]\n    qty = [1000, 2500, 400, 60, 1500, 300, 60]\n    price = [2.10, 0.70, 2.15, 27.50, None, 2.05, None]\n    return ids, ticker, side, qty, price\n\ndef book(seed, n):\n    \"\"\"A seeded day of n fills: trade ids 1 to n in shuffled order, about one price in six unconfirmed.\"\"\"\n    x = seed\n    def u():\n        nonlocal x\n        x = (6364136223846793005 * x + 1442695040888963407) % 2 ** 64\n        return (x >> 11) / 2 ** 53\n    names = [\"AZN\", \"BARC\", \"HSBA\", \"SHEL\", \"VOD\"]\n    base = [118.0, 2.0, 6.5, 27.0, 0.7]\n    ids = sorted(range(1, n + 1), key=lambda i: u())\n    ticker, side, qty, price = [], [], [], []\n    for _ in range(n):\n        k = int(5 * u())\n        ticker.append(names[k])\n        side.append(\"buy\" if u() < 0.55 else \"sell\")\n        qty.append(10 * (1 + int(50 * u())))\n        price.append(None if u() < 1 / 6 else round(base[k] * (0.98 + 0.04 * u()), 2))\n    return ids, ticker, side, qty, price\n",
         "examples": [
           {
@@ -963,11 +1025,11 @@
         "correct": "The ids are whole numbers, yet `.loc` reads them as labels and `.iloc` as positions. Here the two disagree.",
         "generic": "Some tests failed. Read the first failing test against the rules above.",
         "byKey": {
-          "test-1": "Test 1 is the example: the fills from id 1 to id 7. A label slice keeps both ends, and fill 7 is in it as NaN.",
-          "test-2": "Test 2 checks the span's index: ids 1, 6, 2 and 7, in the order the fills happened. `iloc[1:7]` and `fills[1:7]` count positions instead.",
-          "test-3": "Test 3 checks the frame's index and its `ticker` column: the ids in the order the fills happened, 4 first. Do not sort it.",
-          "test-4": "Test 4 checks the signed `qty`. Writing through `fills[mask][\"qty\"]` changes a copy and leaves the sells positive; one `.loc` call writes into the frame.",
-          "test-5": "Test 5 checks `value`, signed `qty` times `price`, with NaN for fills 7 and 5. A price filled with 0 would claim a fill at £0.",
+          "test-1": "Test 1 is the example: the values from id 1 to id 7, sliced by label in the order the fills happened. `iloc[1:7]` counts positions instead. A sell is negative, −860.0, and an unconfirmed fill is NaN, not 0.",
+          "test-2": "Test 2 checks the span's index: ids 1, 6, 2 and 7, in the order the fills happened.",
+          "test-3": "Test 3 checks the frame's index and its `ticker` column: the ids in the order the fills happened, 4 first.",
+          "test-4": "Test 4 checks the signed `qty`: negative for each sell, written with one `.loc` call.",
+          "test-5": "Test 5 checks `value`, signed `qty` times `price`, with NaN for fills 7 and 5.",
           "test-6": "Test 6 asks for the last confirmed fill, id 3. Fill 5 came last, but it has no price yet.",
           "test-7": "Test 7 is the net value, £5,255. The unconfirmed fills stay out of the sum; they must not turn it into NaN.",
           "test-8": "Test 8 slices from id 6 to id 3. In the order the fills happened 6 comes before 3, so the span holds four fills.",
@@ -979,7 +1041,7 @@
         }
       },
       "explain": {
-        "text": "Index the frame by trade id and sign `qty` with one `.loc` call, which writes into the frame. `.loc[a:b]` slices by label and keeps both ends, while `.iloc` and plain square brackets on whole-number labels count positions. `dropna` keeps the confirmed fills, and `.index[-1]` takes the last of them by position."
+        "text": "Index the frame by trade id and sign `qty` with one `.loc` call, which writes into the frame. `.loc[a:b]` slices by label and keeps both ends; on these whole-number labels a slice in `.iloc` or plain brackets counts positions, but one whole number in plain brackets, as in `s[3]`, is a label. `dropna` keeps the confirmed fills, and `.index[-1]` takes the last of them by position."
       }
     }
   ]

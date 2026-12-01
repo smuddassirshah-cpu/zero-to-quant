@@ -120,8 +120,9 @@ lv.claim_text('l10', 'screens[0].hints[1].text', 'only moves a third as far as t
 lv.claim_text('l10', 'screens[0].widget.options[2].why', 'the mean moves by a third of it', abs(dm.loc['2024-04-10'] - dp.loc['2024-04-10'] / 3) < 0.005,
               f'l10 screens[0] same why: on 10 April the price jumps {dp.loc["2024-04-10"]:.2f}, the mean {dm.loc["2024-04-10"]:.4f}, not a third ({dp.loc["2024-04-10"] / 3:.4f})')
 E('l10', 'screens[0].hints[1].text', '(new close − dropped close) / 3')
-C(abs(dm.loc['2024-04-10'] - (12.70 - 12.48) / 3) < 1e-9 and round(float(dm.loc['2024-04-10']), 2) == 0.07 and round(float(dp.loc['2024-04-10']), 2) == 0.26, 'l10 screens[0] why: on 10 April the price jumps 0.26 and the mean moves 0.07')
-E('l10', 'screens[0].widget.options[2].why', 'the price jumps 0.26, but the mean moves only 0.07')
+# audit 14 finding 14: the caption shows the mean to 2 places, so the move is quoted as the caption shows it
+C(abs(dm.loc['2024-04-10'] - (12.70 - 12.48) / 3) < 1e-9 and round(float(ma3.loc['2024-04-09']), 2) == 12.51 and round(float(ma3.loc['2024-04-10']), 2) == 12.59 and round(float(dp.loc['2024-04-10']), 2) == 0.26, 'l10 screens[0] why: on 10 April the price jumps 0.26 and the captioned mean moves from 12.51 to 12.59')
+E('l10', 'screens[0].widget.options[2].why', 'the price jumps £0.26, but the mean moves only from £12.51 to £12.59')
 ma5 = c12.rolling(5).mean()
 E('l10', 'screens[2].widget.answer', int(ma5.isna().sum()))
 can5 = lv.files['l10-rolling']['screens'][2]['canvas']['params']['series'][1]['values']
@@ -190,8 +191,9 @@ lv.claim_text('l11', 'screens[4].feedback.byKey.first', 'You started from Februa
               f'l11 screens[4] byKey.first: 0.0108 ends at February\'s first close; starting from it gives {12.25 / 12.18 - 1:.4f}')
 C(round(12.18 / 12.05 - 1, 4) == 0.0108 and round(12.25 / 12.18 - 1, 4) == 0.0057, 'l11 screens[4] byKey first: 0.0108 ends at 12.18; starting from 12.18 gives 0.0057')
 E('l11', 'screens[4].feedback.byKey.first', "You stopped at February's first close, 12.18")
-E('l11', 'screens[7].feedback.byKey.test-1', '12.135 or 12.285 means `mean`')
-C(np.allclose(mm.iloc[:2].to_numpy(), [12.135, 12.285]), 'l11 screens[7] byKey test-1: monthly means 12.135 and 12.285')
+# audit r2 fix pass: the starter ends me.round(2), so a `mean` program shows pandas-rounded means (12.28: numpy rounds half to even after scaling)
+E('l11', 'screens[7].feedback.byKey.test-1', '12.14 or 12.28 means `mean`')
+C(np.allclose(mm.iloc[:2].to_numpy(), [12.135, 12.285]) and mm.round(2).iloc[:2].tolist() == [12.14, 12.28], 'l11 screens[7] byKey test-1: monthly means 12.135 and 12.285 show as 12.14 and 12.28 after round(2)')
 C(c9.resample('ME').last().notna().sum() == 3, 'l11 screens[5] analogue')
 s5 = pd.Series([10.00, 11.00], index=pd.to_datetime(['2024-01-31', '2024-03-28'])).resample('ME').last()
 C(len(s5) == 3 and pd.isna(s5.iloc[1]), 'l11 screens[5]: three rows, NaN for February')

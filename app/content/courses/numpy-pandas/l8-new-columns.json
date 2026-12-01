@@ -474,7 +474,7 @@
         }
       },
       "explain": {
-        "text": "Any comparison with NaN is False, so the first day becomes a sell signal by accident. `np.sign(df[\"ret\"])` keeps it NaN instead. Always check what your rule does on the first row.",
+        "text": "`>`, `<` and `==` with NaN are all False, so the first day becomes a sell signal by accident. `np.sign(df[\"ret\"])` keeps it NaN instead. Always check what your rule does on the first row.",
         "canvas": {
           "highlight": {
             "rows": [
@@ -931,6 +931,13 @@
         "language": "python",
         "starter": "import pandas as pd\n\ndef loss_flags(df):\n    df = df.copy()\n    df[\"flag\"] = 0\n    df[df[\"ret\"] < 0][\"flag\"] = -1   # this line does not change df\n    return df[\"flag\"].tolist()\n",
         "solution": "import pandas as pd\n\ndef loss_flags(df):\n    df = df.copy()\n    df[\"flag\"] = 0\n    df.loc[df[\"ret\"] < 0, \"flag\"] = -1\n    return df[\"flag\"].tolist()\n",
+        "mutants": [
+          {
+            "source": "import pandas as pd\n\ndef loss_flags(df):\n    df = df.copy()\n    df[\"flag\"] = 0\n    df[\"flag\"][df[\"ret\"] < 0] = -1\n    return df[\"flag\"].tolist()\n",
+            "test": 7,
+            "symptom": "the other chained form, `df[\"flag\"][mask] = -1`: lost under copy-on-write"
+          }
+        ],
         "tests": [
           {
             "setup": "df = pd.DataFrame({\"close\": [12.55, 12.31, 12.48, 12.62, 12.44], \"ret\": [None, -0.019124, 0.013810, 0.011218, -0.014263]}, index=[\"2024-03-04\", \"2024-03-05\", \"2024-03-06\", \"2024-03-07\", \"2024-03-08\"])",
@@ -967,6 +974,12 @@
             "call": "loss_flags(df)",
             "expect": "[0, -1, -1, -1]",
             "compare": "equal"
+          },
+          {
+            "setup": "df = pd.DataFrame({\"close\": [12.55, 12.31, 12.48, 12.62, 12.44], \"ret\": [None, -0.019124, 0.013810, 0.011218, -0.014263]}, index=[\"2024-03-04\", \"2024-03-05\", \"2024-03-06\", \"2024-03-07\", \"2024-03-08\"])\nwith pd.option_context(\"mode.copy_on_write\", True):\n    flags_cow = loss_flags(df)",
+            "call": "flags_cow",
+            "expect": "[0, -1, 0, 0, -1]",
+            "compare": "equal"
           }
         ],
         "examples": [
@@ -983,7 +996,7 @@
             "compare": "equal"
           }
         ],
-        "how": "Check runs 6 hidden tests on small frames with a `ret` column. Each list must match exactly. The first run loads pandas, which can take ten seconds or more; later runs are quick."
+        "how": "Check runs 7 hidden tests on small frames with a `ret` column. Each list must match exactly. The first run loads pandas, which can take ten seconds or more; later runs are quick."
       },
       "hints": [
         {
@@ -1010,11 +1023,12 @@
           "test-1": "Test 1 expects `[0, -1, 0, 0, -1]`. All zeros means the write still goes to a copy.",
           "test-2": "Test 2 has a flat day, return 0.0. It is not a loss, so use `< 0`.",
           "test-5": "Test 5 checks that the caller's frame gains no `flag` column. Keep the `df = df.copy()` line.",
-          "error": "Your code stopped with an error. The fixed line is `df.loc[df[\"ret\"] < 0, \"flag\"] = -1`."
+          "test-7": "Test 7 runs as pandas 3 will. `df[\"flag\"][mask] = -1` is chained too and writes nothing there. Use one `.loc` call.",
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
-        "text": "`df.loc[mask, \"flag\"] = -1` selects rows and column in one call, so pandas writes into `df`. The copy at the top keeps the caller's frame as it was.\n\n```python\ndf[df[\"ret\"] < 0][\"flag\"] = -1    # writes to a copy\ndf.loc[df[\"ret\"] < 0, \"flag\"] = -1  # writes to df\n```"
+        "text": "`df.loc[mask, \"flag\"] = -1` selects rows and column in one call, so pandas writes into `df`. The copy at the top keeps the caller's frame as it was. `df[\"flag\"][mask] = -1` is chained too: it warns today and writes nothing in pandas 3.\n\n```python\ndf[df[\"ret\"] < 0][\"flag\"] = -1    # writes to a copy\ndf.loc[df[\"ret\"] < 0, \"flag\"] = -1  # writes to df\n```"
       }
     },
     {
@@ -1141,7 +1155,7 @@
         "generic": "Some tests failed. Check that you divide by the mid, not the bid or the ask.",
         "byKey": {
           "test-1": "Test 1 expects `[16.2, 46.4, 5.1]`. 16.3 means you divided by the bid; 16.2 needs the mid, 12.31.",
-          "error": "Your code stopped with an error. Check both `...` lines use `quotes[\"bid\"]` and `quotes[\"ask\"]`."
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
@@ -1288,7 +1302,7 @@
         "byKey": {
           "test-2": "Test 2 expects the first return to be NaN. Do not fill it with 0: no return exists for that day.",
           "test-5": "Test 5 checks that `df` gained no column. `df[\"ret\"] = ...` changes the caller's frame; use `assign` or a copy.",
-          "error": "Your code stopped with an error. Check that `out` is a frame, built from `df[\"close\"].pct_change()`."
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
