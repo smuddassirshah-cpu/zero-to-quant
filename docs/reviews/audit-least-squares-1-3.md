@@ -65,7 +65,21 @@ Pattern: `N. file | JSON path | severity, tag | problem | evidence and basis | e
 
 ## Overlap with earlier reads
 
-Filled after the first commit of this file, the ledger and the script: see below.
+Read after the ledger, the findings and the script were committed (`6c5eaa2`): `review-1.4.md` (second reader, least-squares section and its fix pass), `review-problems-1.4-b.md` (problem sets, with its fix pass), `review-delta-problems-ac-1.md` (the re-authored `p-gas-hubs`), `review-perf-retrofit-13.md` (the two performance tasks). There is no earlier concept audit of this course.
+
+Conceptual findings of the earlier reads in this scope, six in all, each fixed before commit `71081a6`:
+- `review-1.4`: l6 screens[7] a false combination, 3(1, 1, 1) − (0, 1, 2), for p; l6 screens[4] a distractor with no traceable slip; l8 quiz 0 "positive diagonal" against NumPy's signs; l12 screens[8] a unit given to beta.
+- `review-problems-1.4-b`: `p-station-codes` part 1 a false line about which codes c₂ is orthogonal to; `p-gas-hubs` "prints" for arrays NumPy prints as floats.
+
+The other earlier findings in scope are voice, format, freshness, accept forms, restatement and rubric wording, and are not counted.
+
+| | count |
+|---|---|
+| conceptual findings found by this audit only | 13 |
+| found by the earlier reads only | 6 |
+| found by both | 0 |
+
+All three `wrong` findings (1, 2 and 3) are new to every earlier read. Two notes on the miss pattern. Finding 6 is fix-pass text: the words "where its plumb line should meet the panel" were proposed by `review-problems-1.4-b` finding 16 (a change of story noun) and applied unread, which is the case the fix-pass read exists for. And `review-perf-retrofit-13` ran the same kinds of plant against `h-factor-neutral` (column-by-column projections, no inverse, `Q.T @ Q`) and confirmed each fails some test; it did not ask which line the learner then reads, which is findings 10 and 11.
 
 ## Gates
 
