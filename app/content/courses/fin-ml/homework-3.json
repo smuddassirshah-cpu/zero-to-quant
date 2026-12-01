@@ -151,7 +151,7 @@
           "abs": 0.002
         },
         "label": "DSR",
-        "accept": "0.945: $E[\\max] = 0.0630$ a day, the daily Sharpe is 0.1134 and the standard error 0.0316.",
+        "accept": "0.945: $E[\\max] = 0.0629$ a day, the daily Sharpe is 0.1134 and the standard error 0.0316.",
         "placeholder": "decimal",
         "wrong": [
           {
@@ -171,7 +171,7 @@
         }
       },
       "explain": {
-        "text": "Daily Sharpe $1.8/\\sqrt{252} = 0.1134$. $E[\\max] = (0.4228 \\times 1.751 + 0.5772 \\times 2.178)/\\sqrt{1007} = 0.0630$ (1.00 a year). The error is $\\sqrt{(1 + 0.5 \\times 0.0129)/1007} = 0.0316$, so $z = 1.60$ and DSR $= 0.945$."
+        "text": "Daily Sharpe $1.8/\\sqrt{252} = 0.1134$. $E[\\max] = (0.4228 \\times 1.751 + 0.5772 \\times 2.178)/\\sqrt{1007} = 0.0629$ (1.00 a year). The error is $\\sqrt{(1 + 0.5 \\times 0.0129)/1007} = 0.0316$, so $z = 1.60$ and DSR $= 0.945$."
       }
     },
     {
@@ -331,7 +331,7 @@
         "generic": "Not quite right. Check the flat start, the rounding of `afml_step`, and the 0.0 Sharpe for a book with no spread."
       },
       "explain": {
-        "text": "On this market every rule earns gross and loses at 10 bp: the forecast is too fast. Half Kelly trades least (0.30 a day) but its edge per unit is no larger. Sizing changes turnover; only slower signals change the edge per trade."
+        "text": "On this market every rule earns gross and loses at 10 bp: the forecast is too fast. Half Kelly trades least (0.30 a day) yet earns 4.9 bp a unit traded, against the threshold rule's 7.9. Sizing cuts turnover but does not raise the edge per unit traded; a slower signal does, as l10 showed."
       }
     },
     {
@@ -420,9 +420,21 @@
             "call": "_run(12, 0)['net_sharpe'] == _run(12, 0)['gross_sharpe']",
             "expect": "True",
             "compare": "equal"
+          },
+          {
+            "call": "_run(4, 20)['model']",
+            "expect": "'boosting'",
+            "compare": "equal"
           }
         ],
-        "how": "Check runs 12 hidden tests on four runs, each run once, at about 2 s a run. They are seed 7 at 5 bp, seed 11 at 5 and 10 bp, and seed 12 at zero cost. Expected values come from running the solution in Pyodide, rounded as the starter says. The first run loads scikit-learn, NumPy and SciPy, which takes 10 to 30 seconds."
+        "how": "Check runs 13 hidden tests on five runs, each run once, at about 2 s a run. They are seed 7 at 5 bp, seed 11 at 5 and 10 bp, seed 12 at zero cost and seed 4 at 20 bp. At seed 4 and 20 bp the best net and the best gross configuration differ. Expected values come from running the solution in Pyodide, rounded as the starter says. The first run loads scikit-learn, NumPy and SciPy, which takes 10 to 30 seconds.",
+        "mutants": [
+          {
+            "source": "from sklearn.linear_model import LogisticRegression\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.ensemble import GradientBoostingClassifier\nfrom scipy.stats import skew, kurtosis\n\ndef full_study(seed, cost_bp, h=10, width=0.03, first_test=300, block=90):\n    prices = make_prices(seed)\n    days = np.arange(20, len(prices) - h)\n    X = features(prices)[days]\n    y = np.array([tb_label(prices, t, width, h) for t in days])\n    rets = np.diff(np.log(prices))\n    configs = [(\"logistic\", lambda: make_pipeline(StandardScaler(), LogisticRegression(C=1.0))),\n               (\"boosting\", lambda: GradientBoostingClassifier(n_estimators=25, max_depth=2, random_state=0))]\n    test = np.arange(first_test, len(days))\n    out = {}\n    for name, make in configs:\n        p = np.full(len(days), np.nan)\n        for start in range(first_test, len(days), block):\n            stop = min(start + block, len(days))\n            m = make().fit(X[:start - h], y[:start - h])\n            p[start:stop] = m.predict_proba(X[start:stop])[:, 1]\n        size = np.array([bet_size(v) for v in p[test]])\n        pos = np.round(np.convolve(size, np.ones(h) / h)[:len(size)] * 10) / 10\n        gross = pos * rets[days[test]]\n        net = gross - cost_bp / 1e4 * np.abs(np.diff(np.concatenate([[0.0], pos])))\n        out[name] = (p[test], gross, net)\n    best = max(out, key=lambda k: sharpe(out[k][1]))\n    p, gross, net = out[best]\n    # effective n: label i spans return days i + 1 .. i + h (test positions)\n    conc = np.zeros(len(test) + h + 1)\n    for i in range(len(test)):\n        conc[i + 1:i + h + 1] += 1\n    n_eff = sum(np.mean(1 / conc[i + 1:i + h + 1]) for i in range(len(test)))\n    sr = sharpe(net)\n    return {\"model\": best,\n            \"hit_rate\": round(float(np.mean((p > 0.5) == (y[test] == 1))), 4),\n            \"base_rate\": round(float(np.mean(y[test])), 4),\n            \"gross_sharpe\": round(sharpe(gross), 4),\n            \"net_sharpe\": round(sr, 4),\n            \"effective_n\": round(float(n_eff), 2),\n            \"trial_count\": len(configs),\n            \"dsr\": round(dsr(sr, len(net), float(skew(net)), float(kurtosis(net, fisher=False)), len(configs)), 4)}\n",
+            "test": 13,
+            "symptom": "configuration chosen on gross Sharpe"
+          }
+        ]
       },
       "feedback": {
         "correct": "The full study reproduces all four runs.",

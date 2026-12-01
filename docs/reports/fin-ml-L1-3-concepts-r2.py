@@ -264,7 +264,10 @@ path = at(L2, 'screens[1].canvas.params.series[0].values')
 def exit_of(k):
     lab, d = n2['first_touch'](path, 100 * (1 + k * 0.015), 100 * (1 - k * 0.015), 10); return lab
 check('l2.s1 key 2.5 is the smallest slider step that times out', [k for k in (0.5, 1, 1.5, 2, 2.5, 3) if exit_of(k) == 0][0] == at(L2, 'screens[1].widget.answer'))
-check('l2.s1 "smallest k" holds off the slider grid too (no smaller k times out)', not any(exit_of(k) == 0 for k in np.arange(2.01, 2.5, 0.01)), 'k = 2.27 to 2.49 also run to the time limit; the item accepts 2.5 exactly (tol 0)')
+# fix pass r2 (finding 6): off the grid k = 2.27 to 2.49 also time out, so the item now asks for the smallest k on the slider
+check('l2.s1 the question asks for the smallest k on the slider, and the accept line names the 0.5 steps (k = 2.27 to 2.49 also time out off the grid)',
+      says(L2, 'screens[1].question', 'smallest $k$ on the slider') and says(L2, 'screens[1].widget.accept', 'steps of 0.5') and exit_of(2.3) == 0 and exit_of(2.26) != 0,
+      'the question must say "on the slider": off the grid a smaller k also times out')
 RP = n2['make_regime_prices'](500, 11); RV = n2['rolling_vol'](RP, 20)
 def tb(fixed):
     out = []
@@ -359,7 +362,10 @@ for k, h in [(2, 20), (2, 10), (1, 20), (3, 10)]:
         hr.append(hit.mean()); sef.append(math.sqrt(wv * (1 - wv) / uu.sum()))
     mc[(k, h)] = (np.std(hr, ddof=1), np.mean(sef), math.sqrt(np.mean(hr) * (1 - np.mean(hr)) / len(lab)))
 check('l4 MC: the uniqueness se is far nearer the true spread than the naive se (all four settings)', all(abs(b / a - 1) < 0.25 and c / a < 0.6 for a, b, c in mc.values()), str({k_: tuple(np.round(v_, 4)) for k_, v_ in mc.items()}))
-check('l4.s4 "That is the n any standard error should use": the uniqueness se equals the true spread within 10% in every setting', all(abs(b / a - 1) < 0.10 for a, b, c in mc.values()),
+# fix pass r2 (finding 8): the sum of uniqueness is taught as a working n, a rule of thumb: within 25% of the true spread, not within 10% everywhere
+check('l4.s4, problems-1, homework-1: the effective n is a working n, a rule of thumb (uniqueness se within 25% of the true spread in every setting, off by more than 10% in one)',
+      all(says(f_, p_, 'rule of thumb') and 'should use' not in str(at(f_, p_)) for f_, p_ in ((L4, 'screens[4].explain.text'), ('problems-1', 'items[2].parts[2].explain.text'), ('homework-1', 'items[3].explain.text')))
+      and all(abs(b / a - 1) < 0.25 for a, b, c in mc.values()) and any(abs(b / a - 1) > 0.10 for a, b, c in mc.values()),
       'true sd v uniqueness se: ' + '; '.join(f'k={k_} h={h_}: {a:.4f} v {b:.4f} ({100 * (b / a - 1):+.0f}%)' for (k_, h_), (a, b, c) in mc.items()))
 # fixed-horizon sign labels (problems-1 bond item: n = 400, h = 10, n_eff 40.9)
 out = []
@@ -438,8 +444,12 @@ n3h = ns_of('homework-3', 'items[5].widget'); probs = n3h['probs']; epu = {}
 for rule in ('threshold', 'afml', 'afml_step', 'half_kelly'):
     pos = np.array([n3h['_size'](p_, rule) for p_ in probs]); epu[rule] = (pos * rets).mean() * 1e4 / np.abs(np.diff(pos)).mean()
 check('homework-3 simulator: half Kelly\'s edge per unit is no larger than the threshold rule\'s; every rule loses at 10 bp', epu['half_kelly'] <= epu['threshold'] and all(n3h['simulate'](probs, rets.tolist(), r_, 10)[0] < 0 for r_ in epu))
-check('homework-3 simulator explain "Sizing changes turnover; only slower signals change the edge per trade": sizing leaves the edge per unit traded unchanged (within 10%)',
-      max(epu.values()) / min(epu.values()) < 1.10, 'edge per unit traded, bp: ' + ', '.join(f'{k} {v_:.2f}' for k, v_ in epu.items()))
+# fix pass r2 (finding 14): sizing lowers the edge per unit traded (it does not raise it); a slower EMA of the same signal raises it
+epu_slow = {sp: (np.array(ema(sig.tolist(), sp)) * rets).mean() * 1e4 / np.abs(np.diff(np.array(ema(sig.tolist(), sp)))).mean() for sp in (10, 30)}
+check('homework-3 simulator explain: half Kelly 4.9 bp against the threshold rule\'s 7.9 bp a unit traded; no sizing rule raises it; a slower signal (l10 EMA 10, 30) does',
+      says('homework-3', 'items[5].explain.text', f"{epu['half_kelly']:.1f} bp a unit traded", f"threshold rule's {epu['threshold']:.1f}", 'does not raise', 'slower signal does')
+      and max(epu, key=epu.get) == 'threshold' and near(epu['threshold'], np.mean([(sig * rets).mean() * 1e4 / np.abs(np.diff(sig)).mean()]), 0.01) and min(epu_slow.values()) > epu['threshold'],
+      'edge per unit traded, bp: ' + ', '.join(f'{k} {v_:.2f}' for k, v_ in epu.items()) + '; EMA ' + ', '.join(f'{k} {v_:.2f}' for k, v_ in epu_slow.items()))
 # l11
 check('l11.s0 best of 10 noise searches reaches 1.5 in 4.6% of searches (exact and simulated)', near(at(L11, 'screens[0].widget.answer'), 1 - ND.cdf(1.5 * math.sqrt(3)) ** 10, 5e-4) and near((np.random.default_rng(11).standard_normal((300000, 10)).max(1) / math.sqrt(3) >= 1.5).mean(), 0.0459, 0.002))
 sr = 1.5 / math.sqrt(252)
@@ -458,7 +468,10 @@ check('l11.s10 fund pitch DSR 0.772 (normal 0.781, PSR 0.998)', near(at(L11, 'sc
 # Monte Carlo: the closed form against the true mean of the best of N standard normals
 rng = np.random.default_rng(3); ratio_ = {N: emax(N) / rng.standard_normal((200000, N)).max(1).mean() for N in (2, 10, 100)}
 check('l11.s9 for 100 trials the formula gives 2.531 against an exact 2.508 (about 1% high)', says(L11, 'screens[9].explain.text', f'{emax(100):.3f}') and near(ratio_[100], 1.009, 0.004))
-check('l11.s3 "It runs about 1% high": the closed form is within 1.5% of the true mean at the N the course uses (2 in l12, 10 on this screen, 100)', all(abs(r_ - 1) < 0.015 for r_ in ratio_.values()),
+# fix pass r2 (finding 10): the gap is stated per N: 1% high at 100, 2% high at 10 (exact 2.3%), 8% low at 2
+check('l11.s3 and s9: about 1% high at N = 100, 2% high at N = 10, 8% low at N = 2 (exact mean 1/sqrt(pi) = 0.564)',
+      says(L11, 'screens[3].explain.text', '1% high at $N = 100$', '2% high at $N = 10$') and says(L11, 'screens[9].explain.text', '8% low at $N = 2$', f'{1 / math.sqrt(math.pi):.3f}')
+      and near(ratio_[100], 1.01, 0.005) and near(ratio_[10], 1.02, 0.008) and near(ratio_[2], 0.92, 0.005) and near(emax(2) / (1 / math.sqrt(math.pi)), 0.92, 0.005),
       'formula over true mean: ' + ', '.join(f'N={N}: {r_:.3f}' for N, r_ in ratio_.items()) + ' (exact E[max of 2] = 1/sqrt(pi) = 0.5642, formula 0.5198)')
 rng = np.random.default_rng(21)
 def mc_se(draw, n=60, nrep=20000):
@@ -531,8 +544,10 @@ for f, path, name, reps in M:
         check(f'wrong program fails a hidden test: {f} {path}: {name}', r != 0, 'passes all hidden tests')
 w = at('homework-3', 'items[6].widget'); gsrc = mutate(w['solution'], 'max(out, key=lambda k: sharpe(out[k][2]))', 'max(out, key=lambda k: sharpe(out[k][1]))')
 check('wrong program fails a hidden test: homework-3 items[6].widget: keeps the configuration with the best gross Sharpe', first_fail(w, gsrc) != 0, 'passes all 12 hidden tests; full_study(4, 20) separates them (net Sharpe: boosting -0.911, logistic -0.958; gross: logistic -0.490, boosting -0.529)')
-check('l12.s3 feedback.generic "a wrong purge changes the hit rate first": no purge first fails the hit-rate test (2), and so does a purge one day short',
-      first[(L12, 'screens[3].widget', 'no purge: trains up to the test block')] == 2 and first[(L12, 'screens[3].widget', 'purge one day short')] == 2,
+# fix pass r2 (finding 11): only leaving the purge out changes the hit rate first; a purge one day short first fails the gross Sharpe
+check('l12.s3 feedback.generic "leaving out the purge changes the hit rate first": no purge first fails the hit-rate test (2); a purge one day short first fails test 4',
+      says(L12, 'screens[3].feedback.generic', 'leaving out the purge changes the hit rate first') and 'a wrong purge' not in at(L12, 'screens[3].feedback.generic')
+      and first[(L12, 'screens[3].widget', 'no purge: trains up to the test block')] == 2 and first[(L12, 'screens[3].widget', 'purge one day short')] == 4,
       f"no purge first fails test {first[(L12, 'screens[3].widget', 'no purge: trains up to the test block')]}; a purge one day short first fails test {first[(L12, 'screens[3].widget', 'purge one day short')]} (gross Sharpe)")
 # proposed extra hidden tests (for the fixer): solution passes, starter fails, the named wrong program fails
 def passes(w_, src, setup, call, expect):

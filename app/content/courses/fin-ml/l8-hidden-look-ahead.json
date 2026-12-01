@@ -300,10 +300,22 @@
           {
             "call": "bool(np.allclose(trailing_vs_centred(x10, 5)[1][2:8], trailing_vs_centred(x10, 5)[0][4:]))",
             "expect": "True"
+          },
+          {
+            "call": "np.round(trailing_vs_centred(x10, 4)[1][2:9], 6).tolist()",
+            "expect": "[3.5, 6.0, 9.5, 14.0, 19.5, 26.0, 33.5]",
+            "compare": "isclose"
           }
         ],
-        "how": "Check runs 8 hidden tests on a 10-day list `x10`, already defined. They check exact counts for $w = 5, 4, 2, 1$ and both averages, rounded to 6 places. One test checks that the centred mean is the trailing one moved back. The first run loads pandas, which takes a few seconds.",
-        "prelude": "import numpy as np\nx10 = [1, 2, 4, 7, 11, 16, 22, 29, 37, 46]\n"
+        "how": "Check runs 9 hidden tests on a 10-day list `x10`, already defined. They check exact counts for $w = 5, 4, 2, 1$ both averages for $w = 5$ and the centred one for $w = 4$, rounded to 6 places. One test checks that the centred mean is the trailing one moved back. The first run loads pandas, which takes a few seconds.",
+        "prelude": "import numpy as np\nx10 = [1, 2, 4, 7, 11, 16, 22, 29, 37, 46]\n",
+        "mutants": [
+          {
+            "source": "import pandas as pd\n\ndef trailing_vs_centred(x, w):\n    s = pd.Series(x, dtype=float)\n    trailing = s.rolling(w).mean()\n    centred = trailing.shift(-(w // 2))\n    ahead = (w - 1) // 2          # future days inside each centred window\n    n_future = int(centred.notna().sum()) if ahead > 0 else 0\n    return trailing.to_numpy(), centred.to_numpy(), n_future\n",
+            "test": 9,
+            "symptom": "trailing mean moved back w // 2 days: right for odd w, one day too far ahead for even w"
+          }
+        ]
       },
       "hints": [
         {
@@ -327,7 +339,7 @@
         "generic": "Some tests failed. Every existing centred value looks ahead exactly when $(w - 1)//2 > 0$."
       },
       "explain": {
-        "text": "The centred mean is the trailing mean moved back $(w - 1)//2$ days, which is why the last test passes. Moving a feature earlier is look-ahead by definition. pandas' 2-day 'centred' window happens to be trailing, an edge case worth knowing.",
+        "text": "The centred mean is the trailing mean moved back $(w - 1)//2$ days, not $w//2$: the two differ when $w$ is even. Moving a feature earlier is look-ahead by definition. pandas' 2-day 'centred' window happens to be trailing, an edge case worth knowing.",
         "canvas": {
           "highlight": {
             "rows": [
