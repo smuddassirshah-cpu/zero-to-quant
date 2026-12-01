@@ -58,7 +58,24 @@ Pattern: `N. file | JSON path | severity, tag | problem | evidence and basis | e
 
 ## Overlap with earlier reads
 
-To be filled after the first commit of this file (the earlier reads were not opened before it).
+Filled after the ledger and the findings above were committed (`2bcc683`). Earlier reads then opened: `docs/reviews/review-1.4.md` (the eigen section and its fix pass), `docs/reviews/review-problems-1.4-c.md` (15 findings on `problems-1` to `-3` and its fix pass), and the eigen rows of `review-delta-problems-ac-1.md`, `review-delta-ac-3.md`, `review-delta-ae-1.md` and `review-delta-ae-2.md` (reuse, restatement and continuity rows on the problem sets; none conceptual for these levels). No earlier concept audit of this course exists.
+
+Conceptual findings of the earlier reads on levels 1 to 3: 15. From `review-1.4.md`, 11: l4 `summary.ideas[0]` ("largest" against "largest in size"), l6 screen 6 (a garbled option reason, and "so" making the form follow from positive entries), l7 `q-fifty-fifty` explain, the n against n − 1 convention between l7 and l11, l8 screen 8 ("confidence region" for a probability contour), l9 screen 11 (length of a P&L vector called damage), the two meanings of Σ, l10 screen 1 ("twenty times smaller"), l10 screen 9 with `homework-3` (energy share against variance share), and the `homework-3` spread explain. From `review-problems-1.4-c.md`, 4: findings 2 ("Only a triangular matrix"), 6 (a statement true only for symmetric matrices), 11 (a feedback quotient that rounds the other way) and 12 (`eigh` output not what NumPy returns). The rest are voice, layout, typed forms, restatement and reuse.
+
+| | count |
+|---|---|
+| Found by this audit only | 10 (findings 1 to 5 and 7 to 11) |
+| Found by the earlier reads only | 14 (all fixed before this read, so no longer in the content) |
+| Found by both (same defect) | 1 (finding 6) |
+
+New `wrong` that no earlier read found: 3 (findings 1, 3 and 4; one serious, two minor). That is above the convergence limit of one new `wrong` per three levels, so the course does not close on this round.
+
+Notes on the overlap.
+
+- Finding 6 is the sentence `review-problems-1.4-c.md` corrected in `problems-1` (its finding 2, with a 3 by 3 counterexample of its own). The fix pass changed that one line. The same sentence stayed in l2 screen 5 and in the fluency set, which that read did not cover and `review-1.4.md` passed.
+- Finding 11 is fix-pass text. `review-1.4.md` asked for a bridge between l7 and l11 and proposed "NumPy and most libraries divide by n − 1"; the fix pass wrote "as NumPy does". The bridge is right; the claim about NumPy is too wide.
+- Finding 8 sits on a line the earlier fix pass edited ("largest" to "largest in size"). That cured the sign problem and left "keeps" and "shrink" unconditioned. Different defect, same line.
+- Findings 1, 2, 3, 4, 5, 7, 9 and 10 are in text no earlier read commented on.
 
 ## Gates
 
