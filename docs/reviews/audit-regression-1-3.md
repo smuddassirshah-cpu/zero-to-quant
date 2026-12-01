@@ -138,7 +138,21 @@ Verified under the page grader: the solution passes; the program without `abs` f
 
 ## Overlap with earlier reads
 
-Filled after the commit of the ledger and findings above; see the end of this file.
+Read after commit `106c39a` (ledger and findings): `docs/reviews/review-1.6.md` (regression section and its fix pass), `review-problems-1.6-a.md` section B, `review-perf-retrofit-11.md` (the two performance items) and the author reports `docs/reports/regression-*`, `problems-regression.md`, `fluency-regression.md`. There is no earlier concept audit of this course. `review-problems-1.6-b.md` and `review-holes-1.6-2.1.md` hold nothing on these files; the reuse and voice reviews that name them raise no conceptual point.
+
+Conceptual findings of the earlier reads on these 22 files, 13 in all, every one fixed before `253398a`:
+- `review-1.6.md`: five slip values that did not match the mistake their line named (`l7` s3 `k`, `l9` s6 `over-n`, `l12` quiz `n1`, `review-1` `median`, `homework-3` `n1`); the false claim about what NumPy's `solve` returns on a singular matrix (`l10` s5); the simulation figures of `l11` s2 that could not be reproduced.
+- `review-problems-1.6-a.md` B: findings 12 to 17 (a slip line that misnamed the reverse slope, "no larger than the misses at the ends", the claim that HAC errors repair overlap, the overlap factor stated without the condition that the predictor overlaps too, ESS undefined, the rough $1 - d/2$ rule at $n = 8$).
+
+| conceptual findings | count |
+|---|---|
+| found by this audit only | 16 |
+| found by the earlier reads only | 13 |
+| found by both | 0 |
+
+Reading of the table: the 13 earlier findings were already fixed in the text this audit read, so a blind read could not find them again. Each fixed passage was checked here as a ledger row and holds: the five slip values are recomputed, the `solve` sentence matches NumPy's behaviour, the funnel simulation reproduces, HAC still rejects about one time in ten, the lag-1 correlation is 0.73. None of the 16 findings above appears in any earlier read. Three of them are in classes the earlier reads had met in other places: findings 1 and 2 (a slip line naming a mistake that gives another value) and finding 6 (the predictor must echo too, fixed in `problems-3` and left in `l4` and `l11`).
+
+New `wrong` findings that no earlier read found: 3 (findings 1, 2 and 15), all minor and all feedback lines. Under the convergence rule (at most one new `wrong` per three levels) the course does not close on this round.
 
 ## Gates
 
