@@ -2,7 +2,7 @@
 // Keeps any record already present (the reviewer fills them by hand); adds only missing roles. Idempotent.
 import fs from 'node:fs';
 const f = new URL('../content/capstones.json', import.meta.url);
-const roles = ['trader', 'researcher', 'developer', 'strats', 'strats-deriv'];
+const roles = ['trader', 'researcher', 'developer', 'strats', 'strats-deriv', 'ml-research'];
 const have = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : [];
 const byRole = new Map(have.map(r => [r.role, r]));
 let added = 0;

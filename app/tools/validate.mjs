@@ -20,7 +20,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { scanO2, O2_CODES, orderedOptionsWhy } from './o2-rules.mjs';
-import { checkCapstones } from './capstone-rules.mjs';
+import { checkCapstones, AI_CAPSTONE_ROLES } from './capstone-rules.mjs';
 import { statedMinutes, ignoreList as durationIgnore, FLOOR as DURATION_FLOOR } from './duration-prose.mjs';
 import { checkTask, howOf as perfHow, checkLevel as perfCheckLevel, matchVerb, optionalRows } from './perf-rules.mjs';
 import { drillConstraintReport } from './drill-constraints.mjs';   // machine-readable drill constraints (ENGINE-BACKLOG 866)
@@ -2318,7 +2318,7 @@ const examStrandManifest = {};
 /* Session V: role ids a mock paper's tracks may name: the prep.json tracks and the capstones.json roles */
 const roleIds = () => {
   const ids = new Set(['trader', 'research', 'strats', 'developer']);
-  try { const c = JSON.parse(fs.readFileSync(path.join(CONTENT, 'capstones.json'), 'utf8')); if (Array.isArray(c)) c.forEach(r => { if (r && typeof r.role === 'string') ids.add(r.role); }); } catch { /* optional */ }
+  try { const c = JSON.parse(fs.readFileSync(path.join(CONTENT, 'capstones.json'), 'utf8')); if (Array.isArray(c)) c.forEach(r => { if (r && typeof r.role === 'string' && !AI_CAPSTONE_ROLES.includes(r.role)) ids.add(r.role); }); } catch { /* optional */ }
   return ids;
 };
 const checkTracks = (file, where, p) => {

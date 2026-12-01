@@ -20,6 +20,13 @@ const cases = [
   ['bad date', [blankRec('trader', { date: '05/11/2026' })], 'ISO date'],
   ['impossible date', [blankRec('trader', { date: '2026-02-31' })], 'ISO date'],
   ['bad rerun', [blankRec('trader', { rerun: 'maybe' })], 'rerun'],
+  ['ml-research blank ok', [blankRec('ml-research')], null],
+  ['ml-research ai-papers ok', [done('ml-research', { project: 'ai-papers' })], null],
+  ['ml-research equivalent ok', [done('ml-research', { project: 'my-replication', equivalentOf: 'ai-papers' })], null],
+  ['ml-research other project', [blankRec('ml-research', { project: 'momentum-rep' })], 'ai-papers'],
+  ['ml-research equivalentOf momentum-rep', [blankRec('ml-research', { project: 'x', equivalentOf: 'momentum-rep' })], 'equivalentOf is "ai-papers"'],
+  ['researcher equivalentOf ai-papers', [blankRec('researcher', { project: 'x', equivalentOf: 'ai-papers' })], 'equivalentOf is "momentum-rep"'],
+  ['trader equivalentOf ai-papers', [blankRec('trader', { equivalentOf: 'ai-papers' })], 'equivalentOf is "momentum-rep"'],
   ['researcher other project', [blankRec('researcher', { project: 'other' })], 'momentum-rep'],
 ];
 let pass = 0, fail = 0;

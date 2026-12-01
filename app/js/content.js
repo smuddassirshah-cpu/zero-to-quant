@@ -270,6 +270,8 @@
     capstones: () => capstoneDoc.slice(),
     capstone: (role) => capstoneDoc.find(r => r.role === role) || null,
     capstoneComplete: (r) => capstoneComplete(r),
+    /* AI-strand capstone record (ENGINE-BACKLOG 1437): { shown, done, record }; shown only while the AI strand is. Outside roleState, never counted, no verdict. */
+    aiCapstone: () => { const rec = capstoneDoc.find(x => x.role === 'ml-research') || null; return { shown: aiShown(), done: capstoneComplete(rec), record: rec }; },
     /* Role status: { role, levels: { total, met, missing: [{course, n}] }, capstone: record|null, capstoneDone, ready, missing: [text] }.
        Ready only when every level of the role's required courses is met and a complete external capstone record exists. */
     roleState: (role) => {

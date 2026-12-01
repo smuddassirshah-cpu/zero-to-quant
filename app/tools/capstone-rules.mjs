@@ -1,6 +1,10 @@
 /* Capstone records (ENGINE-BACKLOG 565, PLAN 2c item 8): the shape of content/capstones.json, one record per role.
    checkCapstones(list) returns an array of { where, msg } errors. A missing file is the caller's concern (not an error). */
-export const CAPSTONE_ROLES = ['trader', 'researcher', 'developer', 'strats', 'strats-deriv'];
+export const CAPSTONE_ROLES = ['trader', 'researcher', 'developer', 'strats', 'strats-deriv', 'ml-research'];
+/* AI-strand roles (ENGINE-BACKLOG 1437): a record outside role readiness, never counted, not a mock `tracks` id. */
+export const AI_CAPSTONE_ROLES = ['ml-research'];
+/* A role with a set project: the project, or another project that carries equivalentOf naming it. */
+export const ROLE_PROJECT = { researcher: 'momentum-rep', 'ml-research': 'ai-papers' };
 const FIELDS = { role: 'string', project: 'string', repo: 'string', reviewer: 'string', date: 'string', rerun: 'string', defence: 'string', external: 'boolean', equivalentOf: 'string' };
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
 const blank = (s) => typeof s !== 'string' || !s.trim();
@@ -25,9 +29,10 @@ export const checkCapstones = (list) => {
     }
     if (typeof r.rerun === 'string' && r.rerun.trim() && !['pass', 'fail'].includes(r.rerun.trim())) e(`${at}.rerun`, 'rerun is "pass", "fail" or empty');
     if (r.external === true) ['repo', 'reviewer', 'date', 'rerun'].forEach(k => { if (blank(r[k])) e(`${at}.${k}`, `external: true needs a non-empty ${k}`); });
-    if (r.role === 'researcher' && typeof r.project === 'string' && r.project.trim() && r.project.trim() !== 'momentum-rep' && r.equivalentOf !== 'momentum-rep')
-      e(`${at}.project`, 'the researcher project is "momentum-rep" or carries equivalentOf: "momentum-rep"');
-    if (r.equivalentOf !== undefined && r.equivalentOf !== 'momentum-rep') e(`${at}.equivalentOf`, 'equivalentOf is "momentum-rep"');
+    const rp = ROLE_PROJECT[r.role];
+    if (rp && typeof r.project === 'string' && r.project.trim() && r.project.trim() !== rp && r.equivalentOf !== rp)
+      e(`${at}.project`, `the ${r.role} project is "${rp}" or carries equivalentOf: "${rp}"`);
+    if (r.equivalentOf !== undefined && r.equivalentOf !== (rp || 'momentum-rep')) e(`${at}.equivalentOf`, `equivalentOf is "${rp || 'momentum-rep'}"`);
   });
   return out;
 };
