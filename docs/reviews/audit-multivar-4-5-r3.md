@@ -1,0 +1,57 @@
+# Concept audit: multivar levels 4 and 5, round 3
+
+Commit read: `341cbde` (branch `audit14-multivar-4-5-r3`). Rounds 1 and 2 and their fix passes are in this base.
+Scope: `l13-volume`, `l14-other-regions`, `l15-polar`, `l16-bell-curve-area`, `review-4`, `homework-4`, `problems-4`, `l17-stretching-the-grid`, `l18-three-inputs`, `l19-many-constraints`, `l20-edges-count`, `review-5`, `homework-5`, `problems-5` in `app/content/courses/multivar/`. No fluency set is attached to l13 to l20. Stage 1, full ledger.
+Blind: no `docs/reviews/review-*multivar*`, `review-1.3*`, `review-problems-1.3*`, earlier `audit-multivar-4-5*` file, ledger, concepts script or author report was opened before the first commit of this file. One slip to declare: when checking the format of `docs/BACKLOG-INBOX.md` I saw its last four lines, which are earlier multivar audit bullets (engine asks on choice distractors, `[shown-arithmetic]` and `place` keys). The ledger and all seven findings below were already written; none of them touches those bullets.
+Sources: Stewart, *Calculus* 8e, 14.7, 14.8, 15.1 to 15.3, 15.6 to 15.9; Casella and Berger, *Statistical Inference* 2e, 3.3, 4.2, 4.3; Nocedal and Wright, *Numerical Optimization* 2e, 12.2 and 12.8; Luenberger, *Investment Science*, 6.6; Rudin, *Principles of Mathematical Analysis*, Theorem 6.12. Engine sources read for canvas and grading claims: `app/js/engine/widgets/order.js`, `docs/AUTHORING.md` (numeric `unit: "%"`, `order` `same`).
+Ledger: `docs/reports/audit-multivar-4-5-r3-ledger.md` (2,479 rows). Script: `docs/reports/multivar-L4-5-concepts-r3.py` (924 checks, 2 failing, both findings below).
+
+## Verdict
+
+The mathematics of both levels is sound. Every graded key, every numeric slip and every printed figure was recomputed and agrees at its printed precision (922 passing checks, including 13 Monte Carlo checks at 2,000,000 draws). No key, slip, accept line or printed figure is wrong. The two `wrong` rows are a cross-course pointer and one hint sentence. The five other findings are wording and grading-order points.
+
+| severity | serious | minor | total |
+|---|---|---|---|
+| wrong | 0 | 2 | 2 |
+| imprecise | 0 | 4 | 4 |
+| misleading | 0 | 1 | 1 |
+| total | 0 | 7 | 7 |
+
+Ledger verdicts: correct 2,466, wrong 2, imprecise 10, misleading 1, unverified 0 (the seven findings cover thirteen rows).
+
+## Findings
+
+1. `l16-bell-curve-area.json` | `screens[9].explain.text` | wrong, minor | The last sentence says "You will use this density throughout the `random-vars` course, and `limits-thm` shows why it appears everywhere." The `random-vars` course never uses the normal density. | Evidence: no file in `app/content/courses/random-vars/` holds "normal density" or `\sqrt{2\pi}`; the only mention of a normal is one aside in `random-vars/homework-5`. The density is defined and used in `limits-thm` (`l7-bell-curve`, `l8-lognormal`, `l15-new-variables`, `homework-4`), and `limits-thm/l11-sums-look-normal` is the "why it appears everywhere" lesson. Script check "l16 s9 pointer" fails. | Fix, replace the last sentence with: "You will use this density throughout the `limits-thm` course, which also shows why it appears everywhere."
+
+2. `l17-stretching-the-grid.json` | `screens[1].hints[0].text` | wrong, minor | "The box and the six pieces fill 12 square units together." The box alone is 12 square units; the box and the pieces together would be 19. The hint means the parallelogram. | Evidence: box $4 \times 3 = 12$, pieces $1.5 + 1 + 1 + 1 + 1 + 1.5 = 7$, parallelogram 5 by the shoelace formula, and $5 + 7 = 12$. The next hint and the explanation use the right decomposition. Script check "l17 s1 hint" fails. | Fix: "The parallelogram and the six pieces fill the box: 12 square units together."
+
+3. `l17-stretching-the-grid.json` `screens[9].widget`, `l19-many-constraints.json` `screens[9].widget` and `screens[9].feedback.byKey.var`, `homework-5.json` `items[7].widget` | imprecise, minor | Three `order` widgets grade one order of two logically independent lines, so a valid derivation is marked wrong. (a) l17: lines `tri` and `rect` both subtract pieces from the box, and the screen's own second hint says "the algebra can follow either order". (b) l19: `final` and `var` each need only the `wi` and `budget` lines; `byKey.var` says "so it comes last", which does not follow. (c) homework-5: `jac` and `exp` are both needed by `dens` and neither needs the other. | Basis: `order.js` compares the sequence to `answer` position by position unless `same` or `after` is set (`sameOrder`, lines 36 to 44); none of the three widgets sets either. | Fix: add `"same": [["tri", "rect"]]` to the l17 widget, `"same": [["final", "var"]]` to the l19 widget and `"same": [["jac", "exp"]]` to the homework-5 widget (AUTHORING, `order`, item 201). Replace l19 `byKey.var` with: "The variance uses $\tfrac\lambda2$ from the budget line, so it comes after that line."
+
+4. `l17-stretching-the-grid.json` | `screens[2].explain.text` | imprecise, minor | "This size, $|x_u y_v - x_v y_u|$, is the **Jacobian** $|J|$" defines the Jacobian as the absolute value. The standard definition is the signed determinant $\partial(x, y)/\partial(u, v) = x_u y_v - x_v y_u$, with $|J|$ as the area factor (Stewart 15.9, Definition 7 and Theorem 9). The lesson's own `summary.trap` uses the standard sense: "A negative Jacobian is not a negative area". | Evidence: by the bolded definition a Jacobian cannot be negative, so the trap line contradicts it. Every formula in the lesson writes $|J|$, so no key changes. | Fix, replace the last sentence with: "The number $J = x_u y_v - x_v y_u$ is the **Jacobian**; its size $|J|$ is the factor by which the map scales area."
+
+5. `l20-edges-count.json` | `summary.ideas[2]`, `screens[5].hints[0].text` (and the second objective) | imprecise, minor | "With position limits the optimum sits on the boundary when the free optimum breaks a limit" and "The peak is outside, so the best point is on the boundary" drop a hypothesis: the objective has no other stationary point inside the region. | Evidence: for $e^{-40(x - 0.5)^2} + 2e^{-40(x - 3)^2}$ on $[0, 1]$ the free peak is at 3, outside, and the best allowed point is at 0.5, inside (script check "counterexample"). The lesson's examples are a concave score and a convex variance, each with one stationary point, so every answer stands; `problems-5` part 3 of the first item states it correctly ("The plane's only stationary point lies outside"). Basis: Stewart 14.7, method 9. | Fix for the hint: "The only stationary point is outside, so the best point is on the boundary." Fix for `summary.ideas[2]`: "Extremes can be inside, on an edge, or at a corner. If the only stationary point breaks a position limit, the optimum sits on the boundary. Long-only at a 10% target has volatility 28.48%, against 27.79% unconstrained." The objective can stay once the summary carries the condition.
+
+6. `l17-stretching-the-grid.json` | `screens[0].hints[0].text` | misleading, minor | "Read the second number in the caption as you drag. Does it change?" The caption is "Cell at (u, v): area 0.25. Image: area 0.125". Its second number is the cell's $v$ coordinate, which does change as the cell is dragged; the hint means the image's area, which does not. | Evidence: `screens[0].canvas.derive.caption` prints `P.x`, `P.y`, 0.25 and the image area, in that order. | Fix: "Read the image's area at the end of the caption as you drag. Does it change?"
+
+7. `l18-three-inputs.json` | `screens[10].widget.options[2].why` | imprecise, minor | "You treated the limit as fixed." The limit is fixed, at 1.5, so the line names something that is not a mistake. The slip behind "The same" is treating the distance as unchanged by the third desk. | Evidence: the screen's prose keeps the limit at 1.5 for two and three desks; $X^2 + Y^2 + Z^2 \ge X^2 + Y^2$ on every draw (Monte Carlo check "l18 s10"). | Fix: "You took the distance as unchanged. It now has three squares to add up, so it is never smaller and is bigger on average."
+
+## Watch list
+
+- Numeric `wrong[]` slips: all 255 numeric slip values of the 109 numeric widgets recomputed from the mistake their `feedback.byKey` line names (script function `key`); each agrees inside its own tolerance and none falls inside its key's tolerance. Expression slips (`tex`) re-derived by hand, ledger rows marked.
+- Keys, accept figures, printed figures: all recomputed; every accept line agrees with its own tolerance. Fraction keys entered to 4 places against a tolerance of 0.00005 (`problems-4`, `problems-5`) are 0.000033 from the exact fraction, inside it. `l19` screen 7 has key 0.0667 with `unit: "%"`, which AUTHORING defines as the fraction form, so 6.67 typed with the unit is right.
+- Canvas hints and feedback quoting a label or position: `l14` screens 0, 1 and 5 (snap 0.05 and 0.04 reach 0.5, 0.8 and 0.36; caption values match), `l15` screen 0 (slider 0.5 to 2 in steps of 0.25; caption 0.0393 and 0.1571), `l16` screen 0 (label 0.8862 at $a = 3$), `l17` screen 0 (caption 0.125; finding 6 on the hint's wording), `l18` screen 0 (step 0.05 reaches 0.8; caption 0.0200), `l19` screen 0 (snap 0.5 reaches (1, 2); caption 22.44 at the start and 14.00 at the minimum), `l20` screen 0 (G at 6.83). All render the quoted value.
+- Code widgets: one, `l18` screen 4. It has no `byKey.test-N` lines. All six hidden tests reproduced with CPython `random.Random` (the same generator as Pyodide 0.27.7). Wrong program run: two draws per point fails test 1 with 0.5. A constant $\tfrac16$ fails test 1 by inspection (the test expects 0.2). Correct alternatives: strict `<` and the module-level `random.seed` pass every test; drawing all $x$ first, then all $y$, then all $z$ fails the fixed-seed tests, and the `how` line states the required draw order, so that is declared. The tolerance claim (0.003 is 3.6 standard errors) is right.
+- Lesson pointers: "the first lesson of this level" (l13), "the last lesson" (l15), "level 4" (l15, l16), "lesson 11" ($\nabla g \ne \mathbf{0}$ is stated there), "lesson 20" (long-only boundary, screen 10), "Vectors and Matrices, lesson 10" (`vectors/l10-undoing` names $ad - bc$ the determinant), "Topic 1.5" (`limits-thm/l14` and `l15`) all check. The `random-vars` pointer does not: finding 1.
+- Hypotheses and conventions: Fubini is stated for continuous $f$ (l13 screen 8); the fold screen covers one-to-one (l17 screen 6); the multiplier rule carries its independence condition and the linear exception (l19 screen 8); the extreme value theorem carries "closed, bounded" (l20 screens 3 and 7). Dropped hypothesis: finding 5. Convention at odds with the standard: finding 4.
+
+## Overlap with earlier reads
+
+Filled after the first commit of this file; see the section appended below.
+
+## Gates
+
+- `node tools/validate.mjs`: 0 errors, 6,439 warnings. No `[shown-arithmetic]` warning names any of the fourteen files.
+- `node tools/run-number-scripts.mjs --only multivar`: 2 of 507 scripts, 2 passed, 0 new failures.
+- `node tools/grade-all.mjs --file content/courses/multivar/l18-three-inputs.json --local-cdn <pkgs>`: 13 widgets checked, 0 failures (it grades the numeric and choice widgets; the code widget's tests were reproduced in CPython as above).
+- `docs/reports/multivar-L4-5-concepts-r3.py`: 924 checks, 2 failing, exit 1. The two failures are findings 1 and 2 and stay failing until the content is fixed.
+- No playthrough: content is unchanged.
