@@ -82,3 +82,25 @@ Notes on the table.
 - Number scripts: a keyed `multi` or `choice` option that claims an effect on the case's own panel ("this makes the trees catch up") needs a simulated check in the level's script. l11 s9 had none, and two of its three keys do not hold (findings 1 and 11).
 - Strict number coverage does not recompute working written as a fraction: l7 s2's "(20/4, 17/4) = (4, 4.25)" passed strict. Parse `a/b` beside a stated decimal and check it.
 - A hint that names a chart series by position ("the lower curve") can be checked against the series values at the marked index; l2 s1's hint points at the wrong one (finding 2).
+
+## Fix pass
+
+Opus fixer, session AO, worktree `ao-audit-ml-int-r2`. Each basis below is my own, worked or run before the edit. My world B simulation (`panel` copied from the l11 s8 prelude, seeds 0 to 7, the lesson's settings, venv scikit-learn 1.6.1, one thread) reproduces the case's boosting R² on seeds 0 and 1 (0.0331, 0.0231) before anything else. No hidden test was changed or added.
+
+Status: fixed 11, disputed 0, deferred 0.
+
+1. fixed (serious). Basis: own run, test R² minus baseline boosting over seeds 0 to 7: 63 leaves with early stopping −0.0019, lower on 7 of 8; 31 leaves −0.0004, lower on 6; 1,000 rounds with early stopping identical to the baseline on every seed, since early stopping halts at 54 to 110 of 200 rounds; 1,000 rounds without it −0.0144. Shallower or fewer trees also lose (7 leaves +0.0002, 3 leaves −0.0011, 50 rounds −0.0005), so `fewer` stays a distractor. `depth` is now a distractor with a `why`; hints[2], feedback.correct and explain rewritten to the two supported keys (wording mine, close to the auditor's, reworded away from problems-3's "deep trees fit noise first"). Consistent with problems-3 items[1].parts[4] and l9 s6. New checks in `ml-int-L3-numbers.py` simulate all three options over the eight seeds and assert the key set is {rot, lin}.
+2. fixed. Basis: the `cv` series reads 1000 at $t = 1$ and `cm` reads 10 on a log axis, so $v$'s curve is the upper one. Hint now says "upper curve".
+3. fixed. Basis: $0 + 5 + 5 + 6 = 16$, $16/4 = 4$; $1 + 5 + 6 + 5 = 17$. Working now reads $(16/4, 17/4)$.
+4. fixed. Basis: Glorot and Bengio (2010) normalised initialisation, variance $2/(n_{\text{in}} + n_{\text{out}})$; $1/n_{\text{in}}$ is LeCun et al. (1998); Keras names them `glorot_*` and `lecun_*`. Row relabelled "Xavier, fan-in form (tanh)", one sentence added to the explain (now three). The `xavier` slip (0.0442 $= \sqrt{1/512}$) still matches the row.
+5. fixed. Basis: the key says the decomposition still holds; what the chart refutes is variance rising monotonically with $p$. Hint now names the decomposition.
+6. fixed. Basis: own float run, row $(0, 0.3, 900)$ with the future key last: stable softmax then zero and renormalise gives nan nan nan (0/0); masking with $-\infty$ first gives $(0.4256, 0.5744, 0)$. Third sentence rewritten in my words: matches on paper, 0/0 in floats, so mask first.
+7. fixed. Basis: Loshchilov and Hutter (2019) algorithm 2 line 12 applies $\eta\lambda\theta_{t-1}$ beside the Adam term in one update; `torch.optim.AdamW` decays first. Explain now says "directly, beside the Adam step", matching l2 s7's formula.
+8. fixed. Basis: the prelude splits at $x_1 > 0.8$, $x_2 < -0.8$ and $x_2 > 0.5$, giving levels $-0.6$, 0, 0.6 and 1.0. "two thresholds" is now "three thresholds".
+9. fixed. Basis: Kish design effect, $N_{\text{eff}} = 15000/(1 + 99\rho)$: 150 only at $\rho = 1$, 1,627 at $\rho = 0.083$. Sentence now says "far fewer ..., as few as 150".
+10. fixed. Basis: noncentral $t$, gap 0.003, sd 0.004: 8 seeds clear $t_{0.975,7} = 2.365$ with power 0.449 (200,000-run simulation 0.450); the fewest seeds for 0.8 is 16 (0.801). Replaced the explain's third sentence and extended the summary note as proposed; checks added to `ml-int-L3-numbers.py` (both routes, and 16 as the smallest $k$ with power 0.8). problems-3 items[2] unchanged, as the audit says.
+11. fixed (serious). Basis: own run over seeds 0 to 7: ridge then boosting on its residuals +0.0004, ahead on 4 of 8; ridge prediction as a ninth feature +0.0043, ahead on 8 of 8 (mean 0.0332, above the network's 0.0313). Random projections, the `rot` key, +0.0015 on 8 of 8; four principal components +0.0009 on 7 of 8. `lin` text is now "Fit a linear model first and give its prediction to the trees as an extra feature." and stays keyed; option ids unchanged.
+
+Scripts: `ml-int-concepts-r2.py` S4, S17, S30 and S32 now check the corrected wording and the simulations; it exits 0 with 0 expected failures. `ml-int-concepts.py` exits 0.
+
+Runs: validator 0 errors; `run-number-scripts --only ml-int-L1`, `-L2`, `-L3` strict, 3 of 3 passed (L3 now 410 checks, 32 s); `grade-all --file <each changed file> --code --strict-feedback --local-cdn <pkgs>` 0 failures (10 Python code widgets); voice scan 35 on ml-int: 0 over 35 words, 0 explanations over three sentences; `same-course-reuse --all` lists nothing for ml-int; playthrough of l2, l3, l4, l6, l7, l10, l11 and l12, desktop and `--mobile`, all green.

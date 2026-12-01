@@ -6,9 +6,8 @@ Run from the repo root with the venv Python and one BLAS thread:
 Each check names its ledger row (docs/reports/audit-ml-int-1-3-r2-ledger.md, `sim S<n>`).
 Exit 0 means every simulated claim behaves as the content says. A check whose message
 starts EXPECTED_FAIL fails because the content is wrong as stated (a finding in
-docs/reviews/audit-ml-int-1-3-r2.md); the corrected claim is checked beside it and
-passes. After the fix pass the EXPECTED_FAIL checks should be turned into checks of the
-corrected wording, and the script should exit 0.
+docs/reviews/audit-ml-int-1-3-r2.md). The fix pass turned the four EXPECTED_FAIL checks
+(S4, S17, S30, S32) into checks of the corrected wording; the script exits 0.
 Runtime: about two minutes (scikit-learn fits on eight seeds of world B).
 """
 import csv, json, math, os, sys, warnings
@@ -62,8 +61,8 @@ check(abs(fresh_next[0] - 0.001) < 1e-6 and abs(true_next[0]) < 0.001, 'S3 l2 s8
 # l2 s1: which curve is lower at t = 1
 ser = {s['id']: s['values'][0] for s in lesson('l2-why-adam')['screens'][1]['canvas']['params']['series']}
 hint = lesson('l2-why-adam')['screens'][1]['hints'][0]['text']
-check(not ('lower curve' in hint and ser['cv'] > ser['cm']),
-      f"EXPECTED_FAIL S4 l2 s1 hint: 'Read the lower curve' points at the v factor, but v's curve is the upper one ({ser['cv']:g} against {ser['cm']:g})")
+check('upper curve' in hint and 'lower curve' not in hint and ser['cv'] > ser['cm'],
+      f"S4 l2 s1 hint (fix pass): 'Read the upper curve' points at the v factor, whose curve is the upper one ({ser['cv']:g} against {ser['cm']:g})")
 check(ser['cv'] == 1000 and ser['cm'] == 10, 'S4 corrected: the v factor at t = 1 is 1000, on the upper curve; the lower curve reads 10')
 # problems-1 item 2 part 4: gradient descent and Adam from zero on one equation
 xv, yv = np.array([3.0, 4.0]), 10.0
@@ -212,7 +211,7 @@ check(res[:, 1].mean() < 0.6 * res[:, 0].mean(), f'S16 l7 s6: k-means++ starts e
 six = np.array([[0, 0], [0, 1], [1, 0], [5, 5], [5, 6], [6, 5]], float)
 C1 = np.array([six[[0, 2]].mean(0), six[[1, 3, 4, 5]].mean(0)])
 txt = lesson('l7-k-means-against-the-clock')['screens'][2]['explain']['text']
-check('(20/4' not in txt, 'EXPECTED_FAIL S17 l7 s2 explain: writes the centre as (20/4, 17/4) = (4, 4.25); the x-coordinates sum to 16, and 20/4 is 5')
+check('(16/4, 17/4) = (4, 4.25)' in txt and '(20/4' not in txt, 'S17 l7 s2 explain (fix pass): writes the centre as (16/4, 17/4) = (4, 4.25); the x-coordinates sum to 16')
 check(np.allclose(C1[1], [4, 4.25]) and six[[1, 3, 4, 5], 0].sum() == 16, 'S17 corrected: cluster 1 moves to (16/4, 17/4) = (4, 4.25)')
 a, bser = rng.normal(size=250), rng.normal(size=250)
 a, bser = (a - a.mean()) / a.std(), (bser - bser.mean()) / bser.std()
@@ -361,13 +360,14 @@ for seed in range(8):
 diff = {k: np.array(v) - np.array(out['boost']) for k, v in out.items()}
 wins = {k: int((d > 0).sum()) for k, d in diff.items()}
 print('     world B, 8 seeds, test R2 minus baseline boosting: ' + ', '.join(f'{k} {diff[k].mean():+.4f} ({wins[k]}/8)' for k in diff if k != 'boost'))
-check(diff['deeper'].mean() > 0 or diff['rounds'].mean() > 0,
-      f"EXPECTED_FAIL S30 l11 s9 key 'depth': deeper trees or more rounds with early stopping do not help on world B (deeper {diff['deeper'].mean():+.4f}, {wins['deeper']}/8 seeds; more rounds {diff['rounds'].mean():+.4f})")
+opts9 = {o['id']: o for o in lesson('l11-when-the-net-wins')['screens'][9]['widget']['options']}
+check(not opts9['depth'].get('correct') and 'why' in opts9['depth'] and diff['deeper'].mean() < 0 and diff['rounds'].mean() <= 0,
+      f"S30 l11 s9 (fix pass): 'depth' is a distractor, and deeper trees or more rounds with early stopping do not help on world B (deeper {diff['deeper'].mean():+.4f}, {wins['deeper']}/8 seeds; more rounds {diff['rounds'].mean():+.4f})")
 check(diff['deeper'].mean() < 0 and wins['deeper'] <= 2 and abs(diff['rounds'].mean()) < 1e-9,
       'S30 corrected: 63 leaves lower the test R2 on most seeds, and extra rounds change nothing because early stopping already halts before round 200')
 check(diff['randproj'].mean() > 0 and wins['randproj'] >= 5, f"S31 l11 s9 key 'rot': extra random projections raise boosting's R2 on most seeds ({diff['randproj'].mean():+.4f}, {wins['randproj']}/8)")
-check(diff['residual'].mean() > 0.0005 and wins['residual'] >= 6,
-      f"EXPECTED_FAIL S32 l11 s9 key 'lin': boosting the residuals of a ridge fit does not beat plain boosting on world B ({diff['residual'].mean():+.4f}, {wins['residual']}/8)")
+check(opts9['lin'].get('correct') and 'prediction to the trees as an extra feature' in opts9['lin']['text'] and 'base learner' not in opts9['lin']['text'] and not (diff['residual'].mean() > 0.0005 and wins['residual'] >= 6),
+      f"S32 l11 s9 key 'lin' (fix pass): the key names the feature form; boosting the residuals of a ridge fit does not reliably beat plain boosting on world B ({diff['residual'].mean():+.4f}, {wins['residual']}/8)")
 check(diff['linfeat'].mean() > 0.002 and wins['linfeat'] == 8, f"S32 corrected: the ridge prediction added as a feature does help ({diff['linfeat'].mean():+.4f}, {wins['linfeat']}/8)")
 Xs, ys, _ = panel('B', 0, 20, 200)
 small = HGB(**BASE).fit(Xs[:140].reshape(-1, 8), ys[:140].ravel())
