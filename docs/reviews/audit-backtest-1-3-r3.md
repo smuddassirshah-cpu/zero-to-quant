@@ -84,3 +84,43 @@ None of the eight needs more than the sentences given; no screen needs a rewrite
 - l12 `screens[11]`: buy and hold's −1.0% a year is measured by `metrics` from its first close (£995,199), not from the £1m of `screens[0]`; from £1m it is −1.1%. Both are right under their stated definitions.
 - l7 `screens[7]` `test-8` line: the variant `min(int(qty), cap)` also first fails test 8, where the sale is not capped rather than unsigned. The advice in the line still fixes it.
 - l6 `screens[1]`: the 0.60 against l5's 0.57 comes mostly from pounds on a fixed share count (0.565 to 0.591), partly from marking at the close (to 0.603). The lesson's one-clause reason is the larger part.
+
+## Overlap with earlier reads
+
+Read after the blind commit `8529a96`: `docs/reviews/audit-backtest-1-3.md` (round 1 and its fix pass), `docs/reviews/audit-backtest-1-3-r2.md` (round 2 and its fix pass), `docs/reviews/review-backtest-1-2.md` and the level 3 part of `docs/reviews/review-backtest-3-4.md`. Each of my eight sites was searched for in all four.
+
+| | count | which |
+|---|---|---|
+| Found by this audit only | 8 | findings 1 to 8 |
+| Found by both | 0 | |
+| Found by earlier reads only (conceptual, in scope) | 77 | audit round 1 findings 1 to 35, audit round 2 findings 1 to 6, review-backtest-1-2 (24) and review-backtest-3-4 (12) as counted in rounds 1 and 2; all fixed |
+
+Notes on the count.
+
+- New `wrong`, no earlier read at the same site: 2 (findings 1 and 2), both minor. The fix-pass read adds 0. Both are equations shown with rounded inputs, the class the session log counts as `wrong` (multivar L4 and L5, eigen L1 to L4); neither is a half-unit tie, so the session 15 tie ruling does not apply. No earlier read scanned the printed two-number arithmetic of this course.
+- Finding 3 shares its site with round 1 finding 29 (l9 `screens[8].prose`), which asked for the independence condition and was fixed. The large-sample condition is a different hypothesis, so I count it as mine only.
+- Finding 4 sits on the line round 1 finding 10 wrote and the round 2 fix-pass read passed: its named mistake, a flip traded as the new target, does first fail test 1. My point is a second program that reaches the same line. It is `misleading`, not `wrong`.
+- Finding 7 shares its site with review-backtest-1-2 finding 11, which was about the lambda passing `auto_adjust`, not about "raw".
+- Every earlier fix in scope holds: the round 1 and round 2 concepts scripts both exit 0, and the fix-pass read above has no `wrong`.
+
+## Gates
+
+At this audit's final commit; content unchanged from base `10bec57`.
+
+- Validator (`node tools/validate.mjs`): 0 errors, 6,505 warnings. `content/manifest.json` restored, not committed.
+- Number scripts (`run-number-scripts.mjs --only backtest`): 7 of 7 passed, 0 new failures.
+- This round's concepts script (`docs/reports/backtest-L1-3-concepts-r3.py --pkgs <local cdn>`): exit 1, 1,127 checks, 8 failing, one per finding. Each passes once its finding is fixed as written.
+- Round 1 concepts script (`docs/reports/backtest-L1-3-concepts.py`): exit 0, 506 checks, 0 failed.
+- Round 2 concepts script (`docs/reports/backtest-L1-3-concepts-r2.py`): exit 0, 282 checks, 0 failed.
+- `grade-all.mjs --code --strict-feedback --file`:
+
+| files | code widgets | result |
+|---|---|---|
+| l1 to l7, l9 to l12, homework-1, homework-2, homework-3 (14 files) | 33 | 0 failures |
+| l8-catching-look-ahead, run alone | 2 | 2 failures at `screens[7]`: solution-fails, examples-fail (the pytest widget cannot start under node; known tool limit). `screens[4]` passes. |
+| review-1, review-2, review-3 | 0 | 0 failures |
+
+  Run together with the other files, the l8 pytest widget stops Pyodide and the same worker then reports 39 false failures on later widgets; run l8 on its own. The l8 `screens[4]` solution and six mutants pass under Pyodide in this round's script, and the `screens[7]` solution passes all seven tests in its native pytest replay.
+- Voice and playthrough: not run. This audit edits no content.
+
+Inbox: 3 bullets appended blind under "Raised later (audit backtest r3)".

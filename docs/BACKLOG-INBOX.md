@@ -564,3 +564,8 @@ Raised later (audit backtest r2):
 
 Raised later (audit alpha 1-3-fix):
 - `grade-all --code` checks byKey reachability against `mutants` (1269) only in the `ai` strand. The alpha concept audit found 20 `byKey.test-N` lines in eight code widgets that no named mistake reaches first; the fix recorded 42 `mutants` there. Extend the `feedback-unreachable` and `feedback-missing` warnings to every course whose widget has `mutants`, so a stage 2 code course gets the same check.
+
+Raised later (audit backtest r3):
+- `grade-all --code`: after the pytest widget of backtest l8 `screens[7]` stops Pyodide in node ("Pyodide already fatally failed"), the same worker goes on and reports false `solution-fails`, `examples-fail` and `mutant-wrong-test` on later widgets (39 of them when the 18 backtest level files run together). Replace the worker after a fatal error, and report the pytest widget as skipped, not failed.
+- `--strict-feedback` checks `byKey.test-N` reachability only in ai-strand files. Backtest L1 to L3 has six code widgets with 21 such lines and no authored mutants (l2 `screens[2]`, l7 `screens[7]`, l8 `screens[7]`, homework-1 `items[1]`, homework-2 `items[1]` and `items[9]`). Run the check in every strand; the 23 mutants in `docs/reports/backtest-L1-3-concepts-r3.py` can be adopted as authored `mutants`.
+- Validator rule wanted: every printed two-number equation in a learner-facing string (`a / b = c`, `a × b = c`) must hold at the precision printed. The scan in `docs/reports/backtest-L1-3-concepts-r3.py` (part C, `ARI`) found 2 of 56 false in backtest L1 to L3; the same class has been counted `wrong` in multivar and eigen.
