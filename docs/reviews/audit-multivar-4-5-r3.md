@@ -82,3 +82,49 @@ Fixer: Opus, branch `fix14-multivar-4-5-r3` from `12938af`. No key, slip, tolera
 Not changed, for the orchestrator: with finding 4's signed definition, a few loose uses remain that call a positive area factor "the Jacobian" where $J < 0$ (`homework-5` item 7 explanation "The Jacobian $\tfrac12$", `l17` slip line "2, the Jacobian of the reverse map"). Both are outside the findings and read as the size.
 
 Gates (from `app/`): validator 0 errors, 6,439 warnings; voice scan 35 on the six files, 0 and 0; concepts script 923 checks, 0 failing, exit 0 (the `random-vars` check is conditional on the old sentence and no longer runs; the script is unedited); `run-number-scripts.mjs --only multivar` 2 of 2 passed; playthrough of `l16`, `l17`, `l18`, `l19`, `l20` and `homework-5`, desktop and `--mobile`, all passed; `grade-all.mjs --code` on the six files, 74 widgets and 1 Python code widget, 0 failures.
+
+## Fix-pass read
+
+Reader: Fable, branch `fpread14-multivar-4-5-r3` from `07bccbd`, diff `12938af..07bccbd` of `app/content/courses/multivar/` only, rows written before reading the findings. Numbers and order replays: `scratchpad/multivar-4-5-fpread/num.py` (venv Python), which mirrors `sameOrder` and the first-misplaced key of `app/js/engine/widgets/order.js` and enumerates all 720 orders of each widget. No hidden test, key, slip value or tolerance is in the diff.
+
+| # | File and path | Claim | Verdict | Basis |
+|---|---|---|---|---|
+| 1 | `homework-5` `items[7].widget.same` `[["jac","exp"]]` | The Jacobian line and the exponent line may swap | correct | `jac` and `exp` each need only `map`; `dens` needs both. 2 logically valid orders, 2 accepted, sets equal; 718 rejected. `byKey.dens` and `byKey.ind` are true on every order that returns them (156 and 162). $x_u y_v - x_v y_u = -\tfrac14 - \tfrac14 = -\tfrac12$ recomputed. |
+| 2 | `l16` `screens[9].explain.text` | "You will use this density throughout the `limits-thm` course, which also shows why it appears everywhere." | imprecise | $\sqrt2 = 1.4142$, 41% holds. `limits-thm` has the normal from `l7-bell-curve` on and the central limit theorem in `l11-sums-look-normal`, but `l1` to `l6` (6 of 19 lessons) never mention it, so "throughout" overstates. `random-vars` has no lesson that mentions it, so the course swap is right. |
+| 3 | `l17` `screens[1].hints[0]` | The image's area is at the end of the caption | correct | Caption template: "Cell at (P.x, P.y): area 0.25. Image: area …". Shoelace on the image gives 0.125 for every P. |
+| 4 | `l17` `screens[2].hints[0]` | Parallelogram plus six pieces fill the box, 12 square units | correct | Box $4 \times 3 = 12$; pieces $2(1.5) + 2(1) + 2(1) = 7$; $3 \cdot 2 - 1 \cdot 1 = 5$; $5 + 7 = 12$. |
+| 5 | `l17` `screens[3].explain.text` | $J = x_u y_v - x_v y_u$ is the Jacobian; $\lvert J\rvert$ is the area scale factor | correct | Stewart, Calculus, 15.9, Definition 7 (signed determinant) and Theorem 9 (absolute value). $-\tfrac14 - \tfrac14 = -\tfrac12$. |
+| 6 | `l17` `screens[9].widget.same` `[["expand","tri","rect"]]` | Expansion, triangles and rectangles may come in any order | correct | Each needs only `box`; `sub` needs all three. 6 valid orders, 6 accepted, sets equal; 714 rejected. `byKey.sub` (174 orders) and `byKey.abs` (180) are true on every order that returns them; the generic line ("Start with the box") is returned only when `box` is not first (360 orders). The point hint ("the algebra can follow either order, but the box must come first") agrees. $ab + ad + bc + cd - ab - cd - 2bc = ad - bc$. |
+| 7 | `l18` choice `same` option, `why` | The distance is never smaller and is bigger on average | correct | $X^2 + Y^2 + Z^2 \ge X^2 + Y^2$ pointwise. Tails with variance $\tfrac12$ each: two desks $e^{-2.25} = 0.1054$, three desks $P(\chi^2_3 > 4.5) = 0.2123$. |
+| 8 | `l19` `screens[9].widget.same` `[["final","var"]]` | Final weights and variance may swap | correct | $\sigma_p^2 = \sum \sigma_i^2 w_i^2 = (\tfrac\lambda2)^2 \sum 1/\sigma_i^2$ needs `wi` and `budget`, not `final`. 2 valid orders, 2 accepted, sets equal; 718 rejected. $1/42.3611 = 0.023607$. |
+| 9 | `l19` `screens[9].feedback.byKey.var` | "…so it comes after that line." | correct | On all 152 orders that return key `var`, `var` sits before `budget`. The old "comes last" would contradict the new group. |
+| 10 | `l20` `objectives[1]` | If the only stationary point breaks a limit, the best point is on the boundary | correct | An interior extreme of a differentiable function is stationary (Fermat); with none inside, the extreme of a continuous function on a closed bounded region is on the boundary. |
+| 11 | `l20` score screen `hints[0]` | "The only stationary point is outside…" | correct | $S_{w_1} = 2 - 2w_1 - w_2$, $S_{w_2} = 1 - 2w_2 - w_1$: unique solution $(1, 0)$, outside $[0, 0.6]^2$. Edge $w_1 = 0.6$: $0.84 + 0.4w_2 - w_2^2$, maximum 0.88 at 0.2. |
+| 12 | `l20` `summary.ideas[2]` | Same rule; 28.48% long-only against 27.79% free | correct | Free solve at 10%: $w = (-0.0833, 0.5, 0.5833)$, vol 27.79%. Long-only $w = (0, \tfrac13, \tfrac23)$: variance 0.08111, vol 28.48%. In this example the stationary point is the Lagrange one on the budget and target lines, which the screen states. |
+
+Outside the diff (signed-Jacobian sweep of l13 to l20, `review-4`, `review-5`, `homework-4`, `homework-5`, `problems-4`, `problems-5`; every "Jacobian", `|J|` and `J` use read):
+
+| # | File and path | Text | Verdict | Basis |
+|---|---|---|---|---|
+| O1 | `l17` `screens[3].feedback.byKey.inverse` | "You multiplied by 2, the Jacobian of the reverse map." | imprecise | Reverse map $u = x + y$, $v = x - y$: $u_x v_y - u_y v_x = -2$. Under the new definition the Jacobian is $-2$; 2 is its size. |
+| O2 | `l17` `screens[8].prose` | "…multiply by the Jacobian: $\iint \dots \lvert x_u y_v - x_v y_u\rvert\,du\,dv$" | imprecise | The formula multiplies by $\lvert J\rvert$, not $J$. |
+| O3 | `l17` `summary.ideas[1]` | "multiply by the Jacobian $\lvert J\rvert$" | imprecise | Calls $\lvert J\rvert$ the Jacobian after screen 3 gave that name to $J$. |
+| O4 | `homework-5` `items[7].explain.text` | "The Jacobian $\tfrac12$ and the exponent…" | imprecise | The item's own `jac` line gives $-\tfrac12$ and $\lvert J\rvert = \tfrac12$. |
+| O5 | `l17` `screens[9].explain.text` | "With $(a, b) = (x_u, y_u)\,du$ and $(c, d) = (x_v, y_v)\,dv$ this is the Jacobian." | imprecise | $ad - bc = J\,du\,dv$ with those edges, not $J$. |
+| O6 | `homework-5` `items[7].feedback` | Key `fact` falls to the generic line "The map and its Jacobian come before the density." | imprecise | Returned for example on map, jac, exp, fact, dens, ind, where map and Jacobian already precede the density. 160 orders return `fact`. |
+| O7 | `l19` `screens[9].feedback` | Key `final` falls to the generic line "The budget comes after $w_i = \tfrac{\lambda}{2\sigma_i^2}$." | imprecise | Returned for example on setup, cond, wi, final, budget, var, where the budget is already after $w_i$. 152 orders return `final`. |
+
+Consistent with the signed definition and left alone: `l17` "Polar is a Jacobian" ($J = r > 0$), the stretch slips ($J = 6$), `summary.trap` ("A negative Jacobian is not a negative area"), `l18` spherical $\rho^2 \sin\phi$ (order $\rho, \phi, \theta$), `homework-5` items 0 and 1 ($J = 3$ and $\tfrac{1}{2v}$, both positive), and every `|J|` in `review-5` and `problems-5`. The level 4 files never use the word.
+
+Verdict: in the diff, 12 rows, 0 `wrong`, 1 `imprecise` (row 2), 0 `misleading`. Outside the diff, 7 `imprecise` (O1 to O5 signed-Jacobian wording, O6 and O7 order feedback), 0 `wrong`. Gate run: `grade-all.mjs --file` on `homework-5`, `l17` and `l19`, 0 failures. No playthrough: no browser in a second read, and no content was edited.
+
+Paste-ready fixes (old, then new; JSON-escaped):
+
+- Row 2, `l16` `screens[9].explain.text`: `You will use this density throughout the \`limits-thm\` course, which` becomes `You will meet this density again in the \`limits-thm\` course, which`
+- O1, `l17` `screens[3].feedback.byKey.inverse`: `You multiplied by 2, the Jacobian of the reverse map.` becomes `You multiplied by 2, the area factor of the reverse map.`
+- O2, `l17` `screens[8].prose`: `and multiply by the Jacobian:` becomes `and multiply by the size of the Jacobian:`
+- O3, `l17` `summary.ideas[1]`: `multiply by the Jacobian $|J|$ of $x, y$ in terms of $u, v$.` becomes `multiply by $|J|$, the size of the Jacobian of $x, y$ in terms of $u, v$.`
+- O4, `homework-5` `items[7].explain.text`: `The Jacobian $\\tfrac12$ and the exponent` becomes `The area factor $|J| = \\tfrac12$ and the exponent`
+- O5, `l17` `screens[9].explain.text`: `this is the Jacobian.` becomes `this is $J\\,du\\,dv$: the Jacobian times the cell's area.`
+- O6, `homework-5` `items[7].feedback.byKey`: add `"fact": "Factoring needs the density of $(U, V)$ first."` (`fact` is before `dens` on all 160 orders that return it).
+- O7, `l19` `screens[9].feedback.byKey`: add `"final": "The final weights need $\\tfrac\\lambda2$ from the budget line first."` (`final` is before `budget` on all 152 orders that return it).
