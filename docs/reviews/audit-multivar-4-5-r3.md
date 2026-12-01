@@ -46,12 +46,23 @@ Ledger verdicts: correct 2,466, wrong 2, imprecise 10, misleading 1, unverified 
 
 ## Overlap with earlier reads
 
-Filled after the first commit of this file; see the section appended below.
+Read after the blind commit (`1667b3c`): `docs/reviews/audit-multivar-4-5.md` (round 1, 22 findings, fix pass and its fix-pass read) and `docs/reviews/audit-multivar-4-5-r2.md` (round 2, 9 findings and fix pass). The level 4 and 5 entries of `review-1.3.md` were scanned (sentence-length and £ notes only, all fixed); `review-problems-1.3-c.md` and the author report `multivar-5.md` were searched for the terms of my findings and hold none of them. The earlier ledgers and concepts scripts were not opened.
+
+| Conceptual findings | Count |
+|---|---|
+| Found by this round only | 7 |
+| Found by an earlier read only | 31 (22 in round 1, 9 in round 2) |
+| Found by both | 0 |
+
+- All 31 earlier findings were fixed in the base I read, so none was there to be found again. Each fixed string is a `correct` row of this ledger, and every figure the earlier rounds corrected (2.7164, 1.49365, 1.6926, 0.8889, 3.1418) is recomputed in this round's script.
+- None of my seven is in round 1 or round 2. Three were looked at and passed by an earlier read: round 2's watch list calls the `random-vars` and `limits-thm` pointers "all correct" (finding 1 shows the first is not); both rounds list "the absolute value of the Jacobian" as a convention taught correctly without noting that the bolded definition is of the absolute value (finding 4); round 2 checked the boundary reasoning case by case for a convex objective, which is right, but not the general wording of the summary (finding 5).
+- Findings 1 and 2 are sentences from the original lesson files (`git log -S` puts both in the first merge of the level), not from either fix pass.
+- New `wrong` in this round, unseen by every earlier read: 2, both minor (findings 1 and 2). The fix-pass read of round 2's fix (appended to `audit-multivar-4-5-r2.md`) adds 0. Under the convergence rule (at most one new `wrong` per three levels) these two levels do not close on this round, although neither `wrong` touches a definition, method, key or figure.
 
 ## Gates
 
 - `node tools/validate.mjs`: 0 errors, 6,439 warnings. No `[shown-arithmetic]` warning names any of the fourteen files.
 - `node tools/run-number-scripts.mjs --only multivar`: 2 of 507 scripts, 2 passed, 0 new failures.
-- `node tools/grade-all.mjs --file content/courses/multivar/l18-three-inputs.json --local-cdn <pkgs>`: 13 widgets checked, 0 failures (it grades the numeric and choice widgets; the code widget's tests were reproduced in CPython as above).
+- `node tools/grade-all.mjs --file content/courses/multivar/l18-three-inputs.json --code --local-cdn <pkgs>`: 13 widgets checked, 1 Python code widget run, 0 failures. It is the only file of the fourteen with a code widget.
 - `docs/reports/multivar-L4-5-concepts-r3.py`: 924 checks, 2 failing, exit 1. The two failures are findings 1 and 2 and stay failing until the content is fixed.
-- No playthrough: content is unchanged.
+- No playthrough: content is unchanged. No content, engine or state file was edited.
