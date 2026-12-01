@@ -70,3 +70,22 @@ Finding 3 is on a sentence the earlier fix pass wrote (the column vectors added 
 4. fixed differently | 50(S − 104) is strictly increasing and joins −200 at S = 100, so P is one to one on S ≥ 100; sentence now "Restrict to $S \ge 100$ and the inverse exists, since $-200$ then comes only from $S = 100$." Rubric unchanged.
 
 No keys, slips, tolerances or tests changed. Concepts script not edited (its checks match these fixes). Gates: validator 0 errors; concepts script 572 checks, 0 failing, exit 0; `run-number-scripts --only functions` 6 of 6; voice scan 35: 0, 0; playthrough `l14-sliding` and `homework-4` green desktop and `--mobile` (with `--local-cdn`, since this worktree lacks `vendor/compute-engine`). No code widgets, so no grade-all.
+
+## Fix-pass read
+
+Round 1, fixer range `03a40ae..2a02ec3`, course folder only. Read blind to the findings and fix pass above. Two files changed, six strings.
+
+| # | File and path | Claim | Verdict | Basis |
+|---|---|---|---|---|
+| 1 | `homework-4.json`, longform "A call position built from transformations", `model` part (e), last sentence | Restricted to $S \ge 100$ the inverse of $P$ exists, since $-200$ then comes only from $S = 100$ | correct | Derivation: on $[100, \infty)$, $P(100) = 50(0 - 4) = -200$ and $P(S) = 50(S - 104)$ for $S > 100$, continuous and strictly increasing, so one-to-one onto $[-200, \infty)$. Venv Python: $P(100) = -200$, $P(104) = 0$, $P(114) = 500$, strictly increasing on a 0.01 grid from 100 to 150, and a single output for integer $S$ from 0 to 100. Agrees with the prompt and the last rubric line. |
+| 2 | `l14-sliding.json`, vertical-gap choice, option `same` text | The vertical gap is the same size at every $x$, for every $a$ | correct | Derivation: $(f(x) + a) - f(x) = a$ at every $x$, so the gap has size $\lvert a \rvert$. The slider runs from −4 to 4, so the old wording "is $a$" failed for negative $a$; the new one holds for all nine values, including $a = 0$. Venv Python: both segments have equal length for each slider value. |
+| 3 | same item, option `steep`, `why` | Measured straight up, both segments have the same length | correct | Canvas `derive`: `s0` runs from $(0, 0)$ to $(0, a)$ and `s2` from $(2, 4)$ to $(2, 4 + a)$, both of length $\lvert a \rvert$. |
+| 4 | same item, `explain.text` | The segments always have the same length, the size of $a$; adding $a$ moves each point by $a$, up or down | correct | As row 2. The explain canvas sets $a = 3$, where both segments have length 3. |
+| 5 | `l14-sliding.json`, generalise beat, `prose`, new last sentence | In a translation vector the top number is the move right and the bottom the move up; a negative number moves the other way | correct | Standard column-vector convention $\begin{pmatrix}x\\y\end{pmatrix}$ (GCSE and A-level transformation of graphs, translation by a vector). Checks against the two vectors in the same prose: $\begin{pmatrix}0\\a\end{pmatrix}$ is up $a$ for $f(x) + a$, and $\begin{pmatrix}-a\\0\end{pmatrix}$ is left $a$ for $f(x + a)$. 22 words, under the 35 gate. |
+| 6 | `l14-sliding.json`, summary `ideas[2]` | A premium paid shifts a call's payoff down, so its break-even sits to the right of the strike | correct | Derivation: long call P&L is $\max(S - K, 0) - p$ with $p > 0$, zero only at $S = K + p > K$. The lesson's own item gives £103.50 for strike £100.00 and premium £3.50. Naming the call is needed: a bought put breaks even at $K - p$, to the left. |
+
+No new hidden tests, mutants, keys or tolerances are in the diff.
+
+Outside the diff: nothing found next to the changed strings. The other options, hints and feedback of the vertical-gap item, the generalise beat's options and the homework rubric all agree with the new wording.
+
+**Verdict:** 6 rows. 0 `wrong`, 0 `imprecise`, 0 `misleading`, 0 `unverified`. No fixes proposed.
