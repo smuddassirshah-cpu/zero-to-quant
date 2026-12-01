@@ -66,3 +66,19 @@ Read after the blind commit (`1667b3c`): `docs/reviews/audit-multivar-4-5.md` (r
 - `node tools/grade-all.mjs --file content/courses/multivar/l18-three-inputs.json --code --local-cdn <pkgs>`: 13 widgets checked, 1 Python code widget run, 0 failures. It is the only file of the fourteen with a code widget.
 - `docs/reports/multivar-L4-5-concepts-r3.py`: 924 checks, 2 failing, exit 1. The two failures are findings 1 and 2 and stay failing until the content is fixed.
 - No playthrough: content is unchanged. No content, engine or state file was edited.
+
+## Fix pass
+
+Fixer: Opus, branch `fix14-multivar-4-5-r3` from `12938af`. No key, slip, tolerance or hidden test changed.
+
+1. fixed | `random-vars` has no file with "normal density" or $\sqrt{2\pi}$ (one aside in `homework-5`); `limits-thm` uses the density in `l7-bell-curve`, `l8-lognormal`, `l15-new-variables` and `homework-4`, and `l11-sums-look-normal` is the CLT lesson. Sentence now names `limits-thm` only.
+2. fixed | Box $4 \times 3 = 12$; pieces $1.5 + 1 + 1 + 1 + 1 + 1.5 = 7$; shoelace on $(0,0), (3,1), (4,3), (1,2)$ gives $\tfrac{0 + 5 + 5 + 0}{2} = 5$; $5 + 7 = 12$. Hint now says the parallelogram and the pieces fill the box.
+3. fixed differently | `same` (AUTHORING `order`, item 201) permutes a group among its own places, and each group is adjacent in `answer`. Dependencies: l17 `expand`, `tri` and `rect` each need only `box`, and `sub` needs all three, so the group is `["expand", "tri", "rect"]`, not just the two pieces; l19 `final` and `var` each need `wi` and `budget` only; homework-5 `jac` and `exp` each need `map` only, and `dens` needs both. Replaying every permutation through the grading lines of `order.js` (scratch `replay.mjs`) accepts exactly the 6, 2 and 2 valid orders and no other. l19 `byKey.var` now says "so it comes after that line"; it still fires when `var` stands before `budget`.
+4. fixed | Stewart 15.9, Definition 7: the Jacobian is the signed determinant $\partial(x, y)/\partial(u, v)$, and Theorem 9 uses its absolute value. Here $J = -\tfrac12$ and $|J| = \tfrac12$; the sentence now defines $J$ and calls $|J|$ the area factor, matching the trap line.
+5. fixed | Own check: $e^{-40(x-0.5)^2} + 2e^{-40(x-3)^2}$ peaks at 3, outside $[0, 1]$, yet its maximum on $[0, 1]$ is at 0.5, inside. The hint, `summary.ideas[2]` and the second objective now say "the only stationary point". The screen 5 score is a concave quadratic with one stationary point, $(1, 0)$, so 0.88 stands; 28.48% and 27.79% are unchanged.
+6. fixed | The derive caption prints `P.x`, `P.y`, 0.25 and the image area in that order, so the second number is the cell's $v$; the hint now points to the image's area at the end of the caption.
+7. fixed | The limit stays 1.5 in the prose, so "treated the limit as fixed" names no mistake; $X^2 + Y^2 + Z^2 \ge X^2 + Y^2$ on every draw, so the distance never falls. The line now names taking the distance as unchanged.
+
+Not changed, for the orchestrator: with finding 4's signed definition, a few loose uses remain that call a positive area factor "the Jacobian" where $J < 0$ (`homework-5` item 7 explanation "The Jacobian $\tfrac12$", `l17` slip line "2, the Jacobian of the reverse map"). Both are outside the findings and read as the size.
+
+Gates (from `app/`): validator 0 errors, 6,439 warnings; voice scan 35 on the six files, 0 and 0; concepts script 923 checks, 0 failing, exit 0 (the `random-vars` check is conditional on the old sentence and no longer runs; the script is unedited); `run-number-scripts.mjs --only multivar` 2 of 2 passed; playthrough of `l16`, `l17`, `l18`, `l19`, `l20` and `homework-5`, desktop and `--mobile`, all passed; `grade-all.mjs --code` on the six files, 74 widgets and 1 Python code widget, 0 failures.
