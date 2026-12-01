@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'app', 'tools'))
 from numbers_lib import Level  # noqa: E402
 
-lv = Level('rl', 5)
+lv = Level('rl', 5, coverage='strict')
 E, C = lv.expect, lv.claim
 LINES = [(0, 1, 2), (3, 4, 5), (6, 7, 8), (0, 3, 6), (1, 4, 7), (2, 5, 8), (0, 4, 8), (2, 4, 6)]
 
@@ -327,6 +327,62 @@ for s in range(5):
 E('l20', 'screens[0].widget.answer', -0.8); E('l20', 'screens[3].widget.answer', 14 % 4); E('l20', 'quiz[1].widget.answer', 9 % 4)
 E('homework', 'items[h5-alphazero].widget.model', curve[0])
 lv.stated('l20', 'screens[6].prose', '4 games to 1', True)  # reading: Silver et al. 2016 (AlphaGo against Lee Sedol, March 2016)
+
+# ================= strict coverage (session AO backlog) =================
+# A plain number counts anywhere in the level once compared; a fraction or a word in its own file.
+lv.literal('It stays near one half', why='l20 screens[1]: a wrong option\'s guess, not a computed figure (the curve, checked, climbs to 1)')
+lv.literal('Neither until both have 70 visits', why='review-5 items[7]: a wrong option naming an arbitrary visit count')
+lv.literal('About 200 words', why='homework-5 longform prompt: the answer length asked for')
+# l17
+E('l17', 'screens[1].hints[0].text', 21); E('l17', 'screens[1].feedback.byKey.three', 21 - 3); E('l17', 'screens[1].feedback.byKey.three', 21 - 3 - 2)
+E('l17', 'screens[1].feedback.byKey.two', 21 - 2)
+E('l17', 'screens[4].hints[2].text', round(nodes / len(seen), 1)); E('l17', 'screens[4].feedback.correct', f'{nodes:,}'.replace(',', '{,}') + '/' + f'{len(seen):,}'.replace(',', '{,}'))
+E('l17', 'quiz[0].feedback.correct', 17 - 17 % 4); E('l17', 'quiz[0].feedback.byKey.three', 17 - 3)
+# l19
+for it, f in zip((200, 1000), fr[2:]):
+    E('l19', f'screens[1].canvas.controls[0].frames[{fr.index(f)}].caption', it)
+E('l19', 'screens[2].hints[1].text', '\\ln 4 / 3'); E('l19', 'screens[2].hints[2].text', round(2 / 3, 5)); E('l19', 'screens[2].hints[2].text', round(math.sqrt(2) * math.sqrt(math.log(4) / 3), 5))
+lv.shown_route('l19', 'screens[2]', lambda a, b: a + b, (0.66667, 0.96135), exact_inputs=(2 / 3, math.sqrt(2 * math.log(4) / 3)))
+E('l19', 'screens[3].hints[1].text', 3.5)
+E('l19', 'screens[4].prose', '1,000'); E('l19', 'summary.ideas[1]', '1,000')
+w195 = lv.files['l19-tree-search']['screens'][5]['widget']
+C(sum(1 for t in w195['tests'] if "'X', 40," in t['call']) == 2, 'l19 MCTS widget: two short searches of 40 iterations')
+E('l19', 'screens[5].widget.how', 40)
+E('l19', 'screens[6].explain.text', 40); C(30 / 40 == 0.75, 'l19 trap: B averages 30 of 40, 0.75')
+for x in ('600', '420', '0.71', '0.78'):
+    E('l19', 'screens[9].prose', x)
+E('l19', 'quiz[0].prose', 16); E('l19', 'quiz[0].feedback.correct', '\\ln 16/4')
+E('l19', 'quiz[0].explain.text', round(math.log(16) / 4, 4)); E('l19', 'quiz[0].explain.text', round(math.sqrt(2) * math.sqrt(math.log(16) / 4), 4))
+# l20: the untrained table takes 1 every time (all values 0, first maximum); its exact long-run rate against a random taker
+
+
+def p_win(n, me, memo={}):
+    if (n, me) not in memo:
+        if me:
+            memo[(n, me)] = 1.0 if n - 1 == 0 else p_win(n - 1, False)     # the table takes 1
+        else:
+            ks = [k for k in (1, 2, 3) if k <= n]
+            memo[(n, me)] = sum(0.0 if n - k == 0 else p_win(n - k, True) for k in ks) / len(ks)
+    return memo[(n, me)]
+
+
+C(np.all(sp_own(0, 0) == 0) and round(p_win(21, True), 2) == 0.39, f'l20: the untrained table wins {p_win(21, True):.4f} in the long run')
+E('l20', 'screens[1].explain.text', round(p_win(21, True), 2)); E('l20', 'screens[1].prose', 200); E('l20', 'screens[1].prose', 21)
+E('l20', 'screens[3].prose', 500); E('l20', 'screens[3].hints[0].text', 14); E('l20', 'screens[3].hints[1].text', 14 - 14 % 4)
+E('l20', 'screens[4].widget.how', 500); E('l20', 'summary.ideas[1]', 500)
+# review
+E('review', 'items[0].feedback.byKey.one', 30 - 1); E('review', 'items[0].feedback.byKey.three', 30 - 3)
+E('review', 'items[1].feedback.byKey.four', 23 - 4); E('review', 'items[1].explain.text', 23)
+E('review', 'items[6].feedback.correct', '\\ln 50/10'); E('review', 'items[6].explain.text', round(math.log(50) / 10, 4))
+E('review', 'items[6].explain.text', round(math.sqrt(2) * math.sqrt(math.log(50) / 10), 4))
+# homework
+w51 = lv.files['homework-5']['items'][1]['widget']
+C(any('9, 40' in t['call'] or '40' in t['call'] for t in w51['tests']), 'homework MCTS widget: a short search of 40 iterations')
+E('homework', 'items[1].widget.how', 40)
+C(round((3 ** 2 + 3 ** 2 - 1) / math.sqrt(3 ** 4)) == 2, 'homework: 17 leaves is about twice the square root of 81', covers=[2])
+# problems
+E('problems', 'items[2].parts[0].feedback.correct', round(math.sqrt(2) * math.sqrt(math.log(10) / 5), 4))
+E('problems', 'items[2].parts[1].feedback.correct', round(math.sqrt(2) * math.sqrt(math.log(10) / 4), 4))
 
 lv.check_wrongs()
 lv.report()
