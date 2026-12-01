@@ -277,3 +277,28 @@ R2. `l6-walking-forward.json` | `screens[6].widget.options[id=always].why` | imp
 R3. `l12-too-many-models.json` | `screens[7].prose` | imprecise, minor | "Runs high by a fifth" does not say a fifth of what; the plain reading (over the true value) gives a quarter for 40 tries and three quarters for 3. | Row 24. | Replace the sentence with: `The rule runs high: the true average is over two fifths below it for 3 tries, and about a fifth below it for 40.` The r2 script's `fix.l12.s7.rule-runs-high` strings need the same edit (`"over two fifths below it for 3 tries"`, `"about a fifth below it for 40"`).
 
 Standing observation (no finding): l6 test 6 still fails correct programs that do not use the module-level `TimeSeriesSplit` name. The page now says so truthfully in `how` and `byKey.test-6`, and existing tests are not changed.
+
+## Fix pass (fix-pass read follow-ups)
+
+Fixer: Opus, branch `fix-s15-validation-r2b` from a8b6f97, fix commit 4d2a14d. Each basis is my own run (scratch script in the round folder `validation-r2b-fix`, plus the new checks in `docs/reports/validation-L1-3-concepts-r2.py`).
+
+R1. fixed. True as stated: the reveal shaded days 7 to 9 as the test block and six days as its future. Basis: the cell row gives days 4 to 6 the label 2, and the training days after day 6 are 7 to 15 (15 − 6 = 9; three folds of three = 9). `explain.canvas.shade` now shades r1c4 to r1c6 as the test and r1c7 to r1c15 as the future (auditor's text). Every other element of `screens[7]` checked against the moved block: `canvas.state.shade.test` r1c4 to r1c6; `state.caption` ("blocks of three days") holds for any fold; the hint highlight is r1c7 to r1c15; the explain has no caption of its own, and its text ("every fold except the last still trains on later days") holds for fold 2. The reader's check `l5.s7.explain-canvas` is added after `l5.s7.later-differs-from-earlier`, with a second check `fix.l5.s7.reveal-matches-block` (the reveal's future cells equal the hint highlight and days 7 to 15, and the reveal has no caption).
+
+R2. fixed differently. The suggested reason ("its lead is within noise") is false as stated. Basis: the reader's 24 of 40 on seeds 100 to 139 reproduces, but my seeds 200 to 259 give 42 of 60 (binomial p 0.003) and seeds 300 to 499 give 141 of 200 (p 6e−9), above fold 2's 129 of 200. The cause holds in fold 7: its training ends on day 955, so both the expanding and the rolling model (days 706 to 955) learn only from days before the change, and more data still gives steadier coefficients. The reader's point stands that the old line did not say why the reason reaches fold 7, so the second sentence now says it: "Expanding wins narrowly in folds 2 to 7, up to and including the fold that holds the change. All six train only on days before the change, so more data gives steadier coefficients." New check `fix.l6.s6.fold-7-reason` (every training window of folds 2 to 7 ends before day 1,000; expanding wins fold 7 on fresh seeds 200 to 259 above chance, one-sided p under 0.01).
+
+R3. fixed. True as stated: as a share of the rule the true average is 42.9% and 20.4% below; read as the rule's excess it is 75.2% and 25.7%. Basis: quadrature E[max] 0.8463 against √(2 ln 3) = 1.4823 and 2.1608 against √(2 ln 40) = 2.7162, each confirmed by a 400,000-draw Monte Carlo (0.8469, 2.1602). Sentence replaced with the auditor's text; `fix.l12.s7.rule-runs-high` now looks for "over two fifths below it for 3 tries" and "about a fifth below it for 40". The summary note ("about a fifth lower: 1.25 against 1.57") already reads the same way.
+
+Counts: fixed 2, fixed differently 1, disputed 0.
+
+Keys and slips changed: none (R1 changes only the reveal picture; key 9 and slips 0, 10, 12, 3 unchanged).
+
+Tests added: none.
+
+Gates at 4d2a14d:
+
+- `validation-L1-3-concepts-r2.py`: exit 0, 196 checks, 0 failed (193 plus three). `validation-L1-3-concepts.py`: exit 0, 375 checks, 0 failed.
+- `run-number-scripts --changed a8b6f97 --timeout 600`: 18 of 18 passed, 0 failures.
+- Validator: 0 errors. `content/manifest.json` not committed.
+- Voice (`voice-scan.py 35 --summary`): 0 over 35 words, 0 explanations over three sentences.
+- Playthrough desktop and `--mobile` of l5, l6, l12: 6 of 6 green.
+- No code file edited, so no `grade-all` run. Inbox: nothing new.
