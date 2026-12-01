@@ -981,7 +981,7 @@ const HIDDEN_WORD = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven:
 const HIDDEN_RE = /\b(?:(runs?)\s+(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)\s+(?:hidden\s+)?tests?|(?:are|has|have)\s+(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)\s+hidden\s+tests?)\b/gi;
 // Files still stating a wrong count, reported as a warning until their owner fixes the text (session AP: backtest belongs to the
 // quant audit session). Every other file gets an error. Remove an entry once its file passes.
-const HIDDEN_COUNT_WAIVED = new Set(['content/courses/backtest/homework-3.json']);
+const HIDDEN_COUNT_WAIVED = new Set([]);
 const hiddenCount = (file, where, w, texts, counts) => {
   if (!Array.isArray(w.tests)) return;
   for (const [k, t] of texts) {
