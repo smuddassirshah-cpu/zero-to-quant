@@ -1,0 +1,20 @@
+# Engine pass AQ: AI figures (item 1438)
+
+## Summary
+
+The AI strand's warm-up row is built. `js/engine/figures.js` (`ZQ.figures`) generates eight kinds of one-line whole-number figures (pow2, log2, surprisal, softmax2, scale, dense, bytes, bellman) from an optional `content/warmup-ai.json`; each kind opens once its `lesson` is finished. Today gets an "AI figures" card only while `aiToday()`, with a locked line naming the first lesson when nothing is open. The warm-up screen is now parametrised by set (`ARITH_SET`, `AI_SET`) with a second route, `#warmup-ai`, no stage target. Rounds go to `state.warmupAi` and their minutes to `mental` with source `warmup-ai`. The quant warm-up's behaviour, history, chart and layout are unchanged (its demo round is now in the playthrough). The validator checks the file; `tools/test-figures.mjs` (CI static), `tools/figures-sample.mjs`, screen-state cases and a playthrough check (desktop and `--mobile`) cover it. AUTHORING section 17. `content/warmup-ai.json` is not created: content agents write it.
+
+## Detail
+
+**Files.** `app/js/engine/figures.js` (new, loaded after arith.js in `index.html`); `app/js/screens/today.js` (card `P.figs` in all three layouts, `warmRender(set)`, `columns(..., noTarget)`, `ZQ.test` hook on the warm-up screen); `app/js/state.js` (`warmupAi`, `warmupAiLast`, `warmupAiTrend`, old saves load); `app/js/content.js` (`warmupAi()`, `_setWarmupAi` test hook; the file is fetched only when the manifest lists it, so an absent file costs no 404); `app/tools/validate.mjs`; `app/tools/figures-sample.mjs`; `app/tools/test-figures.mjs`; fixture `app/tools/fixtures/mini-app/content/warmup-ai.json`; `app/tools/test-screen-states.mjs` (route `warmup-ai`, section 2b); `app/tools/playthrough.mjs` (`figuresChecks`, part of `--routes-only`); `.github/workflows/acceptance.yml` (static job); `docs/AUTHORING.md` section 17; `docs/ENGINE-BACKLOG.md` item 1438 under "Raised in engine pass AQ".
+
+**For the content agent.**
+- Template placeholders are `{name}` with no spaces. Only names some kind fills count; TeX groups (`\frac{1}{2}`, `\text{share}`) pass through, and a TeX group holding a bare field name needs spaces: `2^{ {k} }`.
+- Fields per kind: pow2 `k` range, template `{k}`; log2 and surprisal `k` range, `{k}` `{N}`; softmax2 `pairs` list of `[a, b]`, `{a}` `{b}`; scale `d` list of perfect squares and `s` range, `{d}` `{s}` `{root}` `{score}`; dense `nin` `nout` ranges and `bias` boolean, `{nin}` `{nout}`; bytes `n` list and `dtype` map, `{n}` `{dtype}` `{bytes}`; bellman `r` `v` ranges and `gamma` list, `{r}` `{gamma}` `{v}`. `tex` has no dollar signs.
+- Entry fields: `id` (unique), `kind`, `weight`, `lesson` (`course/lesson`, an existing lesson of a strand `ai` course), `tex`, `plain`. File: `seconds` (required, 30 to 600), `demoSeconds`. Put the earliest lesson first: the locked line names the first entry's lesson.
+- Unlock: a kind is open when `ZQ.state.lesson(course, lesson).done` is true (a finished lesson, however it was finished).
+- Run `node tools/figures-sample.mjs --json --seeds 200` for the number script; fields hold every operand.
+
+**Checks run.** `node tools/validate.mjs` 0 errors; `node tools/test-figures.mjs` 78 of 78; `test-cumulative`, `test-problems`, `test-strand-ai`, `test-hours-split`, `test-validate-harness`, `test-playthrough-manifest`, `test-ci-cache-keys`, `test-exam-ai-draw`, `test-fluency-reach` green; `test-screen-states.mjs` (full) and `playthrough.mjs --routes-only` desktop green; `playthrough.mjs --routes-only` also with `--mobile` green; `playthrough.mjs --all --changed --shard 1/16` all passed (a first run was cut off by my own timeout and re-run).
+
+**Decisions.** The 404 for an absent optional file made the existing "no console error" build check fail, so the file is read through the manifest like capstones. Kinds are validated by the same `figures.check` the tests use, so the validator and the engine cannot drift. A demo round is never saved. The AI chart has no target line or label (`columns(..., noTarget)`); everything else in the round is shared code.

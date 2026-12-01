@@ -3188,3 +3188,10 @@ Raised in engine pass AP (AI strand; numbered 1437 because 1414 to 1436 were tak
 
 Status block (engine pass AP, capstone):
 - 1437: done. `tools/capstone-rules.mjs` (`ROLE_PROJECT`, `AI_CAPSTONE_ROLES`), `tools/validate.mjs` (`roleIds` skips AI roles), `tools/write-capstones.mjs`, `content/capstones.json` (one blank record), `js/content.js` (`readiness.aiCapstone`), `js/screens/you.js`, `tools/playthrough.mjs` (capstone route: strand on and off), `tools/test-validate-ml-research.mjs` and `tools/test-validate-capstone.mjs` (CI `validate-tests`). AUTHORING section 15.
+
+Raised in engine pass AQ (AI strand; 1437 was the last number used):
+
+1438. [Should] The AI strand warm-up row, "AI figures" (PLAN 8 A12, `docs/briefs/ai-warmup.md`): `js/engine/figures.js` (`ZQ.figures`, eight kinds seeded with `ZQ.arith.rng`), an optional `content/warmup-ai.json` of kinds tied to the lessons that unlock them, a Today card only while `aiToday()`, the warm-up screen on its own route `#warmup-ai` (no stage target), history in `state.warmupAi`, minutes to `mental` with source `warmup-ai`. Optional and never counted; the quant warm-up unchanged.
+
+Status block (engine pass AQ, AI figures):
+- 1438: done. `js/engine/figures.js`, `js/screens/today.js` (card `P.figs`, `warmRender(set)` with `ARITH_SET` and `AI_SET`, route `warmup-ai`, `ZQ.test` hook), `js/state.js` (`warmupAi`, `warmupAiLast`, `warmupAiTrend`), `js/content.js` (`warmupAi()`, read only when the manifest lists it), `index.html`, `tools/validate.mjs` (warmup-ai.json rules and manifest entry), `tools/figures-sample.mjs`, `tools/test-figures.mjs` (CI `static`), fixture `tools/fixtures/mini-app/content/warmup-ai.json`, `tools/test-screen-states.mjs` (route and section 2b), `tools/playthrough.mjs` (`figuresChecks`, part of `--routes-only`, desktop and `--mobile`). AUTHORING section 17. `content/warmup-ai.json` itself is for a content agent. Report `docs/reports/engine-pass-aq.md`.

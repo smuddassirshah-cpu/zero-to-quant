@@ -25,6 +25,7 @@ import { statedMinutes, ignoreList as durationIgnore, FLOOR as DURATION_FLOOR } 
 import { checkTask, howOf as perfHow, checkLevel as perfCheckLevel, matchVerb, optionalRows } from './perf-rules.mjs';
 import { drillConstraintReport } from './drill-constraints.mjs';   // machine-readable drill constraints (ENGINE-BACKLOG 866)
 import { checkSet as checkFluencySet, fixtureFiles as fluencyFixtures } from './fluency-rules.mjs';   // generated fluency sets (ENGINE-BACKLOG 812 to 816)
+const figures = createRequire(import.meta.url)('../js/engine/figures.js');   // the AI figures generator: its check() is the warmup-ai.json rule set (ENGINE-BACKLOG 1438)
 const hoursLib = createRequire(import.meta.url)('../js/hours.js');   // SESSION_RANGE: the minutes each lesson session accepts (item 10)
 const cmap = createRequire(import.meta.url)('../js/engine/canvas/complex-map.js'); // { compile }: formula check for complex-map (item 432)
 const tradeSim = createRequire(import.meta.url)('../js/engine/widgets/trade.js'); // { norm, play, ... }: the trade widget's game, so the authored strategy is played against the benchmark (item 459)
@@ -3272,6 +3273,36 @@ guard(path.join(CONTENT, 'exams'), verifyDraws);
 const wu = readJSON(path.join(CONTENT, 'warmup.json'));
 if (wu.missing) warn(path.join(CONTENT, 'warmup.json'), '', 'warmup.json is missing');
 else if (wu.data) { req(path.join(CONTENT, 'warmup.json'), '', wu.data, ['seconds', 'operations']); }
+
+/* AI figures (ENGINE-BACKLOG 1438): the optional content/warmup-ai.json. Absent is fine. Each kinds[] entry is checked by js/engine/figures.js (kind, ranges,
+   template fields, whole non-negative answers over 500 seeds) and its lesson must be a lesson of an existing AI-strand course. */
+{
+  const wf = path.join(CONTENT, 'warmup-ai.json'), wa = readJSON(wf);
+  if (wa.data) {
+    const d = wa.data;
+    manifest.push('warmup-ai.json');   // content.js reads the file only when the manifest lists it
+    req(wf, '', d, ['seconds', 'kinds']);
+    if (d.seconds != null && !(Number.isInteger(d.seconds) && d.seconds >= 30 && d.seconds <= 600)) err(wf, 'seconds', `seconds must be a whole number from 30 to 600 (found ${JSON.stringify(d.seconds)})`);
+    if (d.demoSeconds != null && !(Number.isInteger(d.demoSeconds) && d.demoSeconds >= 5 && d.demoSeconds <= 60)) err(wf, 'demoSeconds', 'demoSeconds must be a whole number from 5 to 60');
+    if (d.kinds != null && (!Array.isArray(d.kinds) || !d.kinds.length)) err(wf, 'kinds', 'kinds must be a non-empty list');
+    const ids = new Set();
+    (Array.isArray(d.kinds) ? d.kinds : []).forEach((e, i) => {
+      const at = `kinds[${i}]`;
+      if (!e || typeof e !== 'object') { err(wf, at, 'is not an object'); return; }
+      req(wf, at, e, ['id', 'kind', 'tex', 'plain', 'lesson']);
+      if (e.id != null) { if (ids.has(e.id)) err(wf, `${at}.id`, `duplicate id "${e.id}"`); ids.add(e.id); }
+      if (e.weight != null && !(typeof e.weight === 'number' && e.weight > 0)) err(wf, `${at}.weight`, 'weight must be a number above 0');
+      figures.check(e).forEach(m => err(wf, at, m));
+      if (typeof e.lesson === 'string' && e.lesson) {
+        const [cid, lid, ...rest] = e.lesson.split('/'), doc = cur.courseDocs[cid];
+        if (!cid || !lid || rest.length) err(wf, `${at}.lesson`, `lesson must read "course/lesson" (found "${e.lesson}")`);
+        else if (!doc || !C.courses[cid]) err(wf, `${at}.lesson`, `"${e.lesson}": unknown course "${cid}"`);
+        else if (!aiCourse(cid)) err(wf, `${at}.lesson`, `"${e.lesson}": course "${cid}" is not an AI-strand course (strand "ai")`);
+        else if (!(doc.levels || []).some(lv => (lv.lessons || []).includes(lid))) err(wf, `${at}.lesson`, `"${e.lesson}": "${lid}" is not a lesson of course "${cid}"`);
+      }
+    });
+  }
+}
 
 /* O2 rules (ENGINE-BACKLOG 523 to 527): recurring finding classes, warnings only, one code each */
 const o2Counts = Object.fromEntries(O2_CODES.map(c => [c, 0]));

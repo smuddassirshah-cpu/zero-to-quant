@@ -2864,6 +2864,141 @@ const main = async () => {
     /* ENGINE-BACKLOG 828: the weekly mixed review on Today. A fresh profile with six levels met (six courses): nothing is due on the first day; with the
        state clock moved eight days on, the card appears in Due, above the fluency practice rows; "Not today" keeps it due; the review is played right
        through (twenty items, at most four from one course), recorded, and the card clears; it is due again seven days after that. */
+    /* ---------- AI figures (ENGINE-BACKLOG 1438): the Today card and the figures round, beside the quant warm-up; part of --routes-only ----------
+       content/warmup-ai.json is written by a content agent, so this check injects a config through the test hook (ZQ.content._setWarmupAi): every kind of
+       tools/fixtures/mini-app/content/warmup-ai.json tied to the first lesson of the first AI course, with 6-second rounds. With the strand and aiToday on:
+       a locked line and no button until that lesson is finished, then the card with a button; the round answers a demo (not saved) and a full round (saved
+       to state.warmupAi, minutes to mental with source warmup-ai, state.warmup untouched); no stage line or target; no sideways scroll at any viewport.
+       With aiToday off: no card. The quant warm-up's demo round runs too, unchanged (target line, nothing saved). */
+    const figuresChecks = async () => {
+      where = '#warmup-ai';
+      const fails = [];
+      let saved = null;
+      try {
+        saved = await page.evaluate(() => ZQ.state.export());
+        await freshSetup();
+        const info = await page.evaluate(() => { const c = ZQ.content.allCourses().find(x => x.strand === 'ai'); return c ? { course: c.id, lesson: ((c.levels || [])[0] || {}).lessons[0] } : null; });
+        if (!info) { fails.push('no AI-strand course to tie the figures to'); throw new Error('no ai course'); }
+        const fixture = readJSON(path.join(APP, 'tools', 'fixtures', 'mini-app', 'content', 'warmup-ai.json'));
+        fixture.kinds.forEach(k => { k.lesson = `${info.course}/${info.lesson}`; });
+        fixture.seconds = 6; fixture.demoSeconds = 5;
+        await page.evaluate((d) => { ZQ.content._setWarmupAi(d); ZQ.state.settings.set({ aiStrand: true, aiToday: false }); ZQ.state.flags.set({ setupDone: true }); }, fixture);
+        const card = () => page.evaluate(() => { const c = document.querySelector('[data-part="figs"]'); return c ? { text: c.innerText.replace(/\s+/g, ' '), button: !!c.querySelector('[data-go="warmup-ai"]') } : null; });
+        const today = async () => { await page.evaluate(() => { delete window.ZQ.test; }); await go('review'); await go('today'); await page.waitForTimeout(250); };
+        const wideNow = () => page.evaluate(WIDE_PROBE);
+        const wideAt = async (what) => { const why = await wideNow(); if (why) fails.push(`${what} at ${(await page.viewportSize()).width} px: ${why}`); };
+        const text = () => page.evaluate(() => (document.querySelector('#app') || {}).innerText || '');
+        /* one pass: everything that depends on the viewport */
+        const pass = async (vp) => {
+          const at = vp === DESKTOP ? 'desktop' : `${vp.w} px`;
+          if (vp !== DESKTOP) await setVp(vp, 250);
+          await page.evaluate(() => { ZQ.state.settings.set({ aiToday: false }); ZQ.state.reset(); ZQ.state.flags.set({ setupDone: true }); ZQ.state.settings.set({ aiToday: false }); });
+          await today();
+          if (await card()) fails.push(`${at}: the AI figures card is on Today with aiToday off`);
+          await page.evaluate(() => ZQ.state.settings.set({ aiToday: true }));
+          await today();
+          let c = await card();
+          if (!c) fails.push(`${at}: no AI figures card with aiToday on`);
+          else {
+            if (!/Finish .+ to unlock the first figures/.test(c.text) || c.button) fails.push(`${at}: the locked card should name the first lesson and have no button: ${c.text}`);
+            await shot('figures-today-locked'); await wideAt('Today with the locked AI figures card');
+          }
+          await page.evaluate((i) => ZQ.state.lessonFinished({ course: i.course, lesson: i.lesson }), info);
+          await today();
+          c = await card();
+          if (!c || !c.button || !/No rounds yet/.test(c.text)) fails.push(`${at}: after the lesson the card should show "No rounds yet" and a start button: ${c && c.text}`);
+          await shot('figures-today'); await wideAt('Today with the AI figures card');
+          const arithBefore = await page.evaluate(() => ZQ.state.warmup.list().length);
+          /* the round: ready, demo, full */
+          await page.click('[data-part="figs"] [data-go="warmup-ai"]');
+          await page.waitForSelector('[data-start]', { timeout: opt.timeout });
+          let t = await text();
+          if (!/AI figures/.test(t) || /Stage [03]/.test(t)) fails.push(`${at}: the figures ready screen should be titled AI figures with no stage line: ${t.replace(/\s+/g, ' ').slice(0, 160)}`);
+          const nEx = await page.evaluate(() => document.querySelectorAll('.zw-kinds li').length);
+          if (nEx !== fixture.kinds.length) fails.push(`${at}: the ready screen lists ${nEx} example figures, expected ${fixture.kinds.length}`);
+          await shot('figures-ready'); await wideAt('the AI figures ready screen');
+          const play = async (n, label) => {
+            let seenKinds = new Set();
+            for (let i = 0; i < n; i++) {
+              const cur = await page.evaluate(() => ZQ.test.current());
+              if (cur.state !== 'run' || cur.ans == null) { fails.push(`${at}: ${label}: not running at answer ${i + 1} (${cur.state})`); return; }
+              if (!/^[^$]*$/.test(cur.tex) || !cur.tex.trim()) fails.push(`${at}: ${label}: an empty or dollar-wrapped problem ${JSON.stringify(cur.tex)}`);
+              seenKinds.add(cur.id);
+              await page.fill('[data-answer]', String(cur.ans));
+              await page.waitForTimeout(40);
+              const after = await page.evaluate(() => ZQ.test.current());
+              if (after.score !== i + 1) { fails.push(`${at}: ${label}: a right answer ${cur.ans} for ${cur.tex} did not score (${after.score})`); return; }
+            }
+            return seenKinds;
+          };
+          await page.click('[data-demo]');
+          await page.waitForSelector('[data-answer]', { timeout: opt.timeout });
+          await wideAt('the AI figures drill'); await shot('figures-drill');
+          await play(3, 'demo');
+          await page.waitForSelector('.zw-end', { timeout: 15000 });
+          await page.waitForTimeout(900);
+          t = await text();
+          if (!/Round complete/.test(t) || !/not saved/.test(t)) fails.push(`${at}: the demo end screen should say it is not saved: ${t.replace(/\s+/g, ' ').slice(0, 160)}`);
+          if (await page.evaluate(() => ZQ.state.warmupAi.list().length)) fails.push(`${at}: a demo round was saved to state.warmupAi`);
+          await page.click('[data-again]');
+          await page.waitForSelector('[data-answer]', { timeout: opt.timeout });
+          const kinds = await play(2, 'full round');
+          await page.waitForSelector('.zw-end', { timeout: 15000 });
+          await page.waitForTimeout(900);
+          t = await text();
+          if (!/Round complete/.test(t) || /Stage 3|Stage 0|dashed line/.test(t)) fails.push(`${at}: the figures end screen has a stage line or target: ${t.replace(/\s+/g, ' ').slice(0, 200)}`);
+          if (await page.evaluate(() => !!document.querySelector('.zw-target, .zw-tlabel'))) fails.push(`${at}: the figures chart draws a target line`);
+          if (!(await page.evaluate(() => !!document.querySelector('.zw-chart svg')))) fails.push(`${at}: the figures end screen has no chart`);
+          await shot('figures-end'); await wideAt('the AI figures end screen');
+          const rec = await page.evaluate(() => ({ ai: ZQ.state.warmupAi.list(), arith: ZQ.state.warmup.list().length, mental: ZQ.state.hours.filter(h => h.block === 'mental').map(h => ({ source: h.source, minutes: h.minutes })) }));
+          if (rec.ai.length !== 1 || rec.ai[0].score !== 2 || rec.ai[0].seconds !== 6 || !Array.isArray(rec.ai[0].kinds) || !rec.ai[0].kinds.length || !rec.ai[0].kinds.every(k => fixture.kinds.some(e => e.id === k))) fails.push(`${at}: the full round record is ${JSON.stringify(rec.ai)}`);
+          if (kinds && rec.ai[0] && [...kinds].some(k => !rec.ai[0].kinds.includes(k))) fails.push(`${at}: the record's kinds ${JSON.stringify(rec.ai[0].kinds)} miss one shown (${[...kinds]})`);
+          if (rec.arith !== arithBefore) fails.push(`${at}: an AI round changed state.warmup`);
+          if (rec.mental.length !== 1 || rec.mental[0].source !== 'warmup-ai' || Math.abs(rec.mental[0].minutes - 0.1) > 1e-9) fails.push(`${at}: the minutes should be one 'warmup-ai' entry of 0.1 in the mental block: ${JSON.stringify(rec.mental)}`);
+          await page.click('[data-done]');
+          await page.waitForTimeout(500);
+          await today();
+          c = await card();
+          if (!c || !/Last score/.test(c.text) || !/\b2\b/.test(c.text)) fails.push(`${at}: Today's figures card after a round should show the last score 2: ${c && c.text}`);
+          await wideAt('Today with a figures score');
+          /* aiToday off again: card gone, route says why */
+          await page.evaluate(() => ZQ.state.settings.set({ aiToday: false }));
+          await today();
+          if (await card()) fails.push(`${at}: the figures card stays on Today after aiToday goes off`);
+          await go('warmup-ai'); await page.waitForTimeout(300);
+          t = await text();
+          if (!/AI strand is on Today/.test(t) || !/Back to Today/.test(t)) fails.push(`${at}: #warmup-ai with aiToday off should say why: ${t.replace(/\s+/g, ' ').slice(0, 160)}`);
+          /* the quant warm-up, unchanged: demo round, a target line, nothing saved */
+          await go('warmup');
+          await page.waitForSelector('[data-demo]', { timeout: opt.timeout });
+          t = await text();
+          if (!/Mental arithmetic/.test(t) || !/Stage 0 asks for|Stage 3 asks for/.test(t)) fails.push(`${at}: the quant warm-up ready screen changed: ${t.replace(/\s+/g, ' ').slice(0, 160)}`);
+          await page.click('[data-demo]');
+          await page.waitForSelector('[data-answer]', { timeout: opt.timeout });
+          await play(3, 'quant demo');
+          await page.waitForSelector('.zw-end', { timeout: 20000 });
+          await page.waitForTimeout(900);
+          t = await text();
+          if (!/Round complete/.test(t) || !/Stage 3 mark of/.test(t)) fails.push(`${at}: the quant warm-up end screen lost its Stage 3 line: ${t.replace(/\s+/g, ' ').slice(0, 200)}`);
+          if (!(await page.evaluate(() => !!document.querySelector('.zw-target') && !!document.querySelector('.zw-tlabel')))) fails.push(`${at}: the quant warm-up chart lost its target line`);
+          await wideAt('the quant warm-up end screen');
+          const after = await page.evaluate(() => ({ arith: ZQ.state.warmup.list().length, ai: ZQ.state.warmupAi.list().length }));
+          if (after.arith !== arithBefore || after.ai !== 1) fails.push(`${at}: after the quant demo state.warmup has ${after.arith} (was ${arithBefore}) and warmupAi ${after.ai}`);
+          await page.evaluate(() => { delete window.ZQ.test; });
+        };
+        for (const vp of [DESKTOP, ...EXTRA]) await pass(vp);
+        if (EXTRA.length) await setVp(DESKTOP, 150);
+        console.log(`${fails.length ? 'FAIL' : 'ok  '} figures  Today card (strand and aiToday on and off), demo and full round, record, minutes, quant warm-up unchanged${EXTRA.length ? ', at every viewport' : ''}`);
+      } catch (e) {
+        if (!fails.length || !/no ai course/.test(String(e.message))) fails.push('threw: ' + String(e.message || e).split('\n')[0]);
+        console.log('FAIL figures  threw');
+      } finally {
+        try { await page.evaluate(() => { ZQ.content._setWarmupAi(null); }); } catch { /* the run ends anyway */ }
+        if (saved) { try { await page.evaluate((d) => ZQ.state.import(d), saved); } catch { /* the run ends anyway */ } }
+      }
+      fails.forEach(f => failures.push(`figures: ${f}`));
+    };
+
     const cumulativeChecks = async () => {
       where = '#weekly';
       const fails = [];
@@ -3018,6 +3153,7 @@ const main = async () => {
       await gatingChecks();
       await provenanceChecks();
       await capstoneChecks();
+      await figuresChecks();
       await cumulativeChecks();
       if (!exams.includes('mock-oa-code')) await holdoutChecks('mock-oa-code');
       await versionChecks();
