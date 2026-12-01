@@ -611,18 +611,59 @@ for i in range(3):
     wb.data[i] = k
     nm = (up - dn) / 2e-5
     per = max(per, abs(wb.grad[i] - nm) / max(abs(wb.grad[i]), abs(nm), 1e-12))
-alone = ag.grad_check(f_bug, [wb])
 L13 = load("l13-backward-through-a-product")
 note16 = L16["summary"]["formula"]["note"]
 gc_lines = [L13["screens"][5]["explain"]["text"], L16["screens"][10]["explain"]["text"]]
 check("l16 summary, s[10], l13 s[5] (fix pass, Finding 2): the global error passes a gradient wrong by a factor of 2 that "
-      "is 1e-8 of the largest, level 3's per-parameter error and grad_check on that parameter alone catch it, and the "
-      "lessons say so",
-      glob < 1e-6 and per > 1e-2 and alone > 1e-2
-      and "on its own" in note16 and "level 3" in gc_lines[0] and "global relative error" in gc_lines[0]
-      and "level 3" in gc_lines[1] and "of its own" in gc_lines[1],
+      "is 1e-8 of the largest, level 3's per-parameter error flags it, and the lessons name the global form",
+      glob < 1e-6 and per > 1e-2
+      and "level 3" in gc_lines[0] and "global relative error" in gc_lines[0]
+      and "largest gap by the largest gradient" in gc_lines[1],
       f"gradient of wb wrong by a factor of 2: grad_check (global) {glob:.1e} passes, level 3's per-parameter error "
-      f"{per:.2f} and grad_check on wb alone {alone:.2f} fail")
+      f"{per:.2f} fails")
+
+
+# Fix-pass read, Finding 1: the remedy for a far smaller gradient.  grad_check on that parameter alone still differences
+# the full loss, whose rounding (about eps |f| / h) swamps a gradient 1e-6 to 1e-8 of the largest, so correct code fails
+# the 1e-6 gate and at 1e-8 its worst error nears the planted bug's (they overlap over 500 seeds).  A loss built from that path alone separates them.
+def tanh_slope(k):
+    def op(x_):
+        tv = np.tanh(x_.data)
+        out = Tensor(tv, (x_,), "tanh")
+
+        def _backward():
+            x_.grad += k * (1.0 - tv * tv) * out.grad
+        out._backward = _backward
+        return out
+    return op
+
+
+ALONE = {}
+for s_ in (1e-6, 1e-7, 1e-8):
+    for nm_, op_ in (("right", lambda x_: x_.tanh()), ("doubled", tanh_slope(2.0)), ("dropped", tanh_slope(0.0))):
+        al_, own_ = [], []
+        for seed in range(200):
+            rs = np.random.default_rng(seed)
+            Wa_, wb_ = Tensor(rs.standard_normal((3, 2))), Tensor(rs.standard_normal(3))
+            Xb_ = Tensor(rs.standard_normal((4, 3)))
+            path = lambda: s_ * op_(Xb_ @ wb_.reshape(3, 1)).sum()
+            al_.append(ag.grad_check(lambda: ((Xb_ @ Wa_) ** 2).sum() + path(), [wb_]))
+            own_.append(ag.grad_check(path, [wb_]))
+        ALONE[s_, nm_] = (np.array(al_), np.array(own_))
+right_alone_pass = max(np.mean(ALONE[s_, "right"][0] < 1e-6) for s_ in (1e-6, 1e-7, 1e-8))
+overlap = ALONE[1e-8, "right"][0].max() > 0.5 * ALONE[1e-8, "doubled"][0].min()   # 500 seeds: 0.42 against 0.32
+own_right = max(ALONE[s_, "right"][1].max() for s_ in (1e-6, 1e-7, 1e-8))
+own_bug = min(ALONE[s_, b_][1].min() for s_ in (1e-6, 1e-7, 1e-8) for b_ in ("doubled", "dropped"))
+check("l16 summary, s[10] (fix-pass read, Finding 1): over 200 seeds and gradients 1e-6 to 1e-8 of the largest, "
+      "grad_check on that parameter alone fails right code and at 1e-8 comes within a factor of 2 of the doubled slope; a loss built from "
+      "that path alone passes right code below 1e-8 and fails both bugs; the lessons give that remedy",
+      right_alone_pass == 0.0 and overlap and own_right < 1e-8 and own_bug > 0.4
+      and "loss built from its path alone" in note16 and "loss built from its path alone" in gc_lines[1]
+      and "on its own" not in note16 and "of its own" not in gc_lines[1],
+      f"alone, right code passes 1e-6 in {right_alone_pass:.0%} of seeds (median at 1e-8 "
+      f"{np.median(ALONE[1e-8, 'right'][0]):.1e}, worst {ALONE[1e-8, 'right'][0].max():.2f}; doubled slope "
+      f"{ALONE[1e-8, 'doubled'][0].min():.2f} to {ALONE[1e-8, 'doubled'][0].max():.2f}); own loss: right at most "
+      f"{own_right:.1e}, bugs at least {own_bug:.2f}")
 
 # autograd.py: Tensor(data) aliases a float64 array, so sgd_step changes the caller's array (noted, not a content claim)
 raw = np.ones(3)
