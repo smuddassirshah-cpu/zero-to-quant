@@ -474,11 +474,27 @@ lv.claim(27 * 5 + 10 * 50 + 50 + 50 * 27 + 27 == 135 + 500 + 50 + 1350 + 27 == 2
 lv.claim([4, 7, 4].count(4) == 2 and round(182531 / 128) == F('review')['items'][6]['widget']['answer'], 'review: row 4 used twice; batches of 128', covers=[2, 128])
 lv.claim(close(2.53 - 2.29, 0.24, 1e-12) and 0.24 < 2.68 - 2.29 + 0.01, 'review: last-minibatch 2.53 and 2.29 differ by 0.24, inside the 2.29 to 2.68 spread', covers=[2.53, 2.29, 0.24, 2.68])
 # homework-2
+def _bigram_nll(ws, N):   # add-one bigram built from the training counts, scored on ws
+    P = (N + 1) / (N + 1).sum(1, keepdims=True)
+    tot = n = 0
+    for w in ws:
+        cs = '.' + w + '.'
+        for a, b in zip(cs, cs[1:]):
+            tot -= math.log(P[IX[a], IX[b]]); n += 1
+    return tot / n
+
+
+_N = np.zeros((27, 27), int)
+for w in tr:
+    cs = '.' + w + '.'
+    for a, b in zip(cs, cs[1:]):
+        _N[IX[a], IX[b]] += 1
+bg_dev = _bigram_nll(dv, _N); bg_test = _bigram_nll(te, _N)
 hw0 = F('homework-2')['items'][0]['widget']
 lv.claim(round(loss(P4b, X4, Y4), 4) == 2.5619 and round(marks[200][0], 4) == 2.5816 and l40 - loss(P4b, X4, Y4) > 0.6 and '2.65' in json.dumps(hw0['tests']), 'homework: block 4 falls from 3.2937 to 2.5619 in 200 steps (more than 0.6), below 2.65, near block 3\'s 2.5816', covers=[2.5619, 2.5816, 200, 2.65, 0.6, 25626, 100])
-lv.claim([r[3]['answer'] for r in rows] == [6097, 3481, 22059] and npar(5, 16, 200) - npar(5, 16, 200) == 0 and 200 + 27 == 227, 'homework: the third size has hidden 200; biases 200 and 27', covers=[200, 27, 100])
+lv.claim([r[3]['answer'] for r in rows] == [6097, 3481, 22059] and [r[2] for r in rows] == ['100', '100', '200'] and 200 + 27 == 227, 'homework: the third size has hidden 200; biases 200 and 27', covers=[200, 27, 100])
 lv.claim([2, 2, 5, 5, 1, 2].count(2) == 3 and close(math.exp(D), 8.68, 0.005), 'homework: symbol 2 looked up three times (twice in the first context); perplexity 8.68 against 11.60', covers=[3, 2, 11.60, 8.68])
-lv.claim(close(2.4514 - D, 0.2905, 1e-9) and close(7 * 0.42, 2.9, 0.06) and round(2 ** 2.93, 1) == 7.6 and round(splits_test := 2.4702, 4) == 2.4702 and round(rl['test'], 4) == 2.1742, 'homework model: gap 0.2905 nats, about 7 x 0.42 = 2.9 bits, 7.6 times likelier; test losses 2.4702 and 2.1742', covers=[0.2905, 2.9, 7.6, 2.4702, 2.1742, 22807, 0.019, 2.4160, 2.4321, 0.016, 2.4514, 11.60, 8.68])
+lv.claim(close(2.4514 - D, 0.2905, 1e-9) and close(7 * 0.42, 2.9, 0.06) and round(2 ** 2.93, 1) == 7.6 and round(bg_test, 4) == 2.4702 and round(bg_test - bg_dev, 3) == 0.019 and round(rl['test'], 4) == 2.1742, 'homework model: gap 0.2905 nats, about 7 x 0.42 = 2.9 bits, 7.6 times likelier; test losses 2.4702 and 2.1742', covers=[0.2905, 2.9, 7.6, 2.4702, 2.1742, 22807, 0.019, 2.4160, 2.4321, 0.016, 2.4514, 11.60, 8.68])
 # problems-2
 lv.claim(4 * 2 + 4 * 3 + 3 + 3 * 4 + 4 == 8 + 12 + 3 + 12 + 4 == 39 and close(pt[2], 0.4867) and close(-math.log(pt[2]), 0.7201), 'problems: 8 + 12 + 3 + 12 + 4 = 39; softmax gives b 0.4867, loss 0.7201', covers=[8, 12, 39, 0.4867, 0.7201])
 ps = {0.003: 3.02, 0.03: 2.71, 0.3: 2.55, 3: 2.94}

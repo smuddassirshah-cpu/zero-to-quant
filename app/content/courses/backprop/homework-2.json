@@ -74,6 +74,11 @@
       "source": "def zero_grads(out):\n    seen, stack = set(), [out]\n    while stack:\n        v = stack.pop()\n        if v not in seen:\n            seen.add(v)\n            v.grad = 0.0\n            if v is out:\n                stack.extend(v._prev)\n",
       "test": 1,
       "symptom": "stops after one level, so deeper nodes keep their old gradients"
+     },
+     {
+      "source": "def zero_grads(out):\n    seen, stack = set(), [out]\n    while stack:\n        v = stack.pop()\n        if v not in seen:\n            seen.add(v)\n            v.grad = 0.0\n            stack.extend(v._prev)\n            v._prev = ()\n",
+      "test": 2,
+      "symptom": "clears `_prev` while resetting, so the second backward pass finds no graph"
      }
     ]
    },
@@ -81,7 +86,8 @@
     "correct": "With the reset, a second pass gives 6 again, not 12.",
     "generic": "Not quite. Check the first failing test.",
     "byKey": {
-     "test-1": "Test 1 still finds an old gradient: reset every node that leads to `out`, the inner boxes and `out` itself included."
+     "test-1": "Test 1 still finds an old gradient: reset every node that leads to `out`, the inner boxes and `out` itself included.",
+     "test-2": "Test 2 runs a second pass after your reset: `a.grad` must be 6.0 again, so reset only `grad` and leave `_prev` alone."
     }
    },
    "explain": {

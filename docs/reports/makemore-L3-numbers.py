@@ -467,10 +467,16 @@ lv.literal(200, why='a hidden size among the candidates 50, 100 and 200 in the r
 lv.claim(len(Xdv) == 22807 and DT[0.9] > DT[1.0] < DT[1.1], 'homework: logits on all 22,807 dev rows; T = 0.9 and 1.1 both lose to 1', covers=[22807, 0.9, 1.1])
 lv.claim(np.allclose(np.sqrt([0.64, 0.36]), [0.8, 0.6]) and np.allclose(np.round(np.array([0.8, 0.6]) / 1.4, 4), [0.5714, 0.4286]), 'homework: at T = 2 the square roots 0.8 and 0.6 rescale to 0.5714 and 0.4286 (squaring is T = 1/2)', covers=[0.8, 0.6, 0.5714, 0.4286, 1 / 2])
 lv.claim(round(ml['test'], 4) == 2.1742 and 1.9 < round(ml['dev'], 4) - 0.2, 'homework model: our MLP scores 2.1609 dev, 2.1742 test; a reported 1.9 after 40 tries is far below', covers=[1.9, 2.1742, 2.1609])
-lv.literal(0.016, why='the five-seed spread of the 1,000-step run, computed and checked in makemore L2\'s number script (2.4160 to 2.4321)')
+seed_dev = []
+for _bs in (1, 2, 3, 4, 5):
+    _Q = init(0); _g = np.random.default_rng(_bs)
+    for _ in range(1000):
+        _ix = _g.integers(0, len(Xtr), 32); step(_Q, Xtr[_ix], Ytr[_ix], 0.1)
+    seed_dev.append(round(loss(_Q, Xdv, Ydv), 4))
+lv.claim(min(seed_dev) == 2.416 and max(seed_dev) == 2.4321 and round(max(seed_dev) - min(seed_dev), 3) == 0.016, 'homework: the five-seed spread of the 1,000-step run is 2.4321 - 2.4160 = 0.016', covers=[0.016])
 w6 = F('homework-3')['items'][6]['widget']
 lv.claim('[25626:28829]][:500]' in w6.get('prelude', '') and any('dev500[:50]' in t['call'] for t in w6['tests']) and loss(R, X5, Y5) < 2.4514, 'homework code: the MLP on the first 500 dev names is below 2.4514; the first 50 to 4 places', covers=[500, 2.4514])
-lv.claim('20' in json.dumps(w6) and '26' in json.dumps(w6), 'homework code: names stop at 20 letters; the index is capped at 26', covers=[20, 26])
+lv.claim('len(name) < 20' in w6['solution'] and ', 26)' in w6['solution'], 'homework code: names stop at 20 letters; the index is capped at 26', covers=[20, 26])
 # problems-3
 lv.claim(np.allclose(np.cumsum(q), [0.1, 0.5, 0.8, 1.0]) and pick_A(q, 0.55) == 2 and np.allclose(q ** 2, [0.01, 0.16, 0.09, 0.04]) and close((q ** 2).sum(), 0.30, 1e-12) and close(q2[1], 0.5333) and np.allclose(np.round(np.cumsum(q2), 4), [0.0333, 0.5667, 0.8667, 1.0]), 'problems: totals 0.1, 0.5, 0.8, 1.0; u = 0.55; squares 0.01, 0.16, 0.09, 0.04 add to 0.30, a gets 0.5333; totals 0.0333, 0.5667, 0.8667, 1', covers=[1.0, 0.55, 0.01, 0.09, 0.04, 0.30, 0.5333, 0.0333, 0.5667, 0.8667, 0.1, 0.5, 0.8, 0.16])
 pp = {1000: (2.31, 2.47), 2000: (2.18, 2.44), 3000: (2.02, 2.49), 4000: (1.87, 2.58)}

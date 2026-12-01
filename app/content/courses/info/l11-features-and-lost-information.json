@@ -809,9 +809,9 @@
       "symptom": "Ties are left in the order of the dict instead of by name."
      },
      {
-      "source": "import math\nfrom collections import Counter\n\ndef mi(xs, ys):\n    n = len(xs)\n    cx, cy, cxy = Counter(xs), Counter(ys), Counter(zip(xs, ys))\n    return sum(c / n * math.log2(c * n / (cx[x] * cy[y])) for (x, y), c in cxy.items())\n\ndef rank_features(columns, labels):\n    \"\"\"Feature names by mutual information with labels, highest first; ties by name.\"\"\"\n    def score(name):\n        h = mi(columns[name], columns[name])\n        return mi(columns[name], labels) / h if h > 0 else 0.0\n    return sorted(columns, key=lambda name: (-score(name), name))\n",
+      "source": "import math\nfrom collections import Counter\n\ndef mi(xs, ys):\n    n = len(xs)\n    cx, cy, cxy = Counter(xs), Counter(ys), Counter(zip(xs, ys))\n    return sum(c / n * math.log2(c * n / (cx[x] * cy[y])) for (x, y), c in cxy.items())\n\ndef entropy(ys):\n    n = len(ys)\n    return -sum(c / n * math.log2(c / n) for c in Counter(ys).values())\n\ndef rank_features(columns, labels):\n    \"\"\"Feature names by mutual information with labels, highest first; ties by name.\"\"\"\n    def left(name):\n        rows = {}\n        for x, y in zip(columns[name], labels):\n            rows.setdefault(x, []).append(y)\n        return sum(entropy(r) for r in rows.values())\n    return sorted(columns, key=lambda name: (left(name), name))\n",
       "test": 3,
-      "symptom": "Divides each feature's information by its own entropy, a gain ratio, which ranks the merged feature above links."
+      "symptom": "Adds each row's remaining entropy without weighting it by the row's share, so the merged feature with fewer rows ranks above links."
      }
     ]
    },
@@ -835,7 +835,7 @@
     "byKey": {
      "error": "Your code stopped with an error. Check that every value is counted with its label.",
      "test-2": "Test 2 has two equal columns. Break the tie by name: \"a\" before \"b\".",
-     "test-3": "Test 3 compares links with its merged version. Merging cannot add information.",
+     "test-3": "Test 3 compares links with its merged version. Merging cannot add information: if the merged feature ranks higher, check that each row's entropy is weighted by the row's share of the emails.",
      "test-1": "Test 1 came out in reverse: sort from the most information to the least."
     }
    },

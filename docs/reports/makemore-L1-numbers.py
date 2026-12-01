@@ -469,10 +469,10 @@ lv.claim(250 - 1 == 249 and 249 - 70 - 60 - 61 == w10['answer'] == 58, 'l1 trans
 # l2
 lv.claim(lump == {'u': 206, 'end': 28, 'a': 13, 'i': 13, 'other': 12} and sum(qrow.values()) == 272 and 272 - 206 == 66 and 13 + 13 == 26, 'l2 row q: 272 pairs, u 206, end 28, a and i 13 each (26), other 12; 66 not u', covers=[272, 206, 28, 13, 26, 12, 66, 28 / 66, 13 / 66, 12 / 66])
 lv.claim(close(-math.log(0.04), 3.22, 0.005) and A['end'] == 0.04, 'l2: row A pays -ln 0.04 = 3.22 on each of the 28 endings', covers=[0.04, 3.22])
-lv.claim(close(28 / 272, round(28 / 272, 4), 5e-5) and 272 + 27 == 299 and close(1 / 299, round(1 / (272 + 27), 5), 5e-6), 'l2: 28/272; add-one gives (0 + 1)/(272 + 27) = 1/299', covers=[28, 272, 299, 1 / 299])
+lv.claim(close(lump['end'] / sum(qrow.values()), 0.1029, 5e-5) and 272 + 27 == 299 and close(1 / 299, round(1 / (272 + 27), 5), 5e-6), 'l2: 28/272; add-one gives (0 + 1)/(272 + 27) = 1/299', covers=[28, 272, 299, 1 / 299])
 lv.claim(len(tr) == 25626 and len(dv) == 3203 and len(te) == len(W) - 25626 - 3203 and len(list(pairs(dv))) == 22807, 'l2/l3: 25,626 training names, 3,203 dev names, 22,807 dev pairs', covers=[25626, 3203, 22807, 22808, 32033])
 lv.claim(sweep[0.1][1] == sweep[1][1] == 2.4514 and sweep[0.01][1] == 2.452 and sweep[100][1] == 2.5507 and len(unseen) == 7 and sum(1 for w, p in unseen if p == 'zv') == 2, 'l2: 0.1 and 1 tie at 2.4514; 0.01 gives 2.4520; 100 gives 2.5507; 7 unseen dev pairs, z then v twice', covers=[2.4514, 2.4520, 2.5507, 7, 2, 0.1, 0.01, 100])
-lv.claim(close(7 / 11, 0.6364) and (6 + 1, 9 + 2) == (7, 11) and abs((600 + 1) / (900 + 2) - 600 / 900) < 0.001 and close(0.5, 1 / 2, 0), 'l2 transfer: (6 + 1)/(9 + 2) = 7/11 = 0.6364, pulled toward one half; with 900 cases smoothing barely moves the share', covers=[250, 0.6364, 0.5, 900, 9, 6, 3])
+lv.claim(close(7 / 11, 0.6364) and (6 + 1, 9 + 2) == (7, 11) and abs((600 + 1) / (900 + 2) - 600 / 900) < 0.001 and 2 * (6 + 1) > 9 + 2, 'l2 transfer: (6 + 1)/(9 + 2) = 7/11 = 0.6364, pulled toward one half; with 900 cases smoothing barely moves the share', covers=[250, 0.6364, 0.5, 900, 9, 6, 3])
 lv.claim(vrow.sum() == 2573 and vrow[0] == 88 and vrow[1] == 642, 'l2 quiz: row v 2,573, end 88, a 642', covers=[2573, 88, 642])
 lv.claim(close((4 + 1) / (10 + 27), 0.1351), 'l2 quiz: (4 + 1)/(10 + 27) = 5/37 = 0.1351', covers=[10, 5 / 37, 0.1351])
 lv.claim(np.allclose(probs(Nt, 1e9)[1], 1 / 27, atol=1e-6) and close(1 / 27, 0.037, 5e-4), 'l2 quiz: large alpha sends every chance to 1/27', covers=[1 / 27])
