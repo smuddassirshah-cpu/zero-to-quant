@@ -46,7 +46,19 @@ The level is sound. Every graded key, every `wrong[]` value and every fluency fa
 
 ## Overlap with earlier reads
 
-Filled after the first commit of this file; see the end of the document.
+Read after the blind commit `036773a`: `docs/reviews/review-quadratics-4.md` (second read of the lessons, review and homework, 25 findings, with its fix pass), `docs/reviews/review-holes-0.1-0.2.md` sections C and D (problems-4 and the four fluency sets) and the deltas that touch `problems-4` (`review-delta-holes.md`, `review-delta-ae-1.md`, `review-delta-ac-2.md`). No earlier concept audit of level 4 exists.
+
+Conceptual findings of the earlier reads (definitions, rules, conditions, pointers and reasoning; grading bands, forms, freshness and layout left out): 12, all in `review-quadratics-4.md` (its findings 1, 3, 5, 7, 9, 10, 11, 12, 13, 14, 15 and 16). The reads of problems-4 and the fluency sets raised none. All 12 were fixed before this audit, and each fix was read here as a ledger row and holds.
+
+| Found by | count |
+|---|---|
+| this audit only | 8 |
+| earlier reads only | 12 (all fixed before this audit, so not findable here) |
+| both | 0 |
+
+Notes on near overlaps. Finding 6 sits on the sentence of the earlier finding 3, which narrowed "a curve" to "a parabola or a circle"; the vertical line is a different missing hypothesis that the fix left open. Finding 1 is the same class as the earlier finding 15 (a pointer that credits another lesson with something it does not teach), at another place. Finding 5 is on a screen the earlier read passed.
+
+New `wrong` findings that no earlier read found: 1 (finding 1, minor). Against the convergence rule (at most one new `wrong` per three levels) this round is within the limit for one level.
 
 ## Gates
 
