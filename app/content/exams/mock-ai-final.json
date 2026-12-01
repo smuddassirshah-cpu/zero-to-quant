@@ -575,7 +575,7 @@
       }
      ],
      "explain": {
-      "text": "Averaging the chances hedges: where one model is badly wrong, the other caps the cost. That is why an average of language models rarely scores worse than its members do on average."
+      "text": "Averaging the chances hedges: where one model is badly wrong, the other caps the cost. That is why an average of language models never scores worse than its members do on average."
      }
     },
     {
@@ -1085,38 +1085,31 @@
       "gpt-hardware"
      ],
      "pace": 480,
-     "title": "A tiny transformer, costed",
-     "prose": "A character transformer has 96 symbols in its vocabulary and reads windows of 256. Its width is $d = 128$, it has 4 blocks, and each MLP has a hidden layer of $4d$. Attention has 4 query heads of width 32, which share one key head and one value head, each of width 32. Linear layers have no biases, and each layer norm has a scale and a shift. Each block has two layer norms and a final layer norm follows the blocks. Positions are a learned table, and the output head is its own matrix, not tied to the token table.",
-     "question": "Count it, size its cache, then predict its loss.",
+     "title": "A windowed transformer, costed",
+     "prose": "A transformer has 12 blocks of width $d = 512$ and reads sequences of 4,096 tokens. Each block has one attention head with a sliding window: a token attends to itself and the tokens before it, at most 256 positions in all, and fewer at the start of a sequence. Each block holds $12d^2$ weights, and the embeddings are ignored.",
+     "question": "Cost its attention and its cache, then predict its loss.",
      "parts": [
       {
-       "question": "How many parameters does it hold?",
+       "question": "How many query-key scores does one block compute for one full sequence?",
        "widget": {
         "kind": "numeric",
-        "answer": 747776,
+        "answer": 1015936,
         "tol": {
          "abs": 0
         },
         "placeholder": "a number",
-        "label": "Parameters",
+        "label": "Scores",
         "wrong": [
          {
-          "id": "fullkv",
-          "value": 846080,
+          "id": "full",
+          "value": 8390656,
           "tol": {
            "abs": 0
           }
          },
          {
-          "id": "tied",
-          "value": 735488,
-          "tol": {
-           "abs": 0
-          }
-         },
-         {
-          "id": "noemb",
-          "value": 702720,
+          "id": "flat",
+          "value": 1048576,
           "tol": {
            "abs": 0
           }
@@ -1124,36 +1117,35 @@
         ]
        },
        "feedback": {
-        "correct": "Attention holds $2d^2 + 2 \\times 32d = 40{,}960$, the MLP $8d^2 = 131{,}072$ and the two norms $4d = 512$: $172{,}544$ a block. Four blocks give $690{,}176$. Add the tables, $(96 + 256) \\times 128 = 45{,}056$, the final norm, 256, and the head, $96 \\times 128 = 12{,}288$: $747{,}776$ in all.",
-        "generic": "Count one block: queries and output $d \\times d$ each, keys and values $d \\times 32$ each, the MLP and two norms. Then add the tables, the final norm and the head.",
+        "correct": "The first 256 tokens see 1, 2, up to 256 positions: $256 \\times 257/2 = 32{,}896$. The other $4{,}096 - 256 = 3{,}840$ tokens see 256 each: $983{,}040$. Together $1{,}015{,}936$, about 12% of the $8{,}390{,}656$ a full causal head computes.",
+        "generic": "Add up how many positions each token sees: fewer than 256 at the start, then 256 each.",
         "byKey": {
-         "fullkv": "The keys and values are one head of width 32 each, so each matrix is $128 \\times 32$, not $128 \\times 128$.",
-         "tied": "The head is not tied: add its $96 \\times 128$ weights.",
-         "noemb": "Add the token and position tables, $(96 + 256) \\times 128$."
+         "full": "That is a full causal head, $4096 \\times 4097/2$. The window stops each token at 256 positions.",
+         "flat": "That gives every token 256 positions. The first 255 tokens have fewer to look back at."
         }
        }
       },
       {
-       "question": "Serving, it caches every block's keys and values at each position. How many numbers does the cache hold for one full context of 256 positions?",
+       "question": "Serving, each block caches the keys and values of the last 256 positions, at 2 bytes a number and one head of width 512. How many bytes does the cache hold in all 12 blocks?",
        "widget": {
         "kind": "numeric",
-        "answer": 65536,
+        "answer": 6291456,
         "tol": {
          "abs": 0
         },
         "placeholder": "a number",
-        "label": "Numbers",
+        "label": "Bytes",
         "wrong": [
          {
-          "id": "fullheads",
-          "value": 262144,
+          "id": "fullctx",
+          "value": 100663296,
           "tol": {
            "abs": 0
           }
          },
          {
-          "id": "keysonly",
-          "value": 32768,
+          "id": "half",
+          "value": 3145728,
           "tol": {
            "abs": 0
           }
@@ -1161,19 +1153,19 @@
         ]
        },
        "feedback": {
-        "correct": "Each block caches one key and one value of width 32 per position: $4 \\times 256 \\times 64 = 65{,}536$ numbers, a quarter of what full key and value heads would need.",
-        "generic": "Multiply the blocks, the positions and the numbers cached per position in one block.",
+        "correct": "One block caches $256 \\times 2 \\times 512 = 262{,}144$ numbers, which is $524{,}288$ bytes. Twelve blocks hold $6{,}291{,}456$ bytes.",
+        "generic": "Multiply the blocks, the positions cached, keys and values, the width and the bytes a number.",
         "byKey": {
-         "fullheads": "The four query heads share one key head and one value head: cache 32 numbers each, not 128.",
-         "keysonly": "Cache the values as well as the keys."
+         "fullctx": "The cache keeps only the last 256 positions, not all 4,096.",
+         "half": "That counts keys only, or numbers instead of bytes. Cache keys and values, at 2 bytes each."
         }
        }
       },
       {
-       "question": "Runs at smaller sizes, each trained on about 20 tokens per parameter, fit $L = 1.2 + 9.6\\,N^{-0.2}$ nats per character. What loss does the fit predict for this model, trained the same way? Give 3 decimal places.",
+       "question": "Runs at smaller sizes, each trained on about 20 tokens per parameter, fit $L = 1.7 + 8.0\\,N^{-0.25}$ nats per token. What loss does the fit predict for this model, trained the same way? Give 3 decimal places.",
        "widget": {
         "kind": "numeric",
-        "answer": 1.842,
+        "answer": 1.802,
         "tol": {
          "abs": 0.002
         },
@@ -1182,7 +1174,7 @@
         "wrong": [
          {
           "id": "noE",
-          "value": 0.642,
+          "value": 0.102,
           "tol": {
            "abs": 0.002
           }
@@ -1190,52 +1182,52 @@
         ]
        },
        "feedback": {
-        "correct": "$N^{0.2} = 14.954$, so $L = 1.2 + 9.6/14.954 = 1.842$.",
-        "generic": "Put the parameter count into the fit.",
+        "correct": "$N = 12 \\times 12 \\times 512^2 = 37{,}748{,}736$ and $N^{0.25} = 78.384$, so $L = 1.7 + 8.0/78.384 = 1.802$.",
+        "generic": "Count the weights, $12 L d^2$, and put them into the fit.",
         "byKey": {
-         "noE": "That is the reducible part only. Add the floor, 1.2."
+         "noE": "That is the reducible part only. Add the floor, 1.7."
         }
        }
       },
       {
-       "question": "On the same fit, doubling $N$ multiplies the reducible loss, the part above 1.2, by what factor? Give 4 decimal places.",
+       "question": "On the same fit, how many times as many weights would halve the reducible loss, the part above 1.7? Give a whole number.",
        "widget": {
         "kind": "numeric",
-        "answer": 0.8706,
+        "answer": 16,
         "tol": {
-         "abs": 0.0005
+         "abs": 0
         },
         "placeholder": "a number",
-        "label": "Factor",
+        "label": "Times",
         "wrong": [
          {
-          "id": "up",
-          "value": 1.1487,
+          "id": "twice",
+          "value": 2,
           "tol": {
-           "abs": 0.0005
+           "abs": 0
           }
          },
          {
-          "id": "half",
-          "value": 0.5,
+          "id": "four",
+          "value": 4,
           "tol": {
-           "abs": 0.0005
+           "abs": 0
           }
          }
         ]
        },
        "feedback": {
-        "correct": "$2^{-0.2} = 0.8706$: each doubling cuts the reducible loss by about 13%.",
-        "generic": "Replace $N$ by $2N$ in $9.6\\,N^{-0.2}$.",
+        "correct": "Multiplying $N$ by $k$ multiplies the reducible loss by $k^{-0.25}$. Setting $k^{-0.25} = 1/2$ gives $k = 2^4 = 16$.",
+        "generic": "Find $k$ so that $k^{-0.25}$ is $1/2$.",
         "byKey": {
-         "up": "The exponent is negative: a bigger model has less reducible loss.",
-         "half": "Only an exponent of $-1$ would halve it. Here it is $-0.2$."
+         "twice": "Doubling $N$ multiplies the reducible loss by $2^{-0.25} = 0.84$, not $1/2$.",
+         "four": "Four times the weights multiplies it by $4^{-0.25} = 0.71$, not $1/2$."
         }
        }
       }
      ],
      "explain": {
-      "text": "Sharing one key head and one value head across four query heads cuts the cache to a quarter at the same width. On the fit, each doubling of $N$ buys only about 13% of what is left above the floor."
+      "text": "A sliding window caps both the scores and the cache at the window, however long the sequence. On the fit, halving the reducible loss takes 16 times the weights."
      }
     },
     {
@@ -1247,7 +1239,7 @@
      ],
      "pace": 330,
      "title": "Scored on what it answered",
-     "prose": "An invented paper, *SharpNet*, compares its image classifier with a baseline on a test set of 1,500 day photos and 1,000 night photos. Each model may abstain, and the paper scores only the photos each one answers. SharpNet answers 900 day photos, 95% of them right, and 100 night photos, 60% right. The baseline answers 600 day photos, 96% right, and 400 night photos, 65% right.",
+     "prose": "An invented paper, *SharpNet*, compares its image classifier with a baseline on a test set of 15,000 day photos and 10,000 night photos. Each model may abstain, and the paper scores only the photos each one answers. SharpNet answers 9,000 day photos, 95% of them right, and 1,000 night photos, 60% right. The baseline answers 6,000 day photos, 96% right, and 4,000 night photos, 65% right.",
      "question": "Read the table as a reviewer would.",
      "parts": [
       {
@@ -1278,7 +1270,7 @@
         ]
        },
        "feedback": {
-        "correct": "SharpNet: $(855 + 60)/1{,}000 = 91.5\\%$. Baseline: $(576 + 260)/1{,}000 = 83.6\\%$. A lead of 7.9 points.",
+        "correct": "SharpNet: $(8{,}550 + 600)/10{,}000 = 91.5\\%$. Baseline: $(5{,}760 + 2{,}600)/10{,}000 = 83.6\\%$. A lead of 7.9 points.",
         "generic": "Count each model's right answers over the photos it answered.",
         "byKey": {
          "groupmean": "That averages the day and night accuracies equally. The paper weights them by the photos each model answered.",
@@ -1345,14 +1337,14 @@
          },
          {
           "id": "noise",
-          "text": "Nothing yet: a thousand answered photos each are too few to compare",
-          "why": "The reversal is a matter of mix, not noise: it holds within each group of photos."
+          "text": "Nothing yet: ten thousand answered photos each are too few to compare",
+          "why": "Each within-group gap is about 3 standard errors (the day gap 1.0 point on an error of 0.3, the night gap 5 points on 1.7), so the reversal is not noise."
          }
         ],
         "shuffle": true
        },
        "feedback": {
-        "correct": "Within day and within night the baseline wins, and on a common mix it leads by 2.6 points. The paper should report accuracy and the share answered, group by group.",
+        "correct": "Within day and within night the baseline wins, each time by about 3 standard errors, and on a common mix it leads by 2.6 points. The paper should report accuracy and the share answered, group by group.",
         "generic": "Compare the two models within each group of photos."
        }
       }
@@ -1666,8 +1658,8 @@
      ],
      "pace": 210,
      "title": "The largest of noisy guesses",
-     "prose": "Q-learning updates towards the target $r + \\gamma \\max_a Q(s', a)$. In state $s'$ every action is truly worth 0, but each estimate is off by $+0.5$ or $-0.5$, with equal chance and independently of the others.",
-     "question": "Find what the max does to the target.",
+     "prose": "Q-learning updates towards the target $r + \\gamma \\max_a Q(s', a)$. In state $s'$ every action is truly worth 0, but each estimate is off by $+0.5$ or $-0.5$, with equal chance and independently of the others. Double Q-learning keeps two independent sets of estimates: one chooses the action and the other values it.",
+     "question": "Find what the max does to the target, then what the second set does.",
      "parts": [
       {
        "question": "With 2 actions in $s'$, what is the expected value of $\\max_a Q(s', a)$? Give 2 decimal places.",
@@ -1742,42 +1734,36 @@
        }
       },
       {
-       "question": "Which change removes this bias from the target?",
+       "question": "With 4 actions, $r = 0$ and $\\gamma = 0.8$, the first set chooses the action and the second set values it. What is the expected target? Give 2 decimal places.",
        "widget": {
-        "kind": "choice",
-        "layout": "stack",
-        "options": [
+        "kind": "numeric",
+        "answer": 0.0,
+        "tol": {
+         "abs": 0.005
+        },
+        "placeholder": "a number",
+        "label": "Target",
+        "wrong": [
          {
-          "id": "double",
-          "text": "Choose the action with one set of estimates and value it with another, independent set",
-          "correct": true
-         },
-         {
-          "id": "gamma",
-          "text": "Lower $\\gamma$ so the target leans less on the estimates in $s'$",
-          "why": "That shrinks the bias but keeps it: the max of noisy estimates still averages above 0."
-         },
-         {
-          "id": "more",
-          "text": "Add more actions so that the noise in their estimates averages out",
-          "why": "More actions make it worse: 0.4375 with 4 against 0.25 with 2."
-         },
-         {
-          "id": "often",
-          "text": "Keep the max, and update every state twice as often",
-          "why": "Updating more often repeats the same biased target."
+          "id": "single",
+          "value": 0.35,
+          "tol": {
+           "abs": 0.005
+          }
          }
-        ],
-        "shuffle": true
+        ]
        },
        "feedback": {
-        "correct": "An independent estimate of the chosen action is still an unbiased guess of 0, whichever action was chosen. This is double Q-learning.",
-        "generic": "Which option stops the same noise from both choosing the action and valuing it?"
+        "correct": "Whichever action the first set picks, the second set's estimate of it is off by $+0.5$ or $-0.5$ with equal chance, so its mean is 0 and the target is $0 + 0.8 \\times 0 = 0$.",
+        "generic": "Ask what the second set's error on the chosen action averages to, whichever action was chosen.",
+        "byKey": {
+         "single": "That is the target from one set, the answer to the part above. A second set values the action with an error that no longer follows the choice."
+        }
        }
       }
      ],
      "explain": {
-      "text": "The largest of several noisy estimates is biased upwards, whether they are action values or the seeds of a paper's method. Q-learning then feeds that bias back to every state that leads to $s'$."
+      "text": "The largest of several noisy estimates is biased upwards. Q-learning then feeds that bias back to every state that leads to $s'$, and an independent second set of estimates removes it."
      }
     },
     {
@@ -2349,9 +2335,15 @@
         "call": "league(base, models, cl)",
         "compare": "isclose",
         "expect": "{'A': (0.2777777777777778, 0.21590211279162835, 0.3396534427639272, 'better'), 'B': (-0.2222222222222222, -0.3894010629814249, -0.055043381463019514, 'worse')}"
+       },
+       {
+        "setup": "base = bits('100001100010110010001111'); models = {'Z': list(base)}; cl = [11, 11, 11, 11, 11, 4, 4, 4, 8, 8, 8, 8, 1, 1, 15, 15, 15, 15, 15, 15, 6, 6, 6, 6]",
+        "call": "league(base, models, cl)['Z']",
+        "compare": "isclose",
+        "expect": "(0.0, 0.0, 0.0, 'unclear')"
        }
       ],
-      "how": "Submit runs 9 hidden tests. Two check `z_line`. Six read one league of four models on 24 questions in 6 passages of unequal size: a gap, an interval, then the four verdicts. The last reads a whole league of two models on other questions. Numbers are accepted to a relative tolerance of 1e-9.",
+      "how": "Submit runs 10 hidden tests. Two check `z_line`. Six read one league of four models on 24 questions in 6 passages of unequal size: a gap, an interval, then the four verdicts. Two read whole leagues: two models on other questions, then one model that copies the base. Numbers are accepted to a relative tolerance of 1e-9.",
       "mutants": [
        {
         "source": "import math\nfrom statistics import NormalDist\n\n\ndef z_line(m):\n    return NormalDist().inv_cdf(1 - 0.05 / m)\n\n\ndef league(base, models, clusters):\n    z = z_line(len(models))\n    out = {}\n    for name, a in models.items():\n        d = [x - y for x, y in zip(a, base)]\n        gap = sum(d) / len(d)\n        half = z * se_cluster(d, clusters)\n        low, high = gap - half, gap + half\n        if low > 0:\n            verdict = 'better'\n        elif high < 0:\n            verdict = 'worse'\n        else:\n            verdict = 'unclear'\n        out[name] = (gap, low, high, verdict)\n    return out\n",
@@ -2399,6 +2391,11 @@
         "symptom": "Calls worse whenever the gap is negative, even when its interval reaches above 0."
        },
        {
+        "source": "import math\nfrom statistics import NormalDist\n\n\ndef z_line(m):\n    return NormalDist().inv_cdf(1 - 0.05 / (2 * m))\n\n\ndef league(base, models, clusters):\n    z = z_line(len(models))\n    out = {}\n    for name, a in models.items():\n        d = [x - y for x, y in zip(a, base)]\n        gap = sum(d) / len(d)\n        half = z * se_cluster(d, clusters)\n        low, high = gap - half, gap + half\n        if low >= 0:\n            verdict = 'better'\n        elif high < 0:\n            verdict = 'worse'\n        else:\n            verdict = 'unclear'\n        out[name] = (gap, low, high, verdict)\n    return out\n",
+        "test": 10,
+        "symptom": "Calls a model better when the bottom of its interval is 0 or more, so a model identical to the base is called better."
+       },
+       {
         "source": "import math\nfrom statistics import NormalDist\n\n\ndef z_line(m):\n    return NormalDist().inv_cdf(1 - 0.05 / (2 * m))\n\n\ndef league(base, models, clusters):\n    z = z_line(len(models))\n    out = {}\n    for name, a in models.items():\n        d = [x - y for x, y in zip(a, base)]\n        gap = sum(d) / len(d)\n        half = z * se_cluster(d, clusters)\n        low, high = gap - half, gap + half\n        if low > 0:\n            verdict = 'better'\n        else:\n            verdict = 'unclear'\n        out[name] = (gap, low, high, verdict)\n    return out\n",
         "test": 8,
         "symptom": "Returns only better or unclear, so a model clearly worse than the base is never called."
@@ -2416,6 +2413,7 @@
        "test-5": "An interval above 0 means the model beats the base: return `'better'`.",
        "test-6": "A positive gap whose interval reaches below 0 is `'unclear'`: with four models the wider line decides, not the sign of the gap.",
        "test-7": "A negative gap inside its interval is `'unclear'` too: call `'worse'` only when the whole interval is below 0.",
+       "test-10": "A model that copies the base has the interval 0 to 0, which is not above 0: call it `'better'` only when the bottom of the interval is above 0, not when it equals 0.",
        "test-8": "An interval wholly below 0 means the model is worse than the base: return `'worse'`."
       }
      },
@@ -2769,14 +2767,14 @@
      ],
      "pace": 720,
      "title": "Two paths from one head",
-     "prose": "The prelude holds a small model with three heads. `run(tokens, patch)` returns the logits at the last position and each head's output there. `patch` maps a head to a vector that replaces its output, and a head that reads it sees the patched vector. Head `h2` reads `h1`'s output, so `h1` reaches the logits two ways: through the stream and through `h2`. The prelude also gives `logit_diff` and `share`. `CORRUPT` is `CLEAN` with `Cy` in place of `Ann`, and the logit difference `Ann` minus `Cy` is 1.6526 on `CLEAN` and 0.4010 on `CORRUPT`.",
+     "prose": "The prelude holds a small model with three heads. `run(tokens, patch)` returns the logits at the last position and each head's output there. `patch` maps a head to a vector that replaces its output, and a head that reads it sees the patched vector. Head `h2` reads `h1`'s output, so `h1` reaches the logits two ways: through the stream and through `h2`. A final norm sits between the stream and the logits. The prelude also gives `logit_diff` and `share`. `CORRUPT` is `CLEAN` with `Cy` in place of `Ann`, and the logit difference `Ann` minus `Cy` is 2.0273 on `CLEAN` and 0.4998 on `CORRUPT`.",
      "question": "Write `h1_paths(clean, corrupt, good, bad)`, returning the shares `(total, direct, via)` that `h1`'s clean output restores, each from one rerun of the corrupted prompt. Total: paste in `h1`'s clean output. Direct: paste it in, but hold `h2` at its output from the plain corrupted run. Via: leave `h1` corrupted, and give `h2` the output it had in the total run.",
      "widget": {
       "kind": "code",
       "language": "python",
       "starter": "def h1_paths(clean, corrupt, good, bad):\n    # (total, direct, via) shares that h1's clean output restores, each from one rerun of the corrupted prompt\n    ...\n",
       "solution": "def h1_paths(clean, corrupt, good, bad):\n    clean_logits, clean_acts = run(clean)\n    corrupt_logits, corrupt_acts = run(corrupt)\n    ld_clean = logit_diff(clean_logits, good, bad)\n    ld_corrupt = logit_diff(corrupt_logits, good, bad)\n    total_logits, total_acts = run(corrupt, patch={\"h1\": clean_acts[\"h1\"]})\n    direct_logits, _ = run(corrupt, patch={\"h1\": clean_acts[\"h1\"], \"h2\": corrupt_acts[\"h2\"]})\n    via_logits, _ = run(corrupt, patch={\"h2\": total_acts[\"h2\"]})\n    return tuple(share(logit_diff(lg, good, bad), ld_clean, ld_corrupt) for lg in (total_logits, direct_logits, via_logits))\n",
-      "prelude": "import numpy as np\n\nEMB = {\"Ann\": [1.0, 0.0, 0.5, 0.0], \"Bo\": [0.0, 1.0, 0.0, 0.5], \"Cy\": [0.5, 0.0, 0.0, 1.0],\n       \"met\": [0.2, 0.1, 0.0, 0.3], \"then\": [0.0, 0.3, 0.2, 0.1], \"thanked\": [0.1, 0.2, 0.4, 0.0]}\nW = {\"h0\": np.array([[-0.5, -1.0, -0.9, -0.1], [-0.6, -0.1, 0.8, 0.6], [0.7, 0.9, 0.3, -0.1], [-0.9, 0.4, -0.8, -0.4]]),\n     \"h1\": np.array([[-0.4, 0.9, 0.7, -0.5], [-0.3, 0.0, -0.9, -1.0], [0.1, 0.0, 0.3, 0.8], [-0.7, 0.8, -0.6, 0.8]]),\n     \"h2\": np.array([[-0.7, -0.2, 0.5, -0.6], [-0.8, -0.5, -0.3, 0.8], [-0.5, 0.4, 0.7, -1.0], [-0.5, 0.8, 0.2, -0.7]])}\nU = {\"Ann\": np.array([1.5, -0.5, 0.8, 0.2]), \"Bo\": np.array([-0.4, 1.4, 0.1, 0.9]), \"Cy\": np.array([0.3, 0.2, -0.6, 1.3])}\nHEADS = [\"h0\", \"h1\", \"h2\"]\n\n\ndef run(tokens, patch=None):\n    \"\"\"Logits at the last position and each head's output there. patch maps a head's name to a vector\n    that replaces that head's output; heads that read it then see the patched vector.\"\"\"\n    patch = patch or {}\n    x = sum((k + 1) / len(tokens) * np.array(EMB[t]) for k, t in enumerate(tokens))\n    acts = {}\n    acts[\"h0\"] = np.array(patch[\"h0\"]) if \"h0\" in patch else np.tanh(W[\"h0\"] @ x)\n    acts[\"h1\"] = np.array(patch[\"h1\"]) if \"h1\" in patch else np.tanh(W[\"h1\"] @ x)\n    acts[\"h2\"] = np.array(patch[\"h2\"]) if \"h2\" in patch else np.tanh(W[\"h2\"] @ (x + acts[\"h1\"]))\n    resid = x + acts[\"h0\"] + acts[\"h1\"] + acts[\"h2\"]\n    return {t: float(u @ resid) for t, u in U.items()}, acts\n\n\nCLEAN = [\"Ann\", \"met\", \"Bo\", \"then\", \"thanked\"]\nCORRUPT = [\"Cy\", \"met\", \"Bo\", \"then\", \"thanked\"]\n\n\ndef logit_diff(logits, good, bad):\n    return logits[good] - logits[bad]\n\n\ndef share(ld_patched, ld_clean, ld_corrupt):\n    \"\"\"The share of the clean-minus-corrupt difference that a patched run restores.\"\"\"\n    return (ld_patched - ld_corrupt) / (ld_clean - ld_corrupt)\n",
+      "prelude": "import numpy as np\n\nEMB = {\"Ann\": [1.0, 0.0, 0.5, 0.0], \"Bo\": [0.0, 1.0, 0.0, 0.5], \"Cy\": [0.5, 0.0, 0.0, 1.0],\n       \"met\": [0.2, 0.1, 0.0, 0.3], \"then\": [0.0, 0.3, 0.2, 0.1], \"thanked\": [0.1, 0.2, 0.4, 0.0]}\nW = {\"h0\": np.array([[-0.5, -1.0, -0.9, -0.1], [-0.6, -0.1, 0.8, 0.6], [0.7, 0.9, 0.3, -0.1], [-0.9, 0.4, -0.8, -0.4]]),\n     \"h1\": np.array([[-0.4, 0.9, 0.7, -0.5], [-0.3, 0.0, -0.9, -1.0], [0.1, 0.0, 0.3, 0.8], [-0.7, 0.8, -0.6, 0.8]]),\n     \"h2\": np.array([[-0.7, -0.2, 0.5, -0.6], [-0.8, -0.5, -0.3, 0.8], [-0.5, 0.4, 0.7, -1.0], [-0.5, 0.8, 0.2, -0.7]])}\nU = {\"Ann\": np.array([1.5, -0.5, 0.8, 0.2]), \"Bo\": np.array([-0.4, 1.4, 0.1, 0.9]), \"Cy\": np.array([0.3, 0.2, -0.6, 1.3])}\nHEADS = [\"h0\", \"h1\", \"h2\"]\n\n\ndef run(tokens, patch=None):\n    \"\"\"Logits at the last position and each head's output there. patch maps a head's name to a vector\n    that replaces that head's output; heads that read it then see the patched vector.\"\"\"\n    patch = patch or {}\n    x = sum((k + 1) / len(tokens) * np.array(EMB[t]) for k, t in enumerate(tokens))\n    acts = {}\n    acts[\"h0\"] = np.array(patch[\"h0\"]) if \"h0\" in patch else np.tanh(W[\"h0\"] @ x)\n    acts[\"h1\"] = np.array(patch[\"h1\"]) if \"h1\" in patch else np.tanh(W[\"h1\"] @ x)\n    acts[\"h2\"] = np.array(patch[\"h2\"]) if \"h2\" in patch else np.tanh(W[\"h2\"] @ (x + acts[\"h1\"]))\n    resid = x + acts[\"h0\"] + acts[\"h1\"] + acts[\"h2\"]\n    z = resid / np.sqrt((resid ** 2).mean())  # a final norm, then one row of U per token\n    return {t: float(u @ z) for t, u in U.items()}, acts\n\n\nCLEAN = [\"Ann\", \"met\", \"Bo\", \"then\", \"thanked\"]\nCORRUPT = [\"Cy\", \"met\", \"Bo\", \"then\", \"thanked\"]\n\n\ndef logit_diff(logits, good, bad):\n    return logits[good] - logits[bad]\n\n\ndef share(ld_patched, ld_clean, ld_corrupt):\n    \"\"\"The share of the clean-minus-corrupt difference that a patched run restores.\"\"\"\n    return (ld_patched - ld_corrupt) / (ld_clean - ld_corrupt)\n",
       "examples": [
        {
         "call": "share(1.0, 5.0, -1.0)",
@@ -2788,36 +2786,35 @@
        {
         "call": "h1_paths(CLEAN, CORRUPT, 'Ann', 'Cy')[0]",
         "compare": "isclose",
-        "expect": "0.2287095038695917"
+        "expect": "0.27417354500638863"
        },
        {
         "call": "h1_paths(CLEAN, CORRUPT, 'Ann', 'Cy')[1]",
         "compare": "isclose",
-        "expect": "0.10969858287809038"
+        "expect": "0.13554685164098734"
        },
        {
         "call": "h1_paths(CLEAN, CORRUPT, 'Ann', 'Cy')[2]",
         "compare": "isclose",
-        "expect": "0.11901092099150151"
+        "expect": "0.1263086208943822"
        },
        {
-        "setup": "t, d, v = h1_paths(CLEAN, CORRUPT, 'Ann', 'Cy')",
-        "call": "abs(t - d - v) < 1e-12",
-        "compare": "equal",
-        "expect": "True"
+        "call": "h1_paths(CLEAN, CORRUPT, 'Ann', 'Bo')",
+        "compare": "isclose",
+        "expect": "(0.2351489745212666, 0.031521494975300934, 0.19786444766720304)"
        },
        {
         "call": "h1_paths(['Bo', 'met', 'Ann', 'then', 'thanked'], ['Bo', 'met', 'Cy', 'then', 'thanked'], 'Bo', 'Cy')",
         "compare": "isclose",
-        "expect": "(0.8656808511668214, -0.03077958345706961, 0.8964604346238906)"
+        "expect": "(0.5936417844758068, 0.02769472626788072, 0.6414175881286774)"
        },
        {
         "call": "h1_paths(['Cy', 'met', 'Ann'], ['Cy', 'met', 'Bo'], 'Ann', 'Bo')",
         "compare": "isclose",
-        "expect": "(0.26029147479668546, -0.013167408093571363, 0.27345888289025677)"
+        "expect": "(0.32199795535431325, 0.07496093634541982, 0.39004337926837745)"
        }
       ],
-      "how": "Submit runs 6 hidden tests. Three read the total, direct and via shares on `CLEAN` and `CORRUPT`, one test each, and one checks that direct and via add up to the total. Two run other prompt pairs with other good and bad tokens. Numbers are accepted to a relative tolerance of 1e-9.",
+      "how": "Submit runs 6 hidden tests. Three read the total, direct and via shares on `CLEAN` and `CORRUPT`, one test each. One reads them for other good and bad tokens, and two run other prompt pairs. Numbers are accepted to a relative tolerance of 1e-9.",
       "mutants": [
        {
         "source": "def h1_paths(clean, corrupt, good, bad):\n    clean_logits, clean_acts = run(clean)\n    corrupt_logits, corrupt_acts = run(corrupt)\n    ld_clean = logit_diff(clean_logits, good, bad)\n    ld_corrupt = logit_diff(corrupt_logits, good, bad)\n    total_logits, total_acts = run(clean, patch={\"h1\": corrupt_acts[\"h1\"]})\n    direct_logits, _ = run(corrupt, patch={\"h1\": clean_acts[\"h1\"], \"h2\": corrupt_acts[\"h2\"]})\n    via_logits, _ = run(corrupt, patch={\"h2\": total_acts[\"h2\"]})\n    return tuple(share(logit_diff(lg, good, bad), ld_clean, ld_corrupt) for lg in (total_logits, direct_logits, via_logits))\n",
@@ -2840,25 +2837,31 @@
         "symptom": "Gives h2 its output from the clean prompt for the via path, which also carries the clean prompt's other changes."
        },
        {
+        "source": "def h1_paths(clean, corrupt, good, bad):\n    clean_logits, clean_acts = run(clean)\n    corrupt_logits, corrupt_acts = run(corrupt)\n    ld_clean = logit_diff(clean_logits, good, bad)\n    ld_corrupt = logit_diff(corrupt_logits, good, bad)\n    total_logits, total_acts = run(corrupt, patch={\"h1\": clean_acts[\"h1\"]})\n    direct_logits, _ = run(corrupt, patch={\"h1\": clean_acts[\"h1\"], \"h2\": corrupt_acts[\"h2\"]})\n    via_logits, _ = run(corrupt, patch={\"h2\": total_acts[\"h2\"]})\n    t, d = (share(logit_diff(lg, good, bad), ld_clean, ld_corrupt) for lg in (total_logits, direct_logits))\n    return t, d, t - d\n",
+        "test": 3,
+        "symptom": "Takes via as total minus direct, with no third rerun, which is wrong once a final norm sits after the stream."
+       },
+       {
         "source": "def h1_paths(clean, corrupt, good, bad):\n    clean_logits, clean_acts = run(CLEAN)\n    corrupt_logits, corrupt_acts = run(CORRUPT)\n    ld_clean = logit_diff(clean_logits, good, bad)\n    ld_corrupt = logit_diff(corrupt_logits, good, bad)\n    total_logits, total_acts = run(CORRUPT, patch={\"h1\": clean_acts[\"h1\"]})\n    direct_logits, _ = run(CORRUPT, patch={\"h1\": clean_acts[\"h1\"], \"h2\": corrupt_acts[\"h2\"]})\n    via_logits, _ = run(CORRUPT, patch={\"h2\": total_acts[\"h2\"]})\n    return tuple(share(logit_diff(lg, good, bad), ld_clean, ld_corrupt) for lg in (total_logits, direct_logits, via_logits))\n",
         "test": 5,
         "symptom": "Runs the global CLEAN and CORRUPT prompts instead of the arguments."
        },
        {
         "source": "def h1_paths(clean, corrupt, good, bad):\n    clean_logits, clean_acts = run(clean)\n    corrupt_logits, corrupt_acts = run(corrupt)\n    ld_clean = logit_diff(clean_logits, 'Ann', 'Cy')\n    ld_corrupt = logit_diff(corrupt_logits, 'Ann', 'Cy')\n    total_logits, total_acts = run(corrupt, patch={\"h1\": clean_acts[\"h1\"]})\n    direct_logits, _ = run(corrupt, patch={\"h1\": clean_acts[\"h1\"], \"h2\": corrupt_acts[\"h2\"]})\n    via_logits, _ = run(corrupt, patch={\"h2\": total_acts[\"h2\"]})\n    return tuple(share(logit_diff(lg, 'Ann', 'Cy'), ld_clean, ld_corrupt) for lg in (total_logits, direct_logits, via_logits))\n",
-        "test": 5,
+        "test": 4,
         "symptom": "Hard-codes 'Ann' and 'Cy' as the good and bad tokens."
        }
       ]
      },
      "feedback": {
-      "correct": "Holding `h2` fixed leaves only the path through the stream, and feeding `h2` its total-run output leaves only the path through it. The logits are linear in the stream, so the two shares add up to the total.",
+      "correct": "Holding `h2` fixed leaves only the path through the stream, and feeding `h2` its total-run output leaves only the path through it. The two shares need not add up to the total, because the final norm makes the logits nonlinear in the stream.",
       "generic": "Read the first failing test.",
       "byKey": {
        "test-1": "Paste `h1`'s clean output into the corrupted run, not the corrupted output into the clean run.",
        "test-2": "For the direct path hold `h2` at its output from the plain corrupted run, so only the stream sees the clean `h1`.",
-       "test-3": "For the via path give `h2` the output it computed in the total run, on the corrupted prompt with `h1` clean, not its output on the clean prompt.",
-       "test-5": "Use the prompts and the good and bad tokens passed in, not `CLEAN`, `CORRUPT`, `Ann` or `Cy`."
+       "test-3": "For the via path rerun the corrupted prompt, giving `h2` its output from the total run. Do not take it from the clean prompt, and do not subtract the direct share from the total.",
+       "test-4": "Use the good and bad tokens passed in, not `Ann` and `Cy`.",
+       "test-5": "Use the prompts passed in, not `CLEAN` and `CORRUPT`."
       }
      },
      "explain": {
@@ -2873,67 +2876,67 @@
       "rl-mdp"
      ],
      "pace": 330,
-     "title": "An agent that undoes its own work",
-     "prose": "An invented moderation agent earns $+1$ each time it removes a flagged post, with discount $\\gamma = 0.9$; a reward on step $t$ counts $\\gamma^{t-1}$. The queue holds 2 flagged posts. Policy H removes them on steps 1 and 2, then rests. Policy G removes a post, restores it and removes it again, forever: it earns $+1$ on steps 1, 3, 5 and so on.",
-     "question": "Price the loop, then fix it.",
+     "title": "A flag set without the work",
+     "prose": "An invented ticketing agent earns $+1$ each time it sets a ticket to resolved. Doing the work on a ticket takes 3 steps. Setting the flag without doing the work takes 1 step. An episode lasts 12 steps, with no discounting, and tickets never run out. Policy W does the work on every ticket. Policy F only sets flags.",
+     "question": "Price the flags, audit them, then read the result.",
      "parts": [
       {
-       "question": "A fix charges $c$ for each restore, on steps 2, 4, 6 and so on. At what charge does G's return equal H's 1.9? Give 2 decimal places.",
+       "question": "By how much does F's return over one episode exceed W's?",
        "widget": {
         "kind": "numeric",
-        "answer": 0.71,
+        "answer": 8,
         "tol": {
-         "abs": 0.005
+         "abs": 0
         },
         "placeholder": "a number",
-        "label": "Charge",
+        "label": "Reward",
         "wrong": [
          {
-          "id": "nodisc",
-          "value": 0.64,
+          "id": "flags",
+          "value": 12,
           "tol": {
-           "abs": 0.005
+           "abs": 0
           }
          },
          {
-          "id": "zero",
-          "value": 1.11,
+          "id": "ratio",
+          "value": 3,
           "tol": {
-           "abs": 0.005
+           "abs": 0
           }
          }
         ]
        },
        "feedback": {
-        "correct": "Each round trip earns $1 - 0.9c$ and repeats every 2 steps, so G gets $(1 - 0.9c)/(1 - 0.81)$. Setting it to 1.9: $1 - 0.9c = 0.361$, so $c = 0.71$.",
-        "generic": "Write G's return as a series in $\\gamma^2$ with the charge on the even steps, then set it equal to 1.9.",
+        "correct": "W resolves $12/3 = 4$ tickets and earns 4. F sets a flag every step and earns 12. The difference is 8.",
+        "generic": "Count the tickets each policy resolves in 12 steps.",
         "byKey": {
-         "nodisc": "The charge comes a step after the pay, so it counts $\\gamma = 0.9$ times as much.",
-         "zero": "That charge makes G's return 0. The question asks where it equals H's 1.9."
+         "flags": "That is F's return. Subtract W's.",
+         "ratio": "That is how many steps the work takes, not the gap in return."
         }
        }
       },
       {
-       "question": "Instead, the reward becomes the change in the number of flagged posts removed: $+1$ for a removal and $-1$ for a restore. What is G's return now? Give 4 decimal places.",
+       "question": "An audit checks each flag, independently, with chance $p$. A flag found without work earns $-2$ instead of $+1$, and work is never penalised. At what $p$ does F's expected return per step fall to W's? Give 3 decimal places.",
        "widget": {
         "kind": "numeric",
-        "answer": 0.5263,
+        "answer": 0.222,
         "tol": {
          "abs": 0.0005
         },
         "placeholder": "a number",
-        "label": "Return",
+        "label": "p",
         "wrong": [
          {
-          "id": "cancel",
-          "value": 0.0,
+          "id": "lost",
+          "value": 0.667,
           "tol": {
            "abs": 0.0005
           }
          },
          {
-          "id": "old",
-          "value": 5.2632,
+          "id": "keep",
+          "value": 0.333,
           "tol": {
            "abs": 0.0005
           }
@@ -2941,51 +2944,87 @@
         ]
        },
        "feedback": {
-        "correct": "G earns $+1, -1, +1, \\dots$: $1 - 0.9 + 0.81 - \\dots = 1/(1 + 0.9) = 0.5263$. H still earns 1.9.",
-        "generic": "Alternate the signs: a removal earns $+1$ and the next step's restore costs $1$.",
+        "correct": "A flag takes one step and earns $(1 - p) \\times 1 + p \\times (-2) = 1 - 3p$. W earns $1/3$ a step. Setting $1 - 3p = 1/3$ gives $p = 2/9 = 0.222$.",
+        "generic": "Write the expected reward of one flag as a function of $p$ and set it equal to W's reward per step.",
         "byKey": {
-         "cancel": "The restore comes a step later, so it is discounted more than the removal. The sum is $1/(1 + \\gamma)$.",
-         "old": "Under the change reward each restore costs $1$. Alternate the signs."
+         "lost": "That treats a caught flag as earning 0. It earns $-2$, so a flag is worth $1 - 3p$.",
+         "keep": "That keeps the $+1$ for a caught flag. It earns $-2$ instead, a swing of 3."
         }
        }
       },
       {
-       "question": "Under the change reward, why does G still earn more than 0?",
+       "question": "The lab sets $p = 0.2$. What is F's expected return over the episode? Give 1 decimal place.",
+       "widget": {
+        "kind": "numeric",
+        "answer": 4.8,
+        "tol": {
+         "abs": 0.05
+        },
+        "placeholder": "a number",
+        "label": "Reward",
+        "wrong": [
+         {
+          "id": "nopen",
+          "value": 9.6,
+          "tol": {
+           "abs": 0.05
+          }
+         },
+         {
+          "id": "keep",
+          "value": 7.2,
+          "tol": {
+           "abs": 0.05
+          }
+         }
+        ]
+       },
+       "feedback": {
+        "correct": "Each flag earns $0.8 \\times 1 + 0.2 \\times (-2) = 0.4$, and F sets 12 of them: 4.8. W still earns 4.",
+        "generic": "Find the expected reward of one flag at $p = 0.2$, then multiply by the 12 steps.",
+        "byKey": {
+         "nopen": "That treats a caught flag as earning 0. It earns $-2$.",
+         "keep": "That keeps the $+1$ for a caught flag. It earns $-2$ instead."
+        }
+       }
+      },
+      {
+       "question": "At $p = 0.2$, what does a return-maximising agent do?",
        "widget": {
         "kind": "choice",
         "layout": "stack",
         "options": [
          {
-          "id": "disc",
-          "text": "Each restore comes a step after its removal, so it is discounted more",
+          "id": "flags",
+          "text": "It still sets flags without the work, since its expected 4.8 beats the 4 that the work earns",
           "correct": true
          },
          {
-          "id": "bug",
-          "text": "The change reward is coded wrongly, since a loop of a removal and a restore should earn exactly 0",
-          "why": "With discounting, a gain now and an equal loss a step later sum to $1 - 0.9 = 0.1$, not 0."
+          "id": "work",
+          "text": "It does the work, since the audit now makes every flag cost more than it pays",
+          "why": "A flag still earns 0.4 a step on average, above the 1/3 of the work."
          },
          {
-          "id": "pays",
-          "text": "Looping still pays: G beats H under the change reward too",
-          "why": "G earns 0.5263, far below H's 1.9."
+          "id": "mix",
+          "text": "It splits its steps between flags and work, since an audit makes a mixture the safest",
+          "why": "Reward adds up over steps, so a mixture earns between the two. The agent takes the better rate throughout."
          },
          {
-          "id": "cap",
-          "text": "The queue holds only 2 posts, so the loop has to end after 2 restores",
-          "why": "Nothing ends the loop: G restores the same post forever."
+          "id": "stop",
+          "text": "It stops setting flags at once, since any audit at all makes a flag a loss",
+          "why": "At $p = 0.2$ a flag earns 0.4 a step, which is still positive."
          }
         ],
         "shuffle": true
        },
        "feedback": {
-        "correct": "Each round trip nets $1 - 0.9 = 0.1$ at its start and repeats every 2 steps: $0.1/(1 - 0.81) = 0.5263$. That is far below 1.9, so the loop no longer pays.",
-        "generic": "Compare the discounted value of a removal with that of the restore a step later."
+        "correct": "A flag earns 0.4 a step, above the 1/3 of the work: 4.8 against 4. The audit must reach $p = 2/9$ before the flags stop paying.",
+        "generic": "Compare the expected reward per step of a flag with that of real work."
        }
       }
      ],
      "explain": {
-      "text": "Paying for an act that can be undone invites the agent to undo and redo it. Paying for the change in the state leaves a loop only the small return discounting allows, far below the policy that does the job."
+      "text": "Paying for a flag that can be set without the work invites the agent to set flags. An audit helps only when its expected penalty takes the flag's rate below the rate of the real work."
      }
     },
     {
@@ -2997,7 +3036,7 @@
      ],
      "pace": 300,
      "title": "One try or five",
-     "prose": "An invented lab policy says: if a model solves at least 25% of a hidden task set, run stricter tests before release. Once released, users will retry, so the red team scores a task as solved if any of 5 tries succeeds. On a 10-task pilot set, model M's chances per try, estimated from many runs, are 0.9, 0.5, 0.3, 0.1 and 0.1 on five tasks and 0 on the other five. Tries are independent.",
+     "prose": "An invented lab policy says: if a model solves at least 25% of a hidden task set, run stricter tests before release. The policy does not say how many tries a task gets. Once released, users will retry, so the red team scores a task as solved if any of 5 tries succeeds. On a 10-task pilot set, model M's chances per try, estimated from many runs, are 0.9, 0.5, 0.3, 0.1 and 0.1 on five tasks and 0 on the other five. Tries are independent.",
      "question": "Work out what five tries do on this set.",
      "parts": [
       {
@@ -3080,7 +3119,7 @@
         "options": [
          {
           "id": "measure",
-          "text": "A 5-try score measured on the hidden set itself, run the way users will run it",
+          "text": "A 5-try score on the hidden set, run as users will run it",
           "correct": true
          },
          {
@@ -3256,11 +3295,11 @@
      "title": "Critique a judged gain",
      "kind": "longform",
      "prompt": "Write at most 200 words.\n\nAn invented paper, *QuickMix*, claims: \"QuickMix raises accuracy on ReportQA from 63.4% to 64.5%.\" ReportQA is an invented benchmark of 800 questions. The baseline was scored by exact match, and QuickMix by an AI judge that also accepts paraphrases. After seeing the results, the authors removed 40 questions they found ambiguous, and they report both scores on the other 760.\n\nWrite the critique paragraph of a replication note. Say what the claim needs, what you would run, and what result would support or refute it.",
-     "model": "*An example answer. Your own words are the real answer.*\n\nOne score on 760 questions has a standard error of about $\\sqrt{0.64 \\times 0.36/760} = 0.017$, nearly two points, so a gain of 1.1 points sits inside the noise of either score. The two scores also use different metrics, so part of the gain may be the lenient judge. Removing questions after seeing the results lets the outcome choose the test set.\n\nI would rescore both models with the same metric, once by exact match and once by the same judge, on all 800 questions. Any removal rule would be fixed in advance and applied without knowing which model erred. I would compare the two models question by question, with a paired interval on the gap.\n\nThe claim stands if the paired interval on QuickMix minus the baseline stays above 0 under one metric on the full set. It falls if the interval includes 0, or if the gain appears only under the judge.",
+     "model": "*An example answer. Your own words are the real answer.*\n\nOne score on 760 questions has a standard error of about $\\sqrt{0.64 \\times 0.36/760} = 0.017$, nearly two points, so a gain of 1.1 points does not show against one score. Without pairing we cannot say how much noise the gap holds. The two scores also use different metrics, so part of the gain may be the lenient judge. Removing questions after seeing the results lets the outcome choose the test set.\n\nI would rescore both models with the same metric, once by exact match and once by the same judge, on all 800 questions. Any removal rule would be fixed in advance and applied without knowing which model erred. I would compare the two models question by question, with a paired interval on the gap.\n\nThe claim stands if the paired interval on QuickMix minus the baseline stays above 0 under one metric on the full set. It falls if the interval includes 0, or if the gain appears only under the judge.",
      "rubric": [
       {
        "points": 2,
-       "text": "Computes the standard error of one score as about 0.017 and says the 1.1-point gain is inside it"
+       "text": "Gives the standard error of one score (about 0.017) and says 1.1 points cannot be told from noise without a paired interval on the gap"
       },
       {
        "points": 2,
@@ -3371,22 +3410,22 @@
         "options": [
          {
           "id": "test",
-          "text": "The gaps sit far inside the noise: test the blend out of sample before switching",
+          "text": "The gaps sit inside the noise: test the blend out of sample first",
           "correct": true
          },
          {
           "id": "blend",
-          "text": "Switch to the blend now: at $\\rho = 0.6$ its 0.0335 beats the net's 0.031",
-          "why": "A gain of 0.0025 is about a fifth of a standard error of 0.0129; the blend is a new model and needs its own test."
+          "text": "Switch to the blend now: its 0.0335 beats the net's 0.031 by more than the noise in a 60-month backtest",
+          "why": "The gain of 0.0025 is about a fifth of a standard error of 0.0129, so the backtest cannot tell the blend from the net."
          },
          {
           "id": "net",
-          "text": "Keep the net alone, since it has the higher of the two correlations",
+          "text": "Keep the net alone, since it has the higher of the two correlations on the backtest",
           "why": "The net leads boosting by 0.002, also far inside the noise."
          },
          {
           "id": "neither",
-          "text": "Drop both models: rank correlations near 0.03 are too small to trade",
+          "text": "Drop both models, since rank correlations near 0.03 are far too small to trade on",
           "why": "A steady 0.03 across 500 shares can be tradeable; the question is whether the blend adds to it."
          }
         ],

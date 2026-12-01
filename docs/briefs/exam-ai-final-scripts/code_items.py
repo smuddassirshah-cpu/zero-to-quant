@@ -254,6 +254,8 @@ LG_MUTANTS = [
      LG_SOLUTION.replace(_LG_VERDICT, _LG_VERDICT.replace('if low > 0', 'if gap > 0').replace('elif high < 0', 'elif gap < 0'))),
     ('gapworse', 7, 'Calls worse whenever the gap is negative, even when its interval reaches above 0.',
      LG_SOLUTION.replace(_LG_VERDICT, _LG_VERDICT.replace('elif high < 0', 'elif gap < 0'))),
+    ('zeroline', 10, 'Calls a model better when the bottom of its interval is 0 or more, so a model identical to the base is called better.',
+     LG_SOLUTION.replace('        if low > 0:', '        if low >= 0:')),
     ('twocase', 8, 'Returns only better or unclear, so a model clearly worse than the base is never called.',
      LG_SOLUTION.replace(_LG_VERDICT, "        if low > 0:\n            verdict = 'better'\n        else:\n            verdict = 'unclear'")),
 ]
@@ -277,6 +279,7 @@ def lg_rows():
     s = (f"base = bits('{LG_BASE}'); models = {{'P': bits('{LG_P}'), 'Q': bits('{LG_Q}'), 'R': bits('{LG_R}'), 'S': bits('{LG_S}')}}; "
          f'cl = {LG_CL}')
     s2 = f"base = bits('{LG_BASE2}'); models = {{'A': bits('{LG_A2}'), 'B': bits('{LG_B2}')}}; cl = {LG_CL2}"
+    s3 = f"base = bits('{LG_BASE}'); models = {{'Z': list(base)}}; cl = {LG_CL}"
     return [
         (None, 'z_line(1)', 'isclose', None, None),
         (None, 'z_line(4)', 'isclose', None, None),
@@ -287,6 +290,7 @@ def lg_rows():
         (s, "league(base, models, cl)['R'][3]", 'equal', None, None),
         (s, "league(base, models, cl)['S'][3]", 'equal', None, None),
         (s2, 'league(base, models, cl)', 'isclose', None, None),
+        (s3, "league(base, models, cl)['Z']", 'isclose', None, None),
     ]
 
 
@@ -297,7 +301,7 @@ def league_item():
         'kind': 'code', 'language': 'python', 'starter': LG_STARTER, 'solution': LG_SOLUTION, 'prelude': LG_PRELUDE,
         'examples': ex, 'tests': tests,
         'how': f'Submit runs {len(tests)} hidden tests. Two check `z_line`. Six read one league of four models on 24 questions in 6 passages of unequal size: '
-               'a gap, an interval, then the four verdicts. The last reads a whole league of two models on other questions. '
+               'a gap, an interval, then the four verdicts. Two read whole leagues: two models on other questions, then one model that copies the base. '
                'Numbers are accepted to a relative tolerance of 1e-9.',
         'mutants': [{'source': src, 'test': t, 'symptom': s} for _, t, s, src in LG_MUTANTS],
     }
@@ -324,6 +328,7 @@ def league_item():
                 'test-5': "An interval above 0 means the model beats the base: return `'better'`.",
                 'test-6': "A positive gap whose interval reaches below 0 is `'unclear'`: with four models the wider line decides, not the sign of the gap.",
                 'test-7': "A negative gap inside its interval is `'unclear'` too: call `'worse'` only when the whole interval is below 0.",
+                'test-10': "A model that copies the base has the interval 0 to 0, which is not above 0: call it `'better'` only when the bottom of the interval is above 0, not when it equals 0.",
                 'test-8': "An interval wholly below 0 means the model is worse than the base: return `'worse'`.",
             },
         },
@@ -354,7 +359,8 @@ def run(tokens, patch=None):
     acts["h1"] = np.array(patch["h1"]) if "h1" in patch else np.tanh(W["h1"] @ x)
     acts["h2"] = np.array(patch["h2"]) if "h2" in patch else np.tanh(W["h2"] @ (x + acts["h1"]))
     resid = x + acts["h0"] + acts["h1"] + acts["h2"]
-    return {t: float(u @ resid) for t, u in U.items()}, acts
+    z = resid / np.sqrt((resid ** 2).mean())  # a final norm, then one row of U per token
+    return {t: float(u @ z) for t, u in U.items()}, acts
 
 
 CLEAN = ["Ann", "met", "Bo", "then", "thanked"]
@@ -396,9 +402,12 @@ PATHS_MUTANTS = [
      PATHS_SOLUTION.replace('patch={"h1": clean_acts["h1"], "h2": corrupt_acts["h2"]}', 'patch={"h1": clean_acts["h1"], "h2": clean_acts["h2"]}')),
     ('viaclean', 3, "Gives h2 its output from the clean prompt for the via path, which also carries the clean prompt's other changes.",
      PATHS_SOLUTION.replace('patch={"h2": total_acts["h2"]}', 'patch={"h2": clean_acts["h2"]}')),
+    ('viasub', 3, 'Takes via as total minus direct, with no third rerun, which is wrong once a final norm sits after the stream.',
+     PATHS_SOLUTION.replace('    return tuple(share(logit_diff(lg, good, bad), ld_clean, ld_corrupt) for lg in (total_logits, direct_logits, via_logits))',
+                            '    t, d = (share(logit_diff(lg, good, bad), ld_clean, ld_corrupt) for lg in (total_logits, direct_logits))\n    return t, d, t - d')),
     ('globals', 5, 'Runs the global CLEAN and CORRUPT prompts instead of the arguments.',
      PATHS_SOLUTION.replace('run(clean)', 'run(CLEAN)').replace('run(corrupt', 'run(CORRUPT')),
-    ('tokens', 5, "Hard-codes 'Ann' and 'Cy' as the good and bad tokens.",
+    ('tokens', 4, "Hard-codes 'Ann' and 'Cy' as the good and bad tokens.",
      PATHS_SOLUTION.replace('_logits, good, bad)', "_logits, 'Ann', 'Cy')").replace('logit_diff(lg, good, bad)', "logit_diff(lg, 'Ann', 'Cy')")),
 ]
 
@@ -408,7 +417,7 @@ def paths_rows():
         (None, "h1_paths(CLEAN, CORRUPT, 'Ann', 'Cy')[0]", 'isclose', None, None),
         (None, "h1_paths(CLEAN, CORRUPT, 'Ann', 'Cy')[1]", 'isclose', None, None),
         (None, "h1_paths(CLEAN, CORRUPT, 'Ann', 'Cy')[2]", 'isclose', None, None),
-        ("t, d, v = h1_paths(CLEAN, CORRUPT, 'Ann', 'Cy')", 'abs(t - d - v) < 1e-12', 'equal', None, 'True'),
+        (None, "h1_paths(CLEAN, CORRUPT, 'Ann', 'Bo')", 'isclose', None, None),
         (None, "h1_paths(['Bo', 'met', 'Ann', 'then', 'thanked'], ['Bo', 'met', 'Cy', 'then', 'thanked'], 'Bo', 'Cy')", 'isclose', None, None),
         (None, "h1_paths(['Cy', 'met', 'Ann'], ['Cy', 'met', 'Bo'], 'Ann', 'Bo')", 'isclose', None, None),
     ]
@@ -420,8 +429,8 @@ def paths_item():
         'kind': 'code', 'language': 'python', 'starter': PATHS_STARTER, 'solution': PATHS_SOLUTION, 'prelude': PATHS_PRELUDE,
         'examples': [{'call': "share(1.0, 5.0, -1.0)", 'compare': 'isclose', 'expect': '0.3333333333333333'}],
         'tests': tests,
-        'how': f'Submit runs {len(tests)} hidden tests. Three read the total, direct and via shares on `CLEAN` and `CORRUPT`, one test each, '
-               'and one checks that direct and via add up to the total. Two run other prompt pairs with other good and bad tokens. '
+        'how': f'Submit runs {len(tests)} hidden tests. Three read the total, direct and via shares on `CLEAN` and `CORRUPT`, one test each. '
+               'One reads them for other good and bad tokens, and two run other prompt pairs. '
                'Numbers are accepted to a relative tolerance of 1e-9.',
         'mutants': [{'source': src, 'test': t, 'symptom': s} for _, t, s, src in PATHS_MUTANTS],
     }
@@ -430,22 +439,23 @@ def paths_item():
         'title': 'Two paths from one head',
         'prose': "The prelude holds a small model with three heads. `run(tokens, patch)` returns the logits at the last position and each head's output there. "
                  "`patch` maps a head to a vector that replaces its output, and a head that reads it sees the patched vector. "
-                 "Head `h2` reads `h1`'s output, so `h1` reaches the logits two ways: through the stream and through `h2`. "
+                 "Head `h2` reads `h1`'s output, so `h1` reaches the logits two ways: through the stream and through `h2`. A final norm sits between the stream and the logits. "
                  'The prelude also gives `logit_diff` and `share`. `CORRUPT` is `CLEAN` with `Cy` in place of `Ann`, '
-                 'and the logit difference `Ann` minus `Cy` is 1.6526 on `CLEAN` and 0.4010 on `CORRUPT`.',
+                 'and the logit difference `Ann` minus `Cy` is 2.0273 on `CLEAN` and 0.4998 on `CORRUPT`.',
         'question': "Write `h1_paths(clean, corrupt, good, bad)`, returning the shares `(total, direct, via)` that `h1`'s clean output restores, each from one rerun of the corrupted prompt. "
                     "Total: paste in `h1`'s clean output. Direct: paste it in, but hold `h2` at its output from the plain corrupted run. "
                     "Via: leave `h1` corrupted, and give `h2` the output it had in the total run.",
         'widget': w,
         'feedback': {
             'correct': 'Holding `h2` fixed leaves only the path through the stream, and feeding `h2` its total-run output leaves only the path through it. '
-                       'The logits are linear in the stream, so the two shares add up to the total.',
+                       'The two shares need not add up to the total, because the final norm makes the logits nonlinear in the stream.',
             'generic': 'Read the first failing test.',
             'byKey': {
                 'test-1': "Paste `h1`'s clean output into the corrupted run, not the corrupted output into the clean run.",
                 'test-2': 'For the direct path hold `h2` at its output from the plain corrupted run, so only the stream sees the clean `h1`.',
-                'test-3': 'For the via path give `h2` the output it computed in the total run, on the corrupted prompt with `h1` clean, not its output on the clean prompt.',
-                'test-5': 'Use the prompts and the good and bad tokens passed in, not `CLEAN`, `CORRUPT`, `Ann` or `Cy`.',
+                'test-3': 'For the via path rerun the corrupted prompt, giving `h2` its output from the total run. Do not take it from the clean prompt, and do not subtract the direct share from the total.',
+                'test-4': 'Use the good and bad tokens passed in, not `Ann` and `Cy`.',
+                'test-5': 'Use the prompts passed in, not `CLEAN` and `CORRUPT`.',
             },
         },
         'explain': {'text': "Path patching splits one head's effect by the route it takes. On these prompts about half of `h1`'s share flows through `h2`, "

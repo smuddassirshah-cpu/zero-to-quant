@@ -65,3 +65,33 @@ N5. `f-max-bias` explain | note | "whether they are action values or the seeds o
 None. All numeric keys, `wrong` values and tolerances recompute. One choice key overclaims and should be reworded: `f-answered-only` part 3 (E1).
 
 True count of shared setups: 6 (8 with the two borderline).
+
+## Fix pass
+
+Edits in `docs/briefs/exam-ai-final-scripts/` (`make_exam.py`, `code_items.py`, `check_numbers.py`); `make_exam.py` rewrote the exam, header unchanged (`"style": "ai"`, `"strand": "ai"`, no `models`). Every new number was computed in `make_exam.py` and again by a different route in `check_numbers.py` (strict, 1,360 checks).
+
+E1. `f-answered-only`: fixed, by the review's second route. Every count is multiplied by 10 (15,000 day and 10,000 night photos; SharpNet answers 9,000 and 1,000, the baseline 6,000 and 4,000), keeping the percentages. The within-group standard errors are 0.34 points (day, gap 1.0, 2.9 SE) and 1.72 points (night, gap 5, 2.9 SE), each by two routes. Keys and slips are unchanged (7.9, 2.6, the choice key `mix`). The `noise` option now says "ten thousand answered photos each" and is wrong because each gap is about 3 standard errors.
+W1. `f-tiny-budget`: fixed. New setup, a sliding-window head (4,096 tokens, window 256, 12 blocks of width 512): scores 1,015,936 (32,896 + 983,040), cache 6,291,456 bytes, loss 1.802 on a new fit $1.7 + 8.0N^{-0.25}$ with $N = 37{,}748{,}736$, and 16 times the weights to halve the reducible loss. No count of a shared-key decoder remains.
+W2. `f-restore-loop`: fixed. New mechanism, a ticketing agent that sets a flag without the work (3 steps for the work, 1 for the flag, 12 steps, audit chance p, a caught flag earns -2): return gap 8, audit rate 2/9 = 0.222, return 4.8 at p = 0.2, and the choice that the agent still flags. No series in a discount.
+W3. `f-pair-gain`: declined, declared. The review offers declaring it as borderline; the report now does, with the in-sample reading named as the new part.
+W4. `f-gap-noise`: declined, declared. Part 1 is a stepping stone to the error bar and test-size plan, which carry the item and are new; the report declares it borderline. Folding it would remove the first graded step that the later parts build on.
+W5. `f-blend-signals` part 3: fixed. The `blend` option now claims a fact the numbers refute (its 0.0335 beats the net's 0.031 by more than backtest noise; the gain is a fifth of a standard error). The key is shortened to 65 characters, below all three distractors.
+W6. `f-max-bias`: fixed. The stem names double Q-learning; part 3 is numeric (first set chooses, second values; key 0 with tolerance 0.005; slip 0.35 for the one-set target). The choice widget and its longest-key giveaway are gone.
+W7. `f-five-tries`: fixed. The stem says the policy does not say how many tries a task gets; the key is shortened to 57 characters, below 69, 68 and 64. Still counted among the four shared setups.
+W8. `f-critique-note`: fixed. Rubric point 1 now reads "Gives the standard error of one score (about 0.017) and says 1.1 points cannot be told from noise without a paired interval on the gap", and the model answer opens with the gain not showing against one score and, without pairing, the noise of the gap unknown (174 words).
+W9. `f-two-paths`: fixed. A final norm (`resid / sqrt(mean(resid^2))`) now sits before the logits, so `via = total - direct` is wrong (direct plus via is 0.2618 against a total of 0.2742). The sum test is replaced by a test with other good and bad tokens; a mutant `viasub` fails test 3; `tokens` now fails test 4; feedback lines updated. Stem figures are 2.0273 and 0.4998; via is 46% of the total.
+N1. Report: fixed. The correct option is now the longest in 1 of 14 choice widgets and the shortest in 4. The script's lower bound of an eighth is replaced by "at most a third longest, at most half shortest", because the old floor forced a lengthened key.
+N2. `f-league-table`: fixed. Test 10, a model that copies the base (interval 0 to 0, expected `'unclear'`), fails the mutant `zeroline` (`low >= 0`), with a feedback line.
+N3. `f-mixed-model`: fixed. "never scores worse than its members do on average".
+N4. `f-entropy-bonus`: declined. Paper A has no other difficulty-5 item and the paper check needs one, so difficulty 5 and 600 s stay.
+N5. `f-max-bias`: fixed with W6 (clause deleted).
+
+Graded keys, tolerances and slips changed (old to new):
+
+- `f-answered-only`: prose counts only; keys 7.9 and 2.6 and the choice key unchanged; the `noise` option text and `why` changed.
+- `f-tiny-budget` (new item, four parts): scores 1,015,936 (slips 8,390,656; 1,048,576), bytes 6,291,456 (slips 100,663,296; 3,145,728), loss 1.802 tolerance 0.002 (slip 0.102), times 16 (slips 2; 4). Replaces 172,544 a block and 747,776, cache 65,536, 1.842 and 0.8706.
+- `f-restore-loop` (new item, four parts): 8 (slips 12; 3), 0.222 tolerance 0.0005 (slips 0.667; 0.333), 4.8 tolerance 0.05 (slips 9.6; 7.2), choice key `flags`. Replaces 0.71, 0.5263 and the choice key `disc`.
+- `f-max-bias` part 3: choice key `double` replaced by numeric 0, tolerance 0.005, slip 0.35.
+- `f-two-paths`: expected values change with the final norm (total 0.2742, direct 0.1355, via 0.1263 on `CLEAN` and `CORRUPT`); still six tests, test 4 replaced.
+- `f-league-table`: test 10 added (ten hidden tests).
+- `f-blend-signals` part 3 and `f-five-tries` part 3: keys unchanged, option text changed.

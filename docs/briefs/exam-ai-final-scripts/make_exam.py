@@ -250,7 +250,7 @@ A.append(item(
                 "Compare $-\\log_2$ of an average with the average of the two $-\\log_2$ values.")),
     ],
     explain='Averaging the chances hedges: where one model is badly wrong, the other caps the cost. '
-            'That is why an average of language models rarely scores worse than its members do on average.'))
+            'That is why an average of language models never scores worse than its members do on average.'))
 
 # A6 a chatbot's units
 A.append(item(
@@ -380,16 +380,15 @@ B.append(item(
     explain=f'Conv A does the same job with {pa_} parameters, because it shares one small filter across every day. '
             'Sharing builds in the idea that a pattern means the same thing whenever it occurs.'))
 
-# B3 a tiny transformer with shared keys and values: parameters, cache, loss trend
-V_, T_, d_, L_, hk = 96, 256, 128, 4, 32
-att = 2 * d_ * d_ + 2 * d_ * hk
-mlp = 8 * d_ * d_
-blk = att + mlp + 4 * d_
-N_ = L_ * blk + (V_ + T_) * d_ + 2 * d_ + V_ * d_
-blk_full = 4 * d_ * d_ + mlp + 4 * d_
-cache = L_ * T_ * 2 * hk
-loss_ = 1.2 + 9.6 * N_ ** -0.2
-fac = 2 ** -0.2
+# B3 a windowed transformer: scores, cache, loss trend
+Td, wd, dd, Ld = 4096, 256, 512, 12
+scores_w = sum(range(1, wd + 1)) + (Td - wd) * wd
+scores_full = Td * (Td + 1) // 2
+cache_b = Ld * wd * 2 * dd * 2
+cache_full_b = Ld * Td * 2 * dd * 2
+Nw = 12 * Ld * dd * dd
+loss_w = 1.7 + 8.0 * Nw ** -0.25
+n_half = 2 ** 4
 
 
 def tex(n):
@@ -397,60 +396,60 @@ def tex(n):
 
 
 B.append(item(
-    'f-tiny-budget', 5, ['sqn-block', 'gpt-scale', 'gpt-hardware'], 480, 'A tiny transformer, costed',
-    'A character transformer has 96 symbols in its vocabulary and reads windows of 256. Its width is $d = 128$, it has 4 blocks, and each MLP has a hidden layer of $4d$. '
-    'Attention has 4 query heads of width 32, which share one key head and one value head, each of width 32. '
-    'Linear layers have no biases, and each layer norm has a scale and a shift. Each block has two layer norms and a final layer norm follows the blocks. '
-    'Positions are a learned table, and the output head is its own matrix, not tied to the token table.',
-    'Count it, size its cache, then predict its loss.',
+    'f-tiny-budget', 5, ['sqn-block', 'gpt-scale', 'gpt-hardware'], 480, 'A windowed transformer, costed',
+    'A transformer has 12 blocks of width $d = 512$ and reads sequences of 4,096 tokens. '
+    'Each block has one attention head with a sliding window: a token attends to itself and the tokens before it, at most 256 positions in all, and fewer at the start of a sequence. '
+    'Each block holds $12d^2$ weights, and the embeddings are ignored.',
+    'Cost its attention and its cache, then predict its loss.',
     parts=[
-        part('How many parameters does it hold?',
-             num(N_, 0, 'Parameters', [('fullkv', L_ * blk_full + (V_ + T_) * d_ + 2 * d_ + V_ * d_), ('tied', N_ - V_ * d_), ('noemb', N_ - (V_ + T_) * d_)]),
-             fb(f'Attention holds $2d^2 + 2 \\times 32d = {tex(att)}$, the MLP $8d^2 = {tex(mlp)}$ and the two norms $4d = {4 * d_}$: ${tex(blk)}$ a block. '
-                f'Four blocks give ${tex(L_ * blk)}$. Add the tables, $(96 + 256) \\times 128 = {tex((V_ + T_) * d_)}$, the final norm, {2 * d_}, '
-                f'and the head, $96 \\times 128 = {tex(V_ * d_)}$: ${tex(N_)}$ in all.',
-                'Count one block: queries and output $d \\times d$ each, keys and values $d \\times 32$ each, the MLP and two norms. Then add the tables, the final norm and the head.',
-                {'fullkv': 'The keys and values are one head of width 32 each, so each matrix is $128 \\times 32$, not $128 \\times 128$.',
-                 'tied': 'The head is not tied: add its $96 \\times 128$ weights.',
-                 'noemb': 'Add the token and position tables, $(96 + 256) \\times 128$.'})),
-        part('Serving, it caches every block\'s keys and values at each position. How many numbers does the cache hold for one full context of 256 positions?',
-             num(cache, 0, 'Numbers', [('fullheads', L_ * T_ * 2 * d_), ('keysonly', L_ * T_ * hk)]),
-             fb(f'Each block caches one key and one value of width 32 per position: $4 \\times 256 \\times 64 = {tex(cache)}$ numbers, a quarter of what full key and value heads would need.',
-                'Multiply the blocks, the positions and the numbers cached per position in one block.',
-                {'fullheads': 'The four query heads share one key head and one value head: cache 32 numbers each, not 128.',
-                 'keysonly': 'Cache the values as well as the keys.'})),
-        part('Runs at smaller sizes, each trained on about 20 tokens per parameter, fit $L = 1.2 + 9.6\\,N^{-0.2}$ nats per character. What loss does the fit predict for this model, trained the same way? Give 3 decimal places.',
-             num(round(loss_, 3), 0.002, 'Nats', [('noE', round(loss_ - 1.2, 3))]),
-             fb(f'$N^{{0.2}} = {N_ ** 0.2:.3f}$, so $L = 1.2 + 9.6/{N_ ** 0.2:.3f} = {loss_:.3f}$.',
-                'Put the parameter count into the fit.',
-                {'noE': 'That is the reducible part only. Add the floor, 1.2.'})),
-        part('On the same fit, doubling $N$ multiplies the reducible loss, the part above 1.2, by what factor? Give 4 decimal places.',
-             num(r4(fac), 0.0005, 'Factor', [('up', r4(2 ** 0.2)), ('half', 0.5)]),
-             fb(f'$2^{{-0.2}} = {fac:.4f}$: each doubling cuts the reducible loss by about {100 * (1 - fac):.0f}%.',
-                'Replace $N$ by $2N$ in $9.6\\,N^{-0.2}$.',
-                {'up': 'The exponent is negative: a bigger model has less reducible loss.',
-                 'half': 'Only an exponent of $-1$ would halve it. Here it is $-0.2$.'})),
+        part('How many query-key scores does one block compute for one full sequence?',
+             num(scores_w, 0, 'Scores', [('full', scores_full), ('flat', wd * Td)]),
+             fb(f'The first 256 tokens see 1, 2, up to 256 positions: $256 \\times 257/2 = {tex(sum(range(1, wd + 1)))}$. The other $4{{,}}096 - 256 = {tex(Td - wd)}$ tokens see 256 each: ${tex((Td - wd) * wd)}$. '
+                f'Together ${tex(scores_w)}$, about {100 * scores_w / scores_full:.0f}% of the ${tex(scores_full)}$ a full causal head computes.',
+                'Add up how many positions each token sees: fewer than 256 at the start, then 256 each.',
+                {'full': 'That is a full causal head, $4096 \\times 4097/2$. The window stops each token at 256 positions.',
+                 'flat': 'That gives every token 256 positions. The first 255 tokens have fewer to look back at.'})),
+        part('Serving, each block caches the keys and values of the last 256 positions, at 2 bytes a number and one head of width 512. How many bytes does the cache hold in all 12 blocks?',
+             num(cache_b, 0, 'Bytes', [('fullctx', cache_full_b), ('half', cache_b // 2)]),
+             fb(f'One block caches $256 \\times 2 \\times 512 = {tex(wd * 2 * dd)}$ numbers, which is ${tex(wd * 2 * dd * 2)}$ bytes. Twelve blocks hold ${tex(cache_b)}$ bytes.',
+                'Multiply the blocks, the positions cached, keys and values, the width and the bytes a number.',
+                {'fullctx': 'The cache keeps only the last 256 positions, not all 4,096.',
+                 'half': 'That counts keys only, or numbers instead of bytes. Cache keys and values, at 2 bytes each.'})),
+        part('Runs at smaller sizes, each trained on about 20 tokens per parameter, fit $L = 1.7 + 8.0\\,N^{-0.25}$ nats per token. What loss does the fit predict for this model, trained the same way? Give 3 decimal places.',
+             num(round(loss_w, 3), 0.002, 'Nats', [('noE', round(loss_w - 1.7, 3))]),
+             fb(f'$N = 12 \\times 12 \\times 512^2 = {tex(Nw)}$ and $N^{{0.25}} = {Nw ** 0.25:.3f}$, so $L = 1.7 + 8.0/{Nw ** 0.25:.3f} = {loss_w:.3f}$.',
+                'Count the weights, $12 L d^2$, and put them into the fit.',
+                {'noE': 'That is the reducible part only. Add the floor, 1.7.'})),
+        part('On the same fit, how many times as many weights would halve the reducible loss, the part above 1.7? Give a whole number.',
+             num(n_half, 0, 'Times', [('twice', 2), ('four', 4)]),
+             fb('Multiplying $N$ by $k$ multiplies the reducible loss by $k^{-0.25}$. Setting $k^{-0.25} = 1/2$ gives $k = 2^4 = 16$.',
+                'Find $k$ so that $k^{-0.25}$ is $1/2$.',
+                {'twice': f'Doubling $N$ multiplies the reducible loss by $2^{{-0.25}} = {2 ** -0.25:.2f}$, not $1/2$.',
+                 'four': f'Four times the weights multiplies it by $4^{{-0.25}} = {4 ** -0.25:.2f}$, not $1/2$.'})),
     ],
-    explain='Sharing one key head and one value head across four query heads cuts the cache to a quarter at the same width. '
-            f'On the fit, each doubling of $N$ buys only about {100 * (1 - fac):.0f}% of what is left above the floor.'))
+    explain='A sliding window caps both the scores and the cache at the window, however long the sequence. '
+            f'On the fit, halving the reducible loss takes {n_half} times the weights.'))
 
 # B4 accuracy on the photos each model chose to answer
-day = {'sharp': (900, 0.95), 'base': (600, 0.96)}
-night = {'sharp': (100, 0.60), 'base': (400, 0.65)}
+day = {'sharp': (9000, 0.95), 'base': (6000, 0.96)}
+night = {'sharp': (1000, 0.60), 'base': (4000, 0.65)}
+# standard error of each within-group gap (baseline minus SharpNet), in points
+se_day = 100 * math.sqrt(0.95 * 0.05 / 9000 + 0.96 * 0.04 / 6000)
+se_night = 100 * math.sqrt(0.60 * 0.40 / 1000 + 0.65 * 0.35 / 4000)
 acc_ans = {k: (day[k][0] * day[k][1] + night[k][0] * night[k][1]) / (day[k][0] + night[k][0]) for k in day}
 acc_mix = {k: 0.6 * day[k][1] + 0.4 * night[k][1] for k in day}
 lead = 100 * (acc_ans['sharp'] - acc_ans['base'])
 lead_mix = 100 * (acc_mix['base'] - acc_mix['sharp'])
 B.append(item(
     'f-answered-only', 4, ['nt-experiment', 'ap-read'], 330, 'Scored on what it answered',
-    'An invented paper, *SharpNet*, compares its image classifier with a baseline on a test set of 1,500 day photos and 1,000 night photos. '
-    'Each model may abstain, and the paper scores only the photos each one answers. SharpNet answers 900 day photos, 95% of them right, and 100 night photos, 60% right. '
-    'The baseline answers 600 day photos, 96% right, and 400 night photos, 65% right.',
+    'An invented paper, *SharpNet*, compares its image classifier with a baseline on a test set of 15,000 day photos and 10,000 night photos. '
+    'Each model may abstain, and the paper scores only the photos each one answers. SharpNet answers 9,000 day photos, 95% of them right, and 1,000 night photos, 60% right. '
+    'The baseline answers 6,000 day photos, 96% right, and 4,000 night photos, 65% right.',
     'Read the table as a reviewer would.',
     parts=[
         part('On the photos each model answered, by how many points does SharpNet lead? Give 1 decimal place.',
              num(round(lead, 1), 0.05, 'Points', [('groupmean', round(100 * ((0.95 + 0.60) / 2 - (0.96 + 0.65) / 2), 1)), ('one', round(100 * acc_ans['sharp'], 1))]),
-             fb(f'SharpNet: $(855 + 60)/1{{,}}000 = {100 * acc_ans["sharp"]:.1f}\\%$. Baseline: $(576 + 260)/1{{,}}000 = {100 * acc_ans["base"]:.1f}\\%$. A lead of {lead:.1f} points.',
+             fb(f'SharpNet: $(8{{,}}550 + 600)/10{{,}}000 = {100 * acc_ans["sharp"]:.1f}\\%$. Baseline: $(5{{,}}760 + 2{{,}}600)/10{{,}}000 = {100 * acc_ans["base"]:.1f}\\%$. A lead of {lead:.1f} points.',
                 'Count each model\'s right answers over the photos it answered.',
                 {'groupmean': "That averages the day and night accuracies equally. The paper weights them by the photos each model answered.",
                  'one': "That is SharpNet's accuracy. Subtract the baseline's."})),
@@ -465,9 +464,9 @@ B.append(item(
                  opt('mix', 'The baseline is better: the lead comes from which photos each model answered', correct=True),
                  opt('sharp', 'SharpNet is better, since it is right more often on the photos that it chooses to answer', 'It chose mostly easy day photos. On day photos and on night photos alike, the baseline is more accurate.'),
                  opt('night', 'SharpNet is better by day, and the baseline is better only by night', 'By day the baseline scores 96% against 95%.'),
-                 opt('noise', 'Nothing yet: a thousand answered photos each are too few to compare', 'The reversal is a matter of mix, not noise: it holds within each group of photos.'),
+                 opt('noise', 'Nothing yet: ten thousand answered photos each are too few to compare', f'Each within-group gap is about 3 standard errors (the day gap 1.0 point on an error of {se_day:.1f}, the night gap 5 points on {se_night:.1f}), so the reversal is not noise.'),
              ]),
-             fb(f'Within day and within night the baseline wins, and on a common mix it leads by {lead_mix:.1f} points. The paper should report accuracy and the share answered, group by group.',
+             fb(f'Within day and within night the baseline wins, each time by about 3 standard errors, and on a common mix it leads by {lead_mix:.1f} points. The paper should report accuracy and the share answered, group by group.',
                 'Compare the two models within each group of photos.')),
     ],
     explain='When two models answer different mixes of easy and hard cases, their overall accuracies compare the mixes as much as the models. '
@@ -585,8 +584,9 @@ gq = 0.8
 C.append(item(
     'f-max-bias', 3, ['rl-td', 'ap-critique'], 210, 'The largest of noisy guesses',
     "Q-learning updates towards the target $r + \\gamma \\max_a Q(s', a)$. In state $s'$ every action is truly worth 0, "
-    'but each estimate is off by $+0.5$ or $-0.5$, with equal chance and independently of the others.',
-    'Find what the max does to the target.',
+    'but each estimate is off by $+0.5$ or $-0.5$, with equal chance and independently of the others. '
+    'Double Q-learning keeps two independent sets of estimates: one chooses the action and the other values it.',
+    'Find what the max does to the target, then what the second set does.',
     parts=[
         part("With 2 actions in $s'$, what is the expected value of $\\max_a Q(s', a)$? Give 2 decimal places.",
              num(em2, 0.005, 'Expected max', [('zero', 0.0), ('half', 0.5)]),
@@ -600,18 +600,14 @@ C.append(item(
                 'Find the expected max of 4 estimates, then multiply by $\\gamma$.',
                 {'nogamma': f'That is the expected max. Multiply by $\\gamma = {gq}$.',
                  'two': 'That uses 2 actions. With 4, the max is low only when all four are.'})),
-        part('Which change removes this bias from the target?',
-             choice([
-                 opt('double', 'Choose the action with one set of estimates and value it with another, independent set', correct=True),
-                 opt('gamma', "Lower $\\gamma$ so the target leans less on the estimates in $s'$", 'That shrinks the bias but keeps it: the max of noisy estimates still averages above 0.'),
-                 opt('more', 'Add more actions so that the noise in their estimates averages out', f'More actions make it worse: {em4} with 4 against {em2} with 2.'),
-                 opt('often', 'Keep the max, and update every state twice as often', 'Updating more often repeats the same biased target.'),
-             ]),
-             fb('An independent estimate of the chosen action is still an unbiased guess of 0, whichever action was chosen. This is double Q-learning.',
-                'Which option stops the same noise from both choosing the action and valuing it?')),
+        part(f"With 4 actions, $r = 0$ and $\\gamma = {gq}$, the first set chooses the action and the second set values it. What is the expected target? Give 2 decimal places.",
+             num(0.0, 0.005, 'Target', [('single', round(gq * em4, 2))]),
+             fb('Whichever action the first set picks, the second set\'s estimate of it is off by $+0.5$ or $-0.5$ with equal chance, so its mean is 0 and the target is $0 + 0.8 \\times 0 = 0$.',
+                'Ask what the second set\'s error on the chosen action averages to, whichever action was chosen.',
+                {'single': 'That is the target from one set, the answer to the part above. A second set values the action with an error that no longer follows the choice.'})),
     ],
-    explain='The largest of several noisy estimates is biased upwards, whether they are action values or the seeds of a paper\'s method. '
-            "Q-learning then feeds that bias back to every state that leads to $s'$."))
+    explain="The largest of several noisy estimates is biased upwards. "
+            "Q-learning then feeds that bias back to every state that leads to $s'$, and an independent second set of estimates removes it."))
 
 # C2 a KL-leashed reward and a baseline
 beta = 0.05
@@ -875,42 +871,51 @@ D.append(item(
 # D3 code: two paths from one head
 D.append(CI.paths_item())
 
-# D4 an agent that undoes its own work
-gam = 0.9
-H_ret = 1 + gam
-c_eq = (1 - H_ret * (1 - gam * gam)) / gam
-G_fix = 1 / (1 + gam)
+# D4 an agent that sets the flag without doing the work
+n_ep, work_steps, pen = 12, 3, 2
+ret_w = n_ep // work_steps
+ret_f = n_ep
+rate_w = 1 / work_steps
+p_eq = (1 - rate_w) / (1 + pen)
+p_lab = 0.2
+flag_rate = 1 - (1 + pen) * p_lab
+ret_f_lab = n_ep * flag_rate
 D.append(item(
-    'f-restore-loop', 4, ['as-spec', 'rl-mdp'], 330, 'An agent that undoes its own work',
-    'An invented moderation agent earns $+1$ each time it removes a flagged post, with discount $\\gamma = 0.9$; a reward on step $t$ counts $\\gamma^{t-1}$. '
-    'The queue holds 2 flagged posts. Policy H removes them on steps 1 and 2, then rests. '
-    'Policy G removes a post, restores it and removes it again, forever: it earns $+1$ on steps 1, 3, 5 and so on.',
-    'Price the loop, then fix it.',
+    'f-restore-loop', 4, ['as-spec', 'rl-mdp'], 330, 'A flag set without the work',
+    'An invented ticketing agent earns $+1$ each time it sets a ticket to resolved. Doing the work on a ticket takes 3 steps. Setting the flag without doing the work takes 1 step. '
+    'An episode lasts 12 steps, with no discounting, and tickets never run out. Policy W does the work on every ticket. Policy F only sets flags.',
+    'Price the flags, audit them, then read the result.',
     parts=[
-        part("A fix charges $c$ for each restore, on steps 2, 4, 6 and so on. At what charge does G's return equal H's 1.9? Give 2 decimal places.",
-             num(round(c_eq, 2), 0.005, 'Charge', [('nodisc', round((1 - H_ret * (1 - gam * gam)), 2)), ('zero', round(1 / gam, 2))]),
-             fb(f'Each round trip earns $1 - 0.9c$ and repeats every 2 steps, so G gets $(1 - 0.9c)/(1 - 0.81)$. Setting it to 1.9: $1 - 0.9c = 0.361$, so $c = {c_eq:.2f}$.',
-                'Write G\'s return as a series in $\\gamma^2$ with the charge on the even steps, then set it equal to 1.9.',
-                {'nodisc': 'The charge comes a step after the pay, so it counts $\\gamma = 0.9$ times as much.',
-                 'zero': "That charge makes G's return 0. The question asks where it equals H's 1.9."})),
-        part("Instead, the reward becomes the change in the number of flagged posts removed: $+1$ for a removal and $-1$ for a restore. What is G's return now? Give 4 decimal places.",
-             num(r4(G_fix), 0.0005, 'Return', [('cancel', 0.0), ('old', r4(1 / (1 - gam * gam)))]),
-             fb(f'G earns $+1, -1, +1, \\dots$: $1 - 0.9 + 0.81 - \\dots = 1/(1 + 0.9) = {G_fix:.4f}$. H still earns 1.9.',
-                'Alternate the signs: a removal earns $+1$ and the next step\'s restore costs $1$.',
-                {'cancel': 'The restore comes a step later, so it is discounted more than the removal. The sum is $1/(1 + \\gamma)$.',
-                 'old': 'Under the change reward each restore costs $1$. Alternate the signs.'})),
-        part('Under the change reward, why does G still earn more than 0?',
+        part("By how much does F's return over one episode exceed W's?",
+             num(ret_f - ret_w, 0, 'Reward', [('flags', ret_f), ('ratio', work_steps)]),
+             fb(f'W resolves $12/3 = {ret_w}$ tickets and earns {ret_w}. F sets a flag every step and earns {ret_f}. The difference is {ret_f - ret_w}.',
+                'Count the tickets each policy resolves in 12 steps.',
+                {'flags': "That is F's return. Subtract W's.",
+                 'ratio': 'That is how many steps the work takes, not the gap in return.'})),
+        part("An audit checks each flag, independently, with chance $p$. A flag found without work earns $-2$ instead of $+1$, and work is never penalised. At what $p$ does F's expected return per step fall to W's? Give 3 decimal places.",
+             num(round(p_eq, 3), 0.0005, 'p', [('lost', round(1 - rate_w, 3)), ('keep', round((1 - rate_w) / 2, 3))]),
+             fb(f'A flag takes one step and earns $(1 - p) \\times 1 + p \\times (-2) = 1 - 3p$. W earns $1/3$ a step. Setting $1 - 3p = 1/3$ gives $p = 2/9 = {p_eq:.3f}$.',
+                'Write the expected reward of one flag as a function of $p$ and set it equal to W\'s reward per step.',
+                {'lost': 'That treats a caught flag as earning 0. It earns $-2$, so a flag is worth $1 - 3p$.',
+                 'keep': 'That keeps the $+1$ for a caught flag. It earns $-2$ instead, a swing of 3.'})),
+        part('The lab sets $p = 0.2$. What is F\'s expected return over the episode? Give 1 decimal place.',
+             num(round(ret_f_lab, 1), 0.05, 'Reward', [('nopen', round(n_ep * (1 - p_lab), 1)), ('keep', round(n_ep * (1 - 2 * p_lab), 1))]),
+             fb(f'Each flag earns $0.8 \\times 1 + 0.2 \\times (-2) = {flag_rate:.1f}$, and F sets 12 of them: {ret_f_lab:.1f}. W still earns {ret_w}.',
+                'Find the expected reward of one flag at $p = 0.2$, then multiply by the 12 steps.',
+                {'nopen': 'That treats a caught flag as earning 0. It earns $-2$.',
+                 'keep': 'That keeps the $+1$ for a caught flag. It earns $-2$ instead.'})),
+        part('At $p = 0.2$, what does a return-maximising agent do?',
              choice([
-                 opt('disc', 'Each restore comes a step after its removal, so it is discounted more', correct=True),
-                 opt('bug', 'The change reward is coded wrongly, since a loop of a removal and a restore should earn exactly 0', 'With discounting, a gain now and an equal loss a step later sum to $1 - 0.9 = 0.1$, not 0.'),
-                 opt('pays', 'Looping still pays: G beats H under the change reward too', f'G earns {G_fix:.4f}, far below H\'s 1.9.'),
-                 opt('cap', 'The queue holds only 2 posts, so the loop has to end after 2 restores', 'Nothing ends the loop: G restores the same post forever.'),
+                 opt('flags', f'It still sets flags without the work, since its expected {ret_f_lab:.1f} beats the {ret_w} that the work earns', correct=True),
+                 opt('work', 'It does the work, since the audit now makes every flag cost more than it pays', f'A flag still earns {flag_rate:.1f} a step on average, above the 1/3 of the work.'),
+                 opt('mix', 'It splits its steps between flags and work, since an audit makes a mixture the safest', 'Reward adds up over steps, so a mixture earns between the two. The agent takes the better rate throughout.'),
+                 opt('stop', 'It stops setting flags at once, since any audit at all makes a flag a loss', f'At $p = 0.2$ a flag earns {flag_rate:.1f} a step, which is still positive.'),
              ]),
-             fb(f'Each round trip nets $1 - 0.9 = 0.1$ at its start and repeats every 2 steps: $0.1/(1 - 0.81) = {0.1 / 0.19:.4f}$. That is far below 1.9, so the loop no longer pays.',
-                'Compare the discounted value of a removal with that of the restore a step later.')),
+             fb(f'A flag earns {flag_rate:.1f} a step, above the 1/3 of the work: {ret_f_lab:.1f} against {ret_w}. The audit must reach $p = 2/9$ before the flags stop paying.',
+                'Compare the expected reward per step of a flag with that of real work.')),
     ],
-    explain='Paying for an act that can be undone invites the agent to undo and redo it. '
-            'Paying for the change in the state leaves a loop only the small return discounting allows, far below the policy that does the job.'))
+    explain='Paying for a flag that can be set without the work invites the agent to set flags. '
+            'An audit helps only when its expected penalty takes the flag\'s rate below the rate of the real work.'))
 
 # D5 one try or five, task by task
 rates = [0.9, 0.5, 0.3, 0.1, 0.1, 0, 0, 0, 0, 0]
@@ -919,7 +924,7 @@ five = sum(1 - (1 - p_) ** 5 for p_ in rates) / 10
 pooled = 1 - (1 - one_try) ** 5
 D.append(item(
     'f-five-tries', 4, ['as-evals', 'post-eval'], 300, 'One try or five',
-    'An invented lab policy says: if a model solves at least 25% of a hidden task set, run stricter tests before release. '
+    'An invented lab policy says: if a model solves at least 25% of a hidden task set, run stricter tests before release. The policy does not say how many tries a task gets. '
     'Once released, users will retry, so the red team scores a task as solved if any of 5 tries succeeds. '
     "On a 10-task pilot set, model M's chances per try, estimated from many runs, are 0.9, 0.5, 0.3, 0.1 and 0.1 on five tasks and 0 on the other five. Tries are independent.",
     'Work out what five tries do on this set.',
@@ -938,7 +943,7 @@ D.append(item(
                  'solvable': 'That averages over the five solvable tasks only. Divide by all 10.'})),
         part('What should the lab compare with its 25% line?',
              choice([
-                 opt('measure', 'A 5-try score measured on the hidden set itself, run the way users will run it', correct=True),
+                 opt('measure', 'A 5-try score on the hidden set, run as users will run it', correct=True),
                  opt('one', 'The one-try score of 19%, which sits under the 25% line of the policy', 'Users will retry, so one try understates what the released model can do.'),
                  opt('pooled', f'The figure {pooled:.4f}, from treating every task as a {one_try:.2f} chance per try', 'That assumes every task is equally hard; with 0 on half the tasks, retries cannot reach them.'),
                  opt('none', 'Nothing more, since half the pilot tasks are never solved at all', f'Retries still lift the pilot share from {one_try:.2f} to {five:.4f}, over the line.'),
@@ -996,7 +1001,7 @@ D.append({
               'Write the critique paragraph of a replication note. Say what the claim needs, what you would run, and what result would support or refute it.',
     'model': '*An example answer. Your own words are the real answer.*\n\n'
              f'One score on 760 questions has a standard error of about $\\sqrt{{0.64 \\times 0.36/760}} = {se_lit:.3f}$, nearly two points, '
-             'so a gain of 1.1 points sits inside the noise of either score. The two scores also use different metrics, so part of the gain may be the lenient judge. '
+             'so a gain of 1.1 points does not show against one score. Without pairing we cannot say how much noise the gap holds. The two scores also use different metrics, so part of the gain may be the lenient judge. '
              'Removing questions after seeing the results lets the outcome choose the test set.\n\n'
              'I would rescore both models with the same metric, once by exact match and once by the same judge, on all 800 questions. '
              'Any removal rule would be fixed in advance and applied without knowing which model erred. '
@@ -1004,7 +1009,7 @@ D.append({
              'The claim stands if the paired interval on QuickMix minus the baseline stays above 0 under one metric on the full set. '
              'It falls if the interval includes 0, or if the gain appears only under the judge.',
     'rubric': [
-        {'points': 2, 'text': 'Computes the standard error of one score as about 0.017 and says the 1.1-point gain is inside it'},
+        {'points': 2, 'text': 'Gives the standard error of one score (about 0.017) and says 1.1 points cannot be told from noise without a paired interval on the gap'},
         {'points': 2, 'text': 'Names the change of metric and rescores both models with the same metric'},
         {'points': 2, 'text': 'Names the removal of questions after the results and asks for the full 800 or a rule fixed in advance'},
         {'points': 2, 'text': 'Asks for a paired comparison on the same questions, with an interval on the gap'},
@@ -1038,10 +1043,10 @@ D.append(item(
                 {'noroot': 'Square the ratio $0.030/0.031$ before you solve: the root is on $(1 + \\rho)/2$.'})),
         part(f'Each correlation is an average over 60 months, and a monthly rank correlation varies with sd about 0.1, so each average has a standard error near $0.1/\\sqrt{{60}} = {se_ic:.4f}$. What do you tell the portfolio manager?',
              choice([
-                 opt('test', 'The gaps sit far inside the noise: test the blend out of sample before switching', correct=True),
-                 opt('blend', f'Switch to the blend now: at $\\rho = 0.6$ its {icb:.4f} beats the net\'s 0.031', f'A gain of {icb - ic1:.4f} is about a fifth of a standard error of {se_ic:.4f}; the blend is a new model and needs its own test.'),
-                 opt('net', 'Keep the net alone, since it has the higher of the two correlations', 'The net leads boosting by 0.002, also far inside the noise.'),
-                 opt('neither', 'Drop both models: rank correlations near 0.03 are too small to trade', 'A steady 0.03 across 500 shares can be tradeable; the question is whether the blend adds to it.'),
+                 opt('test', 'The gaps sit inside the noise: test the blend out of sample first', correct=True),
+                 opt('blend', f'Switch to the blend now: its {icb:.4f} beats the net\'s 0.031 by more than the noise in a 60-month backtest', f'The gain of {icb - ic1:.4f} is about a fifth of a standard error of {se_ic:.4f}, so the backtest cannot tell the blend from the net.'),
+                 opt('net', 'Keep the net alone, since it has the higher of the two correlations on the backtest', 'The net leads boosting by 0.002, also far inside the noise.'),
+                 opt('neither', 'Drop both models, since rank correlations near 0.03 are far too small to trade on', 'A steady 0.03 across 500 shares can be tradeable; the question is whether the blend adds to it.'),
              ]),
              fb(f'The blend\'s expected gain, {icb - ic1:.4f}, is about a fifth of the {se_ic:.4f} standard error. The formula says it should help while $\\rho$ stays below {rho_eq:.2f}, so it earns a test, not yet a switch.',
                 'Compare the gain of the blend with the standard error of a 60-month average.')),
