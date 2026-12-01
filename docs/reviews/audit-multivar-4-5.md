@@ -127,3 +127,37 @@ Fixer: Opus, branch `fix14-multivar-4-5` from `807a809`. Keys unchanged. One sli
 Concepts script: three checks corrected, because each hard-coded the old content and could never pass once fixed: F1 (read the integrand $xy^2$ from the question; key 18, mismatch 12, sum 11), F2 (read the option ids; `to-edge` value $\tfrac12$), F3 (the `equal` entry is removed, so the check asserts it is absent and that equal weights give the `single` value). 295 checks, 0 failing, exit 0.
 
 Gates: `validate.mjs` 0 errors (6,439 warnings, none new on the changed files); `run-number-scripts.mjs --only multivar` 2 of 2 passed; voice scan 35: 0 over, 0 explanations over three sentences; playthrough desktop and `--mobile` green for `l13`, `l14`, `l16`, `l18`, `l19`, `l20`, `review-5`, `homework-5`; `grade-all.mjs --file l18 --code` 13 widgets, 1 Python code widget, 0 failures; `grade-all` on `l13`, `l14`, `review-5` 0 failures.
+
+## Fix-pass read (round 1 fix)
+
+Reader: the round 2 auditor (Fable), after committing the blind round 2 findings (`58f2ca8`). Diff read: `git diff 807a809..72ef5cc -- app/content/courses/multivar/`, 8 files, 34 new or changed content strings. Each was checked as a ledger row with the auditor brief's verdicts; the figures are recomputed in `docs/reports/multivar-L4-5-concepts-r2.py`.
+
+| # | file, path | new text (short) | verdict | basis |
+|---|---|---|---|---|
+| 1 | `l13` `screens[8].prose` | "For a continuous $f$ on $R$" | correct | Stewart 15.1 Theorem 10 |
+| 2 to 7 | `l13` `screens[8]` question, three option texts, two whys | integrand $xy^2$: key 18, mismatch 12, sum 11 | correct | $\int_0^2 x\,dx = 2$, $\int_0^3 y^2\,dy = 9$; $\tfrac92 \cdot \tfrac83 = 12$; no option equals the key (script) |
+| 8 to 10 | `l14` `screens[5].widget.options[3]` id, text, why | `to-edge`, $\int_0^1\!\int_y^1 dx\,dy = \tfrac12$, "the whole triangle under the line" | correct | $\int_0^1 (1 - y)\,dy = \tfrac12$; the region $y \le x \le 1$ is that triangle |
+| 11 | `l14` `screens[7].prose` | "and also $c \le y \le d$" | correct | Stewart 15.2, a region of both types |
+| 12 | `l16` `screens[3].explain.text` | "$1.7725^2 \approx 3.1418$ is $\pi$ up to the rounding in 1.7725" | correct | $1.7725^2 = 3.14175625$ |
+| 13 | `l18` `screens[0].prose` | "Three independent waits" | correct | the volume reading needs the product density |
+| 14, 15 | `l18` `screens[10].prose`, `screens[11].prose` | "the desks are independent"; "Three independent desks have joint density $\pi^{-3/2}e^{-(x^2+y^2+z^2)}$" | correct | product of three $N(0, \tfrac12)$ densities; closed form checked by quadrature and simulation (script) |
+| 16, 17 | `l18` `quiz[3].feedback.byKey.half`, `.third` | "two integrals, not three: $\int_0^1 y\,dy = \tfrac12$"; "dropped the $\tfrac12$" | correct | each named mistake gives its value: 0.5 and $\int_0^1 x^2\,dx = \tfrac13$ |
+| 18 | `l18` `quiz[3].explain.text` | "The cube splits into six such solids, one for each ordering" | correct | the six order simplices tile the cube, each of volume $\tfrac16$ |
+| 19 | `l19` `objectives[1]` | "slope of the minimum-variance frontier" | correct | $\mu = d\sigma_p^2/d(\text{target})$, finite difference in the script |
+| 20 | `l19` `screens[8].prose` | "A long-only mandate forbids it, and the problem is then solved again on the boundary, as lesson 20 shows." | correct | l20 screen 11 does exactly this. The unchanged first sentences of the same string carry round 2 finding 1 (imprecise, minor: no condition on the constraint gradients) |
+| 21 | `l19` `screens[8].explain.text` | "Square alone does not promise one solution ... every equation is linear, so elimination solves it." | correct | screen 4's redundant pair; the portfolio system is linear |
+| 22, 23 | `l19` `screens[10].title`, `.prose` | minimum-variance frontier; lowest point at 6.67%; "Only the branch from there upwards is efficient: 6% has more risk and less return than 7%" | correct | frontier volatilities 16.06% at 6% and 15.53% at 7% (script); Luenberger 6.6 |
+| 24 | `l20` `screens[1].feedback.byKey.two` | "2 is the size of the $2x$ term alone, at $x = 1$" | correct | $2 \cdot 1 = 2$; $1 + 0 - 2 = -1$ |
+| 25 | `l20` `screens[5].explain.text` | edge $w_1 = 0$ peaks at $(0, 0.5)$ with 0.25; the other two edges peak at corners; corners 0.84, 0.72, 0.24, 0 | correct | all four edges and four corners recomputed; grid maximum 0.88 (script) |
+| 26 | `l20` `screens[8].prose` | "differentiable $f$ on a closed, bounded region, take four steps" | correct | Stewart 14.7; four steps listed |
+| 27 | `l20` `quiz[3].widget.options[2].why` | "0 is never reached ... a lower bound, not a largest value" | correct | $f > 0$ on the open triangle |
+| 28 | `review-5` `items[2].feedback.byKey.single` | "the calmest asset alone, and of equal weights too" | correct | $(0.01 + 0.04 + 0.04)/9 = 0.01$ |
+| 29 | `review-5` `items[4].widget.wrong[1].value` | 0.8889 | correct | $2 \cdot \tfrac23 \cdot \tfrac23 = \tfrac89$ |
+| 30 | `review-5` `items[5].prose` | "A point is chosen uniformly inside the unit ball." | correct | the item asks for $\iiint \rho\,dV = \pi$; the mean $0.75$ divides by the volume |
+| 31 | `homework-5` `items[3].prose` | "second moment about the centre ... the integral of squared distance from the centre" | correct | $\tfrac{4\pi}{5}$; no clash with the axis moment $\tfrac{8\pi}{15}$ |
+| 32 | `homework-5` `items[4].explain.text` | "$x + 2y + 3z = 3x = 12$" | correct | $x = 2y = 3z$; $V = \tfrac{32}{3}$; random search finds nothing larger (script) |
+| 33 | `homework-5` `items[8].explain.text` | "it breaks only the cap on $w_3$, so that cap binds ... Then check the new weights against every cap." | correct | strictly convex objective, one broken linear limit: moving from the capped optimum towards the free one would stay feasible and lower the variance unless that cap binds; search along the feasible line in the script |
+| 34 | `review-5` `items[2].widget.wrong` | entry `equal` removed | correct | its value 0.0189 came from no named mistake |
+
+Result: 34 rows, all `correct`; `wrong` 0, `imprecise` 0, `misleading` 0 in the fixer's text. Nothing goes back to the fixer from this read. The fix-pass read for round 1 is done; it adds no `wrong` to round 2's count.
+

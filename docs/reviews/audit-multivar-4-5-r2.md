@@ -53,11 +53,23 @@ Pattern: `N. file | JSON path | severity, tag | problem | evidence and basis | e
 
 ## Overlap with earlier reads
 
-To be filled after the blind commit.
+Read after the blind commit (`58f2ca8`): `docs/reviews/audit-multivar-4-5.md` (round 1, 22 findings, with its fix pass). Its ledger and concepts script were not needed and were not opened. The second reads (`review-1.3.md`, `review-problems-1.3-c.md`) and the author report `docs/reports/multivar-5.md` were taken from round 1's summary of them, not reopened. Round 1 records that the earlier second reads hold no conceptual finding on these levels.
+
+| Conceptual findings | Count |
+|---|---|
+| Found by this round only | 9 |
+| Found by an earlier read only | 22 |
+| Found by both | 0 |
+
+- All 22 round 1 findings were fixed in the base I read (`72ef5cc`), so none was there to be found again. I confirm each fix holds: the 34 changed strings are rows of this ledger and of the fix-pass read appended to `audit-multivar-4-5.md`, all `correct`.
+- None of my nine is in round 1. Round 1's watch list says every printed figure was recomputed with one miss; findings 3, 4 and 5 here are three more last-place misses it did not catch. Round 1 finding 14 rewrote the explanation of l19 screen 9 but did not raise the missing hypothesis in its prose (finding 1 here).
+- Findings 3 and 5 are already reported by the validator as `[shown-arithmetic]` warnings on these files; they were never acted on (inbox bullet).
+- New `wrong` in this round: 0, and 0 from the fix-pass read. Under the convergence rule (at most one new `wrong` per three levels) levels 4 and 5 can close once these minor fixes are applied and read.
 
 ## Gates
 
 - `node tools/validate.mjs`: 0 errors, 6439 warnings (content unchanged).
 - `node tools/run-number-scripts.mjs --only multivar`: 2 of 507 scripts, 2 passed, 0 new failures.
-- `node tools/grade-all.mjs --file content/courses/multivar/l18-three-inputs.json --local-cdn <pkgs>`: 13 widgets checked, 0 failures (it grades the numeric and choice widgets; the code widget was run in the concepts script).
+- `node tools/grade-all.mjs --file content/courses/multivar/l18-three-inputs.json --code --local-cdn <pkgs>`: 13 widgets checked, 1 Python code widget run, 0 failures. The wrong programs and correct alternatives were run in the concepts script under the same `isclose` rule.
 - `docs/reports/multivar-L4-5-concepts-r2.py`: 1030 checks, 6 failing, exit 1. The six are findings 1 to 5 (finding 4 has two checks) and pass once the fixes above are applied. The other 1024 pass.
+- No content, engine or state file was edited. No playthrough was run (content unchanged).
