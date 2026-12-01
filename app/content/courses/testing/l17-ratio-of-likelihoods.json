@@ -433,7 +433,7 @@
   {
    "type": "ladder",
    "difficulty": 3,
-   "prose": "When the alternative is not one value, use the **generalised likelihood ratio** $\\Lambda = \\tfrac{\\max_{H_0} L}{\\max L}$. **Wilks' theorem**: for independent observations from a regular model, with the null value inside the parameter range, $-2\\ln\\Lambda$ is approximately $\\chi^2$ for large $n$, with as many degrees of freedom as the null fixes parameters. The null is now on top, so $\\Lambda \\le 1$, and a small $\\Lambda$ (a large $-2\\ln\\Lambda$) counts against it.",
+   "prose": "When the alternative is not one value, use the **generalised likelihood ratio** $\\Lambda = \\tfrac{\\max_{H_0} L}{\\max L}$. **Wilks' theorem**: take independent data from a regular model, with the null inside the range. If the null holds, $-2\\ln\\Lambda$ is approximately $\\chi^2$ for large $n$, with degrees of freedom equal to the parameters the null fixes. The null is now on top, so $\\Lambda \\le 1$, and a small $\\Lambda$ (a large $-2\\ln\\Lambda$) counts against it.",
    "canvas": {
     "kind": "plane",
     "params": {
@@ -853,7 +853,14 @@
       "compare": "isclose"
      }
     ],
-    "how": "Check runs 8 hidden tests, each compared with `math.isclose`. Standard library only."
+    "how": "Check runs 8 hidden tests, each compared with `math.isclose`. Standard library only.",
+    "mutants": [
+     {
+      "source": "from math import comb, erf, log, sqrt\n\n\ndef Phi(x):\n    return 0.5 * (1 + erf(x / sqrt(2)))\n\n\ndef lr_binomial(k, n, p0, p1):\n    \"\"\"Likelihood ratio L(p1) / L(p0) for k wins in n trades.\"\"\"\n    return (p1 / p0) ** k * ((1 - p1) / (1 - p0)) ** (n - k)\n\n\ndef size_power(n, p0, p1, k_min):\n    \"\"\"Size and power of 'reject when k >= k_min', each rounded to 4 places.\"\"\"\n    def tail(p):\n        return sum(comb(n, k) * p ** k * (1 - p) ** (n - k) for k in range(k_min, n + 1))\n    return (round(tail(p0), 4), round(tail(p1), 4))\n\n\ndef lrt_poisson(xs, lam0):\n    \"\"\"-2 ln Lambda for a Poisson mean lam0, and its p-value on 1 degree of freedom.\"\"\"\n    n, total = len(xs), sum(xs)\n    lam = total / n\n    term = total * log(lam / lam0)\n    stat = 2 * (term - n * (lam - lam0))\n    return (stat, 2 * (1 - Phi(sqrt(stat))))\n\n",
+      "test": 8,
+      "symptom": "no guard for $0 \\ln 0$: `log(0)` raises on the all-zero sample"
+     }
+    ]
    },
    "hints": [
     {
@@ -873,7 +880,8 @@
     "correct": "All three functions pass, including the all-zero sample.",
     "generic": "Some tests failed. Check the tail starts at `k_min` and the zero-count case.",
     "byKey": {
-     "error": "Your code stopped with an error. A log of 0 is the usual cause: treat $0 \\ln 0$ as 0."
+     "error": "Your code did not load, so no test ran. Look for a syntax error, such as a missing colon or bracket.",
+     "test-8": "With every count 0 the statistic is $2n\\lambda_0 = 8$. A log of 0 stops the code: treat $0 \\ln 0$ as 0."
     }
    },
    "explain": {
@@ -984,7 +992,7 @@
  "summary": {
   "ideas": [
    "Neyman-Pearson: for two simple hypotheses, the test that rejects when $\\tfrac{L(\\theta_1)}{L(\\theta_0)}$ is large has the greatest power among tests of its size or smaller.",
-   "Wilks: for independent data from a regular model, with the null inside the range, $-2\\ln\\Lambda$ is approximately $\\chi^2$ for large $n$, with degrees of freedom equal to the parameters the null fixes.",
+   "Wilks: take independent data from a regular model, with the null inside the range. When the null is true, $-2\\ln\\Lambda$ is approximately $\\chi^2$ for large $n$, with degrees of freedom equal to the parameters the null fixes.",
    "For a normal mean with known $\\sigma$, $-2\\ln\\Lambda = z^2$ exactly; in other models the likelihood-ratio test and the two $z$ tests agree only in large samples."
   ],
   "formula": {
