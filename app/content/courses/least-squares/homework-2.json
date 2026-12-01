@@ -790,6 +790,11 @@
             "symptom": "hand Gram-Schmidt subtracts parts along earlier columns of F, not earlier q vectors"
           },
           {
+            "source": "import numpy as np\n\ndef project_out(F, s):\n    F = np.array(F, dtype=float)\n    s = np.array(s, dtype=float)\n    if np.linalg.matrix_rank(F) < F.shape[1]:\n        raise ValueError(\"dependent\")\n    qs = []\n    for j in range(F.shape[1]):\n        v = F[:, j].copy()\n        for i in range(j):\n            a = F[:, i]\n            v = v - (a @ F[:, j]) / (a @ a) * a\n        qs.append(v / np.linalg.norm(v))\n    Q = np.column_stack(qs)\n    P = Q @ Q.T\n    fitted = P @ s\n    return P, fitted, s - fitted\n",
+            "test": 4,
+            "symptom": "hand Gram-Schmidt along earlier columns of F, fitted from P"
+          },
+          {
             "source": "import numpy as np\n\ndef project_out(F, s):\n    F = np.array(F, dtype=float)\n    s = np.array(s, dtype=float)\n    if np.linalg.matrix_rank(F) < F.shape[1]:\n        raise ValueError(\"dependent\")\n    F2 = F[:, :2]\n    P = F2 @ np.linalg.inv(F2.T @ F2) @ F2.T\n    fitted = F @ np.linalg.solve(F.T @ F, F.T @ s)\n    return P, fitted, s - fitted\n",
             "test": 8,
             "symptom": "P built from the first two columns only"
@@ -808,7 +813,7 @@
           "test-1": "The neutral signal should be each score minus its own sector's mean, $(1, -1, 2, -2)$. Turn `F` and `s` into float arrays, and return `(P, fitted, neutral)` with `neutral` equal to `s` minus `fitted`. Project onto all the columns together, with $(\\mathbf{F}^T\\mathbf{F})^{-1}$ in the middle of $\\mathbf{P}$.",
           "test-2": "`fitted` is off although the neutral signal is right. Here it is each stock's sector mean, $(2, 2, 3, 3)$: return $\\mathbf{P}\\mathbf{s}$, a vector of length $n$, not the factor weights.",
           "test-3": "`P` is off although `fitted` and the neutral signal are right. It should be $\\tfrac12$ in each 2 by 2 sector block and 0 elsewhere, an $n \\times n$ matrix. With $\\mathbf{Q}$ from QR, that is `Q @ Q.T`, not `Q.T @ Q`.",
-          "test-4": "The neutral signal is off for three factors. Every factor counts at once, through $(\\mathbf{F}^T\\mathbf{F})^{-1}$ or the $\\mathbf{Q}$ of a QR factorisation.",
+          "test-4": "The neutral signal is off for three factors. Every factor counts at once, through $(\\mathbf{F}^T\\mathbf{F})^{-1}$ or the $\\mathbf{Q}$ of a QR factorisation. If you built $\\mathbf{Q}$ by hand, subtract the parts along the earlier $\\mathbf{q}$ vectors, not along the earlier columns of `F`.",
           "test-5": "`fitted` is off for three factors. It should be $(4, 3, 3.5, 1.5, 0.5, 2.5)$.",
           "test-6": "$\\mathbf{F}^T$ times your neutral signal is not $\\mathbf{0}$, so some factor exposure is left in it.",
           "test-7": "`P` should be 6 by 6, with $\\mathbf{P}^2 = \\mathbf{P}$ and $\\mathbf{P}^T = \\mathbf{P}$. If you built $\\mathbf{Q}$ by hand, its columns must be orthonormal. Subtract the parts along the earlier $\\mathbf{q}$ vectors, not along the earlier columns of `F`.",
