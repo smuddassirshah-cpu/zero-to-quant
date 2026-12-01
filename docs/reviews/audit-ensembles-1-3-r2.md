@@ -238,3 +238,4 @@ Gates (`OMP_NUM_THREADS=1`):
 - Validator: 0 errors, 6,503 warnings. Voice 35: 0 over 35 words, 0 explanations over three sentences.
 - `grade-all --code --file`: 0 failures on homework-1, l6 and l10 (8 Python code widgets run, the three homework-1 mutants among them).
 - Playthrough of l6, l10 and homework-1, desktop and `--mobile`: all 6 passed.
+- `run-number-scripts --changed 28d752c`: 6 of 514 scripts, 6 passed, 0 new failures.
