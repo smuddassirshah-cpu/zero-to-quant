@@ -61,3 +61,12 @@ Finding 3 is on a sentence the earlier fix pass wrote (the column vectors added 
 - `node tools/grade-all.mjs --file <each of the eight files> --local-cdn <pkgs>`: 94 widgets checked, 0 failures.
 - `docs/reports/functions-L4-concepts.py`: 572 checks, 4 failing, exit 1. The four failures are findings 1 to 4 and pass once the wording is fixed.
 - No playthrough (content unchanged).
+
+## Fix pass
+
+1. fixed | Bought call: max(S − K, 0) − p = 0 gives S = K + p > K; a bought put gives S = K − p < K, so the line now names the call.
+2. fixed | (x² + a) − x² = a at every x, so the signed gap is a and the segment length is the size of a; option `same`, `steep` why and the explain now say "same length" / "the size of $a$" and "up or down".
+3. fixed differently | Column vector (p, q) means p across and q up (Edexcel Pure 1, 4.5); appended "The top number is the move right and the bottom number the move up; a negative number moves the other way." "Right" rather than "across" so the sign of −a reads as a left move.
+4. fixed differently | 50(S − 104) is strictly increasing and joins −200 at S = 100, so P is one to one on S ≥ 100; sentence now "Restrict to $S \ge 100$ and the inverse exists, since $-200$ then comes only from $S = 100$." Rubric unchanged.
+
+No keys, slips, tolerances or tests changed. Concepts script not edited (its checks match these fixes). Gates: validator 0 errors; concepts script 572 checks, 0 failing, exit 0; `run-number-scripts --only functions` 6 of 6; voice scan 35: 0, 0; playthrough `l14-sliding` and `homework-4` green desktop and `--mobile` (with `--local-cdn`, since this worktree lacks `vendor/compute-engine`). No code widgets, so no grade-all.
