@@ -179,6 +179,6 @@ Gates:
 - Validator: 0 errors; `content/manifest.json` restored.
 - Voice (`voice-scan.py 35`, alpha): 0 doubled words, 0 explanations over three sentences, 0 sentences over 35 words.
 - `alpha-L1-3-concepts-r2.py --pyodide <pkgs>`: exit 0, 221 checks, 0 failed (part A 101, part C 88, part B 32). Round 1 `alpha-L1-3-concepts.py --local-cdn <pkgs>`: exit 0, 122 checks.
-- Number scripts `--only alpha`: 8 of 8 passed (`--changed 7863d55` before the commit selects none, since it reads committed changes; the alpha scripts are the ones that name the edited files).
+- Number scripts: `--only alpha` 8 of 8 passed; `--changed 7863d55` after the fix commit 69 of 69 passed, 0 new failures.
 - `grade-all --code --file` on l4, homework-1, l10, l12 and review-3: 0 failures, the five new mutants included (each first fails its named test).
 - Playthrough of l4, l10, l12, review-3 and homework-1, desktop and `--mobile`: all passed.
