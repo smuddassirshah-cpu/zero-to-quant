@@ -3,8 +3,8 @@
 Run from the repo root with the venv Python, one BLAS thread:
     OMP_NUM_THREADS=1 python docs/reports/llm-apps-concepts.py
 Exit 0 means every simulated, derived or run claim behaves as the content says.
-A check written as the content's own claim that fails because the claim does not hold
-stays failing; each such check names its finding in docs/reviews/audit-llm-apps-1-3.md.
+Checks marked FIXED were written as the content's claim at audit time and failed; after the
+fix pass they state the corrected claim (Findings in docs/reviews/audit-llm-apps-1-3.md).
 """
 import itertools
 import json
@@ -69,12 +69,12 @@ def weight(notes, i, word):
     return mm["X"][i, mm["index"][word]]
 
 
-# l1 quiz[2].explain: "Only a smaller df or a larger count in note 8 raises it" (Finding 9)
+# l1 quiz[2].explain, fixed (Finding 9): the weight is count x IDF over the row length, so a shorter note raises it too
 base = ["covenant breach at the firm today", "the firm reports sales", "sales fall", "covenant talks"]
 shorter = ["covenant breach", "the firm reports sales", "sales fall", "covenant talks"]
 w0, w1 = weight(base, 0, "covenant"), weight(shorter, 0, "covenant")
-check("l1 quiz[2] CLAIM: only a smaller df or a larger count raises a word's weight in a note",
-      not (w1 > w0), f"dropping four other words from the note, df and count unchanged, raises it {w0:.4f} -> {w1:.4f}")
+check("l1 quiz[2] FIXED: extra words in the note dilute a word's weight; dropping them raises it",
+      w1 > w0, f"dropping four other words from the note, df and count unchanged, raises it {w0:.4f} -> {w1:.4f}")
 
 # l2 s[4], s[7]: doubling a note doubles the raw dot product and leaves the cosine alone; weights are never negative
 rng = np.random.default_rng(0)
@@ -155,17 +155,22 @@ check("l4 s[4], s[5] mean gain 0.20, sd 0.2513, standard error 0.0562",
 by_d = {k: float(np.mean([recall(lsa_rank(t, k), r, 3) for t, r in QS])) for k in range(4, 17)}
 check("l4 s[6] d = 13 and d = 16 both give recall at 3 of 1.0, the best of the 13 settings",
       abs(by_d[13] - 1) < 1e-9 and abs(by_d[16] - 1) < 1e-9 and max(by_d.values()) <= 1.0)
-# l4 s[10].explain: "the differences vary far less than two separate recall figures would" (Finding 7)
-check("l4 s[10] CLAIM: paired differences vary far less than the two separate recall figures",
-      d.std(ddof=1) < 0.5 * min(rt.std(ddof=1), rl.std(ddof=1)),
+# l4 s[10].explain, fixed (Finding 7): pairing measures the gap more tightly, SE 0.0562 against 0.0741 unpaired
+check("l4 s[10] FIXED: paired standard error 0.0562 against 0.0741 from two separate recall figures",
+      abs(se_p - 0.0562) < 1e-4 and abs(se_u - 0.0741) < 1e-4 and se_p < se_u,
       f"sd of differences {d.std(ddof=1):.4f}; sd of TF-IDF recall {rt.std(ddof=1):.4f}, of LSA recall {rl.std(ddof=1):.4f}; "
       f"paired SE {se_p:.4f} against unpaired {se_u:.4f}, correlation {np.corrcoef(rt, rl)[0, 1]:.2f}")
-# l4 s[8].explain: micro and macro recall "agree only when every query has the same number of relevant notes" (Finding 8)
+# l4 s[8].explain, fixed (Finding 8): they are sure to agree only with equal numbers of relevant notes
 hits, rels = [1, 2], [2, 4]  # recall 0.5 and 0.5 with different |R|
 macro = statistics.fmean(h / r for h, r in zip(hits, rels))
 micro = sum(hits) / sum(rels)
-check("l4 s[8] CLAIM: pooled and per-query recall agree ONLY when every query has the same number of relevant notes",
-      abs(macro - micro) > 1e-12, f"|R| = 2 and 4, hits 1 and 2: per-query mean {macro}, pooled {micro}")
+ok = abs(macro - micro) < 1e-12  # unequal counts can still agree, so equal counts are not necessary for agreement
+for rs in itertools.product(range(1, 5), repeat=3):  # but with unequal counts some hit pattern makes them differ
+    if len(set(rs)) > 1:
+        ok &= any(abs(statistics.fmean(h / r for h, r in zip(hs, rs)) - sum(hs) / sum(rs)) > 1e-12
+                  for hs in itertools.product(*[range(r + 1) for r in rs]))
+check("l4 s[8] FIXED: pooled and per-query recall are sure to agree only when every query has the same number of relevant notes",
+      ok, f"|R| = 2 and 4, hits 1 and 2: per-query mean {macro}, pooled {micro}")
 # and the sufficient direction holds
 ok = True
 for _ in range(2000):
@@ -198,9 +203,9 @@ def always_whole(n, size, overlap, L):
 ok = all(always_whole(n, sz, ov, L) == (L <= ov + 1 or n <= sz)
          for n in range(12, 60) for sz in range(4, 12) for ov in range(0, sz) for L in range(1, sz + 1))
 check("l3 a phrase of L words is whole in some chunk wherever it falls exactly when L <= overlap + 1", ok)
-# l3 quiz[1] option / s[4].explain: overlap makes "a passage cut by a boundary whole in some chunk" (Finding 10)
-check("l3 quiz[1] CLAIM: with overlap, any passage cut by a boundary is whole in some chunk",
-      always_whole(40, 6, 2, 4), "a 4-word phrase at words 3 to 6 with size 6, overlap 2 is whole in no chunk")
+# l3 quiz[1] option / s[4].explain, fixed (Finding 10): overlap keeps whole a phrase at most one word longer than itself
+check("l3 quiz[1], s[4] FIXED: overlap 2 always keeps a 3-word phrase whole but not a 4-word one",
+      always_whole(40, 6, 2, 3) and not always_whole(40, 6, 2, 4), "a 4-word phrase at words 3 to 6 with size 6, overlap 2 is whole in no chunk")
 # l3 s[5]: dilution with plain counts
 check("l3 s[5] 3/sqrt(3*6) = 0.7071 and 3/sqrt(3*18) = 0.4082",
       abs(3 / math.sqrt(18) - 0.7071) < 1e-4 and abs(3 / math.sqrt(54) - 0.4082) < 1e-4)
@@ -285,7 +290,7 @@ check("l8 s[0].explain the best of 12 over 2 years averages nearer 1.15", abs(be
 check("l8 s[1] the smallest N with allowance >= 2 at T = 2 is 55",
       min(N for N in range(1, 200) if math.sqrt(2 * math.log(N)) / math.sqrt(2) >= 2) == 55)
 
-# l5 s[4]: n-gram shares, and what the opening given to the model does to them (Finding 2)
+# l5 s[4]: n-gram shares, and what an opening given to the model does to them (Finding 2, fixed: no story words given)
 story = "lenders to corran refused to extend the credit line on friday and the shares fell sharply".split()
 model = "lenders to corran refused to extend the credit line on friday and its bonds fell".split()
 
@@ -299,8 +304,10 @@ def share(a, b, n):
 check("l5 s[4] 5-gram share 0.6667, 3-gram share 0.7143", abs(share(story, model, 5) - 8 / 12) < 1e-12 and abs(share(story, model, 3) - 10 / 14) < 1e-12)
 # a model that has never seen the story, handed its first p words and echoing them before its own continuation
 never = lambda p: story[:p] + ["zz%d" % i for i in range(16 - p)]  # noqa: E731
-check("l5 s[4] CLAIM: the share counts only text the model produced from memory",
-      share(story, never(8), 5) == 0.0,
+# fixed: prompted with headline and date only, a model that never saw the story shares no 5-gram;
+# an echoed opening would score, which is why the explain says to leave prompted words out of the count
+check("l5 s[4] FIXED: with no story words given the share counts only recalled text; an echoed opening would not",
+      share(story, never(0), 5) == 0.0 and share(story, never(8), 5) > 0.3,
       f"with an 8-word opening echoed back and nothing remembered, the 5-gram share is already {share(story, never(8), 5):.4f}")
 
 # l7 s[5], s[6]: the masking test's numbers and its band on four headlines (Finding 5)
@@ -316,14 +323,14 @@ t3 = stats.t.ppf(0.975, 3)
 gg = np.random.default_rng(3)
 x4 = gg.standard_normal((200000, 4))
 cover2 = float((np.abs(x4.mean(axis=1)) <= 2 * x4.std(axis=1, ddof=1) / 2).mean())
-check("l7 s[6] CLAIM: two standard errors (about +/-0.10) is the plausible band on four headlines",
-      cover2 > 0.93,
+check("l7 s[6] FIXED: two standard errors (+/-0.10) is a lower bound; the 95% band on four headlines is wider",
+      cover2 < 0.9 and t3 * se4 > 2 * se4 and abs(2 * se4 - 0.10) < 0.005,
       f"on n = 4 a two-standard-error band covers the true mean {cover2:.3f} of the time; the 95% multiplier is {t3:.2f}, a band of +/-{t3 * se4:.3f}")
 
-# l5 s[8] option: "Five of the eight years may be memory" for a 2016 to 2023 backtest and a 2019 cut-off (Finding 11)
+# l5 s[8] option, fixed (Finding 11): four of the eight years are at or before a 2019 cut-off; a one-year buffer takes a fifth
 years = list(range(2016, 2024))
-check("l5 s[8] CLAIM: five of the eight years 2016 to 2023 are at or before a 2019 cut-off",
-      sum(y <= 2019 for y in years) == 5, f"{sum(y <= 2019 for y in years)} of {len(years)}")
+check("l5 s[8] FIXED: four of the eight years 2016 to 2023 are at or before a 2019 cut-off, five with a buffer year",
+      sum(y <= 2019 for y in years) == 4 and sum(y <= 2020 for y in years) == 5, f"{sum(y <= 2019 for y in years)} of {len(years)}")
 
 # ================================================================ level 3
 l11, l12 = lesson("l11-the-agent-loop"), lesson("l12-judging-an-agent")
