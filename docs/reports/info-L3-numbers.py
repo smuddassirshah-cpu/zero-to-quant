@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.join(HERE, '..', '..', 'app', 'tools'))
 from numbers_lib import Level
 
 APP = os.path.join(HERE, '..', '..', 'app')
-lv = Level('info', 3)
+lv = Level('info', 3, coverage='strict')
 LN2, ln, L2 = math.log(2), math.log, math.log2
 E = lambda f, path, v: lv.expect(f, path, v)
 
@@ -322,6 +322,111 @@ def check_table_totals(names):
 
 
 check_table_totals(['l9-*', 'l10-*', 'l11-*', 'l12-*', 'review-3', 'homework-3', 'problems-3'])
+
+# ---- Strict coverage (session AO, ENGINE-BACKLOG 1267) ----
+import re as _re
+
+
+def _code_widgets(node):
+    if isinstance(node, dict):
+        if node.get('kind') == 'code' and isinstance(node.get('how'), str):
+            yield node
+        for v in node.values():
+            yield from _code_widgets(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _code_widgets(v)
+
+
+def cover_how_tolerances():
+    """Each tolerance a code widget's `how` states ("within 1e-9", "within 0.01 bits") is read from its hidden tests:
+    a case's tol {rel, abs}, the engine's isclose default rel 1e-9 (code.js) when the case names none, or a bound the widget's
+    own check code compares against (`< 1e-9`, `abs_tol=`) in its prelude, postlude or a case's setup or call."""
+    for fid, doc in lv.files.items():
+        for w in _code_widgets(doc):
+            tols = set()
+            for t in w.get('tests', []):
+                if t.get('compare') == 'isclose':
+                    tol = t.get('tol') or {'rel': 1e-9}
+                    tols.update(float(x) for x in tol.values())
+                tol = t.get('tol')
+                if isinstance(tol, (int, float)):
+                    tols.add(float(tol))
+            code = '\n'.join(str(x) for x in [w.get('prelude', ''), w.get('postlude', '')] + [t.get('setup', '') for t in w.get('tests', [])] + [t.get('call', '') for t in w.get('tests', [])])
+            for m in _re.finditer(r'(?:<=?|abs_tol=|rel_tol=|atol=|rtol=)\s*(\d+(?:\.\d+)?(?:e-?\d+)?)', code):
+                tols.add(float(m.group(1)))
+            for m in _re.finditer(r'(?:within|exact to) (?:an? (?:relative |absolute )?(?:error|tolerance) of )?(\d[\d,]*(?:\.\d+)?(?:e-?\d+)?)', w['how']):
+                x = float(m.group(1).replace(',', ''))
+                lv.claim(any(abs(x - t) <= 1e-12 * max(1, t) for t in tols), f'{fid}: how states tolerance {m.group(1)}, the hidden tests use {sorted(tols)}', covers=[x])
+
+
+cover_how_tolerances()
+
+
+def close(a, b, tol=5e-4):
+    return abs(a - b) <= tol
+
+
+s2 = lambda p: -L2(p)
+# l9
+lv.claim(close(s2(0.6), 0.737) and close(s2(0.4), 1.322) and close(h2(0.6), 0.971) and close(1 - h2(0.6), 0.029), 'l9: 0.6 x 0.737 + 0.4 x 1.322 = 0.971; the signal removes 0.029', covers=[0.737, 1.322, 0.971, 0.029])
+lv.claim(close(s2(0.3), 1.737) and close(s2(0.2), 2.322) and close(2 * 0.3 * s2(0.3), 1.042) and close(2 * 0.2 * s2(0.2), 0.929) and close(H([.3, .2, .2, .3]), 1.971), 'l9 joint: 1.042 + 0.929 = 1.971', covers=[1.737, 2.322, 1.042, 0.929, 1.971])
+lv.claim(close(1 - h2(0.8), 0.278) and 9 < (1 - h2(0.8)) / (1 - h2(0.6)) < 11, 'l9: 0.278 bits, about ten times the 60% signal\'s 0.029', covers=[0.278, 10, 0.722])
+lv.claim(close(L2(6), 2.585) and min(1.0, L2(6)) == 1.0, 'l9 regimes: six regimes hold log2 6 = 2.585; a yes/no signal at most 1 bit (the slip says 6)', covers=[6, 2.585])
+lv.claim(close(1 - h2(0.55), 0.007) and close(h2(0.55), 0.993) and close(250 * (1 - h2(0.55)), 1.8, 0.05) and 3.9 < (1 - h2(0.6)) / (1 - h2(0.55)) < 4.1, 'l9 55% signal: (0.55, 0.45), 0.007 bits a day, 1.8 over 250 days; half the edge, a quarter of the bits', covers=[0.55, 0.45, 0.993, 0.007, 250, 1.8, 1 / 4])
+lv.claim(close(H([0.25] * 4), L2(4), 1e-12) and L2(4) == 2, 'l9 quiz: a copy of four equal values carries log2 4 = 2 bits', covers=[4])
+# l10
+lv.claim(np.allclose(np.array(SQ).sum(0), [1 / 3, 2 / 3]) and np.allclose(np.array(SQ).sum(1), [1 / 3] * 3), 'l10: Y = X^2 column totals 1/3 and 2/3', covers=[1 / 3, 2 / 3])
+lv.claim(close(0.3 / 0.25, 1.2, 1e-12) and close(0.2 / 0.25, 0.8, 1e-12) and close(L2(1.2), 0.263) and close(L2(0.8), -0.322) and close(0.6 * L2(1.2), 0.158) and close(0.4 * L2(0.8), -0.129) and close(miA(CT), 0.029), 'l10: ratios 1.2, 0.8; 0.158 - 0.129 = 0.029', covers=[1.2, 0.8, 0.263, 0.322, 0.158, 0.129, 0.029, 0.25])
+lv.claim(close((1 / 3) / (2 / 9), 1.5, 1e-12) and close((1 / 3) / (1 / 9), 3, 1e-12) and close(L2(1.5), 0.585) and close(L2(3), 1.585) and close(miA(SQ), 0.918) and close(2 / 3 * L2(1.5) + 1 / 3 * L2(3), miA(SQ), 1e-12), 'l10: 2/3 x 0.585 + 1/3 x 1.585 = 0.918', covers=[2 / 3, 1 / 3, 1.5, 0.585, 1.585, 0.918])
+Jt = np.array([[.3, .1], [.2, .4]])
+lv.claim(close(miA(Jt), miA(Jt.T), 1e-12), 'l10 quiz: I(X; Y) = I(Y; X), so 0.04 both ways', covers=[0.04])
+# l11
+T0 = [[int(c) for c in r[2:]] for r in lv.files['l11-features-and-lost-information']['screens'][0]['canvas']['params']['rows']]
+lv.claim(T0[:3] == LK and sum(map(sum, LK)) == 150 and sum(r[1] for r in LK) == 75 and T0[3:5] == [[55, 20], [20, 55]] and T0[5:] == [[25, 30], [50, 45]], 'l11 table: 150 emails, 75 spam; contacts 55 to 20; links 40 to 5 and 5 to 45; attachment 25 to 30 and 50 to 45', covers=[150, 75, 55, 20, 40, 5, 45, 25, 30, 50])
+lv.claim([a + b for a, b in LK] == [45, 55, 50] and [round((a + b) / 150, 3) for a, b in LK] == [0.3, 0.367, 0.333] and close(cond, 0.672), 'l11: row shares 45/150, 55/150, 50/150 = 0.3, 0.367, 0.333; 0.672 bits left', covers=[45 / 150, 55 / 150, 50 / 150, 0.3, 0.367, 0.333, 0.503, 0.994, 0.469, 0.672])
+lv.claim(MG == [[LK[0][0] + LK[1][0], LK[0][1] + LK[1][1]], LK[2]] and sum(MG[0]) == 100 and sum(MG[1]) == 50 and close(sum(MG[0]) / 150, 2 / 3, 1e-12), 'l11 merge: 40 to 5 plus 30 to 25 gives 70 to 30 (100 emails); 5 to 45 (50); weights 2/3, 1/3', covers=[70, 30, 100, 50, 40, 25, 2 / 3, 1 / 3])
+lv.claim(close(h2(0.18), 0.680) and close(1 - 0.18, 0.82, 1e-12), 'l11: H(0.18, 0.82) = 0.680', covers=[0.82, 0.18, 0.680])
+lv.claim(SG[0][0] + SG[1][0] == 78 and SG[0][1] + SG[1][1] == 97 and [SG[0][0] + SG[3][0], SG[0][1] + SG[3][1]] == [75, 75] and [SG[1][0] + SG[2][0], SG[1][1] + SG[2][1]] == [100, 100], 'l11 bins: low 30 + 48 = 78 up, 45 + 52 = 97 down; extremes 75 to 75, middles 100 to 100 (both 50 to 50)', covers=[30, 48, 78, 45, 52, 97, 75, 100, 50])
+# l12
+lv.claim(close(miA([[2, 0], [0, 2]]), 1, 1e-12), 'l12 hook: 4 days, frequencies 0.5, 0, 0, 0.5 give 1 bit', covers=[4, 0.5])
+lv.claim(close(bias(250) / bias(1000), 4, 1e-12) and close(bias(1000) / bias(5000), 5, 1e-12) and close(bias(5000) * 20, bias(250), 1e-12) and sorted(sim) == [250, 1000, 5000] and 5000 / 250 == 20, 'l12: bias falls as 1/n: four times the days, a quarter; five times, a fifth; twenty times, a twentieth', covers=[4, 1 / 4, 5, 20, 250, 1000, 5000])
+lv.claim(2 * 250 == 500 and close(500 * LN2, 346.6, 0.05) and close(LN2, 0.6931, 5e-5) and 3 * 2 == 6, 'l12: 2n ln 2 = 500 x 0.6931 = 346.6; the k-product slip 6', covers=[500, 0.6931, 346.6, 6])
+lv.claim(round(float(sim[5000][1].mean()), 5) == 0.00201 and 2 * 5000 == 10000 and close(10000 * 0.6931, 6931, 1e-9), 'l12: weak plug-in average on 5,000 days 0.00201; 10,000 x 0.6931 = 6931', covers=[0.00201, 10000, 6931])
+lv.claim(len(sim[250][0]) == 2000 and abs(float((sim[250][0] > miA(Js)).mean()) - 0.75) < 0.05, 'l12: of 2,000 useless runs on 250 days about three quarters beat the weak signal', covers=[2000, 0.75])
+lv.claim(close(2 * 500 * 0.6931, 693.1, 1e-9) and close(3 / 693.1, bias(500, 4), 5e-6), 'l12: 2 x 500 x 0.6931 = 693.1; 3 / 693.1 = 0.00433', covers=[693.1, 1000, 500, 4])
+lv.claim(close(0.012 / 0.004, 3, 1e-9) and (6 - 1) * (2 - 1) == 5 and close(bias(250, 2), 0.0029, 5e-5) and close(bias(250, 6), 0.0144, 5e-5), 'l12: B shows three times A; bias A 0.0029, B 5 / (500 ln 2) = 0.0144', covers=[3, 0.012, 0.004, 5, 0.0029, 0.0144])
+t4 = lv.files['l12-a-signal-and-tomorrow']['screens'][9]['widget']['tests'][3]
+lv.claim(close(float(t4['expect']), (3 - 1) * (2 - 1) / (2 * 10 * LN2), 1e-12), 'l12 code test 4: (3 - 1)(2 - 1) / (2 x 10 ln 2) on the 10-day sample', covers=[10])
+lv.claim(close(bias(1000, 2), 1 / (2000 * 0.6931), 5e-7) and close(0.008 * 250 / 1000, 0.002, 1e-12), 'l12 quiz: 1 / (2,000 x 0.6931) = 0.00072; 0.008 on 250 days is 0.002 on 1,000', covers=[1000, 2000, 0.6931, 0.008, 1 / 4, 4])
+# review-3
+lv.claim(np.allclose([.12, .28, .18, .42], np.outer([.4, .6], [.3, .7]).ravel()), 'review: cells 0.12, 0.28, 0.18, 0.42 are a product table', covers=[0.12, 0.28, 0.18, 0.42])
+lv.claim(close(1.2 + 0.9 - 1.95, 0.15, 1e-12), 'review: 1.2 + 0.9 - 1.95 = 0.15', covers=[1.2, 0.9, 1.95, 0.15])
+lv.claim(close(800 * LN2, 554.5, 0.05) and close(5 / 554.5, bias(400, 6), 5e-6) and (6 - 1) * (2 - 1) == 5, 'review: 5 / (800 x 0.6931) = 5 / 554.5 = 0.0090', covers=[400, 5, 800, 0.6931, 6, 554.5])
+lv.claim(close(H([2 / 3, 1 / 3]), 0.918), 'review: H(2/3, 1/3) = 0.918', covers=[2 / 3, 1 / 3, 0.918])
+lv.claim(close(bias(300, 4), 0.0072, 5e-5) and close(0.010 - bias(300, 4), 0.0028, 5e-5) and 2 * 300 == 600, 'review: 3 / (600 x 0.6931) = 0.0072, leaving 0.0028', covers=[300, 4, 600, 0.6931, 0.0072, 0.0028, 0.010])
+F5 = [[30, 20], [15, 10], [40, 10], [10, 30], [25, 25]]
+F4 = [[45, 30]] + F5[2:]
+lv.claim(close(miA(F5), miA(F4), 1e-12) and close(45 / 75, 0.6, 1e-12), 'review: merging two buckets with the same 60 to 40 split leaves I unchanged (0.21 stays 0.21)', covers=[60, 40, 0.21])
+# homework-3
+cl = [t['call'] for t in lv.files['homework-3']['items'][1]['widget']['tests']]
+lv.claim('null_mi_quantile(250, 3, 2, 200, 0.95, 1)' in cl[1] and 'null_mi_quantile(1000, 3, 2, 200, 0.5, 2)' in cl[3] and cl[5].count('null_mi_quantile(250, 3, 2, 50, 0.9, 7)') == 2 and 'null_mi_quantile(2, 2, 2, 200, 0.999, 1)' in cl[6], 'homework code: the 95th percentile on 250 days, the median on 1,000, the same seed run twice, 200 runs in test 7', covers=[95, 250, 1000, 2, 200])
+lv.claim(close(bias(1000) / bias(250), 1 / 4, 1e-12), 'homework test-4: 1,000 days, about a quarter of the 250-day median', covers=[1 / 4])
+lv.claim(round(float(np.quantile(sim[250][0], 0.95)), 3) == 0.018, '250-day null 95th percentile 0.018', covers=[0.018])
+r5 = random.Random(5)
+sg5 = [r5.randrange(3) for _ in range(500)]
+rt5 = [r5.gauss(0, 0.01) for _ in range(500)]
+yy5 = [1 if x > 0 else 0 for x in rt5]
+J5 = np.zeros((3, 2)); np.add.at(J5, (sg5, yy5), 1)
+lv.claim(round(miA(J5), 4) == 0.0030 and round(miA(J5) - bias(500), 4) == 0.0001 and abs(miA(J5) - bias(500)) < 0.008, f'homework seeded 500-day sample: plug-in {miA(J5):.5f}, corrected {miA(J5) - bias(500):.5f}', covers=[0.0030, 0.0001, 500])
+# problems-3
+OFa = np.array(OF)
+lv.claim(OFa.sum() == 200 and OFa[1].sum() == 100 and OFa[:, 2].sum() == 80 and OFa[1, 2] == 50, 'problems: 200 hours; B row 100; rises 30 + 50 = 80', covers=[200, 100, 80, 50])
+lv.claim(close(s2(0.2), 2.322) and close(s2(0.4), 1.322) and close(0.4 * s2(0.4), 0.529) and close(0.2 * s2(0.2), 0.464) and close(H([.2, .4, .4]), 1.522), 'problems: 0.2 x 2.322 + 2 x 0.4 x 1.322 = 1.522', covers=[2.322, 1.322, 0.529, 0.464, 1.522])
+lv.claim([round(p * s2(p), 3) for p in (OFa / 200).ravel()] == [0.411, 0.464, 0.411, 0.216, 0.464, 0.5] and close(H(OFa / 200), 2.466), 'problems: cell terms 0.411, 0.464, 0.411, 0.216, 0.464, 0.5 = 2.466', covers=[0.411, 0.216, 0.464, 0.5, 2.466])
+lv.claim(close(bias(200, 2, 3) / bias(200, 2, 2), 2, 1e-12) and close(2 * 200 * 0.6931, 277.2, 0.05) and 2 * 200 == 400, 'problems: bias (2 - 1)(3 - 1) / (400 ln 2); 2 x 200 x 0.6931 = 277.2; three outcomes double it', covers=[400, 0.6931, 277.2, 2])
+lv.claim(close(0.05 * 0.8, 0.04, 1e-12) and close(0.95 * 0.2, 0.19, 1e-12) and close(0.04 + 0.19, 0.23, 1e-12) and close(h2(0.23), 0.778) and close(1 - 0.23, 0.77, 1e-12), 'problems relay: 0.04 + 0.19 = 0.23; H(0.23, 0.77) = 0.778', covers=[0.04, 0.19, 0.23, 0.77, 0.778])
+
 
 lv.check_wrongs()
 lv.report()
