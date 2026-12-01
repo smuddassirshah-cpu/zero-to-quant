@@ -187,3 +187,59 @@ The l8 failure is the tool, not the content: the pytest widget at `screens[7]` c
 - Voice and playthrough: not run. This audit edits no content.
 
 Inbox: 3 bullets appended blind under "Raised later (audit backtest 1-3 r1)".
+
+## Fix pass
+
+Opus fixer, branch `fix-s15-backtest-1-3` from base 4c1ac92; first fix commit f007cd2. Every finding was checked independently before it was applied. Code findings were replayed under Pyodide through `grade-all --code --file`: each line's mistake is now recorded on its widget as a `mutants` entry (57 in 16 widgets), so grade-all asserts the test it first fails. Text edits were made in place, keeping each file's own indentation.
+
+1. fixed differently | l9 `screens[2].prose` now defines the ratio on the excess return and its sd, then says the course's backtests take the risk-free rate as 0; `summary.ideas[0]` says the same. Basis: Sharpe (1994), ex-post ratio as mean over sd of the differential return against the riskless asset; Bacon, *Practical Portfolio Performance Measurement and Attribution* (Sharpe ratio section). The course's `sharpe` (l9 s9, and its copies in l6, l11, l12, l13 to l16, homework-3) takes raw returns, so rate 0 is what the code does. Later uses checked and consistent with that: l9 s3, s9 to s11 and the formula note, l10 s3, l12 s3 (information ratio on the excess over the benchmark), l14 scale invariance, review-3, homework-3.
+2. fixed | "not 337". Basis: the concepts script recomputes 337 disagreeing bars of 1,260 with a `shift(-1)` in `vector_targets(close, 3)`.
+3. fixed differently | Basis: on `make_bars()` the £10m book's median order is 200,000 shares against a median volume of 1.99m (10.05%), so a 10% cap binds on about half the days; rerun: 52.3% of 612 orders. New text keeps the 200,000 (asserted by `backtest-L2-numbers.py`) and says to read the £10m results as uncapped, not "optimistic": whether capped fills would raise or lower the P&L is not established.
+4. fixed differently | `test-5` deleted; new `test-1` says a shorter slice "hides today's bar" rather than "lags a day". Basis: `iloc[: t + 2]`, the whole frame and `iloc[:t]` all first fail test 1 under Pyodide (mutants recorded).
+5. fixed | `test-7` deleted. Basis: NaN targets first fail test 1 (Pyodide).
+6. fixed | `test-5` deleted, `test-1` added. Basis: `shift(-1)` and `shift(1)` first fail test 1 (Pyodide).
+7. fixed | `test-2` deleted. Basis: the close-alone high check passes tests 1 and 2 (clean bars have high at or above the close). I also tried `<=` on the high, `>=` on the low and calendar-day gaps: none reaches test 2.
+8. fixed | Basis: a file name without dates first fails test 1, the folder listing (Pyodide).
+9. fixed | Basis: NaN signals first fail test 1 (Pyodide).
+10. fixed | Basis: the flip mistake first fails test 1, which holds +10,000 to −10,000 (Pyodide).
+11. fixed differently | `test-1` also names the cost sign. Basis: both `abs(qty)` in the cash line and `- cost` first fail test 1 (Pyodide).
+12. fixed | Basis: the last-row fill first fails test 1, whose orders end with a last-row order (Pyodide).
+13. fixed | Basis: moving cash and shares by hand, not through `pf.fill`, first fails test 5 (Pyodide); a wrong price first fails test 1.
+14. fixed | Basis: the signal row's open first fails test 1 (Pyodide).
+15. fixed | Basis: ignoring `cash0` first fails test 1 (Pyodide); no recorded mistake reaches test 3.
+16. fixed | Basis: a negative cost on a sale first fails test 4, whose line already says `abs(qty)` (Pyodide).
+17. fixed | Basis: dropping the column's `h` first fails test 1, whose line names it (Pyodide).
+18. fixed | Basis: fees left out first fail test 1 (Pyodide).
+19. fixed | Basis: a sale's price moved up first fails test 1, which holds a sale (Pyodide).
+20. fixed | `test-3` deleted; hidden test 9 and `test-9` added as proposed. Basis: under Pyodide the model gives False, `rtol=0.05` and `np.allclose`'s default tolerance both first fail test 9; the starter fails.
+21. fixed | Basis: marking before the fill first fails test 2 (Pyodide).
+22. fixed differently | `test-1` as proposed, second sentence split in two for the voice target. Basis: the loop reading the next close first fails test 1 (Pyodide).
+23. fixed | Basis: a channel shifted forward first fails test 2 (Pyodide).
+24. fixed | Basis: impact on buys only first fails test 1 (Pyodide).
+25. fixed differently | Tests 12 and 13 as proposed, plus a `test-13` line for the low side. Basis: under Pyodide the model passes, the starter fails, the close-alone high check first fails 12 and a close-alone low check (which passes all 11 old tests) first fails 13.
+26. fixed | Basis: under Pyodide the model passes test 9 (2021-12-31); dates in the name but not passed to `fetch` first fails test 9.
+27. fixed differently | Test 8 as proposed, my own line ("passed the cut form by chance"). Basis: under Pyodide the model gives False and the cut-only check first fails test 8. The padded engine differs from the full run only in row 249's target, which happens to match at cut 250; the noise flips it.
+28. fixed differently | Both texts as proposed, and `quiz[2].feedback.correct` "An empty comparison always agrees" became "catches nothing". Basis: `lookahead_check(honest_engine, make_bars(500), 0)` raises `IndexError` (`orders.iloc[0]` on no rows); at `cut = len(bars)` even engine C passes (script).
+29. fixed differently | "For independent, normally distributed returns". Basis: Lo (2002) derives $(1 + SR^2/2)/T$ for IID normal returns; non-normal IID returns add skew and kurtosis terms (Mertens 2002), and autocorrelation changes it again (Lo, section on non-IID returns).
+30. fixed | Basis: `max_drawdown` of a flat curve is 0, so the solution's `calmar` returns `math.inf` (read and run).
+31. fixed differently | Conditioned on the hypothesis: "If −12% is typical for this edge, about half of such paths fall further ... roughly one in four". Basis: my own Monte Carlo (seed 2026, 20,000 five-year daily paths, vol set so the median maximum drawdown is −12%): P(deeper than −12%) 0.49, P(reach −15%) 0.26, 0.23, 0.22 at Sharpe 0.5, 1, 1.5.
+32. fixed | Both texts as proposed. Basis: rerun on seeds 1 to 40 with the course's `capacity_table`: £10,000 net Sharpe −0.90 to 1.23, positive on 23; £1m negative on 39. "Within noise": a five-year Sharpe has standard error about $1/\sqrt{5} = 0.45$.
+33. fixed differently | `options[3].why` as proposed; `screens[9].explain` says the Sharpes "differ", not "differ a little" (0.195 against 0.269 net). Basis: script B reproduces 0.60 (change over £1m) and 0.66 (`pct_change`) for the gross rule.
+34. fixed | Basis: the fill at row 4 happens on the full frame and not on its first five rows (script B), so the repair must run before the loop.
+35. fixed | Basis: under the square-root law a metaorder over $T$ days costs $\sigma\sqrt{T}\sqrt{Q/(VT)} = \sigma\sqrt{Q/V}$, independent of $T$ (Tóth et al. 2011); 63 bp a slice assumes full decay between days.
+
+Counts: fixed 24, fixed differently 11, disputed 0.
+
+Keys and slips changed: none. The only figure changed is the "412" in a `why` line (now 337, recomputed by the script and stated in the prose).
+
+Hidden tests added (existing tests unchanged): l2 `screens[5]` tests 12 and 13, l2 `screens[8]` test 9, l8 `screens[4]` tests 8 and 9. Each was confirmed under Pyodide: model passes, starter fails, the named wrong program first fails it. `how` counts updated (13, 9, 9).
+
+Checks updated: in `backtest-L1-3-concepts.py` the conditional checks for findings 3, 28, 31, 32 and 34 now also test the corrected sentences against the recomputation; the l12 convention check now reads the JSON with `£` unescaped (a script fault: `json.dumps` escaped it, so no fix could pass). `backtest_L1_3_mutants.py` targets now name the lines that carry each mistake, plus one mutant for test 13.
+
+Gates at f007cd2:
+- Concepts script with mutants (Pyodide): 505 checks, 0 failed, exit 0.
+- `run-number-scripts --changed 4c1ac92`: 21 of 21 passed; `--only backtest` 7 of 7.
+- Validator: 0 errors, 6,509 warnings, the same set as base 4c1ac92.
+- Voice (35): 0 and 0.
+- `grade-all --code --file`, every edited code file: 0 failures, except the known l8 `screens[7]` pytest widget (solution-fails, examples-fail: no numpy in node), unchanged and not edited.
+- Playthrough of all 14 changed files (l1 to l12, homework-1, homework-2), desktop and `--mobile`: 28 runs, all passed, 0 browser relaunches. The l8 runs (13 checks each) play `screens[7]`, the pytest widget that cannot start under node, with its model solution in the browser: green, so that widget is checked there, not by grade-all.
