@@ -336,6 +336,37 @@ def rounds_bits(n):
 for n, r in [(8, 3), (1024, 10), (1_000_000, 20), (4096, 12), (256, 8), (512, 9), (2048, 11), (32, 5), (64, 6), (16, 4)]:
     lv.claim(A.debate_rounds(n) == r == rounds_bits(n) == math.ceil(math.log2(n)), f'{n} numbers: {r} rounds by loop, bit length and log2', covers=[n, r])
 lv.claim(2 ** 19 == 524288 and 2 ** 20 == 1048576, '2^19 and 2^20', covers=[524288, 1048576])
+# audit fix pass, Finding 2: ceil(log2 n) rounds is the most a halving debate takes; it is exact only when n is a power of two.
+# Route A: the module's debate_sum with a false number planted at every position. Route B: the leaves of the halving tree by depth,
+# against the closed form (2^c - n leaves one round sooner, 2(n - 2^f) at c = ceil(log2 n)).
+def _debate_rounds_all(n):
+    t = list(range(n))
+    return sorted(A.debate_sum(t, t[:i] + [t[i] + 1] + t[i + 1:], t)[2] for i in range(n))
+
+
+def _leaf_depths(n):
+    out, stack = {}, [(0, n, 0)]
+    while stack:
+        lo, hi, d = stack.pop()
+        if hi - lo == 1:
+            out[d] = out.get(d, 0) + 1
+        else:
+            mid = (lo + hi) // 2
+            stack += [(lo, mid, d + 1), (mid, hi, d + 1)]
+    return out
+
+
+_ok = True
+for _n in (8, 12, 100, 1000, 1024):
+    _rs, _c = _debate_rounds_all(_n), math.ceil(math.log2(_n))
+    _pow2 = _n & (_n - 1) == 0
+    _ld = _leaf_depths(_n)
+    _ok = _ok and max(_rs) == _c and (min(_rs) == _c) == _pow2 and {r: _rs.count(r) for r in set(_rs)} == _ld
+lv.claim(_ok, 'l10 screens[9]: debate_sum takes at most ceil(log2 n) rounds, exactly that wherever the error is only for powers of two (8, 12, 100, 1,000, 1,024)')
+_ld6 = _leaf_depths(10 ** 6)
+lv.claim(_ld6 == {19: 2 ** 20 - 10 ** 6, 20: 2 * (10 ** 6 - 2 ** 19)} and max(_ld6) == math.ceil(math.log2(10 ** 6)) == lv.files[L10]['screens'][9]['widget']['answer'],
+         f'l10 screens[9]: with a million numbers {_ld6[19]:,} positions take 19 rounds and {_ld6[20]:,} take 20; a judge must allow 20',
+         covers=[20, 19, 10 ** 6, 524288])
 lv.claim(abs(math.log2(1_000_000) - 19.93) < 0.005, 'log2 of a million about 19.93', covers=[19.93])
 lv.claim(A.debate_rounds(1024, 4) == 5 and A.debate_rounds(125, 5) == 3 and math.ceil(math.log(125, 5)) == 4, 'k-way rounds, and the float trap at 125 in fives')
 TRUTH = [7, 3, 9, 4, 6, 2, 8, 5]
