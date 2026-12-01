@@ -93,12 +93,17 @@ for name, code in BUGS.items():
     first = [i + 1 for i, x in enumerate(r) if x is not True]
     check(f'bug "{name}" caught', bool(first), f'fails tests {first}')
 
-# byKey lines: each names a slip that fails at that test
-for k, name in (('test-4', 'no skip (window ends at t)'), ('test-5', 'no listed-today check'),
-                ('test-7', 'look-ahead (shift the wrong way)'), ('test-8', 'ties by order'),
-                ('test-6', 'window starts a month early')):
+# byKey lines: each names slips whose FIRST failing test is that test (audit alpha 1-3, finding 12: the page shows
+# only the first failing test's line, so the old test-4 to test-7 lines were moved to test-2)
+for k, names in (('test-1', ('raw rank, not divided',)),
+                 ('test-2', ('no skip (window ends at t)', 'no listed-today check', 'look-ahead (shift the wrong way)', 'window starts a month early')),
+                 ('test-8', ('ties by order',))):
     check(f'byKey {k} present', k in item['feedback']['byKey'])
-    check(f'bug "{name}" fails {k}', run_tests(BUGS[name])[int(k[5:]) - 1] is not True)
+    for name in names:
+        r = run_tests(BUGS[name]); first = next((i + 1 for i, x in enumerate(r) if x is not True), 0)
+        check(f'bug "{name}" first fails {k}', first == int(k[5:]), f'first fails test {first}')
+for k in ('test-4', 'test-5', 'test-6', 'test-7'):
+    check(f'byKey {k} absent (no slip reaches it first)', k not in item['feedback']['byKey'])
 
 # figures stated in the item and the explain text
 ns = {}; exec(w['prelude'], ns)

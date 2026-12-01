@@ -524,16 +524,46 @@
       "compare": "equal"
      }
     ],
-    "how": "Check runs 12 hidden tests on `months()` and on a seeded 30-share panel, compared with ==. The first run loads pandas, which takes 10 to 20 seconds; later runs are quick."
+    "how": "Check runs 12 hidden tests on `months()` and on a seeded 30-share panel, compared with ==. The first run loads pandas, which takes 10 to 20 seconds; later runs are quick.",
+    "mutants": [
+     {
+      "source": "import pandas as pd\n\ndef momentum_pct(px, lookback=12, skip=1):\n    mom = px.shift(skip) / px.shift(lookback) - 1      # return from t-lookback to t-skip\n    mom = mom.where(px.notna())                         # listed at t\n    return mom.rank(axis=1)                   # across shares, ties averaged\n",
+      "test": 1,
+      "symptom": "ranks, not percentiles"
+     },
+     {
+      "source": "import pandas as pd\n\ndef momentum_pct(px, lookback=12, skip=1):\n    mom = px / px.shift(lookback) - 1      # return from t-lookback to t-skip\n    mom = mom.where(px.notna())                         # listed at t\n    return mom.rank(axis=1, pct=True)                   # across shares, ties averaged\n",
+      "test": 2,
+      "symptom": "no skip"
+     },
+     {
+      "source": "import pandas as pd\n\ndef momentum_pct(px, lookback=12, skip=1):\n    mom = px.shift(skip) / px.shift(lookback) - 1      # return from t-lookback to t-skip\n    pass                         # listed at t\n    return mom.rank(axis=1, pct=True)                   # across shares, ties averaged\n",
+      "test": 2,
+      "symptom": "a score with no price at t"
+     },
+     {
+      "source": "import pandas as pd\n\ndef momentum_pct(px, lookback=12, skip=1):\n    mom = px.shift(skip) / px.shift(lookback + 1) - 1      # return from t-lookback to t-skip\n    mom = mom.where(px.notna())                         # listed at t\n    return mom.rank(axis=1, pct=True)                   # across shares, ties averaged\n",
+      "test": 2,
+      "symptom": "a window one month early"
+     },
+     {
+      "source": "import pandas as pd\n\ndef momentum_pct(px, lookback=12, skip=1):\n    mom = px.shift(-skip) / px.shift(lookback) - 1      # return from t-lookback to t-skip\n    mom = mom.where(px.notna())                         # listed at t\n    return mom.rank(axis=1, pct=True)                   # across shares, ties averaged\n",
+      "test": 2,
+      "symptom": "a later price"
+     },
+     {
+      "source": "import pandas as pd\n\ndef momentum_pct(px, lookback=12, skip=1):\n    mom = px.shift(skip) / px.shift(lookback) - 1      # return from t-lookback to t-skip\n    mom = mom.where(px.notna())                         # listed at t\n    return mom.rank(axis=1, pct=True, method=\"min\")                   # across shares, ties averaged\n",
+      "test": 8,
+      "symptom": "ties given the lowest rank"
+     }
+    ]
    },
    "feedback": {
     "correct": "Each month's score uses prices up to a month before, ranked across the shares listed that month.",
     "generic": "Some tests failed. Read the first failing test against the rules above.",
     "byKey": {
-     "test-4": "Test 4 is the last month, when B jumped 30%. The window ends `skip` months back, so that jump is not in it.",
-     "test-5": "Test 5 follows D after its last price in December. A share with no price at $t$ gets no score.",
-     "test-6": "Test 6 asks when C, listed in June, first scores with `lookback=3`. The window starts at the month end `lookback` months back, not one before it.",
-     "test-7": "Test 7 triples A's prices from November. No score up to October may change.",
+     "test-1": "Test 1 reads one month. Rank across the shares on each date, `axis=1`, as percentiles with `pct=True`, the strongest highest.",
+     "test-2": "Test 2 reads every month. The window runs from `lookback` to `skip` months back. A share with no price at $t$ has no score, and nothing after $t$ is used.",
      "test-8": "Test 8 gives A and E the same momentum. Tied shares share the average of their ranks."
     }
    },

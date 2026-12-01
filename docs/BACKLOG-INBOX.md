@@ -561,3 +561,6 @@ Raised later (audit arma 1-3-r1):
 Raised later (audit backtest r2):
 - `grade-all.mjs --code --strict-feedback` checks `byKey.test-N` lines only on widgets that have authored `mutants`. A widget with `test-N` lines and no mutants passes silently (backtest l2 `screens[2]`, l3 `screens[5]`, l7 `screens[7]`, homework-1 `items[1]`, homework-2 `items[1]` and `items[9]`). Make that a failure (`feedback-unchecked`) under `--strict-feedback`: it would have caught audit-backtest-1-3-r2 finding 1.
 - `grade-all.mjs --code` with several `--file` and `--jobs 4`: when the l8 `screens[7]` pytest widget stops Pyodide (`fsync` fd error), every later widget on that worker reports `solution-fails` ("Pyodide already fatally failed"), 44 false failures in one run. Restart the worker after a fatal error, or skip pytest widgets in node with a named note.
+
+Raised later (audit alpha 1-3-fix):
+- `grade-all --code` checks byKey reachability against `mutants` (1269) only in the `ai` strand. The alpha concept audit found 20 `byKey.test-N` lines in eight code widgets that no named mistake reaches first; the fix recorded 42 `mutants` there. Extend the `feedback-unreachable` and `feedback-missing` warnings to every course whose widget has `mutants`, so a stage 2 code course gets the same check.

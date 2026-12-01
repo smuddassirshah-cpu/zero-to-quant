@@ -1793,9 +1793,22 @@
       "call": "momentum_12_1(p['ret']).shape",
       "expect": "(300, 30)",
       "compare": "equal"
+     },
+     {
+      "setup": "r = pd.DataFrame({'A': [0.01] * 260, 'B': [0.01] * 250 + [np.nan] * 10}, index=pd.bdate_range('2020-01-01', periods=260))",
+      "call": "bool(np.isnan(momentum_12_1(r)['B'].iloc[-1]))",
+      "expect": "True",
+      "compare": "equal"
      }
     ],
-    "how": "Check runs 8 hidden tests: two hand-made shares, the NaN rows before 200 returns exist, and short windows passed as arguments. A spy changes the last returns and checks the signal before them does not move, and the rest use `make_panel(30, 300, 5)`, already defined. The first run loads NumPy and pandas, which takes about 15 seconds."
+    "how": "Check runs 9 hidden tests: two hand-made shares, the NaN rows before 200 returns exist, and short windows passed as arguments. A spy changes the last returns and checks the signal before them does not move, and the rest use `make_panel(30, 300, 5)`, already defined. The last stops one share's returns for its final 10 days. The first run loads NumPy and pandas, which takes about 15 seconds.",
+    "mutants": [
+     {
+      "source": "import numpy as np\nimport pandas as pd\n\ndef momentum_12_1(ret, lookback=252, skip=21, min_periods=200):\n    logret = np.log1p(ret)\n    window = lookback - skip          # 231 days: t-251 .. t-21\n    total = logret.rolling(window, min_periods=min_periods).sum()\n    mom = total.shift(skip)           # row t now ends at t - skip\n    return mom     # no signal for a share not listed today\n",
+      "test": 9,
+      "symptom": "a signal for a share with no return today"
+     }
+    ]
    },
    "hints": [
     {

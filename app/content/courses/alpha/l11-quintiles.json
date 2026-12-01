@@ -600,9 +600,21 @@
             "call": "quantile_returns(rev.iloc[::5], fwd5.iloc[::5], 10).shape[1]",
             "expect": "10",
             "compare": "equal"
+          },
+          {
+            "call": "len(quantile_returns(qsig.iloc[:, :5], qfwd.iloc[:, :5]))",
+            "expect": "1",
+            "compare": "equal"
           }
         ],
-        "how": "Check runs 7 hidden tests: the ten-share date, a second date with only four shares (skipped) and a tie at a cut point. Reversal on a small seeded panel (30 shares, 300 days, seed 5) is checked every fifth day, with quintiles and deciles. Returns are rounded to 6 places. The first run loads NumPy and pandas, which takes about 15 s."
+        "how": "Check runs 8 hidden tests: the ten-share date, a second date with only four shares (skipped) and a tie at a cut point. Reversal on a small seeded panel (30 shares, 300 days, seed 5) is checked every fifth day, with quintiles and deciles. The last keeps five of the ten shares, exactly $q$, so the date still counts. Returns are rounded to 6 places. The first run loads NumPy and pandas, which takes about 15 s.",
+        "mutants": [
+          {
+            "source": "import numpy as np\nimport pandas as pd\n\ndef quantile_returns(signal, fwd, q=5):\n    both = signal.notna() & fwd.notna()\n    r = signal.where(both).rank(axis=1)        # 1 to n on each date, ties averaged\n    n = both.sum(axis=1)                       # shares on each date\n    bucket = np.ceil(r.mul(q).div(n, axis=0))  # ceil(q * r / n), row by row\n    qr = pd.DataFrame({k: fwd.where(bucket == k).mean(axis=1)\n                       for k in range(1, q + 1)})\n    return qr[n > q]                          # only dates with at least q shares\n",
+            "test": 8,
+            "symptom": "a date with exactly q shares skipped"
+          }
+        ]
       },
       "hints": [
         {
@@ -967,9 +979,22 @@
             "call": "spread_stats(quantile_returns(rev.iloc[::5], fwd5.iloc[::5]), 52)",
             "expect": "{'mean': 0.002309, 'sd': 0.025132, 'sharpe': 0.6626, 'monotone': False}",
             "compare": "equal"
+          },
+          {
+            "setup": "qf = pd.DataFrame([[0.0, 0.01, 0.01, 0.02, 0.03], [0.0, 0.01, 0.01, 0.02, 0.04]], columns=[1, 2, 3, 4, 5])",
+            "call": "spread_stats(qf)['monotone']",
+            "expect": "False",
+            "compare": "equal"
           }
         ],
-        "how": "Check runs 5 hidden tests: a bumpy table whose spread is large but whose Q2 sits below Q1, and a steady staircase with weekly periods. It also checks the flag's type (a plain `bool`) and reversal's weekly quintiles on the small seeded panel. Dicts must match exactly after rounding. `quantile_returns` is already defined. The first run loads NumPy and pandas, which takes about 15 s."
+        "how": "Check runs 6 hidden tests: a bumpy table whose spread is large but whose Q2 sits below Q1, and a steady staircase with weekly periods. It also checks the flag's type (a plain `bool`) and reversal's weekly quintiles on the small seeded panel. The last has two buckets with the same mean, which is not a rise. Dicts must match exactly after rounding. `quantile_returns` is already defined. The first run loads NumPy and pandas, which takes about 15 s.",
+        "mutants": [
+          {
+            "source": "import numpy as np\n\ndef spread_stats(qr, periods_per_year=12):\n    q = qr.columns.max()\n    s = (qr[q] - qr[1]).dropna()               # top minus bottom on each date\n    m = qr.mean()                              # each bucket's mean return\n    return {\"mean\": round(float(s.mean()), 6),\n            \"sd\": round(float(s.std(ddof=1)), 6),\n            \"sharpe\": round(float(s.mean() / s.std(ddof=1) * np.sqrt(periods_per_year)), 4),\n            \"monotone\": bool((m.diff().dropna() >= 0).all())}\n",
+            "test": 6,
+            "symptom": "a flat step counted as a rise"
+          }
+        ]
       },
       "hints": [
         {
@@ -1178,7 +1203,7 @@
         }
       },
       "explain": {
-        "text": "Cut points from all 47 months contain values nobody knew in December 2019: look-ahead in the breakpoints. They also let the bucket sizes follow the market: in strong years most shares clear the top cut, so the top bucket fills with ordinary shares and the spread shrinks. Sorting within each date keeps every bucket at a fifth of that date's shares."
+        "text": "Cut points from all 47 months contain values nobody knew in December 2019: look-ahead in the breakpoints. They also let the bucket sizes follow the market, so in strong years most shares clear the top cut; sorting within each date keeps every bucket at a fifth. Here the Sharpe fell to 1.10, but on fresh seeds it falls only about half the time: the fault is the look-ahead, not a lower Sharpe."
       }
     },
     {
