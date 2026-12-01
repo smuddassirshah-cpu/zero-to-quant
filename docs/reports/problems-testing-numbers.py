@@ -366,8 +366,8 @@ if L2 is not None:
     t = sp.Rational(4, 10) / se
     num(L2, 'p-tyre-brands', 2, t, wt, {'carried': sp.Rational(4, 10) / sp.Rational(2221, 10000), 'over-variance': sp.Rational(4, 10) / (va + vb)})
     ok(abs(0.4 / 0.1587 - 2.5198) < 0.001, 'p-tyre-brands p2: printed 0.1587 stays in the band')
-    ok(round(Phi(2.52), 4) == 0.9941, 'p-tyre-brands: Phi(2.52)')
-    p2 = 2 * (1 - sp.Rational(9941, 10000))
+    ok(round(Phi(2.52), 5) == 0.99413 and '\\Phi(2.52) = 0.99413' in L2['p-tyre-brands']['parts'][2]['question'], 'p-tyre-brands: Phi(2.52), printed to 5 places')
+    p2 = 2 * (1 - sp.Rational(99413, 100000))
     num(L2, 'p-tyre-brands', 3, p2, 2 * stats.norm.sf(float(t)), {'one-sided': p2 / 2, 'inside': 1 - p2}, agree=0.0001, round_tol=0.0001)
     pick(L2, 'p-tyre-brands', 4, 'right')
 
