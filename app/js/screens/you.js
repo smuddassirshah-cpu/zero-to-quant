@@ -325,13 +325,19 @@
       /* =====================================================================
          Capstone (ENGINE-BACKLOG 566): read-only records, one per role, the learner's role first. The reviewer fills content/capstones.json.
          ===================================================================== */
-      const ROLE_NAME = { trader: 'Trader', researcher: 'Researcher', developer: 'Developer', strats: 'Strats', 'strats-deriv': 'Strats (derivatives)' };
+      const ROLE_NAME = { trader: 'Trader', researcher: 'Researcher', developer: 'Developer', strats: 'Strats', 'strats-deriv': 'Strats (derivatives)', 'ml-research': 'ML research' };
       const capstoneHTML = () => {
         const own = C.readiness.roleKey(S.profile.get().track);
         const order = ['trader', 'researcher', 'developer', 'strats', 'strats-deriv'];
         const roles = order.includes(own) ? [own, ...order.filter(r => r !== own)] : order;
         const link = (u) => (/^https:\/\//.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u.replace(/^https:\/\//, ''))}</a>` : esc(u));
+        const ai = C.readiness.aiCapstone();
         const row = (k, v) => `<div class="yu-cp-r"><dt class="t-caption muted">${k}</dt><dd class="t-body">${v || '<span class="muted">Not recorded</span>'}</dd></div>`;
+        const fields = (rec) => `<dl class="yu-cp-d">${row('Project', esc(rec.project || ''))}${row('Repo', rec.repo ? link(rec.repo) : '')}${row('Reviewer', esc(rec.reviewer || ''))}${row('Date', esc(rec.date || ''))}${row('Rerun from clean', esc(rec.rerun || ''))}${row('External', rec.external === true ? 'Yes' : 'No')}${row('Defence notes', esc(rec.defence || ''))}</dl>`;
+        const aiRow = !ai.shown ? '' : `<li class="yu-cp yu-cp-ai" data-role="ml-research">
+              <div class="yu-cp-h"><span class="t-label">${ROLE_NAME['ml-research']}: AI strand, optional</span>
+                <span class="chip ${ai.done ? 'correct' : 'notyet'}">${ai.done ? 'Done' : 'Not done'}</span></div>
+              ${fields(ai.record || {})}</li>`;
         return `<div class="yu-card-h"><div><h2 class="t-h1" id="yu-cp-h">Capstone</h2>
             <p class="t-caption secondary">A role is ready only with its required levels met and an external capstone, rerun from clean and reviewed. The reviewer fills these records in <code>content/capstones.json</code>.</p></div></div>
           <ul class="yu-cp-list">${roles.map(r => {
@@ -340,7 +346,7 @@
             return `<li class="yu-cp${r === own ? ' is-own' : ''}" data-role="${r}">
               <div class="yu-cp-h"><span class="t-label">${ROLE_NAME[r]}${r === own ? ' (your role)' : ''}</span>
                 <span class="chip ${done ? 'correct' : 'notyet'}">${label}</span></div>
-              <dl class="yu-cp-d">${row('Project', esc(rec.project || ''))}${row('Repo', rec.repo ? link(rec.repo) : '')}${row('Reviewer', esc(rec.reviewer || ''))}${row('Date', esc(rec.date || ''))}${row('Rerun from clean', esc(rec.rerun || ''))}${row('External', rec.external === true ? 'Yes' : 'No')}${row('Defence notes', esc(rec.defence || ''))}</dl></li>`; }).join('')}</ul>`;
+              ${fields(rec)}</li>`; }).join('')}${aiRow}</ul>`;
       };
 
       /* =====================================================================

@@ -3178,3 +3178,10 @@ Status block (engine pass AO part 3):
 - 1413: error since session AP (five AI files fixed; backtest homework-3 waived to a warning by `HIDDEN_COUNT_WAIVED` in `tools/validate.mjs` until the audit session fixes it). Earlier: done as a warning (`[hidden-count]`): six merged files miss by one (backtest homework-3, gpt l7 and l12, interp l1, representations l12, sequence l13), so an error would break the build; raise to an error once a content pass fixes them. `tools/validate.mjs` (`hiddenCount`, cumulative parts), `tools/test-validate-hidden-count.mjs` (CI `validate-tests`). AUTHORING section 7.
 - 999: done (raised to Should). `js/engine/grade.js` (`parseNum`), `tools/test-answer-forms.mjs`; `tools/grade-regression.mjs` before and after: 53,134 authored texts, 0 outcomes changed. AUTHORING section 3.
 - 1414 to 1436: open.
+
+Raised in engine pass AP (AI strand; numbered 1437 because 1414 to 1436 were taken by pass AO part 3):
+
+1437. [Should] An AI capstone record (PLAN 8 A12): role `ml-research` in `content/capstones.json`, project `ai-papers` or `equivalentOf: "ai-papers"`; outside role readiness and `tracks`; shown on the You Capstone card only while the AI strand is.
+
+Status block (engine pass AP, capstone):
+- 1437: done. `tools/capstone-rules.mjs` (`ROLE_PROJECT`, `AI_CAPSTONE_ROLES`), `tools/validate.mjs` (`roleIds` skips AI roles), `tools/write-capstones.mjs`, `content/capstones.json` (one blank record), `js/content.js` (`readiness.aiCapstone`), `js/screens/you.js`, `tools/playthrough.mjs` (capstone route: strand on and off), `tools/test-validate-ml-research.mjs` and `tools/test-validate-capstone.mjs` (CI `validate-tests`). AUTHORING section 15.

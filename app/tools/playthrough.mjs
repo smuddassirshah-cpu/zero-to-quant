@@ -2836,10 +2836,15 @@ const main = async () => {
         const today = await page.evaluate(() => (document.querySelector('.screen-today') || document.body).innerText);
         if (/\bready\b/i.test(today)) fails.push(`Today says "ready" for a fresh profile: ${(today.match(/.{0,30}\bready\b.{0,20}/i) || [''])[0].replace(/\s+/g, ' ')}`);
         await go('you'); await page.waitForTimeout(400);
-        const you = await page.evaluate(() => { const c = document.querySelector('[data-card="capstone"]'); return { has: !!c, text: c ? c.innerText : '', roles: c ? [...c.querySelectorAll('.yu-cp')].map(n => n.dataset.role) : [], wide: document.documentElement.scrollWidth > window.innerWidth + 1, vw: window.innerWidth }; });
+        const you = await page.evaluate(() => { const c = document.querySelector('[data-card="capstone"]'); return { has: !!c, text: c ? c.innerText : '', roles: c ? [...c.querySelectorAll('.yu-cp')].map(n => n.dataset.role) : [], aiText: c && c.querySelector('.yu-cp-ai') ? c.querySelector('.yu-cp-ai').innerText : null, wide: document.documentElement.scrollWidth > window.innerWidth + 1, vw: window.innerWidth }; });
         if (!you.has) fails.push('the You screen has no Capstone card');
         else {
-          if (you.roles.join(',') !== 'researcher,trader,developer,strats,strats-deriv') fails.push(`capstone roles in order ${you.roles.join(',')}, expected the learner's role first`);
+          if (you.roles.join(',') !== 'researcher,trader,developer,strats,strats-deriv,ml-research') fails.push(`capstone roles in order ${you.roles.join(',')}, expected the learner's role first, then the AI record last`);
+          if (!you.aiText || !/AI strand/.test(you.aiText) || !/optional/.test(you.aiText) || !/Not done/.test(you.aiText)) fails.push(`the ml-research record is not labelled "AI strand", "optional" and "Not done": ${you.aiText}`);
+          await page.evaluate(() => { ZQ.state.settings.set({ aiStrand: false }); }); await go('today'); await go('you'); await page.waitForTimeout(300);
+          const off = await page.evaluate(() => [...document.querySelectorAll('[data-card="capstone"] .yu-cp')].map(n => n.dataset.role));
+          await page.evaluate(() => { ZQ.state.settings.set({ aiStrand: true }); });
+          if (off.join(',') !== 'researcher,trader,developer,strats,strats-deriv') fails.push(`with the AI strand off the capstone roles are ${off.join(',')}, expected the five quant roles only`);
           if (!/content\/capstones\.json/.test(you.text)) fails.push('the Capstone card does not say the reviewer fills content/capstones.json');
           if (/\bready\b/i.test(you.text.replace(/A role is ready only[^.]*\./i, ''))) fails.push('the Capstone card shows "ready" as a verdict');
           if (you.wide) fails.push(`the You screen scrolls sideways with the Capstone card at ${you.vw} px`);
