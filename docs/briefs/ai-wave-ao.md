@@ -1,0 +1,40 @@
+# AI strand, session AO (1 Dec): wave brief
+
+Binding with `docs/briefs/ai-wave-rules.md`, which this file overrides on setup, attribution and paths.
+
+## Setup for every agent
+
+- You are in your own git worktree, branched from the harness branch. Commit there with git add and git commit; never push, never merge, never switch to another branch.
+- Commit messages end with:
+
+  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+  Claude-Session: https://claude.ai/code/session_01E26gTQL2QhCu6JbTFNqvAj
+
+- Venv (CI pins): `/tmp/claude-0/-home-user-zero-to-quant/3367157d-eb1b-5949-9dd0-3aefcb2226f5/scratchpad/venv/bin/python`. Local CDN: `/tmp/claude-0/-home-user-zero-to-quant/3367157d-eb1b-5949-9dd0-3aefcb2226f5/scratchpad/pkgs`. These replace the paths in `ai-strand-interfaces.md`.
+- Run number scripts only through `node tools/run-number-scripts.mjs --python <venv> --only <name>` from `app/`.
+- Finish every playthrough in the foreground before handing back. Hand back at most six lines; detail goes to your report file.
+
+## Fluency families (the map: one set per host lesson, `content/courses/<course>/fluency-<lesson>.json`, AUTHORING section 16)
+
+| Family (curriculum) | Host lesson |
+|---|---|
+| Array shapes and broadcasting | `backprop/l14-broadcasting-backwards` |
+| Softmax and cross-entropy by hand | `backprop/l15-softmax-cross-entropy` |
+| Entropy and KL in bits | `info/l6-the-extra-bits` |
+| Attention arithmetic | `sequence/l8-scaled-dot-product` |
+| Parameter counts | `gpt/l13-counting-parameters` |
+| FLOP and memory counts | `gpt/l14-counting-compute` |
+| Bellman backups | `rl/l7-value-iteration` |
+
+Each set: 3 to 6 families drawn from what the host lesson and earlier lessons of its course teach, in that lesson's notation and numbers style; read the host lesson first. Slips are the mistakes the lesson names, each guarded with `where` or `when` so it never equals the key. Checks per set: validator 0 errors; voice scan 0 and 0; `node tools/test-fluency.mjs` and `node tools/grade-all.mjs --file <set> --fluency-seeds 60 --local-cdn <pkgs>` clean; a number script `docs/reports/fluency-ai-<course>-<lesson>-numbers.py` (pattern `docs/reports/fluency-conditional-numbers.py`) that recomputes every family's key and slips independently of the template over 60 seeds and runs strict; `node tools/same-course-reuse.mjs --all` lists nothing for your files; playthrough `--fluency <course>/<lesson>` green with and without `--mobile`. Report to `docs/reports/fluency-ai-<course>.md`. Commit per set: "fluency <course> <lesson>".
+
+## Engine (numbered from 1315; see `docs/ENGINE-BACKLOG.md` status-block pattern)
+
+- 1315 AST code similarity: `fresh-check.mjs` advisory beside 1314, comparing reference solutions by Python syntax tree shape (identifiers, constants and argument names normalised; statement order inside a block kept), so renamed functions and variables are caught. Keep 1314's lexical check.
+- 1316 Stage-exam `draw` sources: validator error when a stage exam (or any non-AI exam) draws from a bank file, problem set or drill whose course or bank family is strand `ai`; fixture case in `tools/fixtures/mini-app` and a test in CI's static job.
+- 1317 Learn and Review: AI-strand topics shown under their own "AI strand" heading within each stage, hidden with the strand's switch, instead of as ordinary rows (session AK A1 note).
+- Check that the strand exam kind (1305 to 1307) needs nothing more; PLAN A9 still lists it as unbuilt. Say so in the report.
+
+## Warn-only backlogs on merged AI levels
+
+See the section added below once the main session has measured them.
