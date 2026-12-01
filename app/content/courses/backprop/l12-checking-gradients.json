@@ -1090,6 +1090,16 @@
       "source": "def check_gradients(model, X, Y, h):\n    params = model.parameters()\n    for p in params:\n        p.grad = 0.0\n    total_loss(model, X, Y).backward()\n    worst = 0.0\n    for p in params:\n        keep = p.data\n        p.data = keep + h\n        up = total_loss(model, X, Y).data\n        p.data = keep - h\n        down = total_loss(model, X, Y).data\n        p.data = keep\n        num = (up - down) / (2 * h)\n        rel = abs(p.grad - num)\n        worst = max(worst, rel)\n    return worst\n",
       "test": 5,
       "symptom": "reports the absolute error, not the relative one"
+     },
+     {
+      "source": "def check_gradients(model, X, Y, h):\n    params = model.parameters()\n    for p in params:\n        p.grad = 0.0\n    total_loss(model, X, Y).backward()\n    worst = 0.0\n    for p in params:\n        keep = p.data\n        p.data = keep + h\n        up = total_loss(model, X, Y).data\n        p.data = keep - h\n        down = total_loss(model, X, Y).data\n        p.data = keep\n        num = (up - down) / (2 * h)\n        rel = abs(num - num) / max(abs(p.grad), abs(num), 1e-12)\n        worst = max(worst, rel)\n    return worst\n",
+      "test": 2,
+      "symptom": "Compares the difference with itself, so the check always reports 0."
+     },
+     {
+      "source": "def check_gradients(model, X, Y, h):\n    params = model.parameters()\n    for p in params:\n        p.grad = 0.0\n    total_loss(model, X, Y).backward()\n    worst = 0.0\n    for p in params:\n        p.data += h\n        up = total_loss(model, X, Y).data\n        p.data -= 2 * h\n        down = total_loss(model, X, Y).data\n        p.data += h\n        num = (up - down) / (2 * h)\n        rel = abs(p.grad - num) / max(abs(p.grad), abs(num), 1e-12)\n        worst = max(worst, rel)\n    return worst\n",
+      "test": 3,
+      "symptom": "Puts each parameter back by adding and subtracting h, which leaves a rounding residue instead of the saved value."
      }
     ]
    },
@@ -1115,7 +1125,10 @@
     "generic": "Not quite. Check the first failing test.",
     "byKey": {
      "test-2": "Test 2 plants Priya's $1 - n^2$ bug in `tanh`. Your check must report above $10^{-2}$: compare `p.grad` with the difference, not the difference with itself.",
-     "test-3": "Test 3 checks every `p.data` is put back after its two nudges."
+     "test-3": "Test 3 checks every `p.data` is put back after its two nudges.",
+     "test-1": "Test 1 checks the course network: take the central difference $(L(p + h) - L(p - h))/2h$, and put `p.data` back after each nudge.",
+     "test-5": "Test 5 runs at $h = 10^{-2}$: divide the gap by $\\max(|a|, |b|)$ for a relative error.",
+     "test-7": "Test 7 checks the same model twice: zero every `p.grad` before you backpropagate."
     }
    },
    "explain": {
