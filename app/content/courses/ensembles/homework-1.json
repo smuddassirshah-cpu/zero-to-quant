@@ -191,7 +191,7 @@
       "skills": [
         "en-trees"
       ],
-      "prose": "Build a depth-2 classification tree from scratch with Gini gain and thresholds at exact midpoints. Keep the first best split on a tie, and make a leaf when a node is pure or nothing gains. Return the nested rules and the predictions for `X_query`. The hidden tests compare your rules and predictions with scikit-learn's `DecisionTreeClassifier(max_depth=2, random_state=0)` on the same rows.",
+      "prose": "Build a depth-2 classification tree from scratch with Gini gain and thresholds at exact midpoints. Keep the first best split on a tie, and make a leaf when a node is pure or nothing gains. Return the nested rules and the predictions for `X_query`. The hidden tests compare your rules and predictions with scikit-learn's `DecisionTreeClassifier(max_depth=2, random_state=0)` on the same rows. A last test checks the tie rule, where scikit-learn would choose by its random state instead.",
       "question": "Complete `best_split`, `grow` and `predict_one`.",
       "widget": {
         "kind": "code",
@@ -243,15 +243,28 @@
             "call": "build_tree_depth2([[1], [2]], [1, 1], [[5]])",
             "expect": "({\"leaf\": 1}, [1])",
             "compare": "equal"
+          },
+          {
+            "call": "build_tree_depth2([[1, 10], [2, 20], [3, 30], [4, 40]], [0, 0, 1, 1], [[1, 40]])",
+            "expect": "({\"feature\": 0, \"threshold\": 2.5, \"left\": {\"leaf\": 0}, \"right\": {\"leaf\": 1}}, [0])",
+            "compare": "equal"
           }
         ],
-        "how": "Check runs 7 hidden tests: the rules and predictions on the 12 loans and on 40 seeded loans. Others cover predictions on two more books from `make_loans`, and a pure node. Every expected value was produced by scikit-learn's own tree. Answers must match exactly; loading NumPy for `make_loans` takes a few seconds."
+        "how": "Check runs 8 hidden tests: the rules and predictions on the 12 loans and on 40 seeded loans. Others cover predictions on two more books from `make_loans`, a pure node and a tie. Every expected value but the last was produced by scikit-learn's own tree; the last is a two-feature tie, where scikit-learn would choose by its random state. Answers must match exactly; loading NumPy for `make_loans` takes a few seconds.",
+        "mutants": [
+          {
+            "source": "from collections import Counter\n\ndef gini(labels):\n    n = len(labels)\n    if n == 0:\n        return 0.0\n    return 1 - sum((c / n) ** 2 for c in Counter(labels).values())\n\ndef majority(labels):\n    \"\"\"Most common label; the smaller label on a tie, as scikit-learn.\"\"\"\n    c = Counter(labels)\n    return min(c, key=lambda k: (-c[k], k))\n\ndef best_split(X, y):\n    \"\"\"(feature, threshold, gain): largest Gini gain, first found on a\n    tie; (None, None, 0.0) when no split gains anything.\"\"\"\n    best = (None, None, 0.0)\n    for f in range(len(X[0])):\n        col = [row[f] for row in X]\n        values = sorted(set(col))\n        for a, b in zip(values, values[1:]):\n            t = (a + b) / 2\n            left = [lab for v, lab in zip(col, y) if v <= t]\n            right = [lab for v, lab in zip(col, y) if v > t]\n            g = gini(y) - (len(left) * gini(left)\n                           + len(right) * gini(right)) / len(y)\n            if g >= best[2]:\n                best = (f, t, g)\n    return best\n\ndef grow(X, y, depth):\n    \"\"\"{\"leaf\": class}, or {\"feature\": f, \"threshold\": t rounded to 6,\n    \"left\": subtree, \"right\": subtree}. Leaf when depth is 0, the node\n    is pure, or no split gains anything.\"\"\"\n    if depth == 0 or len(set(y)) == 1:\n        return {\"leaf\": majority(y)}\n    f, t, g = best_split(X, y)\n    if f is None:\n        return {\"leaf\": majority(y)}\n    L = [i for i, row in enumerate(X) if row[f] <= t]\n    R = [i for i, row in enumerate(X) if row[f] > t]\n    return {\"feature\": f, \"threshold\": round(t, 6),\n            \"left\": grow([X[i] for i in L], [y[i] for i in L], depth - 1),\n            \"right\": grow([X[i] for i in R], [y[i] for i in R], depth - 1)}\n\ndef predict_one(node, row):\n    while \"leaf\" not in node:\n        go_left = row[node[\"feature\"]] <= node[\"threshold\"]\n        node = node[\"left\"] if go_left else node[\"right\"]\n    return node[\"leaf\"]\n\ndef build_tree_depth2(X, y, X_query):\n    X = [list(r) for r in X]\n    y = [int(v) for v in y]\n    rules = grow(X, y, 2)\n    return rules, [predict_one(rules, list(r)) for r in X_query]\n",
+            "test": 8,
+            "symptom": "replaces the best split on a tie, so it keeps the last one found"
+          }
+        ]
       },
       "feedback": {
-        "correct": "Your tree matches scikit-learn's on every book.",
+        "correct": "Your tree matches scikit-learn's on every book and keeps the first split on a tie.",
         "generic": "Some tests failed. Check the strict `>` for ties, the stopping rules, and that rows exactly at a threshold go left.",
         "byKey": {
-          "test-7": "A pure node must be a leaf at once: `{\"leaf\": 1}`, with no search for a split."
+          "test-7": "A pure node must be a leaf at once: `{\"leaf\": 1}`, with no search for a split.",
+          "test-8": "Both features split these four rows perfectly. Strict `>` keeps feature 0, found first."
         }
       },
       "explain": {

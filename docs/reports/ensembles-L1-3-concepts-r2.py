@@ -379,6 +379,11 @@ t = get(L2, "screens[7].explain.text")
 check("L2.s7 'they nearly always choose the same split' (MC on make_loans, 300 books each of 150 and 300 loans)",
       not ("nearly always choose the same split" in t) or min(r150, r300) > .95,
       f"Gini and entropy choose the same root split on {r150:.0%} of books of 150 loans and {r300:.0%} of books of 300 (pairwise ranking agrees {pair:.1%})")
+# fix pass (round 2): the new lines state 97 in 100 for a pair of candidate splits and one root in five
+check("L2.s7 / q2 fix pass: 'about 97 times in 100' and 'different root splits about one time in five'",
+      "about 97 times in 100" in t and "about one time in five" in t and "150 to 300 loans" in t and abs(pair - .97) < .015 and .15 < 1 - r150 < .25 and .15 < 1 - r300 < .25
+      and "about 97 times in 100" in get(L2, "quiz[2].widget.options[1].why") and "rarely rank two splits differently" in get(L2, "quiz[2].feedback.correct"),
+      f"pairwise {pair:.3f}, root disagreement {1 - r150:.2f} and {1 - r300:.2f}")
 
 # ---------------- level 1, lesson 3
 X3, y3 = mk2(3, 500); Xtr3, ytr3, Xte3, yte3 = X3[:300], y3[:300], X3[300:], y3[300:]
@@ -530,6 +535,9 @@ t5, th2 = get(L5, "screens[7].widget.options[3].why"), get("homework-2", "items[
 check("L5.s7 / homework-2 hw-stumps 'with no trend' (fix-pass text): the bagged stump error has no drift from 10 to 100 trees", not ("no trend" in t5 or "no trend" in th2) or abs(corr_b) < .3,
       f"the error is {es[9]:.4f} at 10 to 20 trees and {es[99]:.4f} from about 70 trees on (also at 2 trees: {es[1]:.4f}); correlation with B over 10 to 100 is {corr_b:+.2f}. "
       "It does not improve, but it does drift up and settle: 'no improving trend' is what the data show")
+# fix pass (round 2): lesson 5 'end at 0.2585, the same as at 2 trees'; homework 2 'do not improve after about 10 trees'
+check("L5.s7 / homework-2 hw-stumps fix pass: end at 0.2585 as at 2 trees; no improvement after 10", "end at 0.2585, the same as at 2 trees" in t5 and has(t5, es[99], 4) and es[1] == es[99]
+      and "between about 0.24 and 0.26" in t5 and "do not improve after about 10 trees" in th2 and es[99] >= es[9] and min(es[9:]) >= min(es[:9]) - .001, f"{es[1]} {es[99]} {min(es[9:])}")
 # s2: one bootstrap tree against the tree on all rows, 30 books by 5 resamples
 dd = []
 for book in range(20, 50):
@@ -585,6 +593,9 @@ check("L6.s6 m = 2 beats bagging on average (24 fresh books)", gains.mean() / (g
 check("L6.s6 'Across 12 books the average gain was 0.7 points: modest and steady' (24 fresh books, seeds 100 to 123)",
       not ("steady" in t) or (gains > 0).mean() >= .9,
       f"the 12 books are not named; on 24 fresh books the mean gain is {100 * gains.mean():.2f} points, m = 2 wins on {(gains > 0).sum()} of 24 and the range is {100 * gains.min():.1f} to {100 * gains.max():.1f} points")
+# fix pass (round 2): the line now names seeds 100 to 123 and states 0.5 points and 17 wins
+check("L6.s6 fix pass: 'seeds 100 to 123 ... 0.5 points, and m = 2 won on 17'", "seeds 100 to 123" in t and "2,000 new loans" in t and has(t, 100 * gains.mean(), 1)
+      and f"won on {int((gains > 0).sum())}" in t and "not on every book" in t and (gains <= 0).any(), f"mean {100 * gains.mean():.2f}, wins {int((gains > 0).sum())}")
 # calibration table of the m = 2 forest, bins [lo, hi)
 p2 = f2.predict_proba(Xn2)[:, 1]; edges = [0, .1, .3, .5, .7, .9, 1.0001]
 rows = get(L6, "screens[8].canvas.params.rows")
@@ -606,6 +617,8 @@ use_path = float(np.mean([(e.decision_path(Xn2).toarray()[:, np.where(e.tree_.fe
 t = get(L6, "quiz[2].widget.options[0].text")
 check("L6.q2 'with only 3 levels the trees rarely reach leverage'", not ("rarely reach leverage" in t) or use_tree < .2,
       f"{use_tree:.0%} of the 100 m = 1 depth-3 trees split on leverage somewhere and {use_path:.0%} of root-to-leaf paths use it (theory 1 - (7/8)^7 = {1 - (7 / 8) ** 7:.0%} and 1 - (7/8)^3 = {1 - (7 / 8) ** 3:.0%}): often missed, not rarely reached")
+# fix pass (round 2): 'most paths never use leverage'
+check("L6.q2 fix pass: 'most paths never use leverage'", "most paths never use leverage" in t and use_path < .5 and (7 / 8) ** 3 > .5, f"{use_path:.0%} of paths use leverage")
 # s3: rho and sigma^2 of single trees across 200 fresh books (pairs of trees per book, 300 fixed loans)
 xq = mk8(777, 300)[0]; est = {}
 for mf in (None, 2):
@@ -643,6 +656,9 @@ check("L7.s2 OOB and test curves, loans with no OOB tree", okk)
 t = get(L7, "quiz[1].widget.options[1].why")
 check("L7.q1 'Every row gets an OOB prediction' (the lesson's own 5-tree forest leaves 36 loans without one)", not t.startswith("Every row gets an OOB prediction.") or int(k5.sum()) == 0,
       f"at B = 5 on book 9, {int(k5.sum())} of 400 loans have no OOB tree (screens[3]); the line holds only once the forest has enough trees")
+# fix pass (round 2): 'With enough trees every row gets an OOB prediction': at 20 trees on book 9 every loan has one
+f20 = RandomForestClassifier(n_estimators=20, oob_score=True, random_state=0).fit(X9, y9)
+check("L7.q1 fix pass: 'With enough trees every row gets an OOB prediction'", t.startswith("With enough trees every row gets an OOB prediction.") and int((f20.oob_decision_function_.sum(1) == 0).sum()) == 0)
 bars = get(L7, "screens[6].canvas.state.values")
 okb = True
 for m in (1, 2, 4, 8):
@@ -719,6 +735,11 @@ check("L8.s8 'A zero importance means this model never used the column' (permuta
       not ("A zero importance means this model never used the column" in t) or not (uses_id > .5 and pit.importances_mean[4] <= 0),
       f"{uses_id:.0%} of the 100 trees split on loan_id (impurity share {fk.feature_importances_[4]:.3f}), yet its held-out permutation importance is {pit.importances_mean[4]:.4f}: "
       "a zero permutation importance means the model does not rely on the column, not that it never used it")
+# fix pass (round 2): 'Here both zeros mean this model never used the column' (a constant column: no tree splits on it, a shuffle returns it)
+Xc_ = np.column_stack([Xk, np.ones(len(Xk))]); fc_ = RandomForestClassifier(n_estimators=20, random_state=0).fit(Xc_, yk)
+check("L8.s8 fix pass: a constant column is never split on and has zero importance under both methods", "Here both zeros mean this model never used the column" in t
+      and all(Xc_.shape[1] - 1 not in e.tree_.feature for e in fc_.estimators_) and fc_.feature_importances_[-1] == 0
+      and permutation_importance(fc_, np.column_stack([Xkt, np.ones(len(Xkt))]), ykt, n_repeats=3, random_state=0).importances_mean[-1] == 0)
 # quiz[0]: XOR interaction, flat partial dependence yet large permutation importance
 rng = np.random.default_rng(5); Xi = rng.standard_normal((3000, 2)); yi = ((Xi[:, 0] > 0) != (Xi[:, 1] > 0)).astype(int)
 fx = RandomForestClassifier(n_estimators=50, random_state=0).fit(Xi[:2000], yi[:2000])
@@ -798,6 +819,9 @@ t = get(L10, "screens[4].prose")
 spread_full = max(full_col) - min(full_col)
 check("L10.s4 'random_state now changes the answer' (it already moves the all-rows column)", not ("now changes the answer" in t) or spread_full == 0,
       f"with all rows the five seeds already give {min(full_col):.2f} to {max(full_col):.2f} (tie-breaking between equal splits); subsampling widens the spread to {max(half_col) - min(half_col):.2f}")
+# fix pass (round 2): 'now moves the answer far more; with all rows it only breaks ties between equal splits'
+check("L10.s4 fix pass: the seed moves the all-rows column a little and the half-rows column far more", "moves the answer far more" in t and "breaks ties between equal splits" in t
+      and 0 < spread_full and max(half_col) - min(half_col) > 10 * spread_full, f"spreads {spread_full:.3f} and {max(half_col) - min(half_col):.3f}")
 grid = [["%.2f (%d)" % (min(c), int(np.argmin(c)) + 1) for c in (gcurve(lr, 200, depth=d)[0] for lr in (1, .3, .1, .03))] for d in (1, 2, 3, 4)]
 cells = get(L10, "screens[8].canvas.params.cells")
 flat = [(float(c.split()[0]), i, j) for i, r in enumerate(cells) for j, c in enumerate(r)]
@@ -816,6 +840,9 @@ check("L10.s6 stumps near the variance of y or worse, depth 2 far below, on ever
 t = get(L10, "screens[6].explain.text")
 check("L10.s6 'Depth 2 lands near the noise floor of 1' (20 fresh seeds)", not ("lands near the noise floor of 1" in t) or rr[:, 1].mean() < 1.3,
       f"depth-2 test MSE runs {rr[:, 1].min():.2f} to {rr[:, 1].max():.2f}, mean {rr[:, 1].mean():.2f}, on 20 fresh seeds (the lesson's own three are 1.85, 1.39 and 2.09): about twice the floor of 1")
+# fix pass (round 2): 'Depth 2 scores 1.39 to 2.09' on the screen's three panels, all above the floor of 1 and far below the stumps
+d2 = [eval(c["expect"])[1] for c in get(L10, "screens[6].widget.tests")]; d1 = [eval(c["expect"])[0] for c in get(L10, "screens[6].widget.tests")]
+check("L10.s6 fix pass: 'Depth 2 scores 1.39 to 2.09 ... still above the noise floor of 1'", f"{min(d2):.2f} to {max(d2):.2f}" in t and min(d2) > 1 and max(d2) < .5 * min(d1), f"{d1} {d2}")
 Xr3, yr3 = mkr(3)
 check("L10.s5 guessing the mean", has(get(L10, "screens[5].explain.text"), mse(yr3[300:], yr3[:300].mean()), 2))
 
@@ -839,6 +866,8 @@ t = get(L11, "quiz[0].prose")
 check("L11.q0 n_iter_ = 100 at learning rate 0.01 on all 2,000 firms of make_credit(1)", n_full == 100 and "n_iter_ = 100" in t)
 check("L11.q0 'On the credit data ... n_iter_ = 100' also holds on the lesson's own 1,500 training firms", not t.startswith("On the credit data") or n_1500 == 100,
       f"on X[:1500] of make_credit(1), the split every fit of this lesson uses, the same call stops early with n_iter_ = {n_1500}; only the full 2,000 rows give 100")
+# fix pass (round 2): the prose now names all 2,000 firms of make_credit(1)
+check("L11.q0 fix pass: 'On all 2,000 firms of make_credit(1)'", t.startswith("On all 2,000 firms of `make_credit(1)`") and len(yc1) == 2000 and n_full == 100)
 Xd4, yd4 = ns11["make_daily"](4)
 hd = HistGradientBoostingClassifier(early_stopping=True, validation_fraction=.2, n_iter_no_change=10, random_state=0).fit(Xd4[:1200], yd4[:1200])
 con = get(L11, "screens[6].canvas.params.lines")
@@ -921,6 +950,10 @@ t = get(L12, "screens[9].widget.options[1].why")
 study_text = json.dumps(get(L12, "screens[9].prose")) + get(L12, "screens[4].widget.prelude") + json.dumps(get(L12, "screens[9].canvas"))
 check("L12.s9 'The models scoring 2019 were trained on 2020' (the study has 980 numbered days and no calendar years)", not re.search(r"20\d\d", t) or re.search(r"20\d\d", study_text) is not None,
       "the line names calendar years that the item, its table and make_study never define; the hint beside it speaks of day 400 and days 401 to 979")
+# fix pass (round 2): 'The model scoring day 400 was trained on most of days 401 to 979' under KFold(5, shuffle=True, random_state=0)
+tr400 = next(tr for tr, te in KFold(5, shuffle=True, random_state=0).split(np.arange(980)) if 400 in te)
+later = int(np.isin(np.arange(401, 980), tr400).sum())
+check("L12.s9 fix pass: the shuffled-fold model for day 400 trains on most of days 401 to 979", "day 400 was trained on most of days 401 to 979" in t and later > 579 / 2, f"{later} of 579")
 check("L12.q1 no-signal study in standard errors", has(get(L12, "quiz[1].widget.options[1].why"), (.516 - .512) / math.sqrt(.512 * .488 / 250), 1) and has(get(L12, "quiz[1].widget.options[2].why"), (.512 - .46) / math.sqrt(.512 * .488 / 250), 1))
 # best of k unskilled models (quiz[2], homework-3 colleague): P(max of 4 z >= 1.26) and E[max of 5 z]
 z = np.random.default_rng(3).standard_normal((200000, 5))
@@ -943,6 +976,8 @@ check("homework-2 hw-scratch-forest explain: OOB of thirty depth-2 trees", has(t
 check("homework-2 hw-scratch-forest explain: '0.7725 on book 1, close to a full forest'", not ("close to a full forest" in t) or min(min(full_oob), full_bag_oob) - oob30 < .02,
       f"a full forest of 100 deep trees on book 1 has OOB accuracy {min(full_oob):.4f} to {max(full_oob):.4f} over five seeds (bagged deep trees {full_bag_oob:.4f}); thirty depth-2 trees score {oob30}: "
       f"{100 * (np.mean(full_oob) - oob30):.1f} points lower, over two standard errors of a 400-loan accuracy")
+# fix pass (round 2): 'a full forest of 100 deep trees reaches about 0.82 there'
+check("homework-2 hw-scratch-forest fix pass: 'a full forest of 100 deep trees reaches about 0.82'", "reaches about 0.82 there" in t and abs(full_oob[0] - .82) < .005 and abs(np.mean(full_oob) - .82) < .015, str(full_oob))
 t = get("homework-2", "items[8].widget.model")
 v = lambda s2, r, B: r * s2 + (1 - r) * s2 / B
 check("homework-2 hw-floor-derive numbers", all(has(t, x, nd) for x, nd in ((v(40, .2, 100), 2), (v(40, .2, 1000), 3), (v(50, .08, 1000), 3), (v(50, .08, 3), 2), (v(40, .2, 3), 2), (v(50, .08, 4), 1), (v(40, .2, 1000) - v(50, .08, 1000), 3)))
