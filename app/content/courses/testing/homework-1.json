@@ -307,7 +307,8 @@
         "examples": [
           {
             "call": "binomial_p_value(14, 20, 'greater')",
-            "expect": "0.057659149169921875"
+            "expect": "0.057659149169921875",
+            "compare": "isclose"
           }
         ],
         "tests": [
@@ -425,15 +426,15 @@
       "title": "Testing a two-year track record",
       "kind": "longform",
       "prompt": "A manager shows 24 months of returns: mean 1.1% a month, sample sd 3.0%. She claims a positive true mean. You may use: with 23 degrees of freedom, $P(T \\ge 1.796) = 0.0428$, and the one-sided 5% cut-off is 1.714. Also $\\Phi(1.796) = 0.9638$.\n\n1. State $H_0$ and $H_1$, and say why the claim goes where it does.\n2. Compute the $t$ statistic and its degrees of freedom.\n3. Give the p-value and say in one sentence exactly what it is a probability of.\n4. State the decision at $\\alpha = 0.05$.\n5. What would the p-value and decision have been had a two-sided test been fixed in advance?\n6. If $\\sigma = 3.0\\%$ were known, what would the $z$ test give, and why does it differ?\n7. Show that $t$ equals the annualised Sharpe ratio times $\\sqrt T$, with $T$ in years.",
-      "model": "**1. Hypotheses.** $H_0: \\mu = 0$ (no skill) and $H_1: \\mu > 0$ (her claim). The null must fix one value so the null distribution of the statistic can be drawn, and a test can only reject its null, so the claim goes in $H_1$.\n\n**2. Statistic.** $\\sigma$ is estimated by $s$, so we use $t$. The standard error is $s/\\sqrt n = 3.0/\\sqrt{24} \\approx 0.612\\%$, so $$t = \\frac{1.1 - 0}{3.0/\\sqrt{24}} \\approx 1.796,$$ with $n - 1 = 23$ degrees of freedom.\n\n**3. p-value.** One-sided: $p = P(T_{23} \\ge 1.796) = 0.0428$. It is the chance, if the true mean were 0, of a 24-month $t$ statistic at least as large as 1.796. It is not the chance that $H_0$ is true, and $1 - p$ is not the chance she has skill.\n\n**4. Decision.** $0.0428 \\le 0.05$ (equivalently $1.796 > 1.714$), so we reject $H_0$ at 5% one-sided. That is evidence against no skill, not proof of skill.\n\n**5. Two-sided.** $p = 2 \\times 0.0428 = 0.0856 > 0.05$, so we would fail to reject. The side must be fixed before the data; choosing it afterwards halves $p$ unfairly.\n\n**6. Known $\\sigma$.** $z = 1.796$ as well, but $p = 1 - \\Phi(1.796) = 0.0362$. It is smaller because $N(0, 1)$ has thinner tails than $t_{23}$; the $t$ curve allows for the extra noise in estimating $\\sigma$ by $s$.\n\n**7. Sharpe.** The monthly Sharpe ratio is $1.1/3.0 \\approx 0.367$. Annualising multiplies the mean by 12 and the sd by $\\sqrt{12}$, so $\\mathrm{SR} = 0.367\\sqrt{12} \\approx 1.270$. With $T = 2$ years, $\\mathrm{SR}\\sqrt T = 1.270\\sqrt 2 \\approx 1.796 = t$. In general $t = \\dfrac{\\bar x\\sqrt n}{s} = \\dfrac{\\bar x}{s}\\sqrt{12}\\sqrt{n/12} = \\mathrm{SR}\\sqrt T$.",
+      "model": "**1. Hypotheses.** $H_0: \\mu = 0$ (no skill) and $H_1: \\mu > 0$ (her claim). The null fixes one value so the null distribution of the statistic can be drawn; a null written as $\\mu \\le 0$ is tested at its edge, $\\mu = 0$. A test can only reject its null, so the claim goes in $H_1$.\n\n**2. Statistic.** $\\sigma$ is estimated by $s$, so we use $t$. The standard error is $s/\\sqrt n = 3.0/\\sqrt{24} \\approx 0.612\\%$, so $$t = \\frac{1.1 - 0}{3.0/\\sqrt{24}} \\approx 1.796,$$ with $n - 1 = 23$ degrees of freedom.\n\n**3. p-value.** One-sided: $p = P(T_{23} \\ge 1.796) = 0.0428$. It is the chance, if the true mean were 0, of a 24-month $t$ statistic at least as large as 1.796. It is not the chance that $H_0$ is true, and $1 - p$ is not the chance she has skill.\n\n**4. Decision.** $0.0428 \\le 0.05$ (equivalently $1.796 > 1.714$), so we reject $H_0$ at 5% one-sided. That is evidence against no skill, not proof of skill.\n\n**5. Two-sided.** $p = 2 \\times 0.0428 = 0.0856 > 0.05$, so we would fail to reject. The side must be fixed before the data; choosing it afterwards halves $p$ unfairly.\n\n**6. Known $\\sigma$.** $z = 1.796$ as well, but $p = 1 - \\Phi(1.796) = 0.0362$. It is smaller because $N(0, 1)$ has thinner tails than $t_{23}$; the $t$ curve allows for the extra noise in estimating $\\sigma$ by $s$.\n\n**7. Sharpe.** The monthly Sharpe ratio is $1.1/3.0 \\approx 0.367$. Annualising multiplies the mean by 12 and the sd by $\\sqrt{12}$, so $\\mathrm{SR} = 0.367\\sqrt{12} \\approx 1.270$. With $T = 2$ years, $\\mathrm{SR}\\sqrt T = 1.270\\sqrt 2 \\approx 1.796 = t$. In general $t = \\dfrac{\\bar x\\sqrt n}{s} = \\dfrac{\\bar x}{s}\\sqrt{12}\\sqrt{n/12} = \\mathrm{SR}\\sqrt T$.",
       "rubric": [
         {
           "points": 1,
-          "text": "States $H_0: \\mu = 0$ and $H_1: \\mu > 0$."
+          "text": "States $H_0: \\mu = 0$ (or $\\mu \\le 0$) and $H_1: \\mu > 0$."
         },
         {
           "points": 1,
-          "text": "Explains that the null fixes one value and the claim goes in $H_1$ because a test can only reject $H_0$."
+          "text": "Explains that the null fixes one value (or is tested at its edge) and the claim goes in $H_1$ because a test can only reject $H_0$."
         },
         {
           "points": 1,

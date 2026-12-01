@@ -101,3 +101,25 @@ All three `wrong` findings (1, 2 and 3; 11 ledger rows) are new to every earlier
 - `node tools/grade-all.mjs --file <path> --code --local-cdn <pkgs>` on the nine files with a code widget: eight report 0 failures; `l3-p-value.json` reports `examples-fail` 1 (finding 2).
 - `docs/reports/testing-L1-3-concepts.py` with the venv Python: 391 checks, 9 failed, exit 1. The nine are findings 1 (one check), 2 (one) and 3 (seven strings); they pass once the fixes above are applied.
 - No playthrough: content is unchanged.
+
+## Fix pass
+
+Fixer: Opus, branch `fix14-testing-1-3` from `8178444`. Keys unchanged. One slip value changed (finding 1, shown wrong). One rubric line broadened (finding 5). No tests changed or added; one `mutants` entry added (`l3` code widget, no `abs`, test 4).
+
+1. fixed | $1 - 0.95^{10} = 0.401263$ and $0.95^{10} = 0.598737$ (computed); `pow` now stores 0.401263, new `pow-only` 0.598737 with its own line. Slip value changed because the finding shows it wrong.
+2. fixed | `"compare": "isclose"` on the three float examples (`l3` s8, `l4` s8, `homework-1` i5); solution untouched; `grade-all --code` 0 failures, `[float-example]` cleared.
+3. fixed | each sum recomputed: 2(0.05766) = 0.1153, 2(0.02643) = 0.0529, $1.5\sqrt 2 = 2.121$, $(2.94/1.2)^2 = 6.0025$, $2.487^2 = 6.1852$ and $(1.6449 + 0.8416)^2 = 6.1826$, $3.29^2 = 10.824$, $400 \times 0.0093 = 3.72$; `[shown-arithmetic]` cleared.
+4. fixed differently | $t_{n-1}$ is exact for IID normal data (Casella and Berger 5.3.1); my simulation: 8 lognormal months reject 16.9%, exponential 10.5%, normal 5.1%. Condition stated where $t$ first appears and where lines rely on it: `l4` s0 prose (normal returns) and option `mean` why, s1, s2 and s7 prose, `summary.ideas[0]`, `summary.formula.note` ("can be well off", not "a rough guide", given 17% against 5%).
+5. fixed differently | Composite nulls are legitimate (Casella and Berger 8.1, size of $\theta \le \theta_0$ attained at $\theta_0$ for monotone likelihood ratio). Added the range-null sentence to `l1` s7 prose; rewrote s6 key text and step hint as "the dull story, $p = 0.5$"; s7 option `range` why now says it is her claim; s7 generic as proposed; `homework-1` i7 model notes the edge; rubric lines 1 and 2 accept $\mu \le 0$ (so a learner writing it is not marked down); `problems-1` explain says "Here".
+6. fixed differently | BH Theorem 1 bounds $E[V/R]$, not $V$ given $R$. `l10` s8 last sentence rewritten (shortened to under 20 words); `homework-3` i6 question, label, correct line and explanation reworded as a 10% share of 40; key 4 kept.
+7. fixed differently | Option text "statistically significant but too small to matter"; the explanation's "probably not zero" is the same posterior reading, so it now says a gain this large would be very rare if the true gain were zero.
+8. fixed | HLZ (2016) catalogue includes working papers; "researchers had reported over 300".
+9. fixed | $1 - \Phi(3.162) = 0.00078$, two-sided 0.00157; "one-sided" added in feedback and explanation.
+10. fixed | the minimum over $j \ge k$ includes $j = n$, giving $p_{(n)} \le 1$; explanation and `how` reworded as proposed (slightly: "never exceeds 1").
+11. fixed | Lo (2002): $\sqrt{(1 + \mathrm{SR}^2/2)/T}$ for IID returns; independence added to s2 prose and the summary note.
+12. fixed | `limits-thm/course.json` names the course "Distributions and Limit Theorems" and the lesson "How many trades until skill shows?"; pointer uses both.
+13. fixed | $2(1 - \Phi(1.936)) = 1.947$ at $z = -1.936$, so the value exceeds 1 rather than changing sign; generic line as proposed; mutant added for it.
+
+Concepts script: check `F3.h2.i2` searched for the substring `2.487^2 = 6.18`, which the corrected text `2.487^2 = 6.185` still contains; it now searches for `2.487^2 = 6.18$` (the closing dollar of the old span). Script exits 0 (391 checks, 0 failed).
+
+Gates: validator 0 errors (no `[shown-arithmetic]` or `[float-example]` left on these files); `run-number-scripts --only testing` 4 of 4 passed; voice scan 35 on the 13 files 0 and 0; `grade-all --file --code` 0 failures on all 13 changed files; playthrough desktop and `--mobile` all passed on the 13 changed files (`problems-1` via `--problems`).

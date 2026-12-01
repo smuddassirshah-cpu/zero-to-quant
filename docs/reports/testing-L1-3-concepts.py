@@ -205,7 +205,7 @@ for cid, name, text, why in [
     ('l3.s4', 'l3-p-value', '0.0264 + 0.0264 = 0.0529', '0.0264 + 0.0264 is 0.0528; the exact p is 0.0529'),
     ('l11.s0', 'l11-is-sharpe-real', '1.5 / 0.71 = 2.12', f'1.5/0.71 = {1.5 / .71:.4f}; 2.12 is 1.5 x sqrt(2)'),
     ('l11.s10', 'l11-is-sharpe-real', '(2.94 / 1.2)^2 = 5.98', f'(2.94/1.2)^2 = {(2.94 / 1.2) ** 2:.4f}; 5.98 comes from the unrounded 2.935'),
-    ('h2.i2', 'homework-2', '2.487^2 = 6.18', f'2.487^2 = {2.487 ** 2:.4f}; 6.18 needs the unrounded z values'),
+    ('h2.i2', 'homework-2', '2.487^2 = 6.18$', f'2.487^2 = {2.487 ** 2:.4f}; 6.18 needs the unrounded z values'),
     ('h3.i3', 'homework-3', '(3.29 / 1.0)^2 = 10.83', f'3.29^2 = {3.29 ** 2:.4f}'),
     ('r3.i7', 'review-3', '400 \\\\times 0.009 = 3.7', '400 x 0.009 = 3.6; 3.7 uses the unrounded 0.0093')]:
     chk('F3.' + cid, not has(name, text), why)

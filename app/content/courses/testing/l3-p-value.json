@@ -607,7 +607,7 @@
         "generic": "Not quite right. Apply the rule fixed in advance: reject only if $p \\le 0.05$."
       },
       "explain": {
-        "text": "The two tails hold $0.0264 + 0.0264 = 0.0529$, just above 0.05, so we fail to reject. That does not show the change did nothing. More orders would settle it."
+        "text": "The two tails hold $0.02643 + 0.02643 = 0.0529$, just above 0.05, so we fail to reject. That does not show the change did nothing. More orders would settle it."
       }
     },
     {
@@ -902,7 +902,8 @@
         "examples": [
           {
             "call": "p_value(1.054, two_sided=False)",
-            "expect": "0.1459414585669223"
+            "expect": "0.1459414585669223",
+            "compare": "isclose"
           }
         ],
         "tests": [
@@ -947,7 +948,14 @@
             "compare": "isclose"
           }
         ],
-        "how": "Check runs 8 hidden tests. Each answer is accepted when `math.isclose(actual, expected, rel_tol=1e-9)`. This is pure Python, so no package loads; the first run still starts Python, which takes a few seconds."
+        "how": "Check runs 8 hidden tests. Each answer is accepted when `math.isclose(actual, expected, rel_tol=1e-9)`. This is pure Python, so no package loads; the first run still starts Python, which takes a few seconds.",
+        "mutants": [
+          {
+            "source": "import math\n\ndef phi(z):\n    # standard normal cdf\n    return 0.5 * (1 + math.erf(z / math.sqrt(2)))\n\ndef p_value(z, two_sided=True):\n    if two_sided:\n        return 2 * (1 - phi(z))\n    return 1 - phi(z)  # H1: mu > mu0\n",
+            "test": 4,
+            "symptom": "two-sided without `abs`: 1.947 at $z = -1.936$"
+          }
+        ]
       },
       "hints": [
         {
@@ -965,7 +973,7 @@
       ],
       "feedback": {
         "correct": "Both tails beyond $|z|$, or the one tail above $z$.",
-        "generic": "Some tests failed. Check a negative $z$: a two-sided p-value must not change sign.",
+        "generic": "Some tests failed. Check a negative $z$: a two-sided p-value must be the same for $z$ and $-z$.",
         "byKey": {
           "test-1": "For $z = 1.054$, two-sided, the answer is 0.2919. Double the upper tail beyond $|z|$.",
           "test-4": "For $z = -1.936$ the two-sided answer equals that for 1.936. Use `abs(z)`.",
