@@ -120,7 +120,17 @@ Two things the tests cannot see, both harmless: `PolynomialFeatures` re-fitted o
 
 ## Overlap with earlier reads
 
-To be filled after this file, the ledger and the script are committed once.
+Read after commit `68d4592`, which holds the ledger, the script and the findings above: `review-2.1.md` (second read of topic 2.1 and its fix pass), `answers-2026-11-03.md` (the answer check of that pass), `review-problems-stat-learning-1-3.md`, `review-delta-ac-3.md`, `critical-review-fable-5-2.md`, `review-holes-1.6-2.1.md` and `review-reuse-af-hits-reauthor-stat-learning.md` (the last two have nothing conceptual on levels 1 to 3), and the author reports `stat-learning-1.md` to `stat-learning-3.md` (searched for the phrases of every finding, none present). No earlier concept audit of these levels exists.
+
+Earlier conceptual findings on these 23 files, all fixed before the base commit: 15. From `review-2.1.md`, eight: the ridge quiz that rescaled only the target (`l7` `quiz[1]`), the AUC console value 0.8333 for 0.9167 (`l12`), "fires twice a month" (`l12`), the Brier slip 0.3 for 0.25 (`l13`), the −0.95 paired with the training-mean baseline (`l5`), "both edges are bad bets" (`l11`), and two notes on `l3` (a rounded table, a duplicate slip). From `answers-2026-11-03.md`, one (a slip of `l3` `quiz[1]` with no line). From `review-problems-stat-learning-1-3.md`, four (a false sentence on what ridge shrank in `p-built-ridge`, two units set side by side in `p-rent-ridge`, the missing "six different temperatures" in `p-ferry-passengers`, a slip on the edge of its band). From `review-delta-ac-3.md`, one (the band of `review-2` `r-test-r2` took a wrong-denominator answer). From `critical-review-fable-5-2.md`, one (a lesson number cited in `l4`).
+
+| conceptual findings | count |
+|---|---|
+| found by this audit only | 29 |
+| found by an earlier read only | 15 |
+| found by both | 0 |
+
+None of the 29 findings is at a site an earlier read reported, so all 14 `wrong` are new to every earlier read. Two classes had been seen once before at another site: the distinct-abscissae condition (fixed in `problems-1`, still missing in `l2`, finding 2) and lesson pointers (finding 12). I re-checked the fifteen earlier fixes while building the ledger; all hold at this commit (the ridge quiz now changes a feature's units, the console prints 0.9167, the Brier slip is 0.25, the `r-test-r2` bands do not overlap).
 
 ## Gates
 
