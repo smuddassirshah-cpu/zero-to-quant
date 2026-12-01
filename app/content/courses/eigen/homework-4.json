@@ -551,7 +551,7 @@
    "title": "A covariance matrix that will not factor",
    "kind": "longform",
    "prompt": "A risk system builds a $3 \\times 3$ covariance matrix for desks A, B and C. Each desk has a daily vol of 1%. The correlations came from different data windows: $\\rho_{AB} = 0.9$, $\\rho_{AC} = 0.9$ and $\\rho_{BC} = 0.2$. The Monte Carlo VaR job calls a Cholesky routine and stops with an error. (a) Do the Cholesky steps by hand and find the entry that fails. (b) Explain why no data could produce this matrix, using the portfolio $(1, -1, -1)$ and the range that $\\rho_{BC}$ is allowed. (c) A colleague repairs it. The one negative eigenvalue, $-0.177$, is clipped up to $0.01$, and the matrix is rebuilt and rescaled to unit diagonal. The repaired correlations are $0.779$, $0.779$ and $0.233$. Find the variance of the portfolio $(1, -1, -1)$ before and after. (d) Say what the repair does to VaR in general, and what you would report.",
-   "model": "**(a)** $L_{11} = 1$, $L_{21} = 0.9$, $L_{31} = 0.9$. Then $L_{22} = \\sqrt{1 - 0.81} = \\sqrt{0.19} = 0.4359$ and $L_{32} = (0.2 - 0.9 \\times 0.9)/0.4359 = -1.3994$. The last pivot needs $L_{33}^2 = 1 - 0.81 - 1.3994^2 = 1 - 0.81 - 1.9584 = -1.768$. The square root of a negative number fails, so the routine stops at the third diagonal entry.\n\n**(b)** For the portfolio $(1, -1, -1)$ the variance is $\\mathbf{w}^T\\boldsymbol{\\Sigma}\\mathbf{w} = 3 + 2(-0.9 - 0.9 + 0.2) = 3 - 3.2 = -0.2$. A variance is an average of squares, so it cannot be negative (lesson 7). Equivalently, given $\\rho_{AB} = \\rho_{AC} = 0.9$, $\\rho_{BC}$ must be at least $0.81 - \\sqrt{(1 - 0.81)(1 - 0.81)} = 0.81 - 0.19 = 0.62$. The value 0.2 lies outside the allowed range. The matrix is not positive semidefinite, and its smallest eigenvalue is $-0.177$.\n\n**(c)** Before the repair the variance is $-0.2$ (in $\\%^2$ for £1m positions). There is no standard deviation and no VaR. After the repair, $3 + 2(-0.779 - 0.779 + 0.233) = 3 - 2.650 = 0.35$, more precisely $0.352$. Each 1% on £1m is £10,000, so the one-day sd is $10{,}000 \\times \\sqrt{0.352} \\approx$ £5,930 and the 99% VaR is $2.33 \\times 5{,}930 \\approx$ £13,800.\n\n**(d)** The repair lowers $\\rho_{AB}$ and $\\rho_{AC}$ from 0.9 to 0.78, so portfolios that rely on those correlations change. The all-long portfolio $(1, 1, 1)$ has variance $3 + 2(0.9 + 0.9 + 0.2) = 7$ before and $3 + 2(0.779 + 0.779 + 0.233) = 6.58$ after, so its sd falls by about 3%. The repair is a judgement, not a measurement: it makes the matrix usable but changes the risk numbers. I would report the repaired VaR with the size of the clipped eigenvalue. I would say that the matrix came from mismatched windows. I would then re-estimate all three correlations on one synchronised window.",
+   "model": "**(a)** $L_{11} = 1$, $L_{21} = 0.9$, $L_{31} = 0.9$. Then $L_{22} = \\sqrt{1 - 0.81} = \\sqrt{0.19} = 0.4359$ and $L_{32} = (0.2 - 0.9 \\times 0.9)/0.4359 = -1.3994$. The last pivot needs $L_{33}^2 = 1 - 0.81 - L_{32}^2 = 1 - 0.81 - 0.3721/0.19 = 1 - 0.81 - 1.9584 = -1.768$. The square root of a negative number fails, so the routine stops at the third diagonal entry.\n\n**(b)** For the portfolio $(1, -1, -1)$ the variance is $\\mathbf{w}^T\\boldsymbol{\\Sigma}\\mathbf{w} = 3 + 2(-0.9 - 0.9 + 0.2) = 3 - 3.2 = -0.2$. A variance is an average of squares, so it cannot be negative (lesson 7). Equivalently, given $\\rho_{AB} = \\rho_{AC} = 0.9$, $\\rho_{BC}$ must be at least $0.81 - \\sqrt{(1 - 0.81)(1 - 0.81)} = 0.81 - 0.19 = 0.62$. The value 0.2 lies outside the allowed range. The matrix is not positive semidefinite, and its smallest eigenvalue is $-0.177$.\n\n**(c)** Before the repair the variance is $-0.2$ (in $\\%^2$ for £1m positions). There is no standard deviation and no VaR. After the repair, $3 + 2(-0.779 - 0.779 + 0.233) = 3 - 2.650 = 0.35$, more precisely $0.352$. Each 1% on £1m is £10,000, so the one-day sd is $10{,}000 \\times \\sqrt{0.352} \\approx$ £5,930 and the 99% VaR is $2.33 \\times 5{,}930 \\approx$ £13,800.\n\n**(d)** The repair lowers $\\rho_{AB}$ and $\\rho_{AC}$ from 0.9 to 0.78, so portfolios that rely on those correlations change. The all-long portfolio $(1, 1, 1)$ has variance $3 + 2(0.9 + 0.9 + 0.2) = 7$ before and $3 + 2(0.779 + 0.779 + 0.233) = 6.58$ after, so its sd falls by about 3%. The repair is a judgement, not a measurement: it makes the matrix usable but changes the risk numbers. I would report the repaired VaR with the size of the clipped eigenvalue. I would say that the matrix came from mismatched windows. I would then re-estimate all three correlations on one synchronised window.",
    "rubric": [
     {
      "points": 3,
@@ -714,8 +714,68 @@
       "symptom": "IndexError from the full U"
      },
      {
+      "source": "import numpy as np\n\ndef replicate_payoff(PAY, y, tol=1e-10):\n    \"\"\"Shortest least-squares weights for\n    the target y, from the SVD of PAY. A\n    singular value below tol times the\n    largest counts as zero. Returns the\n    weights, y - PAY w and the number of\n    singular values kept.\"\"\"\n    A = np.asarray(PAY, dtype=float)\n    y = np.asarray(y, dtype=float)\n    U, s, Vt = np.linalg.svd(A, full_matrices=False)\n    keep = s > tol * s.max()                         # relative cut-off\n    w = np.linalg.solve(A.T @ A, A.T @ y)\n    return w, y - A @ w, int(keep.sum())\n",
+      "test": 1,
+      "symptom": "normal equations: solve X^T X w = X^T y"
+     },
+     {
+      "source": "import numpy as np\n\ndef replicate_payoff(PAY, y, tol=1e-10):\n    \"\"\"Shortest least-squares weights for\n    the target y, from the SVD of PAY. A\n    singular value below tol times the\n    largest counts as zero. Returns the\n    weights, y - PAY w and the number of\n    singular values kept.\"\"\"\n    A = np.asarray(PAY, dtype=float)\n    y = np.asarray(y, dtype=float)\n    U, s, Vt = np.linalg.svd(A, full_matrices=False)\n    keep = s > tol * s.max()                         # relative cut-off\n    w = Vt[keep].T @ ((U[:, keep].T @ y) / s[keep])  # V Sigma^+ U^T y\n    return w, y - A @ w, len(s)\n",
+      "test": 2,
+      "symptom": "every singular value counted"
+     },
+     {
+      "source": "import numpy as np\n\ndef replicate_payoff(PAY, y, tol=1e-10):\n    \"\"\"Shortest least-squares weights for\n    the target y, from the SVD of PAY. A\n    singular value below tol times the\n    largest counts as zero. Returns the\n    weights, y - PAY w and the number of\n    singular values kept.\"\"\"\n    A = np.asarray(PAY, dtype=float)\n    y = np.asarray(y, dtype=float)\n    U, s, Vt = np.linalg.svd(A, full_matrices=False)\n    keep = s > tol * s.max()                         # relative cut-off\n    w = Vt[keep].T @ ((U[:, keep].T @ y) / s[keep])  # V Sigma^+ U^T y\n    return w, A @ w, int(keep.sum())\n",
+      "test": 3,
+      "symptom": "the fit returned in place of the residual"
+     },
+     {
+      "source": "import numpy as np\n\ndef replicate_payoff(PAY, y, tol=1e-10):\n    \"\"\"Shortest least-squares weights for\n    the target y, from the SVD of PAY. A\n    singular value below tol times the\n    largest counts as zero. Returns the\n    weights, y - PAY w and the number of\n    singular values kept.\"\"\"\n    A = np.asarray(PAY, dtype=float)\n    y = np.asarray(y, dtype=float)\n    U, s, Vt = np.linalg.svd(A, full_matrices=False)\n    keep = s > tol * s.max()                         # relative cut-off\n    B = A[:, 1:]\n    w = np.concatenate([[0.0], np.linalg.solve(B.T @ B, B.T @ y)])\n    return w, y - A @ w, int(keep.sum())\n",
+      "test": 4,
+      "symptom": "bond column dropped to make the columns independent: stock minus a call, an exact fit that is not the shortest"
+     },
+     {
+      "source": "import numpy as np\n\ndef replicate_payoff(PAY, y, tol=1e-10):\n    \"\"\"Shortest least-squares weights for\n    the target y, from the SVD of PAY. A\n    singular value below tol times the\n    largest counts as zero. Returns the\n    weights, y - PAY w and the number of\n    singular values kept.\"\"\"\n    A = np.asarray(PAY, dtype=float)\n    y = np.asarray(y, dtype=float)\n    U, s, Vt = np.linalg.svd(A, full_matrices=False)\n    keep = s > tol * s.max()                         # relative cut-off\n    s_inv = 1.0 / np.where(keep, s, 1.0)\n    w = Vt.T @ (s_inv * (U.T @ y))\n    return w, y - A @ w, int(keep.sum())\n",
+      "test": 6,
+      "symptom": "a dropped singular value guarded with 1 instead of a zero reciprocal"
+     },
+     {
+      "source": "import numpy as np\n\ndef replicate_payoff(PAY, y, tol=1e-10):\n    \"\"\"Shortest least-squares weights for\n    the target y, from the SVD of PAY. A\n    singular value below tol times the\n    largest counts as zero. Returns the\n    weights, y - PAY w and the number of\n    singular values kept.\"\"\"\n    A = np.asarray(PAY, dtype=float)\n    y = np.asarray(y, dtype=float)\n    U, s, Vt = np.linalg.svd(A, full_matrices=False)\n    keep = s > tol * s.max()                         # relative cut-off\n    w = Vt[keep].T @ ((U[:, keep].T @ y) / s[keep])  # V Sigma^+ U^T y\n    return w, A @ w - y, int(keep.sum())\n",
+      "test": 7,
+      "symptom": "fit minus target"
+     },
+     {
+      "source": "import numpy as np\n\ndef replicate_payoff(PAY, y, tol=1e-10):\n    \"\"\"Shortest least-squares weights for\n    the target y, from the SVD of PAY. A\n    singular value below tol times the\n    largest counts as zero. Returns the\n    weights, y - PAY w and the number of\n    singular values kept.\"\"\"\n    A = np.asarray(PAY, dtype=float)\n    y = np.asarray(y, dtype=float)\n    U, s, Vt = np.linalg.svd(A, full_matrices=False)\n    keep = s > tol * s.max()                         # relative cut-off\n    s_inv = np.zeros(A.shape[1])\n    s_inv[keep] = 1.0 / s[keep]\n    w = Vt.T @ (s_inv * (U.T @ y))\n    return w, y - A @ w, int(keep.sum())\n",
+      "test": 8,
+      "symptom": "the reciprocals sized by the number of instruments"
+     },
+     {
+      "source": "import numpy as np\n\ndef replicate_payoff(PAY, y, tol=1e-10):\n    \"\"\"Shortest least-squares weights for\n    the target y, from the SVD of PAY. A\n    singular value below tol times the\n    largest counts as zero. Returns the\n    weights, y - PAY w and the number of\n    singular values kept.\"\"\"\n    A = np.asarray(PAY, dtype=float)\n    y = np.asarray(y, dtype=float)\n    U, s, Vt = np.linalg.svd(A, full_matrices=False)\n    keep = s > tol * s.max()                         # relative cut-off\n    w = Vt[keep].T @ ((U[:, keep].T @ y) / s[keep])  # V Sigma^+ U^T y\n    return w, y - A @ w, A.shape[1] - int((~keep).sum())\n",
+      "test": 9,
+      "symptom": "rank as instruments minus dropped values"
+     },
+     {
       "source": "import numpy as np\n\ndef replicate_payoff(PAY, y, tol=1e-10):\n    \"\"\"Shortest least-squares weights for\n    the target y, from the SVD of PAY. A\n    singular value below tol times the\n    largest counts as zero. Returns the\n    weights, y - PAY w and the number of\n    singular values kept.\"\"\"\n    A = np.asarray(PAY, dtype=float)\n    y = np.asarray(y, dtype=float)\n    U, s, Vt = np.linalg.svd(A, full_matrices=False)\n    keep = s > tol                         # relative cut-off\n    w = Vt[keep].T @ ((U[:, keep].T @ y) / s[keep])  # V Sigma^+ U^T y\n    return w, y - A @ w, int(keep.sum())\n",
       "test": 10
+     },
+     {
+      "source": "import numpy as np\n\ndef replicate_payoff(PAY, y, tol=1e-10):\n    \"\"\"Shortest least-squares weights for\n    the target y, from the SVD of PAY. A\n    singular value below tol times the\n    largest counts as zero. Returns the\n    weights, y - PAY w and the number of\n    singular values kept.\"\"\"\n    A = np.asarray(PAY, dtype=float)\n    y = np.asarray(y, dtype=float)\n    U, s, Vt = np.linalg.svd(A, full_matrices=False)\n    keep = s > tol * s.max()                         # relative cut-off\n    w = Vt[keep].T @ ((U[:, keep].T @ y) / s[keep])  # V Sigma^+ U^T y\n    return w, y - A @ w, int(np.linalg.matrix_rank(A))\n",
+      "test": 11,
+      "symptom": "count from np.linalg.matrix_rank"
+     },
+     {
+      "source": "import numpy as np\n\ndef replicate_payoff(PAY, y, tol=1e-10):\n    \"\"\"Shortest least-squares weights for\n    the target y, from the SVD of PAY. A\n    singular value below tol times the\n    largest counts as zero. Returns the\n    weights, y - PAY w and the number of\n    singular values kept.\"\"\"\n    A = np.asarray(PAY, dtype=float)\n    y = np.asarray(y, dtype=float)\n    U, s, Vt = np.linalg.svd(A, full_matrices=False)\n    keep = s > tol * s.max()                         # relative cut-off\n    w = Vt[keep].T @ ((U[:, keep].T @ y) / s[keep])  # V Sigma^+ U^T y\n    return w, y - A @ w, int((s > tol).sum())\n",
+      "test": 11,
+      "symptom": "count compared with tol alone"
+     },
+     {
+      "source": "import numpy as np\n\ndef replicate_payoff(PAY, y, tol=1e-10):\n    \"\"\"Shortest least-squares weights for\n    the target y, from the SVD of PAY. A\n    singular value below tol times the\n    largest counts as zero. Returns the\n    weights, y - PAY w and the number of\n    singular values kept.\"\"\"\n    A = np.asarray(PAY, dtype=float)\n    y = np.asarray(y, dtype=float)\n    U, s, Vt = np.linalg.svd(A, full_matrices=False)\n    keep = s > 1e-5 * s.max()\n    w = Vt[keep].T @ ((U[:, keep].T @ y) / s[keep])  # V Sigma^+ U^T y\n    return w, y - A @ w, int(keep.sum())\n",
+      "test": 12,
+      "symptom": "cut-off fixed at 1e-5, ignoring tol"
+     },
+     {
+      "source": "import numpy as np\n\ndef replicate_payoff(PAY, y, tol=1e-10):\n    \"\"\"Shortest least-squares weights for\n    the target y, from the SVD of PAY. A\n    singular value below tol times the\n    largest counts as zero. Returns the\n    weights, y - PAY w and the number of\n    singular values kept.\"\"\"\n    A = np.asarray(PAY, dtype=float)\n    y = np.asarray(y, dtype=float)\n    U, s, Vt = np.linalg.svd(A, full_matrices=False)\n    keep = s > tol * s.max()                         # relative cut-off\n    w = np.linalg.pinv(A, rcond=tol) @ y\n    return w, y - A @ w, int(keep.sum())\n",
+      "test": 13,
+      "symptom": "np.linalg.pinv"
      }
     ]
    },
@@ -727,14 +787,13 @@
      "test-1": "Test 1 expects the straddle as one call and one put. $\\mathbf{X}^T\\mathbf{X}$ is singular here, so the normal equations cannot give it; drop the zero singular value instead. If the run stopped with an `IndexError`, keep `full_matrices=False`, so `U` has one column per singular value.",
      "test-2": "Test 2 expects 3 kept singular values: the fourth is zero up to rounding, because of put-call parity.",
      "test-3": "Test 3 expects a zero residual: the straddle is exactly a call plus a put.",
-     "test-4": "Test 4 wants the shortest exact fit of the covered call. The stock minus a call fits too, but it is longer.",
-     "test-5": "Test 5 checks that the weights have no part along $(100, -1, 1, -1)$, the parity direction that pays nothing. Any such part makes the weights longer.",
-     "test-6": "Test 6 uses a digital that pays 1 above 105, which no weights reach exactly. Expect the least-squares fit of smallest length.",
+     "test-4": "Test 4 wants the shortest exact fit of the covered call. The stock minus a call fits too, but it is longer: it has a part along the parity direction $(100, -1, 1, -1)$, which pays nothing.",
+     "test-6": "Test 6 uses a digital that pays 1 above 105, which no weights reach exactly. Expect the least-squares fit of smallest length. A dropped singular value needs $1/\\sigma$ set to zero: any other value adds a part along the parity direction, which pays nothing.",
      "test-7": "Test 7 expects the residual $\\mathbf{y} - \\text{PAY}\\,\\mathbf{w}$, target minus fit, in that order.",
      "test-8": "Test 8 has two states and four instruments, so `U` is $2 \\times 2$ and many weights fit exactly.",
      "test-9": "Test 9 expects 2 singular values kept: two states give at most two.",
      "test-10": "Test 10 keys the put's payoff in the 90 state as 10.01. One singular value is then about 0.00008, below 1e-5 times the largest, so it counts as zero. Compare with `tol` times the largest, not with `tol` alone.",
-     "test-11": "Test 11 expects 3 kept: count the singular values above the cut-off, not all of them.",
+     "test-11": "Test 11 expects 3 kept at the cut-off 1e-5 times the largest. Count the singular values that cut keeps, not those above `tol` alone or the rank from `np.linalg.matrix_rank`.",
      "test-12": "Test 12 keeps all four singular values at the default cut-off, so the typo is treated as real: the fit is two calls, less the stock, plus 100 bonds.",
      "test-13": "Test 13 checks that you built the weights from `np.linalg.svd` yourself, without NumPy's pseudoinverse or `lstsq`."
     }
