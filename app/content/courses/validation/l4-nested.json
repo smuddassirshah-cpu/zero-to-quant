@@ -788,7 +788,19 @@
           }
         ],
         "how": "Check runs 5 hidden tests, up to 5 × 5 folds with 6 alphas on 300 loans, compared with math.isclose. Each takes a second or two. The first run loads scikit-learn and NumPy, which takes 10 to 30 seconds; later runs are quick.",
-        "prelude": "import numpy as np\n\ndef make_loans(n, p, seed):\n    \"\"\"Loans: spread over base rate (percentage points). x0 leverage +0.6, x1 interest cover -0.4,\n    x2 sector risk +0.3, the rest pure noise; noise sd 0.45.\"\"\"\n    rng = np.random.default_rng(seed)\n    X = rng.normal(0, 1, (n, p)).round(3)\n    beta = np.zeros(p)\n    beta[:3] = [0.6, -0.4, 0.3][:p]\n    y = (2.5 + X @ beta + rng.normal(0, 0.45, n)).round(3)\n    return X, y\n\ndef make_noise(n, p, seed):\n    \"\"\"Loans whose p signals are all pure noise: spread = 2.5 + noise sd 0.45, unrelated to X.\"\"\"\n    rng = np.random.default_rng(seed)\n    X = rng.normal(0, 1, (n, p)).round(3)\n    y = (2.5 + rng.normal(0, 0.45, n)).round(3)\n    return X, y\n"
+        "prelude": "import numpy as np\n\ndef make_loans(n, p, seed):\n    \"\"\"Loans: spread over base rate (percentage points). x0 leverage +0.6, x1 interest cover -0.4,\n    x2 sector risk +0.3, the rest pure noise; noise sd 0.45.\"\"\"\n    rng = np.random.default_rng(seed)\n    X = rng.normal(0, 1, (n, p)).round(3)\n    beta = np.zeros(p)\n    beta[:3] = [0.6, -0.4, 0.3][:p]\n    y = (2.5 + X @ beta + rng.normal(0, 0.45, n)).round(3)\n    return X, y\n\ndef make_noise(n, p, seed):\n    \"\"\"Loans whose p signals are all pure noise: spread = 2.5 + noise sd 0.45, unrelated to X.\"\"\"\n    rng = np.random.default_rng(seed)\n    X = rng.normal(0, 1, (n, p)).round(3)\n    y = (2.5 + rng.normal(0, 0.45, n)).round(3)\n    return X, y\n",
+        "mutants": [
+          {
+            "source": "from sklearn.linear_model import Ridge\nfrom sklearn.model_selection import GridSearchCV, KFold, cross_val_score\n\ndef nested_cv_mse(X, y, alphas, k_outer, k_inner, seed):\n    inner = KFold(n_splits=k_inner, shuffle=True, random_state=seed)\n    outer = KFold(n_splits=k_outer, shuffle=True, random_state=seed)\n    search = GridSearchCV(Ridge(), {'ridge__alpha': alphas}, cv=inner,\n                          scoring='neg_mean_squared_error')\n    scores = cross_val_score(search, X, y, cv=outer,\n                             scoring='neg_mean_squared_error')\n    return round(float(-scores.mean()), 4)\n",
+            "test": 1,
+            "symptom": "pipeline-style grid key on a bare Ridge raises"
+          },
+          {
+            "source": "from sklearn.linear_model import Ridge\nfrom sklearn.model_selection import GridSearchCV, KFold, cross_val_score\n\ndef nested_cv_mse(X, y, alphas, k_outer, k_inner, seed):\n    inner = KFold(n_splits=k_inner, shuffle=True, random_state=seed)\n    outer = KFold(n_splits=k_outer, shuffle=True, random_state=seed)\n    search = GridSearchCV(Ridge(), {'alpha': alphas}, cv=inner,\n                          scoring='neg_mean_squared_error')\n    scores = cross_val_score(search, X, y, cv=outer,\n                             scoring='neg_mean_squared_error')\n    search.fit(X, y)\n    return round(float(-search.best_score_), 4)\n",
+            "test": 1,
+            "symptom": "returns the inner best"
+          }
+        ]
       },
       "hints": [
         {
@@ -811,7 +823,8 @@
         "correct": "Your nested CV matches: 0.2207 on the 300 loans.",
         "generic": "Some tests failed. For `make_loans(300, 10, 5)`, alphas 0.1 to 1000, 5 × 5 folds, seed 0, the answer is 0.2207.",
         "byKey": {
-          "error": "Your code stopped with an error. Check the grid: `{'alpha': alphas}`."
+          "error": "Your code did not load, so no test ran. Look for a syntax slip, such as a missing bracket, colon or indent, in the error under the editor.",
+          "test-1": "If test 1 stopped with an error, check the grid: `{'alpha': alphas}`, since the search wraps a bare `Ridge`. If its number is low, pass the whole `search` to `cross_val_score`."
         }
       },
       "explain": {
@@ -989,7 +1002,19 @@
           }
         ],
         "how": "Check runs 4 hidden tests, on noise loans and real ones, compared with math.isclose; each takes a second or two. The first run loads scikit-learn and NumPy, which takes 10 to 30 seconds; later runs are quick.",
-        "prelude": "import numpy as np\n\ndef make_loans(n, p, seed):\n    \"\"\"Loans: spread over base rate (percentage points). x0 leverage +0.6, x1 interest cover -0.4,\n    x2 sector risk +0.3, the rest pure noise; noise sd 0.45.\"\"\"\n    rng = np.random.default_rng(seed)\n    X = rng.normal(0, 1, (n, p)).round(3)\n    beta = np.zeros(p)\n    beta[:3] = [0.6, -0.4, 0.3][:p]\n    y = (2.5 + X @ beta + rng.normal(0, 0.45, n)).round(3)\n    return X, y\n\ndef make_noise(n, p, seed):\n    \"\"\"Loans whose p signals are all pure noise: spread = 2.5 + noise sd 0.45, unrelated to X.\"\"\"\n    rng = np.random.default_rng(seed)\n    X = rng.normal(0, 1, (n, p)).round(3)\n    y = (2.5 + rng.normal(0, 0.45, n)).round(3)\n    return X, y\n"
+        "prelude": "import numpy as np\n\ndef make_loans(n, p, seed):\n    \"\"\"Loans: spread over base rate (percentage points). x0 leverage +0.6, x1 interest cover -0.4,\n    x2 sector risk +0.3, the rest pure noise; noise sd 0.45.\"\"\"\n    rng = np.random.default_rng(seed)\n    X = rng.normal(0, 1, (n, p)).round(3)\n    beta = np.zeros(p)\n    beta[:3] = [0.6, -0.4, 0.3][:p]\n    y = (2.5 + X @ beta + rng.normal(0, 0.45, n)).round(3)\n    return X, y\n\ndef make_noise(n, p, seed):\n    \"\"\"Loans whose p signals are all pure noise: spread = 2.5 + noise sd 0.45, unrelated to X.\"\"\"\n    rng = np.random.default_rng(seed)\n    X = rng.normal(0, 1, (n, p)).round(3)\n    y = (2.5 + rng.normal(0, 0.45, n)).round(3)\n    return X, y\n",
+        "mutants": [
+          {
+            "source": "from sklearn.linear_model import Ridge\nfrom sklearn.model_selection import GridSearchCV, KFold, cross_val_score\n\ndef selection_gap(X, y, alphas, k, seed):\n    folds = KFold(n_splits=k, shuffle=True, random_state=seed)\n    search = GridSearchCV(Ridge(), {'alpha': alphas}, cv=folds,\n                          scoring='neg_mean_squared_error')\n    inner_best = -search.best_score_\n    nested = -cross_val_score(search, X, y, cv=folds,\n                              scoring='neg_mean_squared_error').mean()\n    return round(float(inner_best), 4), round(float(nested), 4)\n",
+            "test": 1,
+            "symptom": "best_score_ read before fitting"
+          },
+          {
+            "source": "from sklearn.linear_model import Ridge\nfrom sklearn.model_selection import GridSearchCV, KFold, cross_val_score\n\ndef selection_gap(X, y, alphas, k, seed):\n    folds = KFold(n_splits=k, shuffle=True, random_state=seed)\n    search = GridSearchCV(Ridge(), {'alpha': alphas}, cv=folds,\n                          scoring='neg_mean_squared_error')\n    search.fit(X, y)\n    inner_best = -search.best_score_\n    nested = -cross_val_score(Ridge(alpha=search.best_params_['alpha']), X, y, cv=folds,\n                              scoring='neg_mean_squared_error').mean()\n    return round(float(inner_best), 4), round(float(nested), 4)\n",
+            "test": 1,
+            "symptom": "tunes on all rows, then cross-validates the tuned model"
+          }
+        ]
       },
       "hints": [
         {
@@ -1013,7 +1038,8 @@
         "correct": "(0.1681, 0.1721) on the noise loans.",
         "generic": "Some tests failed. For `make_noise(200, 15, 71)` with alphas 0.1 to 10000, 5 folds, seed 0, the answer is (0.1681, 0.1721).",
         "byKey": {
-          "error": "Your code stopped with an error. Fit the search before reading `best_score_`."
+          "error": "Your code did not load, so no test ran. Look for a syntax slip, such as a missing bracket, colon or indent, in the error under the editor.",
+          "test-1": "If test 1 stopped with an error, fit the search before reading `best_score_`. If the nested number is off, cross-validate the whole `search`, not a `Ridge` with the chosen $\\alpha$."
         }
       },
       "explain": {

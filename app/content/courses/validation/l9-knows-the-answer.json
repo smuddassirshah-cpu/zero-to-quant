@@ -450,7 +450,19 @@
             "compare": "equal"
           }
         ],
-        "how": "Check runs 7 hidden tests. Each compares your list with the expected one using ==, so the order matters. Pure Python is enough."
+        "how": "Check runs 7 hidden tests. Each compares your list with the expected one using ==, so the order matters. Pure Python is enough.",
+        "mutants": [
+          {
+            "source": "def known_at(feature_time, label_time):\n    \"\"\"Features known by label_time, sorted by name.\n\n    feature_time maps a name to the day it is known.\n    label_time is the day the prediction is made.\n    \"\"\"\n    return sorted(name for name, t in feature_time.items()\n                  if t < label_time)\n",
+            "test": 1,
+            "symptom": "strict < drops features known on the day"
+          },
+          {
+            "source": "def known_at(feature_time, label_time):\n    \"\"\"Features known by label_time, sorted by name.\n\n    feature_time maps a name to the day it is known.\n    label_time is the day the prediction is made.\n    \"\"\"\n    return [name for name, t in feature_time.items()\n            if t <= label_time]\n",
+            "test": 1,
+            "symptom": "names not sorted"
+          }
+        ]
       },
       "hints": [
         {
@@ -473,8 +485,7 @@
         "correct": "Six of the eight features pass; `volume_next` and `ret_m10_p10` do not.",
         "generic": "Some tests failed. Keep names whose day is at most `label_time`, then sort them.",
         "byKey": {
-          "test-2": "Your check dropped a feature known on the prediction day itself. Data up to and including that day is allowed: use `<=`.",
-          "test-7": "Your list is not sorted. Return `sorted(...)` so two runs always agree."
+          "test-1": "Six of the eight features pass. Keep those known on day 0 itself (use `<=`), and return the names sorted."
         }
       },
       "explain": {
@@ -588,7 +599,19 @@
             "compare": "equal"
           }
         ],
-        "how": "Check runs 8 hidden tests on price paths from `make_prices(seed, n)`, which is already defined, and one short list. Four compare single values with math.isclose; the others check where each column is empty and how the two line up. The first run loads pandas and NumPy, which takes a few seconds."
+        "how": "Check runs 8 hidden tests on price paths from `make_prices(seed, n)`, which is already defined, and one short list. Four compare single values with math.isclose; the others check where each column is empty and how the two line up. The first run loads pandas and NumPy, which takes a few seconds.",
+        "mutants": [
+          {
+            "source": "import pandas as pd\n\ndef centred_vs_trailing(prices, w):\n    r = pd.Series(prices, dtype=float).pct_change()\n    trailing = r.rolling(w).std()\n    centred = r.rolling(w).std()\n    return pd.DataFrame({\"trailing\": trailing,\n                         \"centred\": centred})\n",
+            "test": 2,
+            "symptom": "centred column without center=True"
+          },
+          {
+            "source": "import pandas as pd\n\ndef centred_vs_trailing(prices, w):\n    r = pd.Series(prices, dtype=float).pct_change()\n    trailing = r.rolling(w).std()\n    centred = r.rolling(w, center=True, min_periods=1).std()\n    return pd.DataFrame({\"trailing\": trailing,\n                         \"centred\": centred})\n",
+            "test": 5,
+            "symptom": "min_periods fills the last rows"
+          }
+        ]
       },
       "hints": [
         {
@@ -611,7 +634,8 @@
         "correct": "The centred column is the trailing one moved $w // 2$ days earlier.",
         "generic": "Some tests failed. Both columns are `rolling(w).std()` of `r`; only the centred one passes `center=True`.",
         "byKey": {
-          "test-5": "Your centred column has values in its last 10 rows. A centred window needs future days, so those rows must be empty: use `center=True`."
+          "test-2": "Your centred value on day 10 is not centred. Pass `center=True` so the window sits around day $t$.",
+          "test-5": "Your centred column has values in its last 10 rows. A centred window needs future days, so those rows stay empty: do not set `min_periods`."
         }
       },
       "explain": {

@@ -1300,7 +1300,14 @@
             "compare": "equal"
           }
         ],
-        "how": "Check runs 6 hidden tests. Values are compared with math.isclose after rounding to 6 places, and the NaN tail and length exactly. The first run loads NumPy, which takes a few seconds."
+        "how": "Check runs 6 hidden tests. Values are compared with math.isclose after rounding to 6 places, and the NaN tail and length exactly. The first run loads NumPy, which takes a few seconds.",
+        "mutants": [
+          {
+            "source": "import numpy as np\n\ndef forward_label(prices, h):\n    \"\"\"label[t] = prices[t + h] / prices[t] - 1, the return over days\n    t + 1 to t + h. The last h rows have no label: fill them with NaN.\"\"\"\n    p = np.asarray(prices, float)\n    out = np.full(len(p), np.nan)\n    out[:-h] = p[h + 1:] / p[:-h] - 1\n    return out\n",
+            "test": 1,
+            "symptom": "slices of unequal length raise"
+          }
+        ]
       },
       "hints": [
         {
@@ -1323,7 +1330,8 @@
         "correct": "Row $t$ holds the return from $t$ to $t + h$; the last $h$ rows are NaN.",
         "generic": "Some tests failed. For prices `[100, 101, 103, 102, 105, 104]` and $h = 2$ the first label is $103/100 - 1 = 0.03$.",
         "byKey": {
-          "error": "Your code stopped with an error. Check the two slices have the same length."
+          "error": "Your code did not load, so no test ran. Look for a syntax slip, such as a missing bracket, colon or indent, in the error under the editor.",
+          "test-1": "If test 1 stopped with an error, check the two slices have the same length: `p[h:]` and `p[:-h]` each hold all but $h$ prices."
         }
       },
       "explain": {
@@ -1769,7 +1777,7 @@
         }
       ],
       "feedback": {
-        "correct": "The unpurged score was about 19% too kind.",
+        "correct": "Purging raised the error by about 19%.",
         "generic": "Not quite right. Compute the purged MSE over the unpurged MSE, minus 1.",
         "byKey": {
           "down": "You divided by the purged error. The rise is measured from the unpurged score."
@@ -2153,7 +2161,7 @@
           {
             "id": "emb",
             "text": "An embargo longer than the test block is an error",
-            "why": "It is legal; it just throws away training data. Size it by how far the features look back, not by the block."
+            "why": "It is legal; it just throws away training data. A full embargo covers how far the features look back, whatever the block length."
           },
           {
             "id": "none",
@@ -2185,7 +2193,7 @@
         "generic": "Not quite right. Work out $h - 1$, then ask what a long embargo removes."
       },
       "explain": {
-        "text": "With $h = 1$ the two scores are identical, 4.9685. An embargo is a choice about features: size it to their lookback, even if it is longer than the block."
+        "text": "With $h = 1$ the two scores are identical, 4.9685. An embargo is a choice about features: a full one covers their lookback, 59 rows for our 60-day average, even if that is longer than the block. Our embargo of 5 covered only the 5-day average and moved the score by under 1%."
       }
     },
     {
@@ -2270,7 +2278,19 @@
             "compare": "isclose"
           }
         ],
-        "how": "Check runs 5 hidden tests on `make_vol(seed, h=...)`, already defined, which returns features and the $h$-day forward average. Each pair is compared with math.isclose against the solution run in this browser's scikit-learn 1.6.1. The first run loads scikit-learn, NumPy and SciPy, which takes 10 to 30 seconds; later runs are quick."
+        "how": "Check runs 5 hidden tests on `make_vol(seed, h=...)`, already defined, which returns features and the $h$-day forward average. Each pair is compared with math.isclose against the solution run in this browser's scikit-learn 1.6.1. The first run loads scikit-learn, NumPy and SciPy, which takes 10 to 30 seconds; later runs are quick.",
+        "mutants": [
+          {
+            "source": "import numpy as np\nfrom sklearn.model_selection import KFold\nfrom sklearn.neighbors import KNeighborsRegressor\n\ndef purged_train_idx(n, test_start, test_end, h, embargo):\n    lo = max(0, test_start - (h - 1))\n    hi = min(n, test_end + (h - 1) + embargo)\n    return list(range(0, lo)) + list(range(hi, n))\n\ndef purged_cv_mse(X, y, n_splits, h, embargo):\n    \"\"\"Blocked k-fold (KFold without shuffling) with a 5-neighbour model.\n    Return (naive_mse, purged_mse): the MSE of all out-of-fold\n    predictions without and with purging, each rounded to 4 places.\"\"\"\n    n = len(y)\n    naive, purged = np.empty(n), np.empty(n)\n    for train, test in KFold(n_splits=n_splits).split(X):\n        s, e = test[0], test[-1] + 1\n        m = KNeighborsRegressor(n_neighbors=5).fit(X[train], y[train])\n        naive[s:e] = m.predict(X[s:e])\n        keep = purged_train_idx(s, e, h, embargo)\n        m = KNeighborsRegressor(n_neighbors=5).fit(X[keep], y[keep])\n        purged[s:e] = m.predict(X[s:e])\n    score = lambda p: round(float(((p - y) ** 2).mean()), 4)\n    return score(naive), score(purged)\n",
+            "test": 1,
+            "symptom": "helper called without n raises"
+          },
+          {
+            "source": "import numpy as np\nfrom sklearn.model_selection import KFold\nfrom sklearn.neighbors import KNeighborsRegressor\n\ndef purged_train_idx(n, test_start, test_end, h, embargo):\n    lo = max(0, test_start - (h - 1))\n    hi = min(n, test_end + (h - 1) + embargo)\n    return list(range(0, lo)) + list(range(hi, n))\n\ndef purged_cv_mse(X, y, n_splits, h, embargo):\n    \"\"\"Blocked k-fold (KFold without shuffling) with a 5-neighbour model.\n    Return (naive_mse, purged_mse): the MSE of all out-of-fold\n    predictions without and with purging, each rounded to 4 places.\"\"\"\n    n = len(y)\n    naive, purged = np.empty(n), np.empty(n)\n    for train, test in KFold(n_splits=n_splits).split(X):\n        s, e = test[0], test[-1] + 1\n        m = KNeighborsRegressor(n_neighbors=5).fit(X[train], y[train])\n        naive[s:e] = m.predict(X[s:e])\n        keep = purged_train_idx(n, s, e, h, embargo)\n        m = KNeighborsRegressor(n_neighbors=5).fit(X[train], y[train])\n        purged[s:e] = m.predict(X[s:e])\n    score = lambda p: round(float(((p - y) ** 2).mean()), 4)\n    return score(naive), score(purged)\n",
+            "test": 1,
+            "symptom": "purged model fitted on unpurged rows"
+          }
+        ]
       },
       "hints": [
         {
@@ -2294,7 +2314,8 @@
         "correct": "(5.8928, 7.0351) for $h = 5$; for $h = 20$ the gap widens to (10.3097, 14.467).",
         "generic": "Some tests failed. For `make_vol(7, h=5)`, 50 blocks and embargo 5 the answer is (5.8928, 7.0351).",
         "byKey": {
-          "error": "Your code stopped with an error. Check you index rows with the list from `purged_train_idx`."
+          "error": "Your code did not load, so no test ran. Look for a syntax slip, such as a missing bracket, colon or indent, in the error under the editor.",
+          "test-1": "If test 1 stopped with an error, call `purged_train_idx(n, s, e, h, embargo)` and index rows with the list it returns, as in `X[keep]`. If only the purged score is off, fit it on `keep`, not `train`."
         }
       },
       "explain": {

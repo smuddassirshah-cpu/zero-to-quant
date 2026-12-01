@@ -292,7 +292,7 @@
         }
       },
       "explain": {
-        "text": "You found 13 of 15 test days sandwiched between training days. With 1,000 days the share is nearly all of them. A shuffled fold is mostly days whose yesterday and tomorrow were in training.",
+        "text": "You found 13 of 15 test days sandwiched between training days. With 1,000 days in five shuffled folds the share is about 64%, and 96% have a training day on at least one side. A shuffled fold is mostly days whose yesterday or tomorrow was in training.",
         "canvas": {
           "highlight": [
             "r1c1",
@@ -1564,7 +1564,14 @@
             "compare": "isclose"
           }
         ],
-        "how": "Check runs 6 hidden tests: three tiny lists and three on `make_vol(seed)`, already defined, which returns `(X, y)`. Each result is compared with math.isclose. The first run loads NumPy, which takes a few seconds."
+        "how": "Check runs 6 hidden tests: three tiny lists and three on `make_vol(seed)`, already defined, which returns `(X, y)`. Each result is compared with math.isclose. The first run loads NumPy, which takes a few seconds.",
+        "mutants": [
+          {
+            "source": "import numpy as np\n\ndef autocorr(x, lag):\n    x = np.asarray(x, float)\n    d = x - x.mean()\n    return float((d[:-lag] * d[lag + 1:]).sum() / (d * d).sum())\n",
+            "test": 1,
+            "symptom": "slices of unequal length raise"
+          }
+        ]
       },
       "hints": [
         {
@@ -1587,7 +1594,8 @@
         "correct": "Lag 1 gives 0.95: tomorrow's volatility is nearly today's.",
         "generic": "Some tests failed. For `[1, 2, 3, 4, 5]` at lag 1 the answer is 0.4.",
         "byKey": {
-          "error": "Your code stopped with an error. Check the slices have the same length."
+          "error": "Your code did not load, so no test ran. Look for a syntax slip, such as a missing bracket, colon or indent, in the error under the editor.",
+          "test-1": "If test 1 stopped with an error, check the slices have the same length: `d[:-lag]` and `d[lag:]` each hold all but `lag` values."
         }
       },
       "explain": {
@@ -1764,7 +1772,19 @@
             "compare": "isclose"
           }
         ],
-        "how": "Check runs 5 hidden tests on `make_vol(seed)`, already defined, with different seeds and shuffles. Each pair is compared with math.isclose against values from the solution run in this browser's scikit-learn 1.6.1. The first run loads scikit-learn, NumPy and SciPy, which takes 10 to 30 seconds; later runs are quick."
+        "how": "Check runs 5 hidden tests on `make_vol(seed)`, already defined, with different seeds and shuffles. Each pair is compared with math.isclose against values from the solution run in this browser's scikit-learn 1.6.1. The first run loads scikit-learn, NumPy and SciPy, which takes 10 to 30 seconds; later runs are quick.",
+        "mutants": [
+          {
+            "source": "from sklearn.model_selection import KFold, cross_val_score\nfrom sklearn.neighbors import KNeighborsRegressor\n\ndef shuffled_vs_ordered(X, y, seed):\n    model = KNeighborsRegressor(n_neighbors=5)\n    cv = KFold(n_splits=5, shuffle=True, random_state=seed)\n    scores = cross_val_score(model, X, y, cv=cv,\n                             scoring=\"neg_mean_squared_error\")\n    shuffled = -scores.mean()\n    cut = int(len(y) * 0.8)\n    model.fit(X[:cut], y[:cut])\n    ordered = ...\n    return round(float(shuffled), 4), round(float(ordered), 4)\n",
+            "test": 1,
+            "symptom": "a placeholder left in"
+          },
+          {
+            "source": "from sklearn.model_selection import KFold, cross_val_score\nfrom sklearn.neighbors import KNeighborsRegressor\n\ndef shuffled_vs_ordered(X, y, seed):\n    model = KNeighborsRegressor(n_neighbors=5)\n    cv = KFold(n_splits=5, shuffle=True, random_state=seed)\n    scores = cross_val_score(model, X, y, cv=cv,\n                             scoring=\"neg_mean_squared_error\")\n    shuffled = -scores.mean()\n    cut = int(len(y) * 0.8)\n    model.fit(X, y)\n    ordered = ((model.predict(X[cut:]) - y[cut:]) ** 2).mean()\n    return round(float(shuffled), 4), round(float(ordered), 4)\n",
+            "test": 1,
+            "symptom": "ordered model fitted on all rows"
+          }
+        ]
       },
       "hints": [
         {
@@ -1788,7 +1808,8 @@
         "correct": "For seed 0 you get (3.3135, 7.2578), the bars above.",
         "generic": "Some tests failed. For `make_vol(7)` and seed 0 the answer is (3.3135, 7.2578).",
         "byKey": {
-          "error": "Your code stopped with an error. Check the `...` placeholders are all replaced."
+          "error": "Your code did not load, so no test ran. Look for a syntax slip, such as a missing bracket, colon or indent, in the error under the editor.",
+          "test-1": "If test 1 stopped with an error, check the `...` placeholders are all replaced. If the second number is off, fit on the rows before `cut` only and score the rows from `cut` on."
         }
       },
       "explain": {
@@ -2132,7 +2153,7 @@
         },
         {
           "rung": "point",
-          "text": "Look for a target whose autocorrelation is near 0 at every lag."
+          "text": "A time series has an order even when its autocorrelation is near 0. Which option has no time order at all?"
         },
         {
           "rung": "step",
@@ -2203,7 +2224,7 @@
   ],
   "summary": {
     "ideas": [
-      "Shuffled folds put each test day between training days, so a model can copy its neighbours.",
+      "Shuffled folds put most test days next to training days, so a model can copy its neighbours.",
       "An autocorrelated target makes rows non-exchangeable. With smooth features a model finds each day's neighbours, so shuffled scores are too kind.",
       "Unshuffled blocks leak less but still train on the future; only folds in time order are honest."
     ],

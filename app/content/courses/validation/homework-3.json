@@ -135,7 +135,7 @@
       "skills": [
         "vl-leakage"
       ],
-      "prose": "When a feature and a label are bivariate normal with correlation $\\rho$, the chance their signs agree is $\\tfrac12 + \\arcsin(\\rho)/\\pi$. A target-encoded feature averages each share's label over 25 months, its own month included, on pure noise.",
+      "prose": "When a feature and a label are bivariate normal with zero means and correlation $\\rho$, the chance their signs agree is $\\tfrac12 + \\arcsin(\\rho)/\\pi$. A target-encoded feature averages each share's label over 25 months, its own month included, on pure noise.",
       "question": "What test hit rate does that leak produce?",
       "widget": {
         "kind": "numeric",
@@ -434,13 +434,25 @@
             "compare": "equal"
           }
         ],
-        "how": "Check runs 8 hidden tests on planted cases. They include a clean backtest, one with every leak, ties on the prediction day, and logs with looks and drops. Each compares your dict with ==: `target` sorted, `transform` in pipeline order, and `survivorship` in the order of the docstring's keys. Pure Python is enough."
+        "how": "Check runs 8 hidden tests on planted cases. They include a clean backtest, one with every leak, ties on the prediction day, and logs with looks and drops. Each compares your dict with ==: `target` sorted, `transform` in pipeline order, and `survivorship` in the order of the docstring's keys. Pure Python is enough.",
+        "mutants": [
+          {
+            "source": "def leak_audit(features, label_start, pipeline, universe, log):\n    \"\"\"features: {name: day its inputs are known}\n    label_start: day the prediction is made\n    pipeline: [(step, fit_on)], fit_on \"all\", \"train\" or \"none\"\n    universe: {\"members\": \"today\" or \"as_of\",\n               \"full_history_only\": bool,\n               \"delisting\": \"actual\" or \"zero\"}\n    log: [(action, config)] as in trials_log_count\n    Returns {\"target\": [...], \"transform\": [...],\n             \"survivorship\": [...], \"trials\": n}.\"\"\"\n    target = sorted(n for n, t in features.items() if t >= label_start)\n    transform = [step for step, fit_on in pipeline if fit_on == \"all\"]\n    surv = []\n    if universe.get(\"members\") == \"today\":\n        surv.append(\"today's members\")\n    if universe.get(\"full_history_only\"):\n        surv.append(\"full history only\")\n    if universe.get(\"delisting\") == \"zero\":\n        surv.append(\"zero delisting return\")\n    trials = len({c for a, c in log if a in (\"fit\", \"look\")})\n    return {\"target\": target, \"transform\": transform,\n            \"survivorship\": surv, \"trials\": trials}\n",
+            "test": 1,
+            "symptom": ">= flags a feature known on the day"
+          },
+          {
+            "source": "def leak_audit(features, label_start, pipeline, universe, log):\n    \"\"\"features: {name: day its inputs are known}\n    label_start: day the prediction is made\n    pipeline: [(step, fit_on)], fit_on \"all\", \"train\" or \"none\"\n    universe: {\"members\": \"today\" or \"as_of\",\n               \"full_history_only\": bool,\n               \"delisting\": \"actual\" or \"zero\"}\n    log: [(action, config)] as in trials_log_count\n    Returns {\"target\": [...], \"transform\": [...],\n             \"survivorship\": [...], \"trials\": n}.\"\"\"\n    target = sorted(n for n, t in features.items() if t > label_start)\n    transform = [step for step, fit_on in pipeline if fit_on == \"all\"]\n    surv = []\n    if universe.get(\"members\") == \"today\":\n        surv.append(\"today's members\")\n    if universe.get(\"delisting\") == \"zero\":\n        surv.append(\"zero delisting return\")\n    trials = len({c for a, c in log if a in (\"fit\", \"look\")})\n    return {\"target\": target, \"transform\": transform,\n            \"survivorship\": surv, \"trials\": trials}\n",
+            "test": 2,
+            "symptom": "a survivorship reason missed"
+          }
+        ]
       },
       "feedback": {
         "correct": "Each category is one rule from the level.",
         "generic": "Some tests failed. Target: known day after `label_start`. Transform: `fit_on == \"all\"`. Survivorship: one reason per bad setting. Trials: distinct fit or look configs.",
         "byKey": {
-          "test-3": "A feature known on the prediction day is not a leak: use `>` for target leaks.",
+          "test-1": "The clean case has a feature known on day 0. That is not a leak: use `>` for target leaks.",
           "test-2": "Check every category on the all-leaks case. It has two target leaks, two transforms fitted on all rows, three survivorship reasons and two trials."
         }
       },
