@@ -556,6 +556,8 @@ E('problems', pw(2, 3) + '.wrong[0].value', int(np.argmax(cnt))); E('problems', 
 lv.claim(list(cum[:5]) == [120, 300, 560, 900, 1280] and cum[3] < 1000 <= cum[4], 'problem 3 running totals', covers=[int(c) for c in cum[:5]] + [1000])
 lv.claim(cnt[6] == 420, 'problem 3 positions first agreeing only at reading 6', covers=[420])
 
+# engine pass AM (1311): numbers inside \sqrt{} are now read by coverage; problems-1 item 2 part 4 prints \sqrt{8/3}, the variance of (3, -1, 1) with the n divisor
+lv.claim(abs(sum((x - 1) ** 2 for x in (3, -1, 1)) / 3 - 8 / 3) < 1e-12, 'problem 2 part 4: the variance of (3, -1, 1) is 8/3 (divisor n)', covers=[8 / 3])
 lv.check_wrongs()
 lv.check_slips()
 lv.report()

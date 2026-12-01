@@ -602,6 +602,18 @@ const pass8Rules = (file, where, it, p) => {
     const r0 = Math.round(ans / step) * step, nb = r0 + (ans >= r0 ? 1 : -1) * step, dist = Math.abs(nb - ans), fr = Math.abs(ans) / step - Math.floor(Math.abs(ans) / step);
     if (Math.abs(fr - 0.5) > 0.07 && dist <= hw + 1e-12 && hw - dist <= 0.01 * step + 2e-9) warn(file, where, `[band-edge] the key ${+ans.toPrecision(10)} rounds to ${+r0.toPrecision(10)} at the ${d} decimal place${d === 1 ? '' : 's'} asked, but its band +-${+hw.toPrecision(3)} reaches ${+nb.toPrecision(10)}, the next rounding, by a float margin: narrow the band to take the key's rounding only, or widen it on purpose to a full step`);
   }
+  /* [band-margin] (ENGINE-BACKLOG 1310, engine pass AM): the key rounded to the places the question asks (4 significant figures when it asks for none, for a key stored at 7 or more significant figures: a shorter one is an exact decimal) lies
+     outside its own band, or within 10% of the band's edge: a learner who rounds as asked is refused, or accepted only because a float falls just under the tolerance (review-ps-papers-safety W1, W2;
+     review-ai-papers-3 W3). Widen the band, or store the key at the asked places. */
+  if (!scaled && Number.isFinite(ans) && ans !== 0) {
+    let stepM = step, label = d != null ? `${d} decimal place${d === 1 ? '' : 's'}` : '4 significant figures';
+    if (d == null && !Number.isInteger(ans) && sigDigits(ans) >= 7) stepM = Math.pow(10, Math.floor(Math.log10(Math.abs(ans))) - 3);
+    if (stepM != null && Math.abs(Math.abs(ans) / stepM - Math.round(Math.abs(ans) / stepM)) > 1e-6) {
+      const rM = Math.round(ans / stepM) * stepM, distM = Math.abs(rM - ans), tolM = 1e-9 * Math.max(1, Math.abs(ans));
+      if (distM > hw + tolM) warn(file, where, `[band-margin] the key ${+ans.toPrecision(10)} at ${label} is ${+rM.toPrecision(10)}, ${+distM.toPrecision(3)} away, outside its band +-${+hw.toPrecision(3)}: a learner who rounds as asked is refused; widen the band to at least ${+distM.toPrecision(2)} or store the key at the asked places`);
+      else if (distM >= 0.9 * hw - tolM) warn(file, where, `[band-margin] the key ${+ans.toPrecision(10)} at ${label} is ${+rM.toPrecision(10)}, ${+distM.toPrecision(3)} away, within 10% of its band edge +-${+hw.toPrecision(3)}: the rounded figure is accepted only by a float margin; widen the band or store the key at the asked places`);
+    }
+  }
   /* [carry-band] (ENGINE-BACKLOG 1130; tightened in pass 9b): a part that carries a printed, rounded value "from part k" is worked by some learners from that figure and by others from the unrounded one.
      The carry differs from the source key by a relative error e (0.67 against 0.6667 is 0.5%), and a slip that uses it moves by about |slip| x e, so a wrong[] band narrower than that refuses one of
      the two (garch p-recalibrate-short-var part 3). Not reported when the carried figure is exact (an integer, a formula, a given, or equal to the source key as stored): in a sample of 20 of the
@@ -2390,6 +2402,23 @@ const checkMock = (file, id, doc, cur) => {
     });
   } else paperOf(doc, '');
 };
+/* [longest-key] (ENGINE-BACKLOG 1313, engine pass AM; review-mock-ml): in an exam, mock or bank file, the correct option is the longest (or tied for longest) of its choice item in over 70% of at least 5
+   choice items: the key carries the full reason, so a learner can pick it unread. One warning per file; give every option a reason of like length. */
+const longestKeyAdvisory = (file, doc) => {
+  let n = 0, longest = 0;
+  const len = (o) => String(isObj(o) ? o.text : o).replace(/\$/g, '').length;
+  const walk = (x) => {
+    if (Array.isArray(x)) x.forEach(walk);
+    else if (isObj(x)) {
+      if (x.kind === 'choice' && Array.isArray(x.options) && x.options.length >= 3 && x.options.filter(o => isObj(o) && o.correct === true).length === 1) {
+        n++; const k = len(x.options.find(o => o.correct === true)); if (x.options.every(o => len(o) <= k)) longest++;
+      }
+      Object.values(x).forEach(v => { if (v && typeof v === 'object') walk(v); });
+    }
+  };
+  walk(doc);
+  if (n >= 5 && longest / n > 0.7) warn(file, '', `[longest-key] the correct option is the longest or tied for longest in ${longest} of ${n} choice items: it carries the full reason, so a learner can pick it unread; give the other options a reason of like length`);
+};
 const checkExam = (file, id, doc, cur) => {
   const topicExam = id.startsWith('topic-');
   if (doc.id !== id) err(file, 'id', `id "${doc.id}" must match the file name "${id}"`);
@@ -2835,6 +2864,7 @@ listJSON(examDir).forEach(f => {
   }
   examDocs.set(id, { file, versionOf: r.data && r.data.versionOf });
   guard(file, () => checkExam(file, id, r.data, cur));
+  guard(file, () => longestKeyAdvisory(file, r.data));
 });
 
 /* Interview bank */
@@ -2845,6 +2875,7 @@ listJSON(bankDir).forEach(f => {
   const r = readJSON(file); if (!r.data) return;
   manifest.push(`bank/${f}`); noteSample(file, `bank/${f}`, r.data); bankData.set(id, r.data);
   guard(file, () => checkBank(file, id, r.data, cur));
+  guard(file, () => longestKeyAdvisory(file, r.data));
 });
 
 /* ---------- Prep paths: content/prep.json (ENGINE-BACKLOG 455, docs/AUTHORING.md section 10) ---------- */
