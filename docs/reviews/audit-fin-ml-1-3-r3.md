@@ -87,3 +87,38 @@ One `wrong` in the fix-pass read (the stale count). It counts in this round.
 7. `l12-end-to-end.json` | `screens[0].widget.lines[8].text`, `screens[0].feedback.generic` | imprecise, minor | The order task accepts one position for "Fix the cost levels to charge, before any P&L is seen", after sizing, and its feedback says "Each stage needs the output of the one before it". Fixing cost levels needs nothing from calibration or sizing: placing it anywhere before the walk-forward is a valid plan and is graded wrong. | The line's own condition is only "before any P&L is seen"; `homework-2` and `homework-3` use `same` for steps that can swap, this screen does not. | Paste, lines[8].text: "Charge costs on the sized positions, at levels fixed before any P&L is seen". Basis: with this wording the stage needs the sizes, so its place is forced and the feedback line is true. Nothing else changes.
 
 8. `l12-end-to-end.json` | `screens[3].prose` | misleading, minor | The capstone study, the template for the exit project, labels with fixed ±3% barriers. Lesson 2's trap is exactly this: "Barriers fixed in per cent make the label class follow volatility rather than edge." It is harmless here only because the seeded series has one volatility, and the screen does not say so. | `make_prices` in the prelude: constant `s_eps = 0.01`; `WIDTH = 0.03` in the starter. | Paste, first sentence of the prose: "A seeded run of the whole plan: 600 days of prices, triple-barrier labels (10 days, ±3%, fixed because this series has one volatility) and three features." Basis: AFML 3.3; the rest of the prose is unchanged.
+
+## Overlap with earlier reads
+
+Read after the blind commit `dd162f1`: `docs/reviews/audit-fin-ml-1-3.md` (round 1, 37 findings, with its fix pass), `docs/reviews/audit-fin-ml-1-3-r2.md` (round 2, 14 findings, with its fix pass), `docs/reviews/review-2.1.md` (10 fin-ml findings) and `docs/reviews/review-problems-fin-ml-1-3.md` (7 findings), and the author reports `docs/reports/fin-ml-1.md` to `fin-ml-3.md` and `problems-fin-ml.md` by search for each of the eight sites.
+
+| | count |
+|---|---|
+| found by this audit only | 7 (findings 1 to 6 and 8) |
+| found by earlier reads only | 67 (36 of round 1, 14 of round 2, 10 of `review-2.1`, 7 of `review-problems-fin-ml-1-3`) |
+| found by both | 1 (finding 7) |
+
+- Finding 7 is at the site of round 1's finding 30 (`l12` `screens[0]` `lines[8]` and the order key: a valid order of the cost stage graded wrong). The round 1 fix wrote the present line, and round 2's fix-pass read passed it ("order of dependencies"). The stage's place is still not forced, so the same defect class survives at the same site: counted as both.
+- New `wrong`: 3 (findings 1, 2 and 3). No earlier read names any of the three sites. Round 1 looked at `l2` `screens[5]` ("about 5.6 days each: 5.59 and 5.70", left alone) and did not test the 0.4% and 0.004 beside it; by the strict count that is new. No earlier read mentions the policy-rate figures of `l5` `screens[8]`. Finding 3 was made by the round 2 fix: its instruction changed `how` to "five runs" and did not touch `feedback.correct`.
+- The other four findings (4, 5, 6, 8) are at sites no earlier read names: no hit for the `l2` quiz item, "flat", "about zero" or the fixed ±3% barrier in any of the files above.
+- All 67 earlier-only findings were fixed before the commit read here, and each fix holds in this round's ledger: the 14 of round 2 are the fix-pass read above; the lines of round 1 and of the two reviews were recomputed as ordinary rows (for example `l6` screens[10] VR 1.09 "no", `l9` screens[7] "About −10% per bet", `l7` "third today", `l3` "about 36%", `l11` the skew −1 row, `problems-2` the 0.095).
+- Wrong programs that pass: none of my four is among those earlier rounds found (round 1: `l3` `>=`, `l6` `<=`, `l12` entry cost, `l1` inclusive bar; round 2: whole-panel `fd`, `w // 2` centring, selection on gross in `homework-3`). All seven of those now carry hidden tests and `mutants` entries, and each first fails its named test under Pyodide.
+
+## Gates
+
+Run at the blind commit's content (no content file edited).
+
+| gate | command | result |
+|---|---|---|
+| validator | `node tools/validate.mjs` | 0 errors (6,496 warnings); `content/manifest.json` restored |
+| number scripts | `node tools/run-number-scripts.mjs --python <venv> --only fin-ml` | 3 of 514 scripts, 3 passed, 0 new failures |
+| concepts script, round 3 | `docs/reports/fin-ml-L1-3-concepts-r3.py` | exit 1: 453 checks, 10 failed, all at the sites of findings 1 to 6 |
+| concepts script, round 1 | `docs/reports/fin-ml-L1-3-concepts.py` | exit 0: 364 checks, 0 failed |
+| concepts script, round 2 | `docs/reports/fin-ml-L1-3-concepts-r2.py` | exit 0: 310 checks, 0 failed |
+| code widgets | `node tools/grade-all.mjs --local-cdn <pkgs> --code --file <each of the 21 files>` | 46 Python code widgets run, 0 failures, exit 0 |
+| auditor mutants | same grader on copies carrying 128 wrong programs | 124 caught, 4 pass (none a finding, see What was checked) |
+| voice (information only) | `VOICE_BASE=app/content/courses/fin-ml/ python3 docs/reviews/voice-scan.py 35 --summary` | 0 and 0 over 9,102 sentences |
+
+Convergence: 3 new `wrong` in three levels (two printed figures and one stale count from the round 2 fix), all minor. The rule allows at most one, so the course does not close on this round.
+
+Inbox: 2 bullets appended under "Raised later (audit fin-ml r3)".
