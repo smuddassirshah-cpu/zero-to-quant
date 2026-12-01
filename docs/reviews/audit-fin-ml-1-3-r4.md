@@ -94,3 +94,42 @@ Pattern: `N. file | JSON path | severity, serious or minor | problem | evidence 
 10. `l1-fixed-horizon.json` | `screens[5].prose` | imprecise, minor | "A typical five-day move, one standard deviation, is 1.24% … and 4.55%" reads as the measured sd of the five-day returns. It is the daily sd times $\sqrt 5$. | Daily sd of simple returns: 0.5545% calm, 2.0338% wild; times $\sqrt 5$: 1.24% and 4.55% (check `l1.S5.prose.typical`). The sd of the five-day returns on the 225 labelled rows of each half is 1.29% and 3.85%. The scaling rule is first stated on the next screen. | Replace the sentence with: "A typical five-day move, the daily sd times $\sqrt{5}$, is 1.24% in the calm half and 4.55% in the wild half."
 
 11. `l2-triple-barrier.json` | `screens[5].widget.options[2].why`, `quiz[0].explain.text`, `quiz[3].widget.options[1].why` | imprecise, minor | "3.6 calm days' noise", "ten days' noise away" and "three calm days' noise" name multiples of the daily sd as days of noise. | Noise over $n$ days is $\sqrt n$ daily sds, as l1 screen 6 teaches and as quiz 0's own next sentence computes ($\sqrt{10} \times 1\% \approx 3.2\%$). So "ten days' noise" is 3.2%, not the 10% meant. The figures are right as multiples of the daily sd (2%/0.5545% = 3.6). | (a) `screens[5].widget.options[2].why`: "You treated 2% as the same target. It is 3.6 daily standard deviations when calm and 1 when wild. So 66% of calm labels time out against 0.5% of wild ones, 1 in 220." (b) `quiz[0].explain.text`, first sentence: "The barriers sit ten daily standard deviations away, and the trade has ten days." (c) `quiz[3].widget.options[1].why`: "The barriers are fixed in pounds per pound, not in noise. 1.5% is three daily standard deviations when calm and half of one when wild."
+
+## Overlap with earlier reads
+
+Read after the blind commit `270e6bf`: `audit-fin-ml-1-3.md` (round 1, 37 findings), `audit-fin-ml-1-3-r2.md` (14), `audit-fin-ml-1-3-r3.md` (8), and, searched for every site below, `review-2.1.md`, `review-holes-1.6-2.1.md` and `review-problems-fin-ml-1-3.md`.
+
+| | count | which |
+|---|---|---|
+| found by this round only | 10 | findings 1 to 8, 10 and 11 |
+| found by earlier reads only | 58 | the other 58 of the 59 audit findings of rounds 1 to 3; all fixed or settled before this round, and none reappeared |
+| found by both | 1 | finding 9: round 1 finding 26 named "homework-3 h-study counts i+1 to i+h again" in its evidence; its fix changed only l2 quiz 2, so the homework site stayed |
+
+Notes on the ten that are mine only:
+
+- Finding 1, the one `wrong`: no earlier read names the sentence or the defect. It is new under the strict count.
+- Findings 2 and 10: round 1 saw both sites and left them alone ("Checked and left alone": "about 5.6 days each: 5.59 and 5.70", and the "typical five-day move" as $\sqrt 5$ times the daily sd). I grade them `imprecise` because round 3's ruling on 0.4% against 0.4545% at the same screen sets the bar at the printed precision; neither is `wrong`, so the strict-count rule for a `wrong` passed under another reading does not apply.
+- Finding 11: the same defect class as round 1 finding 25 ("two days' worth of noise" at `screens[4]` and `screens[8]`), at three sites that round did not name. Round 3's paste-ready fix for `screens[5]` carried the phrase forward. Two occurrences of the class in the reviews; an inbox bullet asks for a phrase lint.
+- Findings 5 and 6: the same class as round 3 finding 7 (l12 order item), at two other order items no earlier read examined. Three occurrences of the class; an inbox bullet asks for a tool check.
+- Findings 3, 4, 7 and 8: no earlier read names the site with this defect. Round 3 finding 8 is at the same path as findings 3 and 4 (l12 `screens[3].prose`) but concerns the fixed barriers.
+
+New `wrong` that no earlier read found: 1 (finding 1), plus 0 from the fix-pass read. That is within the convergence rule's limit of one per three levels.
+
+## Gates
+
+At `270e6bf` (content unchanged from the blind commit `7f8411e`; this audit edits no content).
+
+| gate | command | result |
+|---|---|---|
+| validator | `node tools/validate.mjs` | 0 errors (manifest restored, not committed) |
+| number scripts | `node tools/run-number-scripts.mjs --python <venv> --only fin-ml` | 3 of 514 scripts, 3 passed, 0 new failures |
+| concepts script, this round | `python docs/reports/fin-ml-L1-3-concepts-r4.py` | exit 1: 150 checks, 5 failing, each a finding (2, 1, 3, 5, 6) |
+| order replay | `node docs/reports/fin-ml-L1-3-order-r4.mjs` | exit 0: 39,916,800 orders, 3 accepted, 3 valid, 0 disagreements |
+| concepts script, round 1 | `python docs/reports/fin-ml-L1-3-concepts.py` | exit 0, 364 checks |
+| concepts script, round 2 | `python docs/reports/fin-ml-L1-3-concepts-r2.py` | exit 0, 310 checks |
+| concepts script, round 3 | `python docs/reports/fin-ml-L1-3-concepts-r3.py` | exit 0, 455 checks |
+| code widgets | `node tools/grade-all.mjs --local-cdn <pkgs> --code --file <path>` on each of the 15 files with code (l1 to l12, homework-1 to homework-3) | exit 0 each, 46 Python widgets run, 0 failures |
+
+Inbox: 2 bullets appended under "Raised later (audit fin-ml r4)" (order-widget accepted-set check; "days' noise" phrase lint).
+
+Commit attribution: the messages end with the lines the session provides (CLAUDE.md), which name Claude Fable 5.2; the audit prompt's common rules name a different model on that line.
