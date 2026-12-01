@@ -5,12 +5,12 @@ Method A is floating point (repeated multiplication, percentages as decimals); m
 its solution must pass every hidden test and its starter must fail at least one.
 Run from the repository root: python3 docs/reports/ai-use-L2-numbers.py   (exits 0 when every check passes)
 """
-import json, math, os, sys
+import json, math, os, re, sys
 from fractions import Fraction as F
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'app', 'tools'))
 from numbers_lib import Level
 
-lv = Level('ai-use', 2)
+lv = Level('ai-use', 2, coverage='strict')
 
 
 def comp_a(p, r, n):
@@ -132,7 +132,7 @@ lv.expect('l8', 'screens[2].widget.answer', m); lv.expect('l8', 'screens[2].widg
 lv.expect('l8', 'screens[2].widget.wrong[1].value', round(1 + m, 4))
 lv.expect('l8', 'screens[6].prose', '12.68')
 f5 = two('l8 0.5% a month for 12 months', comp_a(1, 0.005, 12) - 1, comp_b(1, '0.005', 12) - 1, 4)
-lv.claim(f5 == 0.0617, '1.005^12 - 1 = 0.0617 (6.17%)')
+lv.claim(f5 == 0.0617, '1.005^12 - 1 = 0.0617 (6.17%)', covers=[1.005])
 lv.expect('l8', 'screens[7].widget.answer', f5); lv.expect('l8', 'screens[7].widget.wrong[0].value', 0.06)
 lv.expect('l8', 'screens[7].widget.wrong[1].value', round(1 + f5, 4))
 lv.claim(200 * F(110, 100) * F(90, 100) == 198, 'quiz: 200 up 10% then down 10% = 198')
@@ -148,7 +148,7 @@ r6 = two('r6 £5,000 at 4% for 3 years', comp_a(5000, 0.04, 3), comp_b(5000, '0.
 lv.expect('review', 'items[5].widget.answer', r6); lv.expect('review', 'items[5].widget.wrong[0].value', 5600)
 lv.expect('review', 'items[5].widget.wrong[1].value', two('r6 two years', comp_a(5000, 0.04, 2), comp_b(5000, '0.04', 2)))
 sal = 1200 * F(105, 100) ** 2
-lv.claim(sal == 1323 and F(5, 100) * 1260 == 63, 'r9: 1200 to 1260 to 1323 (5% of 1260 is 63)')
+lv.claim(sal == 1323 and F(5, 100) * 1260 == 63, 'r9: 1200 to 1260 to 1323 (5% of 1260 is 63)', covers=[63, 1323])
 lv.expect('review', 'items[8].feedback.correct', 1323)
 
 # ---------------- homework-2 ----------------
@@ -169,7 +169,7 @@ lv.expect('homework', 'items[3].explain.text', 1530)
 lv.claim(F(16, 64) == F(1, 4) and F(16, 80) == F(1, 5), 'h6: 64 to 80 is 25%; wrong base 20%')
 lv.expect('homework', 'items[5].widget.answer', 0.25); lv.expect('homework', 'items[5].widget.wrong[0].value', 0.2)
 h7 = two('h7 2% a month for 12 months', comp_a(1, 0.02, 12) - 1, comp_b(1, '0.02', 12) - 1, 4)
-lv.claim(h7 == 0.2682, '1.02^12 - 1 = 0.2682')
+lv.claim(h7 == 0.2682, '1.02^12 - 1 = 0.2682', covers=[1.02])
 lv.expect('homework', 'items[6].widget.answer', h7); lv.expect('homework', 'items[6].widget.wrong[1].value', round(1 + h7, 4))
 
 # ---------------- problems-2 ----------------
@@ -186,7 +186,7 @@ lv.expect('problems', 'items[1].parts[1].widget.wrong[1].value', 640 + float(F(3
 lv.expect('problems', 'items[1].parts[2].widget.answer', 1152 - 832)
 lv.expect('problems', 'items[1].parts[3].widget.answer', 0.18); lv.expect('problems', 'items[1].parts[3].widget.wrong[0].value', float(F(320, 6400)))
 p3 = two('p3 1.5% a month for 12 months', comp_a(1, 0.015, 12) - 1, comp_b(1, '0.015', 12) - 1, 4)
-lv.claim(p3 == 0.1956, '1.015^12 - 1 = 0.1956')
+lv.claim(p3 == 0.1956, '1.015^12 - 1 = 0.1956', covers=[1.015])
 lv.expect('problems', 'items[2].parts[1].widget.answer', p3)
 cost = two('p3 cost on £2,000', 2000 * (comp_a(1, 0.015, 12) - 1), 2000 * (comp_b(1, '0.015', 12) - 1))
 lv.claim(cost == 391.24 and round(2000 * 0.1956, 2) == 391.2, 'p3 cost 391.24 (391.20 from the rounded rate)')
@@ -198,6 +198,114 @@ lv.expect('problems', 'items[2].parts[2].feedback.byKey.rounded', 391.24)
 lv.expect('problems', 'items[2].parts[2].explain.text', 391.20)
 lv.claim(F(12 * 15, 1000) * 2000 == 360, 'p3 the chatbot\'s 18% of 2000 = 360')
 lv.expect('problems', 'items[2].parts[3].widget.answer', round(cost - 360, 2))
+
+# ---------------- strict coverage (session AO backlog 0.8) ----------------
+def grab(ref, path, pattern, label=''):
+    """The figures a screen prints, read from its own text with a regex: the keys and working below are recomputed from them."""
+    m = re.search(pattern, lv.text(ref, path).replace('−', '-'))
+    lv.claim(m is not None, f'{ref} {path}: the text holds {pattern!r} {label}')
+    return [F(g.replace(',', '').rstrip('.')) for g in m.groups()] if m else [F(1)] * re.compile(pattern).groups
+
+
+def fl(vals):
+    return [float(v) for v in vals]
+
+
+def compound(ref, path, text_path, pattern, key_path, years_slip=None):
+    """Principal, rate and years read from the screen; the key is P x (1 + r)^n to the penny, and n, n - 1 and 1 + r are covered (the "five times" hints)."""
+    P, r, n = grab(ref, text_path, pattern)
+    exact = P * (1 + r / 100) ** int(n)
+    key = node(ref, key_path)
+    lv.claim(abs(float(exact) - key) < 0.005, f'{ref} {key_path}: {P} at {r}% for {n} years = {float(exact):.4f}, key {key}', covers=fl([P, r / 100, 1 + r / 100, n, n - 1, exact]))
+    return P, r / 100, int(n), exact
+
+
+def node(ref, path):
+    n = lv._file(ref)[1]
+    for part in path.replace(']', '').replace('[', '.').split('.'):
+        if part:
+            n = n[int(part)] if part.isdigit() else n[part]
+    return n
+
+
+def share_of(ref, text_path, pattern, key):
+    """'p% of £A': p and A read from the screen; the key is p/100 x A."""
+    pc, A = grab(ref, text_path, pattern)
+    lv.claim(F(pc, 100) * A == F(str(key)), f'{ref} {text_path}: {pc}% of {A} = {key}', covers=fl([pc / 100, A, F(pc, 100) * A, A / 10, A / 100, A / 20, A / 50]))
+    return pc, A
+
+
+def change(ref, text_path, pattern, key_path):
+    """'from £a to £b': the change over the start is the key; the change and the wrong-base share are covered."""
+    a, b = grab(ref, text_path, pattern)
+    lv.claim(abs(abs(b - a) / a - F(str(node(ref, key_path)))) < F(1, 10 ** 9), f'{ref} {key_path}: |{b} - {a}| / {a}', covers=fl([a, b, abs(b - a), abs(b - a) / b]))
+
+
+# l6 compound hook and its estimate band
+P6, r6_, n6, e6 = compound('l6', 'screens[2].widget.answer', 'screens[0].prose', r'how £([\d,]+) grows at (\d+)% a year, compounded, for (\d+) years', 'screens[2].widget.answer')
+lv.claim(P6 * (1 + n6 * F(str(r6_))) == 2760 and P6 * (1 + (n6 * F(str(r6_)) + F(1, 100))) == 2784 and 2760 < e6 < 2784, 'l6 estimate band: 15% gives £2,760, 16% gives £2,784', covers=[2760, 2784, 0.15, 0.16])
+q2 = grab('l6', 'screens[2].question', r'\$([\d]+) \\times ([\d.]+)\^(\d)\$')
+lv.claim(q2 == [P6, 1 + F(str(r6_)), n6], 'l6 question restates the hook figures')
+# l6 17% of £4,850 and its parts
+pc, A = share_of('l6', 'screens[3].prose', r'(\d+)% of £([\d,]+) is', 824.5)
+lv.claim(grab('l6', 'screens[3].hints[2].text', r'£([\d,]+) \+ £([\d.]+) \+ £([\d,]+) = £([\d.]+)') == [A / 10, A / 20, A / 50, F(pc, 100) * A], 'l6 17% hint: 485 + 242.50 + 97 = 824.50')
+lv.claim(grab('l6', 'screens[3].feedback.byKey.tenth', r'is £([\d,]+), not £([\d.]+)') == [A / 10, A / 100], 'l6 tenth slip line: 485, not 48.50')
+# l6 percentage changes read from the screens
+change('l6', 'screens[4].prose', r'fell from £(\d+) to £(\d+)', 'screens[4].widget.answer')
+change('l6', 'screens[10].prose', r'from £(\d+) million to £(\d+) million', 'screens[10].widget.answer')
+change('l6', 'quiz[3].question', r'from £(\d+) to £(\d+)', 'quiz[3].widget.answer')
+# l6 monthly costs: the table, the claimed total, the estimate and the gap
+rows = node('l6', 'screens[5].canvas.params.rows')
+lv.claim({r[0]: int(r[1].strip('£').replace(',', '')) for r in rows} == costs, 'l6 cost table matches the script')
+claimed = grab('l6', 'screens[5].prose', r'total is £([\d,]+)')[0]
+lv.claim(claimed == tot - costs['July'] and round(sum(est) - claimed, -2) == 700, 'l6 claimed total 4,770 misses July (760); about £700 short of the 5,500 estimate',
+         covers=fl([claimed, costs['July'], 700, 100, tot - claimed]))
+# l6 15% of £2,400 check: 10% and 5% parts
+share_of('l6', 'screens[7].prose', r'(\d+)% of £([\d,]+) is', 360)
+# l6 quiz: 4% of £6,200 against the chatbot's £2,480
+pq, Aq = share_of('l6', 'quiz[0].question', r'(\d+)% of £([\d,]+) is', 248)
+bad = grab('l6', 'quiz[0].question', r'is £([\d,]+)\.')[0]
+lv.claim(bad == 10 * F(pq, 100) * Aq and round(Aq, -3) * F(pq, 100) == 240 and round(F(pq, 100) * Aq, -1) == 250, 'l6 quiz: 2,480 is ten times 248; 4% of about 6,000 is 240; 4% is about 250',
+         covers=fl([bad, 10, round(Aq, -3), round(Aq, -3) * F(pq, 100), round(F(pq, 100) * Aq, -1), Aq / 100]))
+qq = comp_b(1000, '0.1', 2)
+lv.claim(qq == 1210 and F(1, 10) * 1000 == 100 and F(1, 10) * 1100 == 110, 'l6 quiz 1,000 at 10%: +100 to 1,100, +110 to 1,210', covers=[100, 1100, 110, float(qq), 1.1])
+# l8 coat, monthly rates and the round trip
+lv.claim(coat == 75 and F(25, 100) * 80 == 20 and 80 * F(75, 100) == 60 and F(25, 100) * 60 == 15 and 60 + F(25, 100) * 80 == 80, 'l8 coat: 25% of 80 is 20, sale 60, rise 15, final 75; the wrong step gives 80', covers=[80, 20, 60, 15, 75])
+lv.claim(12 * F(1, 100) == F(12, 100) and m > 0.12, 'l8 monthly 1%: 12 x 1% = 12% falls short of 12.68%', covers=[12, 0.12, 1.01])
+lv.claim(200 * F(110, 100) == 220 and F(10, 100) * 220 == 22 and 220 - 22 == 198, 'l8 quiz: 200 to 220, 10% of 220 is 22, 198', covers=[220, 22])
+# review-2
+pr4, Ar4 = share_of('review', 'items[3].question', r'(\d+)% of £([\d,]+) is', 210)
+lv.claim(grab('review', 'items[3].question', r'is £([\d,]+)\.')[0] == 10 * F(pr4, 100) * Ar4, 'review-2 r4: 2,100 is ten times 210', covers=[10, 2])
+share_of('review', 'items[4].question', r'(\d+)% of £([\d,]+) is', 282)
+compound('review', 'items[5].widget.answer', 'items[5].question', r'£([\d,]+) at (\d+)% a year, compounded, for (\d+) years', 'items[5].widget.answer')
+lv.claim(1200 * F(105, 100) == 1260 and F(5, 100) * 1200 == 60, 'review-2 r9: 1,200 rises 60 to 1,260, then 63 to 1,323', covers=[1260, 60])
+# homework-2
+compound('homework', 'items[0].parts[1].widget.answer', 'items[0].parts[1].question', r'£([\d,]+) at (\d+)% a year, compounded, for (\d+) years', 'items[0].parts[1].widget.answer')
+share_of('homework', 'items[0].parts[2].question', r'(\d+)% of £([\d,]+),', 450)
+cP, cr, cn = grab('homework', 'items[3].question', r'£([\d,]+) car that loses (\d+)% a year is worth £[\d,]+ after (\d+) years')
+lv.claim(cP * (1 - cr / 100) ** int(cn) == node('homework', 'items[3].widget.answer') and cP * (1 - cr / 100) == 10200, 'homework-2 car: 12,000 x 0.85^2 = 8,670; 10,200 after one year',
+         covers=fl([cP, 1 - cr / 100, cn, cP * (1 - cr / 100)]))
+change('homework', 'items[5].question', r'from £(\d+) to £(\d+)', 'items[5].widget.answer')
+# problems-2
+pP, _, _, _ = compound('problems', 'items[0].parts[1].widget.answer', 'items[0].prose', r'£([\d,]+) invested at (\d+)% a year, compounded, for (\d+) years', 'items[0].parts[1].widget.answer')
+lv.claim(grab('problems', 'items[0].parts[0].widget.options[3].text', r'Near £([\d,]+), double')[0] == 2 * pP, 'problems-2 option: 16,000 is double 8,000', covers=[float(2 * pP), 2])
+pp2, Ap2 = share_of('problems', 'items[1].prose', r'(\d+)% of £([\d,]+) is', 832)
+lv.claim(grab('problems', 'items[1].parts[1].feedback.correct', r'£(\d+) \+ (\d) × £(\d+) = £(\d+) \+ £(\d+) = £(\d+)') == [Ap2 / 10, 3, Ap2 / 100, Ap2 / 10, 3 * Ap2 / 100, F(pp2, 100) * Ap2], 'problems-2 13%: 640 + 3 x 64 = 640 + 192 = 832', covers=[3, float(3 * Ap2 / 100)])
+# figures no computation states
+lv.literal(20, why='l5 length line: "under 20 words", a length guide')
+lv.literal(100, why='l5 bond option example "You lend £100 and get £3 a year", and l7 "100 pence in a pound": illustrative figures and a definition')
+lv.literal(3, why='l5 bond option example: the £3 coupon on £100, an illustration')
+lv.literal(120, why='l5 transfer "120-page annual report" and homework-2 length guide "120 to 200 words"')
+lv.literal(14, why='l5 transfer: the page number in the example bullet "(p. 14)"')
+lv.literal(211, why='l7 hook option: a page number')
+lv.literal(3.1, why='l7 tokens: an annual report figure quoted as an example claim')
+lv.literal(12, why='l7 quiz option: an example revenue figure, £12m')
+lv.literal(4.12, why='review-2 r-close: an illustrative quoted closing price')
+lv.literal(4.10, why='review-2 r-close: an illustrative price range end')
+lv.literal(4.15, why='review-2 r-close: an illustrative price range end')
+lv.literal(4.08, why='review-2 r-close: an illustrative quoted previous close')
+lv.literal(500, why='review-2 r-tool: 500 invoices, a scenario size')
+lv.literal(410, why='homework-2 model answer: an example figure in a requested table row, £410m')
 
 lv.check_wrongs()
 lv.report()

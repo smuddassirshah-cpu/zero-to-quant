@@ -9,13 +9,14 @@ Run: python3 docs/reports/ai-basics-L3-numbers.py   (exits 0 when every check pa
 import itertools
 import os
 import random
+import re
 import sys
 from fractions import Fraction as F
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'app', 'tools'))
 from numbers_lib import Level, ZQ_LIB
 
-lv = Level("ai-basics", 3)
+lv = Level("ai-basics", 3, coverage="strict")
 C4 = [(0, 0), (0, 1), (1, 0), (1, 1)]
 P8 = list(itertools.product((0, 1), repeat=3))
 
@@ -230,6 +231,40 @@ lv.claim([net(x, -2) for x in C4] == [1, 1, 1, 1], 'with output bias -2 it says 
 lv.expect('problems', 'items[2].parts[2].widget.answer', net((1, 1), -5))
 lv.expect('problems', 'items[2].parts[3].widget.answer', 3 * 3)
 lv.expect('problems', 'items[2].parts[4].widget.answer', sum(net(x, -2) for x in C4))
+
+# ---------------- strict coverage (session AO backlog 0.8) ----------------
+def grab(ref, path, pattern, label=''):
+    """The figures a screen prints, read from its own text with a regex (unicode minus read as minus)."""
+    m = re.search(pattern, lv.text(ref, path).replace('−', '-'))
+    lv.claim(m is not None, f'{ref} {path}: the text holds {pattern!r} {label}')
+    return [F(g.replace(',', '').rstrip('.')) for g in m.groups()] if m else [F(0)] * re.compile(pattern).groups
+
+
+# l9 credit score: every figure of the prose, hints and feedback recomputed from the prose's own scoring rule
+cp = scr('l9', 'A credit score')
+start, per, unit, miss, income = grab('l9', cp + '.prose', r'(\d+) points to start, plus (\d+) for each £([\d,]+) of income, minus (\d+) for each missed payment last year\. An applicant earns £([\d,]+)')
+units = income / unit
+lv.claim(S([per, -miss], (units, 1), start) == node('l9', cp)['widget']['answer'], f'l9 credit: {per} x {units} - {miss} + {start} = the key',
+         covers=[float(x) for x in (start, per, unit, miss, income, units, per * units, per * units - miss + start)])
+lv.claim(grab('l9', cp + '.feedback.correct', r'\$(\d+) - (\d+) \+ (\d+) = (\d+)\$') == [per * units, miss, start, per * units - miss + start], 'l9 credit feedback line 18 - 15 + 20 = 23')
+# l10 bias raised from -2.5 to -0.4: every sum rises by 2.1; the two that stay below 0
+lv.claim(F('-0.4') - F(str(UB)) == F('2.1') and S(UW, (0, 0, 0), -0.4) == F('-0.4') and S(UW, (0, 0, 1), -0.4) == F('-1.4'), 'l10 bias -0.4 hints: sums rise by 2.1, (0,0,0) -0.4, (0,0,1) -1.4',
+         covers=[float(F('-0.4') - F(str(UB))), float(S(UW, (0, 0, 0), -0.4)), float(S(UW, (0, 0, 1), -0.4))])
+# l10 weighted_sum test-5 line: both inputs 0, so the sum is the bias of the hidden test
+t5 = node('l10', scr('l10', 'The sum in code'))['widget']['tests'][4]
+w5, x5, b5 = eval(t5['call'][len('weighted_sum'):])
+lv.claim(S(w5, x5, b5) == F(str(b5)) == grab('l10', scr('l10', 'The sum in code') + '.feedback.byKey.test-5', r'just the bias, ([\d.]+)')[0], f'l10 test-5 line: sum is the bias {b5}', covers=[b5])
+# l10 one neuron: a sum of -0.01 is below 0, so the output is 0
+s1 = grab('l10', scr('l10', 'One neuron') + '.question', r'sum is (-?[\d.]+)')[0]
+lv.claim((1 if s1 > 0 else 0) == node('l10', scr('l10', 'One neuron'))['widget']['answer'], f'l10 one neuron: sum {s1} gives output 0', covers=[float(s1)])
+# l10 fund: the prose's weights and inputs, the hint's products and the score
+fw1, fw2, fb, fm, fv = grab('l10', scr('l10', 'A trading rule as a neuron') + '.prose', r'score is ([\d.]+) times momentum, minus ([\d.]+) times volatility, minus ([\d.]+)\. Today momentum is ([\d.]+) and volatility is ([\d.]+)')
+hp = grab('l10', scr('l10', 'A trading rule as a neuron') + '.hints[1].text', r'\$([\d.]+) - ([\d.]+) - ([\d.]+) = ([\d.]+)\$')
+lv.claim(hp == [fw1 * fm, fw2 * fv, fb, S([fw1, -fw2], (fm, fv), -fb)], 'l10 fund hint: 0.3 - 0.16 - 0.1 = 0.04 from the prose', covers=[float(x) for x in hp + [fw1, fw2, fb, fm, fv]])
+# l12 the 0.5 grid from -5 to 5 has 21 values (the byKey slip says 20)
+lv.claim(grab('l12', scr('l12', 'Checking by search') + '.feedback.byKey.one-short', r'is (\d+) values, not (\d+)') == [len(g), len(g) - 1], 'l12 one-short line: 21 values, not 20', covers=[len(g), len(g) - 1])
+lv.literal('A third', why='l12 Two layers: "A third neuron" is an ordinal, not the fraction 1/3')
+lv.literal(100, why='l12 trap explain: "weights of 100" is an illustrative size, not a computed figure')
 
 lv.check_wrongs()
 lv.report()

@@ -1290,7 +1290,7 @@
     }
    },
    "explain": {
-    "text": "World A is two thresholds on two of eight features, with heavy-tailed noise. World B is smooth along a diagonal of all eight, which costs a tree many small steps."
+    "text": "World A is three thresholds on two of eight features, with heavy-tailed noise. World B is smooth along a diagonal of all eight, which costs a tree many small steps."
    }
   },
   {
@@ -1964,7 +1964,7 @@
     }
    },
    "explain": {
-    "text": "On this small panel the network beats boosting, $0.0342$ is the ceiling, and boosting overfits 2,800 rows. Ridge's exact figure checks that the split is right; the orderings are what the case uses. The network's early stopping holds out a shuffled tenth of the training rows, which is safe here but is the shuffled-validation leak of `validation` l5 on a real panel."
+    "text": "On this small panel the network beats boosting, $0.0342$ is the ceiling, and boosting overfits 2,800 rows. Ridge's exact figure checks that the split is right; the orderings are what the case uses. The network's early stopping holds out a shuffled tenth of the training rows, as boosting's does above 10,000 rows: safe here, but the shuffled-validation leak of `validation` l5 on a real panel."
    }
   },
   {
@@ -1983,17 +1983,17 @@
     "options": [
      {
       "id": "rot",
-      "text": "Add rotated features, such as a few principal components or random projections.",
-      "correct": true
+      "text": "Add rotated features, such as three random projections of the inputs.",
+      "why": "Three random directions rarely land near world B's diagonal, so test $R^2$ barely moves and drops on many seeds."
      },
      {
       "id": "depth",
       "text": "Allow deeper trees or more rounds, with early stopping.",
-      "correct": true
+      "why": "On world B deeper trees score lower on most seeds, since more leaves spend data on noise. Early stopping already halts before round 200, so extra rounds change nothing."
      },
      {
       "id": "lin",
-      "text": "Start boosting from a linear model, or add one as a base learner.",
+      "text": "Fit a linear model first and give its prediction to the trees as an extra feature.",
       "correct": true
      },
      {
@@ -2004,7 +2004,7 @@
      {
       "id": "fewer",
       "text": "Use fewer, shallower trees.",
-      "why": "That makes the staircase coarser, the opposite of what a smooth slope needs."
+      "why": "Fewer, shallower trees score lower here: the staircase gets coarser, and the direction is still missing."
      }
     ]
    },
@@ -2015,19 +2015,19 @@
     },
     {
      "rung": "point",
-     "text": "The direction, and the slope."
+     "text": "The direction: each split reads one feature."
     },
     {
      "rung": "step",
-     "text": "Rotated inputs, finer steps, a linear base."
+     "text": "One column that points along the diagonal: the linear fit."
     }
    ],
    "feedback": {
-    "correct": "Give the trees the diagonal, more steps, or a linear start.",
+    "correct": "The linear fit hands the trees the diagonal in one column; a few random rotations rarely find it.",
     "generic": "Not quite. What does a tree lack on a smooth diagonal?"
    },
    "explain": {
-    "text": "Trees lack the oblique direction and the slope. Rotated inputs give them the direction, more depth gives finer steps, and a linear base gives the slope."
+    "text": "Trees split on one feature at a time, so they lack world B's oblique direction. The linear fit as a feature hands them that direction in one column: test $R^2$ rises by about $0.004$, well past the network's lead of about $0.002$. A few random rotations rarely land near it, and deeper trees score lower, since each extra leaf mostly fits noise."
    }
   }
  ],

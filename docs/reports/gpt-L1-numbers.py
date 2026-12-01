@@ -19,7 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'app', 'tools'))
 from numbers_lib import Level
 
-lv = Level('gpt', 1)
+lv = Level('gpt', 1, coverage='strict')
 SLICE = open(os.path.join(HERE, '..', '..', 'app', 'content', 'data', 'ai', 'tiny-shakespeare.txt'), encoding='utf-8').read()
 LN2 = math.log(2)
 
@@ -382,6 +382,130 @@ lv.claim(len(enc(T, M[:3], 'bonds fund bond, 3 merges')) == 9 and round(36 / 985
 lv.expect('problems', 'items[2].parts[3].widget.wrong', 0.0029)
 lv.claim(round(bpb(1.30, 1), 4) == 1.8755 and round(float(Fr(5, 6)), 4) == 0.8333, 'homework tests: 5/6 for the repeated run')
 lv.expect('homework', 'items[0].explain.text', '1.44')
+
+# ================= strict coverage (session AO backlog): every figure at a path that states it =================
+# A plain number counts anywhere in the level once compared; a fraction or a word is compared in its own file.
+E = lv.expect
+import json  # noqa: E402
+
+
+def cp(c):
+    """A code point as the screens write it."""
+    return f'U+{c:04X}'
+
+
+# l1: bytes, code points and the UTF-8 rows
+E('l1', 'screens[0].widget.options[2].text', 2 * len('Price £5'))                       # the two-bytes-each slip
+lv.literal('sets a third length', why='l1 screens[0] option why: "a third length" is an ordinal (characters, bytes, then tokens), not one third')
+E('l1', 'screens[1].widget.options[0].why', 2 ** 7)
+E('l1', 'screens[2].prose', ord('£')); E('l1', 'screens[2].prose', cp(ord('£')))
+E('l1', 'screens[2].question', cp(ord('€'))); E('l1', 'screens[2].hints[2].text', (8 - 4) + 6 + 6)   # 1110xxxx 10xxxxxx 10xxxxxx
+E('l1', 'screens[2].feedback.correct', cp(2 ** 11)); E('l1', 'screens[2].feedback.correct', cp(2 ** 16 - 1))
+E('l1', 'screens[2].feedback.byKey.two', cp(2 ** 11 - 1)); E('l1', 'screens[2].feedback.byKey.four', cp(2 ** 16))
+E('l1', 'screens[3].prose', ord('£')); E('l1', 'screens[3].feedback.byKey.decimal', '£'.encode()[0])
+E('l1', 'screens[3].explain.text', 0b10000000); E('l1', 'screens[3].explain.text', 0b10111111); E('l1', 'screens[3].explain.text', ord('é'))
+lv.claim(0b10000000 <= ord('£') <= 0b10111111 and not 0b10000000 <= ord('é') <= 0b10111111 and '£'.encode()[1] == ord('£'),
+         'l1: the second byte of £ equals 163 because 163 is in 128 to 191; 233 is not')
+E('l1', 'screens[4].hints[0].text', format(0x80, 'x')); E('l1', 'screens[4].hints[0].text', format(0xbf, 'x'))
+E('l1', 'screens[5].feedback.byKey.test-9', cp(2 ** 7)); lv.claim(u8(chr(0x80)) == 2 and u8(chr(0x7f)) == 1, 'l1 U+0080 is the first two-byte code point')
+E('l1', 'screens[7].widget.options[3].why', len('Société Générale'))
+E('l1', 'screens[9].prose', 2 ** 8 - 1); E('l1', 'screens[9].prose', 2 ** 8)
+E('l1', 'screens[9].explain.text', len('abcdefghijklmnopqrstuvwxyz') + 1); E('l1', 'screens[9].explain.text', _V)
+sweep = lv.files['l1-text-as-bytes']['screens'][10]['widget']['tests'][-1]
+lv.claim(len(json.loads(sweep['expect'])) == 20 and 'range(20)' in sweep['call'], 'l1 truncate widget: the last test sweeps limits 0 to 19')
+E('l1', 'screens[10].widget.how', len(json.loads(sweep['expect'])) - 1)
+E('l1', 'quiz[0].feedback.byKey.two-each', cp(2 ** 7)); E('l1', 'quiz[1].feedback.byKey.two-byte', cp(ord('€')))
+E('l1', 'quiz[3].widget.options[2].why', format(0x80, 'x'))
+# l2: ids, counts and the order log
+for k in range(4):
+    E('l2', f'screens[1].canvas.params.steps[{k + 1}].caption', 256 + k)
+    E('l2', f'screens[1].canvas.params.steps[{k + 1}].caption', lens[k + 1])
+E('l2', 'screens[2].hints[0].text', lens[1])
+E('l2', 'screens[3].canvas.state.caption', int(b'1000'))
+E('l2', 'screens[5].prose', len(t20)); E('l2', 'screens[5].question', f'{counts[50]:,}')
+E('l2', 'screens[6].question', 256 + 50); E('l2', 'screens[6].question', 256 + 200)
+E('l2', 'screens[6].hints[0].text', f'{counts[200]:,}'); E('l2', 'screens[6].feedback.correct', 200 - 50); E('l2', 'screens[6].feedback.correct', round(100 * shrink, 1))
+big = lv.files['l2-merging-pairs']['screens'][9]['widget']['tests'][-1]
+lv.claim(int(big['expect']) == len(merge_a([1, 2, 3] * 20000, (2, 3), 4)), 'l2 merge widget: 60,000 ids merge to 40,000')
+E('l2', 'screens[9].widget.how', f'{len([1, 2, 3] * 20000):,}')
+last = lv.files['l2-merging-pairs']['screens'][10]['widget']['tests'][-1]
+lv.claim('[:20000], 50)' in last['setup'] and json.loads(last['expect'])[0] == len(m50) == 50, 'l2 train widget: the last test makes 50 merges on 20,000 characters')
+E('l2', 'screens[10].widget.how', len(m50)); E('l2', 'screens[10].explain.text', f'{counts[50]:,}')
+E('l2', 'screens[11].widget.options[1].why', 100); E('l2', 'screens[11].widget.options[1].why', 200)
+lv.claim(' 100\n' in LOG and ' 200\n' in LOG, 'l2 order log: the round sizes 100 and 200')
+E('l2', 'quiz[2].widget.options[3].why', f'{counts[100]:,}'); E('l2', 'quiz[2].widget.options[3].why', f'{counts[200]:,}')
+# l3: the toy vocabulary, the held-out text, the conversions
+E('l3', 'screens[2].canvas.state.caption', ord('b')); E('l3', 'screens[2].canvas.state.caption', ord('i'))
+E('l3', 'screens[2].canvas.state.caption', ord('d')); E('l3', 'screens[2].canvas.state.caption', ord(' '))
+lv.claim(tm[3] == (258, 100) and tm[2] == (32, 257), 'l3 toy: 259 is 258 then d (100); 258 is a space then 257')
+E('l3', 'screens[2].question', 256 + 3); E('l3', 'screens[2].hints[0].text', tm[3][0]); E('l3', 'screens[2].hints[0].text', tm[3][1])
+E('l3', 'screens[2].hints[1].text', tm[2][1])
+E('l3', 'screens[4].prose', len(m200)); E('l3', 'screens[4].prose', f'{len(t20):,}'); E('l3', 'screens[4].prose', f'{len(val):,}')
+E('l3', 'screens[4].hints[1].text', nval); E('l3', 'screens[4].hints[1].text', len(val))
+E('l3', 'screens[6].question', '4.20'); E('l3', 'screens[6].question', round(25000 / nval, 4))
+E('l3', 'screens[6].feedback.byKey.no-ln2', round(LN2, 4)); E('l3', 'screens[6].explain.text', round(bg_val, 4))
+E('l3', 'screens[6].explain.text', round(bpb(4.20, round(25000 / nval, 4)), 4))   # from the shown 1.8104
+E('l3', 'screens[7].feedback.correct', round(LN2, 4))
+t3k = lv.files['l3-encode-and-decode']['screens'][8]['widget']['tests']
+lv.claim(any("train_bpe(text[:5000], 30); s = text[-3000:]" in (t.get('setup') or '') for t in t3k), 'l3 encode widget: 30 merges from the first 5,000, tried on 3,000')
+E('l3', 'screens[8].widget.how', '3,000'); E('l3', 'screens[8].widget.how', 30); E('l3', 'screens[8].widget.how', '5,000')
+t39 = lv.files['l3-encode-and-decode']['screens'][9]['widget']['tests']
+lv.claim(all((t.get('tol') or {}).get('rel') == 1e-8 or float(t['expect']) == 0.0 for t in t39 if t.get('compare') == 'isclose'), 'l3 bits widget: isclose tests at a relative 1e-8 (an absolute band where the expected loss is 0)')
+E('l3', 'screens[9].widget.how', '1e-8'); E('l3', 'screens[9].widget.how', round(bg_val, 4))
+E('l3', 'screens[9].explain.text', round(math.log2(65), 4))
+for v in ('3.10', '3.8', '2.60', '3.0'):
+    E('l3', 'screens[10].prose', v)
+E('l3', 'screens[10].widget.options[0].text', round(bpb(3.10, 3.8), 2)); E('l3', 'screens[10].widget.options[0].text', round(bpb(2.60, 3.0), 2))
+E('l3', 'quiz[0].explain.text', ord('s')); E('l3', 'quiz[1].prose', '1.30')
+for v in ('2.9', '3.4', '3.1', '3.9'):
+    E('l3', 'quiz[3].prose', v)
+E('l3', 'quiz[3].widget.options[0].text', round(bpb(2.9, 3.1), 2)); E('l3', 'quiz[3].widget.options[0].text', round(bpb(3.4, 3.9), 2))
+# l4: the full-text figures (recorded in docs/briefs/gpt.md; recomputed above when GPT_FULL_TEXT is set), the slice, the stories
+FULL['chars'], FULL['others_heading'], FULL['distinct_chars'] = 1115394, 26, 65
+E('l4', 'screens[1].prose', f"{FULL['chars']:,}"); E('l4', 'screens[1].feedback.correct', FULL['top'][0][1])
+E('l4', 'screens[2].hints[2].text', FULL['lines']); E('l4', 'screens[2].hints[2].text', FULL['distinct'])
+E('l4', 'screens[3].prose', f"{FULL['tags']:,}"); E('l4', 'screens[3].prose', f"{FULL['repeats']:,}")
+E('l4', 'screens[3].feedback.byKey.of-all', f"{FULL['lines']:,}"); E('l4', 'screens[3].feedback.byKey.others', FULL['repeats'] - FULL['tags'])
+E('l4', 'screens[3].explain.text', FULL['others_heading']); E('l4', 'screens[3].explain.text', round(share, 3)); E('l4', 'screens[3].explain.text', round(100 * share, 1))
+E('l4', 'screens[3].explain.text', f"{FULL['tags']}/{FULL['repeats']}".replace('/', ' / '))
+E('l4', 'screens[4].widget.options[3].why', FULL['distinct_chars']); E('l4', 'screens[4].feedback.byKey.lines', f"{FULL['tags']:,}")
+lv.claim(S2.count('£27.40') == 1, 'l4 the second story reads £27.40')
+_ss, _su, _, _ = jac(S1, S2, 5, 'the two Shell stories again')
+E('l4', 'screens[6].prose', '27.40'); E('l4', 'screens[6].hints[1].text', _ss); E('l4', 'screens[6].hints[1].text', _su)
+E('l4', 'screens[9].explain.text', f'{len(L):,}'); E('l4', 'screens[9].explain.text', f'{rep_a:,}')
+t4 = lv.files['l4-cleaning-the-corpus']['screens'][10]['widget']['tests']
+lv.claim(all((t.get('tol') or {'rel': 1e-9}).get('rel') == 1e-9 or float(t['expect']) == 0.0 for t in t4 if t.get('compare') == 'isclose'), 'l4 shingle widget: Jaccard tests at a relative 1e-9 (the default, or stated; an absolute band at 0)')
+E('l4', 'screens[10].widget.how', '1e-9')
+E('l4', 'quiz[0].prose', f'{len(L):,}'); E('l4', 'quiz[0].prose', f'{len(seen):,}')
+# review
+lv.literal('appears twice', why='review, homework, problems: "twice" is the count of 2 in the stop rule or in a union that counts the shared shingles twice, not a figure to recompute')
+E('review', 'items[0].feedback.byKey.euro-two', cp(ord('€'))); E('review', 'items[0].feedback.byKey.euro-two', cp(2 ** 11 - 1))
+E('review', 'items[2].explain.text', collections.Counter(zip(b'abab ab', b'abab ab'[1:]))[(97, 98)])
+lv.claim([256 + k for k in range(3)] == [256, 257, 258], 'review banana merges are ids 256, 257, 258')
+E('review', 'items[4].prose', 257); E('review', 'items[4].prose', 258)
+E('review', 'items[5].prose', '3.6'); E('review', 'items[5].prose', '4.1')
+E('review', 'items[8].feedback.correct', 30); E('review', 'items[8].feedback.correct', 40); E('review', 'items[8].feedback.correct', 50)
+E('review', 'items[8].explain.text', 40 + 50 - 30)
+_hs, _hu, _hn, _ = jac(H1, H1.replace('4%', '6%'), 5, 'the two headlines again')
+E('review', 'items[9].feedback.byKey.over-a', _hn); E('review', 'items[9].explain.text', _hs); E('review', 'items[9].explain.text', _hu)
+# homework
+lv.claim(any('t.train(text[:20000], 50)' in (t.get('setup') or '') and 'text[-5000:]' in t['setup'] for t in lv.files['homework-1']['items'][0]['widget']['tests']), 'homework class: 50 merges on 20,000, scored on the last 5,000')
+E('homework', 'items[0].widget.how', len(m50)); E('homework', 'items[0].widget.how', f'{len(t20):,}'); E('homework', 'items[0].widget.how', f'{len(h):,}')
+E('homework', 'items[3].widget.model', len(m200))
+E('homework', 'items[4].prose', '2,400,000'); E('homework', 'items[4].prose', '800,000'); E('homework', 'items[4].prose', '2.95')
+lv.claim(2400000 / 800000 == 3, 'homework filings: each token covers 3 bytes, so per byte is a third of per token', covers=[800000 / 2400000])
+E('homework', 'items[4].explain.text', 2400000 / 800000)
+# problems
+for k in range(5):
+    E('problems', 'items[0].prose', 256 + k)
+E('problems', 'items[0].parts[3].question', '4.1'); E('problems', 'items[0].parts[3].question', '15 / 7')
+E('problems', 'items[1].parts[0].feedback.byKey.three-each', cp(2 ** 11))
+E('problems', 'items[2].prose', '12,400')
+for v in ('1,200', '1,150', '1,100'):
+    E('problems', 'items[2].parts[1].question', v)
+E('problems', 'items[2].parts[1].explain.text', 1200 + 1150 - 1100)
+E('problems', 'items[2].parts[3].question', 400); E('problems', 'items[2].parts[3].question', 36); E('problems', 'items[2].parts[3].feedback.byKey.count', 36)
+E('problems', 'items[2].parts[4].question', '2.2'); E('problems', 'items[2].parts[4].question', '4.0')
 lv.check_wrongs()
 lv.check_slips()
 lv.report()

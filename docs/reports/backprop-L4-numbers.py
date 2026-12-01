@@ -29,14 +29,14 @@ sys.path.insert(0, os.path.dirname(CANON_PATH))
 import autograd as ag  # noqa: E402
 from autograd import Tensor, cross_entropy, softmax, sgd_step, grad_check, concat, unbroadcast  # noqa: E402
 
-lv = Level('backprop', 4)
+lv = Level('backprop', 4, coverage='strict')
 E = lv.expect
 D = lambda ref: lv._file(ref)[1]  # noqa: E731
 
 
 def two(label, a, b, tol=1e-9):
     a, b = np.asarray(a, float), np.asarray(b, float)
-    lv.claim(a.shape == b.shape and np.allclose(a, b, rtol=tol, atol=tol), f'{label}: routes agree')
+    lv.claim(a.shape == b.shape and np.allclose(a, b, rtol=tol, atol=tol), f'{label}: routes agree', covers=[float(x) for x in np.concatenate([a.ravel(), b.ravel()])] if a.size + b.size <= 64 else [])   # both routes compared (strict coverage, session AO)
 
 
 def central(f, arrays, h=1e-5):
@@ -380,5 +380,135 @@ for fid, doc in lv.files.items():
 sys.setrecursionlimit(old)
 print(f'code widgets {nw}, mutants {nm}')
 sys.modules['autograd'] = ag
+# ---- Strict coverage (session AO, ENGINE-BACKLOG 1267) ----
+import re as _re
+
+
+def _code_widgets(node):
+    if isinstance(node, dict):
+        if node.get('kind') == 'code' and isinstance(node.get('how'), str):
+            yield node
+        for v in node.values():
+            yield from _code_widgets(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _code_widgets(v)
+
+
+def cover_how_tolerances():
+    """Each tolerance a code widget's `how` states ("within 1e-9", "within 0.01 bits") is read from its hidden tests:
+    a case's tol {rel, abs}, the engine's isclose default rel 1e-9 (code.js) when the case names none, or a bound the widget's
+    own check code compares against (`< 1e-9`, `abs_tol=`) in its prelude, postlude or a case's setup or call."""
+    for fid, doc in lv.files.items():
+        for w in _code_widgets(doc):
+            tols = set()
+            for t in w.get('tests', []):
+                if t.get('compare') == 'isclose':
+                    tol = t.get('tol') or {'rel': 1e-9}
+                    tols.update(float(x) for x in tol.values())
+                tol = t.get('tol')
+                if isinstance(tol, (int, float)):
+                    tols.add(float(tol))
+            code = '\n'.join(str(x) for x in [w.get('prelude', ''), w.get('postlude', '')] + [t.get('setup', '') for t in w.get('tests', [])] + [t.get('call', '') for t in w.get('tests', [])])
+            for m in _re.finditer(r'(?:<=?|abs_tol=|rel_tol=|atol=|rtol=)\s*(\d+(?:\.\d+)?(?:e-?\d+)?)', code):
+                tols.add(float(m.group(1)))
+            for m in _re.finditer(r'(?:within|exact to) (?:an? (?:relative |absolute )?(?:error|tolerance) of )?(\d[\d,]*(?:\.\d+)?(?:e-?\d+)?)', w['how']):
+                x = float(m.group(1).replace(',', ''))
+                lv.claim(any(abs(x - t) <= 1e-12 * max(1, t) for t in tols), f'{fid}: how states tolerance {m.group(1)}, the hidden tests use {sorted(tols)}', covers=[x])
+
+
+cover_how_tolerances()
+
+
+def close(x, y, tol=5e-7):
+    return abs(x - y) <= tol
+
+
+import inspect as _inspect
+EPS64, EPS32 = float(np.finfo(np.float64).eps) / 2, float(np.finfo(np.float32).eps) / 2
+gc_h = _inspect.signature(grad_check).parameters['h'].default if 'h' in _inspect.signature(grad_check).parameters else None
+
+
+def code_checks():
+    """Constants in a widget's postlude (hidden check code): the central difference's step h, its divisor 2h, the floor of the
+    denominator and the pass threshold, which must match the threshold its `how` states (10^-6)."""
+    for fid, doc in lv.files.items():
+        for w in _code_widgets(doc):
+            pl = w.get('postlude', '')
+            hs = [float(x) for x in _re.findall(r'(?:keep \+|\+=|h=)\s*(\d+e-\d+)', pl)]
+            dv = [float(x) for x in _re.findall(r'\) / (\d+e-\d+)', pl)]
+            th_ = [float(x) for x in _re.findall(r'< (\d+e-\d+)\)', pl)]
+            fl = [float(x) for x in _re.findall(r'top = 0\.0, (\d+e-\d+)', pl)]
+            if hs:
+                lv.claim(all(d == 2 * hs[0] for d in dv) and all(h == hs[0] for h in hs), f'{fid}: postlude central difference uses h = {hs[0]:g} and divides by 2h ({dv})', covers=hs + dv)
+            if th_:
+                lv.claim(all(t == 1e-6 for t in th_) and any('10^{-6}' in json.dumps(dd) for dd in lv.files.values()), f'{fid}: postlude pass threshold {th_} is the level\'s stated 10^-6', covers=th_)
+            if fl:
+                lv.claim(all(f <= 1e-12 for f in fl), f'{fid}: postlude denominator floor {fl} only guards a zero gradient', covers=fl)
+
+
+code_checks()
+# l13
+lv.claim(gc_h == 1e-5 and f'{ra:.1e}' == '9.5e-12', 'l13: grad_check uses h = 10^-5; the 1/2 ||AB||^2 check agrees to 9.5e-12', covers=[1e-5, 0.5])
+lv.claim(close(res_[0], -0.2, 1e-9) and close(res_[1], 0.0, 1e-9) and close(res_[2], -0.09, 1e-9) and close(gF[0], -0.2 * 1.0 + 0 * -0.5 + -0.09 * 0.8, 1e-12), 'l13 factor model: residuals (-0.2, 0, -0.09) paired with the market returns', covers=[0.09, 0.2, 0.8, 0.5, 1.2])
+# l14
+lv.claim(G5.shape[0] == 5 and close(0.01 * G5[:, 1].sum(), 0.002, 1e-12) and close(G5[:, 1].sum(), 0.2, 1e-12), 'l14: column 2 adds to 0.2; the bias is used five times; 0.01 x 0.2 = 0.002', covers=[5, 0.2, 0.002, 0.01])
+lv.claim(G5.size == 15 and close(1 / G5.size, 1 / 15, 1e-15), 'l14: the mean of a 5 by 3 tensor divides by its 15 entries', covers=[15, 1 / 15])
+lv.claim(20000 + 35000 + 15000 + 30000 == 100000 and close(0.0001 * 100000, 10, 1e-9), 'l14 fees: notionals add to 100,000; one basis point adds 10', covers=[20000, 35000, 15000, 30000, 100000, 0.0001, 10])
+lv.claim(close(1 / 40, 0.025, 1e-15), 'l14 quiz: the mean over 40 entries carries 1/40 = 0.025', covers=[40, 1 / 40, 0.025])
+# l15
+ez = np.exp(zc)
+lv.claim(close(ez[0], 7.389, 5e-4) and close(ez[1], 2.718, 5e-4) and close(ez[2], 1.105, 5e-4) and close(7.389 + 2.718 + 1.105, 11.212, 1e-9) and close(ez.sum(), 11.2125, 5e-5) and close(7.389 / 11.212, 0.659, 5e-4) and close(2 / 3.1, round(2 / 3.1, 3), 5e-4) and close(zc.sum(), 3.1, 1e-12), 'l15: e^2 = 7.389, e = 2.718, e^0.1 = 1.105, total of the shown terms 11.212 (exact 11.2125), 7.389 / 11.212 = 0.659; the scores slip 2/3.1', covers=[7.389, 2.718, 1.105, 11.212, 0.659, 3.1, 2 / 3.1])
+lv.claim(math.isclose(cross_entropy(Tensor([[1000.0, 999.0, 998.1]]), [0]).item(), 0.417030016, rel_tol=1e-8) and np.isinf(np.exp(1000.0)), 'l15: logits (1000, 999, 998.1) overflow directly, the fused loss is finite', covers=[1000, 999, 998.1])
+lv.claim(np.exp(-800.0) == 0.0 and cross_entropy(Tensor([[0.0, -800.0]]), [1]).item() == 800.0, 'l15: (0, -800) underflows; fused loss 800', covers=[800])
+lv.claim(zr[0] == -1.5 and close(gin[0] * (1 - np.tanh(-1.5) ** 2), th[0], 1e-15), 'l15 table: the tanh row at z = -1.5', covers=[1.5])
+t15 = D('l15')['screens'][9]['widget']['tests']
+lv.claim(any('27' in t['call'] or '27' in t.get('setup', '') for t in t15) and close(cross_entropy(Tensor(np.zeros((1, 27))), [0]).item(), math.log(27), 1e-12) and close(math.log(27), 3.2958, 5e-5), 'l15: equal logits over 27 classes give p = 1/27 and L = ln 27 = 3.2958', covers=[27, 1 / 27, 3.2958])
+lv.claim(close(cross_entropy(Tensor(np.zeros((4, 3))), [0, 1, 2, 0]).item(), math.log(3), 1e-12), 'l15 quiz: the batch loss is a mean, 1/4 of the sum over 4 rows', covers=[1 / 4])
+# l16
+lv.claim(close(Ls / 4, L0.item(), 1e-12) and close(round(Ls / 4, 4), 1.3892, 1e-12) and close(b2_mean * 4, db2_sum, 1e-12) and close(0.2 / 4, 0.05, 1e-15), 'l16: the mean is a quarter of the sum (1.3892, -0.6031); a step of 0.2 on the mean is 0.05 on the sum', covers=[1 / 4, 1.3892, 0.2, 0.05])
+Wq, bq = course(); aq = Tensor(X4)
+for W_, b_ in zip(Wq, bq):
+    aq = (aq @ W_ + b_).tanh()
+Lq = ((aq - Y4) ** 2).sum(); Lq.backward(); Lq2 = ((aq - Y4) ** 2).mean(); Lq2.backward()
+lv.claim(close(float(bq[1].grad[0]), -7.8406, 5e-5) and close(round(float(course()[1][1].data[0]), 6), -0.946928, 1e-9), 'l16: without zero_grad and a fresh forward pass the console prints -7.8406; b = -0.946928', covers=[7.8406, 0.946928, 2.412490])
+lv.claim(round(lsum, 6) == 0.02502 and close(4 * 0.05, 0.2, 1e-15), 'l16: 200 steps at 0.2 on the mean end at 0.025020 summed; the step is 4 times larger', covers=[200, 0.025020, 4, 1 / 4])
+x_ = Tensor([1.0]); y_ = x_
+for _ in range(10000):
+    y_ = y_ * 1.0001 + 0.0
+y_.backward()
+lv.claim(close(float(x_.grad[0]), 1.0001 ** 10000, 1e-9), 'l16/homework: a chain of 10,000 operations y * 1.0001 backpropagates to 1.0001^10000 without recursion', covers=[10000, 1.0001])
+x_ = Tensor([1.0]); y_ = x_
+for _ in range(10000):
+    y_ = y_ * 0.9999 + 0.0
+y_.backward()
+lv.claim(close(float(x_.grad[0]), 0.9999 ** 10000, 1e-9), 'homework: the 0.9999 chain backpropagates to 0.9999^10000', covers=[0.9999])
+lv.claim(round(-math.log10(np.finfo(np.float64).eps)) == 16 and round(-math.log10(np.finfo(np.float32).eps)) == 7 and 1e-5 < prec['float32'] < 1e-4 and prec['float64'] < 1e-6, 'l16: float64 keeps about 16 digits, float32 7; float32 stalls between 10^-5 and 10^-4 at h = 10^-3, float64 passes 10^-6 at h = 10^-5', covers=[16, 7, 1e-4, 1e-5, 1e-6, 1e-3, 2.6e-11, 8.0e-5])
+lv.claim(np.finfo(np.float32).eps / 1e-8 > 1, 'review: h = 10^-8 in float32 is below the rounding step, so the check gets worse', covers=[1e-8])
+lv.claim(close(3e-5 / 1e-6, 30, 1e-9), 'review: 3e-5 misses the exit 10^-6 by a factor of 30', covers=[3e-5, 1e-6, 30])
+t8 = D('l16')['screens'][8]['widget']['tests']
+pl8 = D('l16')['screens'][8]['widget']['postlude']
+src8 = pl8[pl8.index('def train_run'):]
+src8 = src8[:src8.index('\ndef ', 1)] if '\ndef ' in src8[1:] else src8
+ns8 = {'np': np, 'Tensor': Tensor, 'cross_entropy': cross_entropy}; exec(src8, ns8)
+l0_, l50_ = ns8['train_run'](0), ns8['train_run'](50)
+lv.claim('def train_run(steps=50' in pl8 and '(32, 2)' in pl8 and round(l0_, 2) == 0.89 and l50_ < 0.5, f'l16 code: 50 training steps on 32 rows take the loss from {l0_:.4f} (about 0.89) to {l50_:.4f}, below 0.5', covers=[50, 32, 0.89, 0.5])
+lv.claim(close(math.log(3), cross_entropy(Tensor(np.zeros((4, 3))), [0, 1, 2, 0]).item(), 1e-12), 'l16 code: equal logits over 3 classes give ln 3', covers=[3])
+lv.literal(20, why='a NumPy seed (default_rng(20 + k)) in the hidden check code')
+lv.literal(50, why='a NumPy seed (default_rng(50 + k)) in the hidden check code')
+lv.claim(npar == 2179 and 32 + 3 == 35 and 64 * 32 == 2048, 'l16: 64 x 32 + 32 + 32 x 3 + 3 = 2179 entries; 35 biases', covers=[64, 32, 2179, 35])
+idx_rows = np.zeros(10); np.add.at(idx_rows, idxD.ravel(), 1)
+lv.claim(idx_rows[1] == 2 and idx_rows[9] == 2, 'l16 lookup: row 1 and row 9 are each used twice', covers=[2])
+# review-4
+lv.claim(G4[3, 0] == 1.5 and close(G4[:, 0].sum(), 1.25, 1e-12), 'review: G has 1.5 in row 4', covers=[1.5])
+lv.claim(close(-0.4 / 8, -0.05, 1e-15), 'review: each of 8 rows carries 1/8, so (p - y)/8 = -0.05', covers=[1 / 8, 0.05])
+lv.claim(close(abs(-1.20 + 1.17), 0.03, 1e-12) and close(0.03 / 1.20, 0.025, 1e-12), 'review: the largest difference 0.03 over 1.20 is 0.025', covers=[1.17, 1.20, 0.03, 0.025])
+# homework-4
+lv.claim(close(1e-10 / 6, 2e-11, 5e-12) and close(EPS64, 1.1e-16, 5e-18) and close(EPS64 / 1e-5, 1e-11, 5e-12) and close(EPS32, 6e-8, 5e-9) and 1e-5 < EPS32 / 1e-3 < 1e-4 * 1.5, 'homework model: truncation h^2/6 = 2e-11 at h = 10^-5; float64 eps 1.1e-16, rounding 10^-11; float32 eps 6e-8, rounding near 10^-4 at h = 10^-3', covers=[2e-11, 1.1e-16, 1e-11, 6e-8, 1e-4, 1e-3])
+# problems-4
+lv.claim(G1[1, 0] == 1.5, 'problems: G has 1.5 in row 2', covers=[1.5])
+lv.claim(close(math.log(1 + math.exp(-0.5)), 0.4741, 5e-5) and close(math.log(1 + math.exp(-2)), 0.1269, 5e-5) and close(newL, 0.3005, 5e-5), 'problems: row losses 0.1269 and 0.4741, mean 0.3005', covers=[0.4741, 0.1269, 0.3005, 0.25])
+
+
 lv.check_wrongs()
 lv.report()

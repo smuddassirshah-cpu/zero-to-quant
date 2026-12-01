@@ -142,6 +142,15 @@ slip(L13, 'screens.0.widget', 'var', 0.16 / 500)
 slip(L13, 'screens.0.widget', 'byn', math.sqrt(0.16) / 500)
 lv.claim(abs(0.8 - 2 * se500 - 0.764) < 0.0005 and abs(0.8 + 2 * se500 - 0.836) < 0.0005, 'twice the SE either side: 0.764 to 0.836', covers=[0.764, 0.836, 0.018])
 lv.claim(abs(0.8 - hw - 0.7649) < 5e-5 and abs(0.8 + hw - 0.8351) < 5e-5, '95% interval 0.7649 to 0.8351', covers=[0.7649, 0.8351, 0.035, 0.0351])
+# l13 s3 ex (audit post-train-1-4 finding 4): coverage of the true accuracy about 95 in 100; a second draw inside the first
+# band about 83 in 100, by P(|Z| < 1.96/sqrt 2) and by a seeded simulation of pairs of draws at p = 0.8, n = 500
+_r = np.random.default_rng(11)
+_x1, _x2 = _r.binomial(500, 0.8, 200000) / 500, _r.binomial(500, 0.8, 200000) / 500
+_h = 1.96 * np.sqrt(_x1 * (1 - _x1) / 500)
+_cov, _in2 = float(np.mean(np.abs(_x1 - 0.8) < _h)), float(np.mean(np.abs(_x2 - _x1) < _h))
+_in2t = 2 * nd.cdf(1.96 / math.sqrt(2)) - 1
+lv.claim(round(100 * _cov) == 95 and round(100 * _in2t) == 83 and abs(_in2 - _in2t) < 0.005,
+         f'interval covers the truth {_cov:.4f}; a second draw lands inside {_in2:.4f} (theory {_in2t:.4f})', covers=[95, 83, 100, 500])
 lv.claim(abs(0.017889 - se500) < 1e-6 and abs(0.00032 - 0.16 / 500) < 1e-12, 'hint figures 0.017889 and 0.00032', covers=[0.017889, 0.00032])
 key(L13, 'screens.2.widget', math.sqrt(0.25 / 1000))
 slip(L13, 'screens.2.widget', 'var', 0.25 / 1000)
@@ -178,8 +187,14 @@ zz = (1.96 + 0.8416) ** 2
 lv.claim(abs(zz - 7.849) < 5e-4 and abs(0.32 * zz - 2.512) < 5e-4 and abs(0.32 * 7.849 / 0.0004 - 6279.2) < 0.05 and abs(nd.ppf(0.8) - 0.8416) < 5e-5,
          'power table: 7.849, 2.512, 6279.2, z 0.8416', covers=[7.849, 2.512, 6279.2, 0.8416, 0.32, 0.0004, 0.02])
 lv.claim(abs(0.32 * 7.849 / 0.0016 - 1569.8) < 0.05 and P.questions_needed(0.8, 0.04, 0.8, 0.05) == qn_b(0.8, 0.04, 0.8, 0.05) == 1570, 'gain 0.04: 1,570 questions', covers=[1569.8, 1570, 0.04, 0.0016, 3140])
-se841 = two('SE at 0.841, n = 500', math.sqrt(0.841 * 0.159 / 500), se_b([1] * 4205 + [0] * 795) * math.sqrt(10), 1e-12, covers=[0.0164, 0.841, 0.159, 0.836])
-lv.claim(0.005 < se841 / 3 and abs(math.sqrt(0.841 * 0.159 / 500 + 0.836 * 0.164 / 500) - 0.023) < 0.0005, 'gap 0.005 under a third of 0.0164; gap SE about 0.023', covers=[0.005, 0.023, 0.016, se841 / 3])
+# l13 trap (round 2 fix pass, finding 8): 0.840 = 420/500 and 0.836 = 418/500, whole numbers of questions
+lv.claim(round(0.840 * 500, 9) == 420 and round(0.836 * 500, 9) == 418, 'l13 trap: 0.840 and 0.836 are 420 and 418 right of 500', covers=[0.840, 0.836, 500])
+se840 = two('SE at 0.840, n = 500', math.sqrt(0.840 * 0.160 / 500), se_b([1] * 420 + [0] * 80), 1e-12, covers=[0.0164, 0.840, 0.160, 0.836])
+lv.claim(round(se840, 4) == 0.0164 and abs(0.840 - 0.836 - 0.004) < 1e-12, 'l13 trap: SE 0.0164 and gap 0.004', covers=[0.0164, 0.004])
+lv.claim(0.004 < se840 / 3 and round(se840 / 0.004) == 4 and abs(math.sqrt(0.840 * 0.160 / 500 + 0.836 * 0.164 / 500) - 0.023) < 0.0005, 'gap 0.004 under a third of 0.0164 (about a quarter); gap SE about 0.023', covers=[0.004, 0.023, 0.016, se840 / 3])
+_iv = F(L13)['screens'][7]['explain']['canvas']['intervals'][0]
+lv.claim(abs(_iv['from'] - (0.840 - 1.96 * se840)) < 1e-12 and abs(_iv['to'] - (0.840 + 1.96 * se840)) < 1e-12 and F(L13)['screens'][7]['canvas']['state']['points'][0]['x'] == 0.84,
+         'l13 trap canvas: point at 0.840, interval 0.840 +/- 1.96 SE', covers=[_iv['from'], _iv['to']])
 wl, wh = P.wilson(197, 200)
 sl, sh = proportion_confint(197, 200, alpha=0.05, method='wilson')
 two('Wilson low', wl, sl, covers=[wl])
@@ -196,6 +211,11 @@ slip(L13, 'screens.10.widget', 'gap', 0.56 - 0.5)
 slip(L13, 'screens.10.widget', 'var', 0.06 / (0.25 / 250))
 lv.claim(abs(1 / (2 * nd.sf(zh)) - 17) < 0.5, 'a coin does this about one time in seventeen (two-sided)', covers=[1 / (2 * nd.sf(zh))])
 LIT('seventeen', why='one over the two-sided tail at z = 1.90, checked above as a number')
+_ex = float(stats.binom.sf(139, 250, 0.5) + stats.binom.cdf(110, 250, 0.5))
+_ex2 = sum(math.comb(250, k) for k in list(range(0, 111)) + list(range(140, 251))) / 2 ** 250
+two('exact two-sided binomial tail, 140 or more or 110 or fewer of 250 (SciPy vs integer sum)', _ex, _ex2, 1e-9, covers=[_ex])
+lv.claim(round(1 / _ex) == 15, f'the exact count gives one time in {1 / _ex:.2f}: fifteen (finding 12)')
+LIT('fifteen', why='one over the exact two-sided binomial tail, checked above')
 key(L13, 'quiz.0.widget', math.sqrt(0.09 / 400))
 slip(L13, 'quiz.0.widget', 'var', 0.09 / 400)
 slip(L13, 'quiz.0.widget', 'one', 0.3)
@@ -425,6 +445,14 @@ for N_, mc_tol in ((12, 0.01), (20, 0.01), (50, 0.01), (200, 0.01)):
     EM[N_] = two(f'expected best of {N_} normals (quadrature vs seeded simulation)', emax(N_), emax_mc(N_), 0.004, covers=[emax(N_)])
     lv.claim(EM[N_] < math.sqrt(2 * math.log(N_)), f'E[max of {N_}] = {EM[N_]:.3f} is under sqrt(2 ln {N_}) = {math.sqrt(2 * math.log(N_)):.3f}: a ceiling, not "about"')
 lv.claim(abs(EM[12] - 1.63) < 0.005 and abs(EM[20] - 1.87) < 0.005 and abs(EM[50] - 2.25) < 0.005 and abs(EM[200] - 2.75) < 0.005, 'expected best of 12, 20, 50, 200: 1.63, 1.87, 2.25, 2.75', covers=[1.63, 1.87, 2.25, 2.75])
+# l16 s7 and s11 (finding 11): the average best sits under the bound; the best beats the bound in about one draw in nine at 200
+lv.claim(round(EM[20], 1) == 1.9 and round(0.0158 * EM[20], 4) == 0.0295 and round(EM[200] / 2, 2) == 1.37,
+         f'average best: {EM[20]:.4f} SE for 20 (0.0158 x it = {0.0158 * EM[20]:.5f}); best Sharpe of 200 over 4 years {EM[200] / 2:.4f}',
+         covers=[1.9, 0.0295, 1.37, 2.45])
+_pb = 1 - nd.cdf(math.sqrt(2 * math.log(200))) ** 200
+_pbmc = float((np.random.default_rng(12).standard_normal((100000, 200)).max(axis=1) > math.sqrt(2 * math.log(200))).mean())
+lv.claim(round(1 / _pb) == 9 and abs(_pb - _pbmc) < 0.005, f'the best of 200 beats the bound with chance {_pb:.4f} (simulation {_pbmc:.4f}): one time in nine')
+LIT('nine', why='one over the chance the best of 200 normals beats sqrt(2 ln 200), checked above')
 
 # ======================= review-4 =======================
 R = 'review'

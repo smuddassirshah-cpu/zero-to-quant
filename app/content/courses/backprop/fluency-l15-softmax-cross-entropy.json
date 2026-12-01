@@ -1,0 +1,422 @@
+{
+  "id": "fluency-l15-softmax-cross-entropy",
+  "lesson": "l15-softmax-cross-entropy",
+  "title": "Fluency: softmax with cross-entropy",
+  "n": 20,
+  "pass": 0.9,
+  "minutes": 12,
+  "families": [
+    {
+      "id": "softmax-entry",
+      "weight": 2,
+      "skill": "a softmax chance",
+      "vars": {
+        "a0": {
+          "int": [
+            -2,
+            6
+          ]
+        },
+        "a1": {
+          "int": [
+            -2,
+            6
+          ]
+        },
+        "a2": {
+          "int": [
+            -2,
+            6
+          ]
+        },
+        "k": {
+          "int": [
+            0,
+            2
+          ]
+        },
+        "s": {
+          "pick": [
+            0,
+            0,
+            0,
+            10,
+            100
+          ]
+        }
+      },
+      "let": {
+        "m": "max(a0, a1, a2)",
+        "d0": "(a0 - max(a0, a1, a2))/2",
+        "d1": "(a1 - max(a0, a1, a2))/2",
+        "d2": "(a2 - max(a0, a1, a2))/2",
+        "e0": "exp(d0)",
+        "e1": "exp(d1)",
+        "e2": "exp(d2)",
+        "den": "e0 + e1 + e2",
+        "dk": "if(k == 0, d0, if(k == 1, d1, d2))",
+        "num": "if(k == 0, e0, if(k == 1, e1, e2))",
+        "key": "num/den",
+        "z0": "a0/2 + s",
+        "z1": "a1/2 + s",
+        "z2": "a2/2 + s",
+        "zsum": "a0/2 + a1/2 + a2/2 + 3*s",
+        "zk": "if(k == 0, a0, if(k == 1, a1, a2))/2 + s"
+      },
+      "where": [
+        "a0 != a1 or a1 != a2",
+        "a0 + a1 + a2 + 6*s != 0"
+      ],
+      "prompt": "A classifier gives logits $\\mathbf{{z}} = ({z0}, {z1}, {z2})$ for classes 0, 1 and 2. What is the softmax chance $p_{k}$? Give 3 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": "{key}",
+        "tol": {
+          "abs": 0.001
+        },
+        "placeholder": "a decimal",
+        "accept": "{key:dp4}, within 0.001"
+      },
+      "wrong": [
+        {
+          "id": "scores",
+          "value": "{zk/zsum}",
+          "tol": {
+            "abs": 0.001
+          },
+          "line": "You divided the logits themselves, ${zk}/{zsum:()}$. Exponentiate first, so the chances are positive and sum to 1.",
+          "when": "abs(zk/zsum - key) > 0.003 and abs(zk/zsum - 1/3) > 0.003"
+        },
+        {
+          "id": "equal",
+          "value": "{1/3}",
+          "tol": {
+            "abs": 0.001
+          },
+          "line": "Equal chances ignore the logits. The largest logit should get the most.",
+          "when": "abs(key - 1/3) > 0.003"
+        }
+      ],
+      "solution": [
+        "Subtracting the largest logit changes no chance, and leaves exponents $({d0}, {d1}, {d2})$.",
+        "Exponentiate and divide by the total: $p_{k} = e^{{{dk}}}/(e^{{{d0}}} + e^{{{d1}}} + e^{{{d2}}}) \\approx {num:dp4}/{den:dp4} \\approx {key:dp4}$."
+      ]
+    },
+    {
+      "id": "cross-entropy-loss",
+      "weight": 1,
+      "skill": "the cross-entropy loss",
+      "vars": {
+        "q0": {
+          "int": [
+            5,
+            80
+          ],
+          "step": 5
+        },
+        "q1": {
+          "int": [
+            5,
+            80
+          ],
+          "step": 5
+        },
+        "y": {
+          "int": [
+            0,
+            2
+          ]
+        }
+      },
+      "let": {
+        "p0": "q0/100",
+        "p1": "q1/100",
+        "p2": "(100 - q0 - q1)/100",
+        "py": "if(y == 0, q0, if(y == 1, q1, 100 - q0 - q1))/100",
+        "key": "-ln(if(y == 0, q0, if(y == 1, q1, 100 - q0 - q1))/100)"
+      },
+      "where": [
+        "q0 + q1 <= 95"
+      ],
+      "prompt": "A classifier gives chances $\\mathbf{{p}} = ({p0}, {p1}, {p2})$ for classes 0, 1 and 2, and the true class is $y = {y}$. What is the cross-entropy loss, in nats? Give 3 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": "{key}",
+        "tol": {
+          "abs": 0.001
+        },
+        "placeholder": "a decimal",
+        "unit": "nats",
+        "accept": "{key:dp4}, within 0.001"
+      },
+      "wrong": [
+        {
+          "id": "bits",
+          "value": "{key/ln(2)}",
+          "tol": {
+            "abs": 0.001
+          },
+          "line": "You used $\\log_2$: that is the same loss in bits. The loss here is in nats, with $\\ln$."
+        },
+        {
+          "id": "log10",
+          "value": "{key/ln(10)}",
+          "tol": {
+            "abs": 0.001
+          },
+          "line": "You used $\\log_{{10}}$. Cross-entropy here is in nats, so use $\\ln$."
+        },
+        {
+          "id": "prob",
+          "value": "{py}",
+          "tol": {
+            "abs": 0.001
+          },
+          "line": "That is $p_{y}$ itself. The loss is $-\\ln p_{y}$.",
+          "when": "abs(py - key) > 0.003"
+        }
+      ],
+      "solution": [
+        "Only the true class's chance enters: $L = -\\ln p_{y}$.",
+        "$-\\ln {py} \\approx {key:dp3}$ nats."
+      ]
+    },
+    {
+      "id": "gradient-entry",
+      "weight": 2,
+      "skill": "a gradient of softmax with cross-entropy",
+      "vars": {
+        "q0": {
+          "int": [
+            5,
+            80
+          ],
+          "step": 5
+        },
+        "q1": {
+          "int": [
+            5,
+            80
+          ],
+          "step": 5
+        },
+        "y": {
+          "int": [
+            0,
+            2
+          ]
+        },
+        "k": {
+          "int": [
+            0,
+            2
+          ]
+        }
+      },
+      "let": {
+        "p0": "q0/100",
+        "p1": "q1/100",
+        "p2": "(100 - q0 - q1)/100",
+        "pk": "if(k == 0, q0, if(k == 1, q1, 100 - q0 - q1))/100",
+        "hit": "if(k == y, 1, 0)",
+        "key": "if(k == 0, q0, if(k == 1, q1, 100 - q0 - q1))/100 - if(k == y, 1, 0)"
+      },
+      "where": [
+        "q0 + q1 <= 95"
+      ],
+      "prompt": "A classifier gives chances $\\mathbf{{p}} = ({p0}, {p1}, {p2})$ for classes 0, 1 and 2, the true class is $y = {y}$, and $L = -\\ln p_y$. What is $\\partial L/\\partial z_{k}$?",
+      "widget": {
+        "kind": "numeric",
+        "answer": "{key}",
+        "tol": {
+          "abs": 0.001
+        },
+        "placeholder": "a decimal"
+      },
+      "wrong": [
+        {
+          "id": "no-minus-one",
+          "value": "{pk}",
+          "tol": {
+            "abs": 0.001
+          },
+          "line": "You left out the target. The true class gets $p_{k} - 1$.",
+          "when": "k == y"
+        },
+        {
+          "id": "sign",
+          "value": "{1 - pk}",
+          "tol": {
+            "abs": 0.001
+          },
+          "line": "Check the sign: $p_{k} - 1$ is negative.",
+          "when": "k == y and pk != 1/2"
+        },
+        {
+          "id": "minus-one-everywhere",
+          "value": "{pk - 1}",
+          "tol": {
+            "abs": 0.001
+          },
+          "line": "You took 1 off class {k}, but the one-hot target is 1 only at the true class, {y}.",
+          "when": "k != y"
+        }
+      ],
+      "solution": [
+        "The gradient is $\\mathbf{{p}} - \\mathbf{{y}}$, with $\\mathbf{{y}}$ one-hot at class {y}.",
+        "Class {k}: ${pk} - {hit} = {key}$."
+      ]
+    },
+    {
+      "id": "batch-gradient",
+      "weight": 1,
+      "skill": "a gradient over a batch",
+      "vars": {
+        "q0": {
+          "int": [
+            5,
+            80
+          ],
+          "step": 5
+        },
+        "q1": {
+          "int": [
+            5,
+            80
+          ],
+          "step": 5
+        },
+        "y": {
+          "int": [
+            0,
+            2
+          ]
+        },
+        "k": {
+          "int": [
+            0,
+            2
+          ]
+        },
+        "n": {
+          "int": [
+            2,
+            8
+          ]
+        }
+      },
+      "let": {
+        "p0": "q0/100",
+        "p1": "q1/100",
+        "p2": "(100 - q0 - q1)/100",
+        "pk": "if(k == 0, q0, if(k == 1, q1, 100 - q0 - q1))/100",
+        "hit": "if(k == y, 1, 0)",
+        "row": "if(k == 0, q0, if(k == 1, q1, 100 - q0 - q1))/100 - if(k == y, 1, 0)",
+        "key": "(if(k == 0, q0, if(k == 1, q1, 100 - q0 - q1))/100 - if(k == y, 1, 0))/n"
+      },
+      "where": [
+        "q0 + q1 <= 95"
+      ],
+      "prompt": "The loss is the mean of $-\\ln p_{{r, y_r}}$ over a batch of {n} rows. Row 1 has chances $\\mathbf{{p}}_1 = ({p0}, {p1}, {p2})$ for classes 0, 1 and 2, and true class {y}. What is $\\partial L/\\partial Z_{{1,{k}}}$? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": "{key}",
+        "tol": {
+          "abs": 0.0001
+        },
+        "placeholder": "a decimal",
+        "accept": "{key:dp5}, within 0.0001"
+      },
+      "wrong": [
+        {
+          "id": "no-n",
+          "value": "{row}",
+          "tol": {
+            "abs": 0.0001
+          },
+          "line": "You forgot to divide by the batch size. The loss is a mean over {n} rows."
+        },
+        {
+          "id": "sign",
+          "value": "{-key}",
+          "tol": {
+            "abs": 0.0001
+          },
+          "line": "Check the sign: the true class gets $p - 1$, which is negative.",
+          "when": "k == y"
+        },
+        {
+          "id": "classes",
+          "value": "{row/3}",
+          "tol": {
+            "abs": 0.0001
+          },
+          "line": "You divided by the 3 classes. The mean runs over the {n} rows.",
+          "when": "n != 3"
+        }
+      ],
+      "solution": [
+        "Row 1's entry of $\\mathbf{{p}} - \\mathbf{{y}}$ for class {k} is ${pk} - {hit} = {row}$.",
+        "The mean over {n} rows divides it by {n}: ${row}/{n} \\approx {key:dp4}$."
+      ]
+    },
+    {
+      "id": "equal-logits",
+      "weight": 1,
+      "skill": "the loss of equal logits",
+      "vars": {
+        "nk": {
+          "int": [
+            3,
+            60
+          ]
+        },
+        "c": {
+          "pick": [
+            0,
+            1,
+            2,
+            -1,
+            0.5
+          ]
+        }
+      },
+      "let": {
+        "key": "ln(nk)"
+      },
+      "prompt": "A model starts with all {nk} logits equal to {c}. What is its cross-entropy loss on any class, in nats? Give 4 decimal places.",
+      "widget": {
+        "kind": "numeric",
+        "answer": "{key}",
+        "tol": {
+          "abs": 0.0001
+        },
+        "placeholder": "a decimal",
+        "unit": "nats",
+        "accept": "{key:dp5}, within 0.0001"
+      },
+      "wrong": [
+        {
+          "id": "bits",
+          "value": "{ln(nk)/ln(2)}",
+          "tol": {
+            "abs": 0.0001
+          },
+          "line": "That is $\\log_2 {nk}$, the same loss in bits."
+        },
+        {
+          "id": "prob",
+          "value": "{1/nk}",
+          "tol": {
+            "abs": 0.0001
+          },
+          "line": "That is the chance $\\frac{{1}}{{{nk}}}$. The loss is $-\\ln$ of it."
+        }
+      ],
+      "solution": [
+        "Equal logits give equal chances, $\\frac{{1}}{{{nk}}}$ each, whatever the shared value.",
+        "So $L = -\\ln \\frac{{1}}{{{nk}}} = \\ln {nk} \\approx {key:dp4}$ nats."
+      ]
+    }
+  ]
+}

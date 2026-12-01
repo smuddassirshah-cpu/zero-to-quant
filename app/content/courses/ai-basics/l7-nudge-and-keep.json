@@ -749,6 +749,16 @@
       "source": "def mse(w, b, xs, ys):\n    total = 0\n    for i in range(len(xs)):\n        e = w * xs[i] + b - ys[i]\n        total = total + e * e\n    return total / len(xs)\n\ndef nudge_once(w, b, xs, ys, step):\n    w0 = w\n    best = mse(w, b, xs, ys)\n    up = mse(w + step, b, xs, ys)\n    down = mse(w - step, b, xs, ys)\n    if up < best and up <= down:\n        w, best = w + step, up\n    elif down < best:\n        w, best = w - step, down\n    best = mse(w0, b, xs, ys)\n    up = mse(w0, b + step, xs, ys)\n    down = mse(w0, b - step, xs, ys)\n    if up < best and up <= down:\n        b, best = b + step, up\n    elif down < best:\n        b, best = b - step, down\n    return (w, b)\n",
       "test": 8,
       "symptom": "Judges the b nudge as if w had not moved this round."
+     },
+     {
+      "source": "def mse(w, b, xs, ys):\n    total = 0\n    for i in range(len(xs)):\n        e = w * xs[i] + b - ys[i]\n        total = total + e * e\n    return total / len(xs)\n\ndef nudge_once(w, b, xs, ys, step):\n    best = mse(w, b, xs, ys)\n    up = mse(w + step, b, xs, ys)\n    down = mse(w - step, b, xs, ys)\n    if up <= down:\n        w, best = w + step, up\n    else:\n        w, best = w - step, down\n    up = mse(w, b + step, xs, ys)\n    down = mse(w, b - step, xs, ys)\n    if up <= down:\n        b, best = b + step, up\n    else:\n        b, best = b - step, down\n    return (w, b)\n",
+      "test": 2,
+      "symptom": "Keeps the better of the two trials even when it does not beat the current error."
+     },
+     {
+      "source": "def mse(w, b, xs, ys):\n    total = 0\n    for i in range(len(xs)):\n        e = w * xs[i] + b - ys[i]\n        total = total + e * e\n    return total / len(xs)\n\ndef nudge_once(w, b, xs, ys, step):\n    best = mse(w, b, xs, ys)\n    up = mse(w + step, b, xs, ys)\n    down = mse(w - step, b, xs, ys)\n    moved = False\n    if up < best and up <= down:\n        w, best = w + step, up\n        moved = True\n    elif down < best:\n        w, best = w - step, down\n        moved = True\n    if moved:\n        up = mse(w, b + step, xs, ys)\n        down = mse(w, b - step, xs, ys)\n        if up < best and up <= down:\n            b, best = b + step, up\n        elif down < best:\n            b, best = b - step, down\n    return (w, b)\n",
+      "test": 3,
+      "symptom": "Nudges b only in rounds where w moved."
      }
     ]
    },
@@ -771,7 +781,9 @@
     "generic": "Not quite. Read the first failing test.",
     "byKey": {
      "test-2": "From (1.5, 1.3) nothing should move. If yours moved, you kept a nudge that did not lower the error.",
-     "test-3": "Here $w$ is already right and only $b$ should move, to 1.0."
+     "test-3": "Here $w$ is already right and only $b$ should move, to 1.0: try $b$ every round, even when $w$ stays.",
+     "test-7": "From (0, 0) every nudge of $w$ or $b$ ties or raises the error, so nothing moves: a tie is not an improvement.",
+     "test-8": "From (1.4, 1.4), $w$ moves to 1.5 first; judge the $b$ nudge at the new $w$, where $b$ = 1.3 is lower."
     }
    },
    "explain": {

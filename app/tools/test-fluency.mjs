@@ -96,6 +96,16 @@ const unit = () => {
   check('template: a literal-only text is unchanged', R('Find the value.') === 'Find the value.');
   check('template: an escaped pair alone', R('{{}}') === '{}');
   check('template: num mode', R('{h}', env, 'num') === '0.75' && R('{1/3}', env, 'num') === '1/3');
+  /* thousands comma (ENGINE-BACKLOG 941): {,} inside maths, a plain comma in text, none under four digits */
+  const big = { n: E('10816'), m: E('-3300000'), s: E('999'), d: E('1234.5678'), q: E('12345/7') };
+  check('comma: maths between dollars', R('${n:,}$ and ${m:,}$', big) === '$10{,}816$ and $-3{,}300{,}000$', R('${n:,}$ and ${m:,}$', big));
+  check('comma: text outside dollars', R('£{n:,} costs ${s:,}$ not {m:,}', big) === '£10,816 costs $999$ not -3,300,000', R('£{n:,} costs ${s:,}$ not {m:,}', big));
+  check('comma: text then maths then text', R('{n:,} is ${n:,}$ or {n:,}', big) === '10,816 is $10{,}816$ or 10,816');
+  check('comma: math mode and num mode', R('{n:,}', big, 'math') === '10{,}816' && R('{n:,}', big, 'num') === '10,816');
+  check('comma: decimals keep their fraction part', R('{d:,}|{d:,dp2}|{n:+,}|{m:+,}|{n:,sf2}', big, 'num') === '1,234.5678|1,234.57|+10,816|-3,300,000|11,000', R('{d:,}|{d:,dp2}|{n:+,}|{m:+,}|{n:,sf2}', big, 'num'));
+  check('comma: frac groups both parts', R('${q:,frac}$', big) === '$\\frac{12{,}345}{7}$', R('${q:,frac}$', big));
+  ['{n:,c}', '{n:,()}', '{n:,,}', '{n:+,c}'].forEach((t) => throws(`comma format error: ${t}`, () => R(t, big)));
+  throws('comma on text', () => R('{v:,}', { v: 'x' }));
   ['{a', 'a}', '{}', '{a:zz}', '{a:+:c}', '{a b}', '{poly(x 1)}', '{poly(x; )}', '{poly(2; 1)}', '{a:}', '{ }'].forEach((t) => throws(`template error: ${t}`, () => R(t, env)));
   throws('template: an unknown name', () => R('{zz}', env));
 
@@ -158,6 +168,14 @@ const unit = () => {
   badT('a name used twice', { a: { int: [1, 2] }, rs: { pick: [[1, 6]], as: ['r', 'a'] } }, /already a var/);
   badT('not with tuples', { rs: { pick: [[1, 6], [2, 3]], as: ['r', 's'], not: [1] } }, /not cannot be used/);
   badT('a pick of tuples without as is not numbers', { rs: { pick: [[1, 6]] } }, /list of numbers or text/);
+  /* scale on a numeric widget (ENGINE-BACKLOG 1405): a template that gives a number, drawn per item */
+  const sc = (over = {}) => fam({ vars: { k: { int: [3, 9] }, c: { int: [2, 9] } }, let: { full: 'c * 10^k' }, prompt: 'Give ${c}\\times 10^{{{k}}}$ in units of $10^{{{k}}}$.', widget: { kind: 'numeric', answer: '{c}', scale: '{10^k}', tol: { abs: 0 }, ...over }, solution: ['${c}$.'], wrong: [{ id: 'full-value', value: '{full}' }] });
+  check('scale: a numeric widget takes a scale template', gen.checkFamily(sc()).length === 0, gen.checkFamily(sc()).join('; '));
+  const sr = gen.sample(sc(), { seeds: 40, set: 's' });
+  check('scale: drawn as a number per item, the answer and wrong stay as written', sr.failed === 0 && sr.items.every((it) => typeof it.widget.scale === 'number' && it.widget.scale === 10 ** +it.vars.k && it.widget.answer === +it.vars.c && it.wrong[0].value === it.vars.c * 10 ** it.vars.k));
+  check('scale: the typed key and the full value both grade right, the full-value slip is not unrouted', sr.items.every((it) => numericGrade(it.widget, typedAnswer(it)).ok && numericGrade(it.widget, String(it.vars.c * 10 ** it.vars.k)).ok && numericGrade(it.widget, (it.vars.c * 10 ** it.vars.k).toExponential().replace('e', 'E')).ok && !numericGrade(it.widget, String(it.vars.c + 1)).ok));
+  check('scale: an expression widget has no scale', gen.checkFamily(fam({ widget: { kind: 'expression', answer: 'x', scale: '10' } })).some((m) => /widget\.scale/.test(m)));
+  check('scale: not a number is an error at draw time', gen.sample(sc({ scale: 'ten' }), { seeds: 3, set: 's' }).failed > 0);
   const tr = gen.sample(tup(), { seeds: 120, set: 't' });
   check('tuple pick: one draw sets both names, as written, and all tuples appear', tr.failed === 0 && tr.items.every((it) => ['1,6', '2,3', '-2,5'].includes(`${it.vars.r},${it.vars.s}`)) && new Set(tr.items.map((it) => `${it.vars.r},${it.vars.s}`)).size === 3);
   check('tuple pick: the set widget is filled from the tuple', tr.items.every((it) => it.widget.answers.join(',') === `${it.vars.r},${it.vars.s}` && it.widget.unordered === true && typeof it.widget.answers[0] === 'number'));

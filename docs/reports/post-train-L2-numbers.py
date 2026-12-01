@@ -119,6 +119,19 @@ def acc(w, pairs):
 A_TR, A_TE, A_TRUE = acc(W_FIT, TR), acc(W_FIT, TE), acc(W_TRUE, TE)
 lv.claim(A_TR == Q.reward_accuracy(W_FIT, TR) == 0.82 and A_TE == Q.reward_accuracy(W_FIT, TE) == 0.73 and A_TRUE == Q.reward_accuracy(W_TRUE, TE) == 0.74,
          'accuracies 0.82 (training), 0.73 (held out), 0.74 (true weights)', covers=[0.82, 0.73, 0.74, 300, 100, 0.7])
+# l6 s6 ex (audit post-train-1-4 finding 7): the true weights score 0.80 on the training pairs; the fit's edge over them is 0.02
+A_TRUE_TR = acc(W_TRUE, TR)
+lv.claim(A_TRUE_TR == Q.reward_accuracy(W_TRUE, TR) and round(A_TRUE_TR, 2) == 0.8 and round(A_TR - A_TRUE_TR, 2) == 0.02,
+         f'true weights on the training pairs {A_TRUE_TR:.4f}; fitted edge {A_TR - A_TRUE_TR:.4f}', covers=[0.8, 0.80, 0.02])
+# l6 s5 ex and summary (audit r2 finding 4): the ceiling over many pairs is about 0.82; 0.74 on 100 pairs is a draw with SE about 0.04.
+# Route A: exact, E[sigma(|D|)] with D = w.(a - b) ~ N(0, 2|w|^2), by quadrature. Route B: make_pairs itself, 200,000 seeded pairs.
+from scipy import integrate, stats  # noqa: E402
+_sd = math.sqrt(2 * float(np.dot(W_TRUE, W_TRUE)))
+CEIL_A = integrate.quad(lambda x: stats.norm.pdf(x, 0, _sd) / (1 + math.exp(-abs(x))), -np.inf, np.inf)[0]
+CEIL_B = Q.reward_accuracy(W_TRUE, Q.make_pairs(W_TRUE, 200000, 11))
+lv.claim(round(CEIL_A, 2) == 0.82 and abs(CEIL_A - CEIL_B) < 0.005, f'true weights over many pairs: {CEIL_A:.4f} (quadrature), {CEIL_B:.4f} (200,000 pairs): about 0.82', covers=[0.82])
+SE100 = math.sqrt(CEIL_A * (1 - CEIL_A) / 100)
+lv.claim(round(SE100, 2) == 0.04 and (CEIL_A - 0.74) / SE100 > 1.5, f'100 test pairs: SE {SE100:.4f}, about 0.04; 0.74 is {(CEIL_A - 0.74) / SE100:.2f} SE below the ceiling', covers=[0.04, 0.74, 100])
 for st in (5, 20, 100):
     w = Q.fit_reward(TR, 0.5, st)
     fr = F('l6-a-reward-model')['screens'][1]['canvas']['controls'][0]['frames']

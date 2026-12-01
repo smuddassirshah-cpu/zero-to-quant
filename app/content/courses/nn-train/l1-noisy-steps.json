@@ -2913,7 +2913,7 @@
     }
    },
    "explain": {
-    "text": "Each step adds noise in proportion to $\\eta$. The mean excess goes 0.0022 to 0.0045 from step 0.1 to 0.2, a factor of 2.0."
+    "text": "A larger step throws the weights further each time but also pulls them back faster, and the two leave a band whose height grows in proportion to $\\eta$. The mean excess goes 0.0022 to 0.0045 from step 0.1 to 0.2, a factor of 2.0."
    }
   },
   {
@@ -3125,7 +3125,7 @@
      {
       "id": "equal",
       "text": "They must be equal per row read, since both read the same rows",
-      "why": "The same rows give batch 8 thirteen times the steps."
+      "why": "The same rows give batch 8 over twelve times the steps: 50 against 4."
      },
      {
       "id": "steps",
@@ -3167,7 +3167,7 @@
    "type": "generalise",
    "difficulty": 2,
    "title": "Step and batch together",
-   "prose": "The noise a step adds to the weights is about $\\eta \\cdot \\sigma/\\sqrt{B}$, so the step size and the batch size set it together. A heuristic from large-batch image training, the **linear scaling rule**, grows $\\eta$ in proportion to $B$, after a warm-up and only up to a limit. It is a starting point, not a law: check it with a sweep.",
+   "prose": "The band of the fifth screen grows with the step and shrinks with the batch: its height goes as $\\eta\\sigma^2/B$. So the step size and the batch size set it together. A heuristic from large-batch image training, the **linear scaling rule**, keeps $\\eta/B$ fixed by growing $\\eta$ in proportion to $B$, after a warm-up and only up to a limit. It is a starting point, not a law: check it with a sweep.",
    "question": "A run uses batch 32 at $\\eta = 0.05$. What step does the linear scaling rule suggest for batch 256?",
    "widget": {
     "kind": "numeric",
@@ -3210,7 +3210,7 @@
     "correct": "$256/32 = 8$, so $0.05 \\times 8 = 0.4$, to be checked with a sweep.",
     "generic": "Not quite. Scale $\\eta$ by the same factor as $B$.",
     "byKey": {
-     "sqrt": "Scaling by $\\sqrt 8$ is another rule some use; the linear rule scales by 8 itself.",
+     "sqrt": "Scaling by $\\sqrt 8$ holds each step's own noise, $\\eta\\sigma/\\sqrt B$, fixed: another rule some use. The linear rule scales by 8 itself.",
      "inverse": "You divided by 8. A larger batch is less noisy, so the rule allows a larger step."
     }
    },
@@ -3352,7 +3352,13 @@
    ],
    "feedback": {
     "correct": "All pass. On these rows $\\sigma = 3.0239$, so batch 64 should give about 0.3780.",
-    "generic": "Not quite. Read the first failing test in the results."
+    "generic": "Not quite. Read the first failing test in the results.",
+    "byKey": {
+     "test-1": "Test 1 is one epoch of 10 rows: shuffle with a permutation, so every row appears once, then cut it into batches of 4.",
+     "test-4": "Test 4 checks the direction: step down the gradient, $p - \\eta g$.",
+     "test-5": "Test 5 checks the caller's arrays: return new ones and leave the inputs unchanged.",
+     "test-7": "Test 7 is one seeded run: average each batch, then take the sample sd of the means with `ddof=1`."
+    }
    }
   },
   {

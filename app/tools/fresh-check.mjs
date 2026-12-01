@@ -15,12 +15,13 @@
 //   item states (its prose, question, options, explanation and right-answer line) and its numeric keys and slip values; standard constants (0.05, 1.96, ...) and any number that more than 1000 items hold are left out; a pair needs n shared numbers of which at least two are held by 300 items or fewer (--cross-df, --cross-weak). A lesson screen or quiz item against another lesson's is not listed; --cross-numbers-all lists the pairs, most shared numbers first.
 // Engine pass AM (1308, 1309, 1314): every target but a lesson is also held by option set (hard: a choice or multi with the same 3+ non-trivial options, order ignored; --option-df, --no-option-set) and by stem (advisory, hard
 //   with --strict-stem: a question of --stem-words (7) or more words, or prose + question, equal after normalisation); --exam and --bank run --cross-numbers by default (--no-cross-numbers off); a code item's solution is
-//   compared with lesson and drill solutions after renaming identifiers (advisory, --code-sim 0.4, --no-code-sim).
+//   compared with lesson and drill solutions after renaming identifiers (advisory, --code-sim 0.4, --no-code-sim); pass AO 1401 adds the same by Python syntax-tree shape (tools/ast-shape.py; --ast-sim 0.6, --no-ast-sim, --python; skipped with one note where Python is absent).
 // Exit 1 on any hit. A hit is a shared word n-gram (default 8 tokens, numbers normalised to "#")
 // or a 5-word shingle Jaccard at or above the threshold (default 0.5).
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname, resolve, relative, isAbsolute, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 import { loadCorpus as loadSameCourse, scanSet as scanSameCourse, fmtHit as fmtSameCourse, fmtPairs } from './same-course-reuse.mjs';
 
 const argv = process.argv.slice(2);
@@ -439,6 +440,58 @@ function scanCodeSimilar(rel, abs = join(C, rel)) {
   return hits;
 }
 
+// 1401: the same comparison on the Python syntax tree (tools/ast-shape.py): node types in pre-order, every identifier, attribute, argument name and constant dropped, statement order kept,
+// 5-shingle Jaccard. Advisory; --ast-sim sets the threshold (default 0.6), --no-ast-sim switches it off, --python names the interpreter (also ZQ_PYTHON). Without Python it prints one note and skips.
+const AST_SIM = Number(opt('--ast-sim', 0.6));
+const astSolutions = (node, path, out) => {
+  if (Array.isArray(node)) node.forEach((v, i) => astSolutions(v, `${path}[${i}]`, out));
+  else if (node && typeof node === 'object') {
+    if (typeof node.solution === 'string' && (typeof node.starter === 'string' || Array.isArray(node.tests)) && node.language !== 'cpp') out.push({ path, src: node.solution });
+    for (const [k, v] of Object.entries(node)) if (v && typeof v === 'object') astSolutions(v, path ? `${path}.${k}` : k, out);
+  }
+};
+let astPy;
+function astShapes(srcs) {
+  if (astPy === undefined) {
+    astPy = null;
+    const named = opt('--python', null) || process.env.ZQ_PYTHON;   // a named interpreter is the only one tried
+    for (const py of named ? [named] : ['python3', 'python']) if (spawnSync(py, ['-c', 'import ast'], { stdio: 'ignore' }).status === 0) { astPy = py; break; }
+    if (!astPy) console.error('note: no Python found, so the syntax-tree code-similarity check is skipped (--python <path> or ZQ_PYTHON names one)');
+  }
+  if (!astPy || !srcs.length) return null;
+  const r = spawnSync(astPy, [join(dirname(fileURLToPath(import.meta.url)), 'ast-shape.py')], { input: JSON.stringify(srcs), encoding: 'utf8', maxBuffer: 1 << 28 });
+  if (r.status !== 0) { console.error('note: the syntax-tree helper failed, so the syntax-tree code-similarity check is skipped'); astPy = null; return null; }
+  return JSON.parse(r.stdout);
+}
+const shingles5 = (tk) => { const o = new Set(); for (let i = 0; i + 5 <= tk.length; i++) o.add(tk.slice(i, i + 5).join(' ')); return o; };
+let astIdx = null;
+function scanCodeAst(rel, abs = join(C, rel)) {
+  if (has('--no-ast-sim') || has('--no-code') || !/^(bank|exams|drills)\//.test(rel)) return [];
+  const mine = []; astSolutions(rd(abs), '', mine);
+  if (!mine.length) return [];
+  if (!astIdx) {
+    const src = [];
+    for (const r of listAll()) { if (!r.startsWith('courses/') && !r.startsWith('drills/')) continue; const ws = []; astSolutions(rd(join(C, r)), '', ws); for (const w of ws) src.push({ ...w, file: r }); }
+    const shapes = astShapes(src.map((w) => w.src));
+    if (!shapes) { astIdx = []; } else astIdx = src.map((w, i) => ({ ...w, tk: shapes[i] })).filter((w) => w.tk && w.tk.length >= 40).map((w) => ({ file: w.file, path: w.path, n: w.tk.length, sh: shingles5(w.tk) }));
+  }
+  if (!astIdx.length) return [];
+  const shapes = astShapes(mine.map((m) => m.src));
+  if (!shapes) return [];
+  const hits = [];
+  mine.forEach((m, i) => {
+    const tk = shapes[i]; if (!tk || tk.length < 40) return;
+    const sh = shingles5(tk);
+    for (const s of astIdx) {
+      if (s.file === rel || Math.abs(tk.length - s.n) > 0.5 * Math.max(tk.length, s.n)) continue;
+      let inter = 0; for (const g of sh) if (s.sh.has(g)) inter++;
+      const score = +(inter / (sh.size + s.sh.size - inter || 1)).toFixed(2);
+      if (score >= AST_SIM) hits.push({ target: `${rel}:${m.path}`, source: `${s.file}:${s.path}`, kind: 'code-ast', ngram: `syntax-tree similarity ${score}`, score });
+    }
+  });
+  return hits;
+}
+
 // Cross-content numbers (see the header): an inverted index from number to units, so a number held by many units (a stock figure) is dropped.
 const CROSS = has('--cross-numbers') || has('--cross-numbers-all') || ((has('--exam') || has('--bank')) && !has('--no-cross-numbers'));   // 1309: an exam or a bank is checked for reused numbers by default
 const CROSS_N = Number(opt('--cross-numbers', 3)) || 3, CROSS_DF = Number(opt('--cross-df', 300)), CROSS_WEAK = Number(opt('--cross-weak', 1000));
@@ -493,15 +546,15 @@ if (several) {
 }
 // One line per target item and source file: the best hit (an n-gram hit beats a score, then the higher score).
 const best = new Map();
-for (const t of targets) for (const h of has('--cross-numbers-all') ? scanCross(t.rel, t.units, t.id) : [...scan(t.rel, t.units, t.id), ...scanNumbers(t.rel, t.units), ...scanQuestionRuns(t.rel, t.units, t.id), ...scanChoiceStem(t.rel, t.units, t.id), ...scanCross(t.rel, t.units, t.id), ...scanSetReuse(t.rel, t.units), ...(has('--no-code') ? [] : scanCode(t.rel, t.abs)), ...scanCodeSimilar(t.rel, t.abs ?? join(C, t.rel))]) {
+for (const t of targets) for (const h of has('--cross-numbers-all') ? scanCross(t.rel, t.units, t.id) : [...scan(t.rel, t.units, t.id), ...scanNumbers(t.rel, t.units), ...scanQuestionRuns(t.rel, t.units, t.id), ...scanChoiceStem(t.rel, t.units, t.id), ...scanCross(t.rel, t.units, t.id), ...scanSetReuse(t.rel, t.units), ...(has('--no-code') ? [] : scanCode(t.rel, t.abs)), ...scanCodeSimilar(t.rel, t.abs ?? join(C, t.rel)), ...scanCodeAst(t.rel, t.abs ?? join(C, t.rel))]) {
   const k = `${h.target}|${h.kind === 'code-name' ? 'name:' + h.ngram : h.source.split(':')[0]}`, o = best.get(k);
-  const RANK = { 'code-name': 4, 'code-similar': 1.1, 'option-set': 3.6, 'stem-match': 3.5, ngram: 3, jaccard: 2, formula: 1.6, params: 1.5, 'question-run': 1.2, numbers: 1, 'cross-numbers': 0.9 };
+  const RANK = { 'code-name': 4, 'code-similar': 1.1, 'code-ast': 1.05, 'option-set': 3.6, 'stem-match': 3.5, ngram: 3, jaccard: 2, formula: 1.6, params: 1.5, 'question-run': 1.2, numbers: 1, 'cross-numbers': 0.9 };
   if (!o || RANK[h.kind] > RANK[o.kind] || (h.kind === o.kind && ((h.count ?? 0) > (o.count ?? 0) || (h.run ?? 0) > (o.run ?? 0) || ((h.run ?? 0) === (o.run ?? 0) && h.score > o.score)))) best.set(k, h);
 }
 const all = [...best.values()];
 if (CROSS) all.sort((x, y) => (y.kind === 'cross-numbers') - (x.kind === 'cross-numbers') || (y.kind === 'cross-numbers' ? y.count - x.count : 0));   // ranked: the pairs with most shared numbers first
 const STRICT_STEM = has('--strict-stem');   // 1308: a same-stem hit is advisory until the content that has one is cleared (docs/reports/engine-am.md); --strict-stem makes it an error
-const ADVISORY = new Set(['numbers', 'formula', 'params', 'question-run', 'cross-numbers', 'code-similar', ...(STRICT_STEM ? [] : ['stem-match'])]);   // shared numbers, a shared formula and shared parameters are advisory: a table of critical values is shared on purpose
+const ADVISORY = new Set(['numbers', 'formula', 'params', 'question-run', 'cross-numbers', 'code-similar', 'code-ast', ...(STRICT_STEM ? [] : ['stem-match'])]);   // shared numbers, a shared formula and shared parameters are advisory: a table of critical values is shared on purpose
 // Same-course reuse (972): a problem set by default, any other course file with --same-course.
 const sameLines = [];
 let sameErrors = 0;
@@ -521,7 +574,7 @@ const hard = all.filter((h) => !ADVISORY.has(h.kind));
 if (has('--json')) console.log(JSON.stringify([...all, ...sameLines.map((l) => ({ kind: 'same-course-reuse', line: l }))], null, 1));
 else {
   for (const l of sameLines) console.log(l);
-  for (const h of all) console.log(`${h.target}  <-  ${h.source}  ${h.kind === 'code-name' ? `code names ${h.ngram}` : h.kind === 'numbers' || h.kind === 'cross-numbers' ? `${h.count} shared numbers (${h.ngram})` : h.kind === 'formula' ? `shared formula ${h.ngram}` : h.kind === 'params' ? `${h.count} shared parameters (${h.ngram})` : h.kind === 'question-run' ? `stem shares ${h.run} words ("${h.ngram}"), share ${h.share}` : h.kind === 'code-similar' ? `reference solution matches after renaming (${h.ngram})` : h.kind === 'option-set' ? `same option set (${h.ngram})` : h.kind === 'stem-match' ? `same stem after normalisation (${h.ngram})` : h.kind === 'ngram' ? `ngram "${h.ngram}" run ${h.run}, share ${h.share}, jaccard ${h.score}` : `jaccard ${h.score}`}`);
+  for (const h of all) console.log(`${h.target}  <-  ${h.source}  ${h.kind === 'code-name' ? `code names ${h.ngram}` : h.kind === 'numbers' || h.kind === 'cross-numbers' ? `${h.count} shared numbers (${h.ngram})` : h.kind === 'formula' ? `shared formula ${h.ngram}` : h.kind === 'params' ? `${h.count} shared parameters (${h.ngram})` : h.kind === 'question-run' ? `stem shares ${h.run} words ("${h.ngram}"), share ${h.share}` : h.kind === 'code-ast' ? `reference solution has the same syntax-tree shape (${h.ngram})` : h.kind === 'code-similar' ? `reference solution matches after renaming (${h.ngram})` : h.kind === 'option-set' ? `same option set (${h.ngram})` : h.kind === 'stem-match' ? `same stem after normalisation (${h.ngram})` : h.kind === 'ngram' ? `ngram "${h.ngram}" run ${h.run}, share ${h.share}, jaccard ${h.score}` : `jaccard ${h.score}`}`);
   console.log(`${hard.length} hit(s) in ${targets.length} target file(s)${all.length > hard.length ? `, ${all.length - hard.length} advisory (shared numbers, formulas, parameters and stem runs: read them, they may be a shared table of constants or a stock phrase)` : ''}`);
 }
 process.exitCode = hard.length || sameErrors ? 1 : 0;   // not process.exit: piped output must flush

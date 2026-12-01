@@ -408,6 +408,11 @@
       "source": "class Value:\n    def __init__(self, data, _prev=(), _op=\"\"):\n        self.data = data\n        self.grad = 1.0\n        self._prev = tuple(_prev)\n        self._op = _op\n\n    def __add__(self, other):\n        return Value(self.data + other.data, (self, other), \"+\")\n\n    def __mul__(self, other):\n        return Value(self.data * other.data, (self, other), \"*\")\n",
       "test": 5,
       "symptom": "starts every gradient at 1 instead of 0"
+     },
+     {
+      "source": "class Value:\n    def __init__(self, data, _prev=(), _op=\"\"):\n        self.data = data\n        self.grad = 0.0\n        self._prev = tuple(_prev)\n        self._op = _op\n\n    def __add__(self, other):\n        return Value(self.data + other.data, (self, other), \"+\")\n\n    def __mul__(self, other):\n        return Value(self.data + other.data, (self, other), \"*\")\n",
+      "test": 1,
+      "symptom": "Copies `__add__` into `__mul__` and keeps the `+`, so products add."
      }
     ]
    },
@@ -432,8 +437,10 @@
     "correct": "Each Value now remembers its parents: `L._prev` is `(d, f)`, and `d._prev` is `(e, c)`.",
     "generic": "Not quite. Check the first failing test.",
     "byKey": {
-     "test-1": "Test 1 reads `L.data`, which should be -3.0. Check both methods compute with `.data`.",
-     "test-3": "Test 3 reads the parents of `L`: `[1.0, -3.0]`, the values of $d$ and $f$, in that order."
+     "test-1": "Test 1 reads `L.data`, which should be -3.0: `__mul__` must multiply the two `.data` values and `__add__` add them.",
+     "test-3": "Test 3 reads the parents of `L`: `[1.0, -3.0]`, the values of $d$ and $f$, in that order.",
+     "test-2": "Test 2 reads `L._op`: store `_op` in `__init__`, and pass `\"*\"` when `__mul__` builds its Value.",
+     "test-5": "Test 5 builds a fresh Value: its gradient starts at 0.0, with no parents and an empty label."
     }
    },
    "explain": {
@@ -1014,6 +1021,16 @@
       "source": "class Value:\n    def __init__(self, data, _prev=(), _op=\"\"):\n        self.data = data\n        self.grad = 0.0\n        self._prev = tuple(_prev)\n        self._op = _op\n        self._backward = lambda: None\n\n    def __repr__(self):\n        return f\"Value(data={self.data}, grad={self.grad})\"\n\n    def __add__(self, other):\n        other = other if isinstance(other, Value) else Value(other)\n        out = Value(self.data + other.data, (self, other), \"+\")\n\n        def _backward():\n            self.grad += out.grad\n        out._backward = _backward\n        return out\n\n    def __mul__(self, other):\n        other = other if isinstance(other, Value) else Value(other)\n        out = Value(self.data * other.data, (self, other), \"*\")\n\n        def _backward():\n            self.grad += other.data * out.grad\n            other.grad += self.data * out.grad\n        out._backward = _backward\n        return out\n\n    def __radd__(self, other):\n        return self + other\n\n    def __rmul__(self, other):\n        return self * other\n",
       "test": 2,
       "symptom": "the sum box passes the gradient to its first input only"
+     },
+     {
+      "source": "class Value:\n    def __init__(self, data, _prev=(), _op=\"\"):\n        self.data = data\n        self.grad = 0.0\n        self._prev = tuple(_prev)\n        self._op = _op\n        self._backward = lambda: None\n\n    def __repr__(self):\n        return f\"Value(data={self.data}, grad={self.grad})\"\n\n    def __add__(self, other):\n        other = other if isinstance(other, Value) else Value(other)\n        out = Value(self.data + other.data, (self, other), \"+\")\n\n        def _backward():\n            self.grad += out.grad\n            other.grad += out.grad\n        out._backward = _backward\n        return out\n\n    def __mul__(self, other):\n        other = other if isinstance(other, Value) else Value(other)\n        out = Value(self.data * other.data, (self, other), \"*\")\n\n        def _backward():\n            self.grad += other.data * out.grad\n            other.grad += self.data * out.grad\n        out._backward = _backward\n        return out\n\n    def __radd__(self, other):\n        return self + other\n\n",
+      "test": 4,
+      "symptom": "Leaves out `__rmul__`, so `2 * v` stops with an error."
+     },
+     {
+      "source": "class Value:\n    def __init__(self, data, _prev=(), _op=\"\"):\n        self.data = data\n        self.grad = 0.0\n        self._prev = tuple(_prev)\n        self._op = _op\n        self._backward = lambda: None\n\n    def __repr__(self):\n        return f\"Value(data={self.data}, grad={self.grad})\"\n\n    def __add__(self, other):\n        other = other if isinstance(other, Value) else Value(other)\n        out = Value(self.data + other.data, (self, other), \"+\")\n\n        def _backward():\n            self.grad += out.grad\n            other.grad += out.grad\n        out._backward = _backward\n        return out\n\n    def __mul__(self, other):\n        other = other if isinstance(other, Value) else Value(other)\n        out = Value(self.data * other.data, (self, other), \"*\")\n\n        def _backward():\n            self.grad += other.data * out.grad\n            other.grad += self.data * out.grad\n        out._backward = _backward\n        return out\n\n    def __rmul__(self, other):\n        return self * other\n",
+      "test": 5,
+      "symptom": "Leaves out `__radd__`, so `1 + v` stops with an error."
      }
     ]
    },
@@ -1040,7 +1057,9 @@
     "byKey": {
      "test-3": "Test 3 is $g = (x + y)x$: after both boxes `x.grad` must be 7.0. Use `+=` in both closures.",
      "test-4": "Test 4 is `2 * v`: write `__rmul__`.",
-     "test-5": "Test 5 is `1 + v`: write `__radd__`."
+     "test-5": "Test 5 is `1 + v`: write `__radd__`.",
+     "test-1": "Test 1 is a product: each input's gradient is the other input's value times `out.grad`.",
+     "test-2": "Test 2 is a sum: pass `out.grad` to both inputs."
     }
    },
    "explain": {

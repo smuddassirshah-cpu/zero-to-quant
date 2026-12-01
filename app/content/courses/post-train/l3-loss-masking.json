@@ -509,7 +509,7 @@
     "generic": "Not quite. What does position $k$ predict?"
    },
    "explain": {
-    "text": "Mask the targets, not the inputs. Masking inputs by mistake shifts every 1 back a place: it trains on ASST and misses the final END."
+    "text": "Mask the targets, not the inputs. A mask built over the inputs by mistake puts every 1 one place late: the first letter of the reply is never trained."
    }
   },
   {
@@ -622,7 +622,7 @@
      {
       "source": "import numpy as np\nimport gpt_ops_l2 as G\n\nUSER, ASSISTANT, END = 65, 66, 67\n\n\ndef loss_mask(ids):\n    mask, inside = [], False\n    for t in ids[:-1]:\n        if inside:\n            mask.append(1)\n            if t == END:\n                inside = False\n        else:\n            mask.append(0)\n            if t == ASSISTANT:\n                inside = True\n    return mask\n\n\ndef masked_loss(weights, ids, mask):\n    ids = np.asarray(ids)\n    z = G.forward_logits(weights, ids[:-1])\n    z = z - z.max(-1, keepdims=True)\n    lp = z - np.log(np.exp(z).sum(-1, keepdims=True))\n    loss = -lp[np.arange(len(ids) - 1), ids[1:]]\n    m = np.asarray(mask, dtype=float)\n    return float((m * loss).sum() / m.sum())\n",
       "test": 1,
-      "symptom": "Builds the mask over the inputs, so every 1 sits one place early."
+      "symptom": "Builds the mask over the inputs, so every 1 sits one place late and the first reply token is never trained."
      },
      {
       "source": "import numpy as np\nimport gpt_ops_l2 as G\n\nUSER, ASSISTANT, END = 65, 66, 67\n\n\ndef loss_mask(ids):\n    mask, inside = [], False\n    for t in ids[1:]:\n        if inside:\n            mask.append(1)\n            if t == END:\n                inside = False\n        else:\n            if t == ASSISTANT:\n                inside = True\n            mask.append(1 if inside else 0)\n    return mask\n\n\ndef masked_loss(weights, ids, mask):\n    ids = np.asarray(ids)\n    z = G.forward_logits(weights, ids[:-1])\n    z = z - z.max(-1, keepdims=True)\n    lp = z - np.log(np.exp(z).sum(-1, keepdims=True))\n    loss = -lp[np.arange(len(ids) - 1), ids[1:]]\n    m = np.asarray(mask, dtype=float)\n    return float((m * loss).sum() / m.sum())\n",
@@ -726,7 +726,7 @@
     }
    },
    "explain": {
-    "text": "With 19 in the denominator the same reply scores 0.86, and a longer question would push it lower still. With 8 it is 2.05 whatever the question."
+    "text": "With 19 in the denominator the same reply losses score 0.86, and a longer question would push it lower still. With 8 they give 2.05 however long the question is."
    }
   },
   {
@@ -909,7 +909,7 @@
     "generic": "Not quite. Count the ones in the mask."
    },
    "explain": {
-    "text": "The denominator counts the ones in the mask, so only the reply decides the loss."
+    "text": "The denominator counts the ones in the mask, so the question's length never enters it. The question still shapes each reply loss, as context."
    }
   },
   {
@@ -933,9 +933,9 @@
       "why": "Weight 0 removes a day from the fit entirely."
      },
      {
-      "id": "drop",
-      "text": "A smaller data set with no weights at all",
-      "why": "Close, but the weights keep the other days on hand for a softer weighting later."
+      "id": "half",
+      "text": "A mean over all days, with the other days at half weight",
+      "why": "Her weights are 0 or 1: a day with weight 0 adds nothing to the sum or to the total weight."
      }
     ]
    },
@@ -958,14 +958,14 @@
     "generic": "Not quite. What does a weight of 0 do?"
    },
    "explain": {
-    "text": "A loss mask is a sample weight of 0 or 1. The same formula, a weighted sum over the weights' total, runs both."
+    "text": "A loss mask is a sample weight of 0 or 1, and it gives the same loss as keeping only the weighted rows. The same formula, a weighted sum over the weights' total, runs both."
    }
   }
  ],
  "summary": {
   "ideas": [
    "The loss mask is a 0/1 list over the targets `ids[1:]`: 1 on the reply and its END, 0 on the question and the marker.",
-   "The masked loss divides by the mask's sum, so a longer question never changes a reply's score: 2.05, not 0.86.",
+   "The masked loss divides by the mask's sum, so the question's length never enters the denominator: 2.05, not 0.86.",
    "A row with no reply has a $0/0$ loss; skip it, or one row turns the batch into nan."
   ],
   "formula": {

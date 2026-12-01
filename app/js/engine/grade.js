@@ -43,7 +43,7 @@
     if (v.endsWith('%')) { pct = true; v = v.slice(0, -1); }
     let n = NaN, m;
     if ((m = v.match(/^(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)$/))) n = +m[2] ? +m[1] / +m[2] : NaN;
-    else if (/^-?(\d+\.?\d*|\.\d+)(e-?\d+)?$/i.test(v)) n = parseFloat(v);
+    else if (/^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(v)) n = parseFloat(v);
     if (!Number.isFinite(n)) return NaN;
     if (pct || percent) n /= 100;
     return n;

@@ -18,7 +18,7 @@ from numbers_lib import Level  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'app', 'content', 'data', 'ai'))  # rl_ops_l3.py: shared with ai-safety, and imported by an l11 test
 import rl_ops_l3 as ops  # noqa: E402
 
-lv = Level('rl', 3)
+lv = Level('rl', 3, coverage='strict')
 E, C = lv.expect, lv.claim
 
 
@@ -334,6 +334,76 @@ Ql = {(c, a): 0.0 for c in CELLS for a in 'URDL'}; Ql[('r4c1', 'U')] = 1.0; Ql[(
 n_, tot_, ok_ = ops.run_episode(ops.Gridworld(0.0), Ql, 'r4c1', 0.1, 0.9, 0.0, random.Random(0), max_steps=25, learn=False)
 C((n_, ok_) == (25, False) and abs(tot_ + 1.0) < 1e-9, 'rl_ops_l3: a looping greedy agent ends at the cap (25 steps, not reached)')
 C(ops.greedy_action({(c, a): 0.0 for c in CELLS for a in 'URDL'}, 'r4c1') == 'U', 'rl_ops_l3: an all-tied cell goes to U, the first in the order')
+
+# ================= strict coverage (session AO backlog) =================
+# A plain number counts anywhere in the level once compared; a fraction or a word ("a tenth") in its own file.
+lv.literal('Example 6.2', why='l10 and l12: the numbers of Sutton and Barto\'s Examples 6.2 and 6.6, cited, not computed')
+lv.literal('Example 6.6', why='l12: Sutton and Barto\'s Example 6.6, a citation')
+lv.literal('A 70-30 blend', why='l11 quiz[2]: a wrong option naming an arbitrary blend of the two targets, not a computed figure')
+# l9
+E('l9', 'screens[2].feedback.correct', TRUE[3]); E('l9', 'screens[2].feedback.correct', TRUE[4])
+E('l9', 'screens[3].prose', 0.9)
+for g_ in G([-1, -1, -1, 9], 0.9)[:3]:
+    E('l9', 'screens[3].explain.text', round(g_, 3))
+w94 = J('l9', 'screens[4].widget')
+C(any('range(3000)' in (t.get('setup') or '') for t in w94['tests']) and any('< 0.04' in t['call'] for t in w94['tests']), 'l9 MC widget: 3,000 seeded episodes within 0.04')
+E('l9', 'screens[4].widget.how', '3,000'); E('l9', 'screens[4].widget.how', 0.04)
+ns9 = {}; exec(w94['solution'], ns9); r2 = random.Random(2)
+v9 = ns9['mc_evaluate']([ns9['random_walk_episode'](r2) for _ in range(3000)])
+err9 = max(abs(v9[x] - t) for x, t in zip('ABCDE', TRUE))
+C(0.008 < err9 <= 0.009, f'l9: the 3,000-episode estimates land within 0.009 of the truth ({err9:.5f})', covers=[0.009])
+for x in ('3.2', '1.4', '0.6', '2.0'):
+    E('l9', 'screens[9].prose', x)
+# l10
+E('l10', 'screens[8].prose', 0.1)            # alpha, "a tenth" in screens 0 and 8
+E('l10', 'screens[1].prose', TRUE[4]); E('l10', 'screens[3].hints[0].text', TRUE[1]); E('l10', 'screens[3].hints[0].text', TRUE[3])
+E('l10', 'screens[3].hints[1].text', 1 / 2); E('l10', 'screens[3].hints[1].text', TRUE[0])
+C(round(0.25 / float(F(1, 6) ** 2)) == 9, 'l10: TD\'s target variance 1/36 is nine times less than MC\'s 0.25', covers=[round(0.25 / float(F(1, 6) ** 2))])
+E('l10', 'screens[4].widget.how', len(range(20)) - 1); E('l10', 'screens[5].widget.options[3].why', len(range(100)) - 1)
+E('l10', 'screens[8].prose', '101.20'); E('l10', 'screens[8].prose', '101.50')
+E('l10', 'quiz[0].prose', 0.9); E('l10', 'quiz[0].feedback.correct', 0.5 * (1 + 0.9 * 3 - 2)); E('l10', 'quiz[0].feedback.correct', round(0.9 * 3, 1))
+# l11
+E('l11', 'screens[0].feedback.byKey.no-step', 0.04)
+E('l11', 'screens[1].canvas.controls[0].frames[3].caption', 500)
+E('l11', 'screens[2].question', 0.9); E('l11', 'screens[2].hints[0].text', -0.04); E('l11', 'screens[2].hints[0].text', round(-0.04 + 0.9 * 0.5, 2))
+E('l11', 'screens[3].widget.options[1].why', round(a50.Q[('r4c4', 'R')], 3)); E('l11', 'screens[3].widget.options[1].why', round(a50.Q[('r4c4', 'U')], 3))
+E('l11', 'screens[5].prose', 500); E('l11', 'screens[5].prose', 49); E('l11', 'screens[5].prose', 200)
+E('l11', 'screens[6].widget.options[1].why', round(0.9 ** 5 - 0.4 * (1 - 0.9 ** 6), 4))
+C(any(round(v_, 4) == round(0.9 ** 5 - 0.4 * (1 - 0.9 ** 6), 4) for v_ in VD.values()), 'l11: 0.4031 is a deterministic-grid value')
+qmin = min(END.get(mv(s_, a_), 0.0) - 0.04 + (0 if mv(s_, a_) in END else 0.9 * VD[mv(s_, a_)]) for s_ in OPEN for a_ in 'URDL' if mv(s_, a_) != 'r2c5')
+C(qmin >= 0.25, f'l11: every true Q except the moves into the pit is at least 0.25 (min {qmin:.4f})', covers=[0.25])
+E('l11', 'screens[8].prose', '20,000')
+for x in ('0.50', '2.00', '0.2', '0.95'):
+    E('l11', 'screens[10].prose', x)
+E('l11', 'screens[10].feedback.byKey.no-disc', 0.5 + 2.0)
+# l12
+for x in ('500', '0.5', '0.1', '19'):
+    E('l12', 'screens[1].prose', x)
+E('l12', 'screens[3].hints[0].text', 1 / 4); E('l12', 'screens[3].hints[0].text', 0.1 / 4)
+E('l12', 'screens[8].prose', 60); E('l12', 'screens[8].prose', 0.14); E('l12', 'screens[8].feedback.byKey.scaled', round(1 - 0.14, 2))
+E('l12', 'quiz[2].feedback.generic', 1 - 0.2 / 4); E('l12', 'quiz[2].explain.text', 1 / 4); E('l12', 'quiz[2].explain.text', 0.2 / 4)
+# review
+E('review', 'items[1].prose', 0.9); E('review', 'items[1].prose', 0.2)          # alpha, "a fifth"
+E('review', 'items[1].feedback.correct', 0.9 * 2.0); E('review', 'items[1].feedback.correct', round(0.2 * (0.4 + 1.8 - 1.0), 2))
+E('review', 'items[2].prose', 0.1); E('review', 'items[2].prose', '0.40'); E('review', 'items[2].feedback.correct', -0.04)
+for x in (-60, -8, -10):
+    E('review', 'items[3].prose', x)
+E('review', 'items[3].explain.text', -1 - 60 + 10)
+E('review', 'items[5].explain.text', (1 / 0.25) ** 2)
+# homework
+E('homework', 'items[0].prose', -0.04); E('homework', 'items[0].prose', 0.9)
+E('homework', 'items[0].explain.text', '10^{-4}'); E('homework', 'items[0].explain.text', 500); E('homework', 'items[0].explain.text', 49)
+C(abs(mq - VD['r4c1']) < 1e-4, 'homework: after 2,000 episodes the start\'s largest Q is within 10^-4 of 0.3228')
+w31 = J('homework', 'items[1].widget')
+C(any((t.get('tol') or {}).get('abs') == 1e-9 or (t.get('tol') or {}).get('rel') == 1e-9 for t in w31['tests']) and any('0.045' in t['call'] for t in w31['tests']), 'homework TD widget: 1e-9 and the 0.045 threshold')
+E('homework', 'items[1].widget.how', '1e-9'); E('homework', 'items[1].widget.how', '1,000'); E('homework', 'items[1].widget.how', 0.045)
+E('homework', 'items[3].prose', 0.9); E('homework', 'items[3].feedback.byKey.step', 0.04)
+E('homework', 'items[5].prompt', '20,000'); E('homework', 'items[5].prompt', 0.1); E('homework', 'items[5].model', round(gaps['r2c1'], 4))
+# problems
+E('problems', 'items[0].prose', 0.9); E('problems', 'items[0].parts[0].feedback.byKey.one', 0.04)
+E('problems', 'items[1].prose', 0.9); E('problems', 'items[1].prose', 0.2)
+E('problems', 'items[1].parts[2].explain.text', round(2.0 + 0.2 * (1.45 - 2.0), 2)); E('problems', 'items[1].parts[2].explain.text', round(2.0 + 0.2 * (3.7 - 2.0), 2))
+E('problems', 'items[2].prose', 0.9); E('problems', 'items[2].parts[1].question', 0.1)
 
 lv.check_wrongs()
 lv.report()

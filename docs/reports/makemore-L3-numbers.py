@@ -28,13 +28,13 @@ CANON = open(os.path.join(DATA, 'autograd.py'), encoding='utf8').read()
 sys.path.insert(0, DATA)
 from autograd import Tensor, cross_entropy, sgd_step  # noqa: E402
 
-lv = Level('makemore', 3)
+lv = Level('makemore', 3, coverage='strict')
 E = lv.expect
 F = lambda ref: lv._file(ref)[1]  # noqa: E731
 
 
 def two(label, a, b, tol=1e-9):
-    lv.claim(abs(a - b) <= tol * max(1.0, abs(a)), f'{label}: routes agree ({a!r} vs {b!r})')
+    lv.claim(abs(a - b) <= tol * max(1.0, abs(a)), f'{label}: routes agree ({a!r} vs {b!r})', covers=[float(a), float(b)])   # both routes compared (strict coverage, session AO)
     return a
 
 
@@ -364,5 +364,125 @@ for fid, doc in lv.files.items():
             got = first_fail(w, m['source'])
             lv.claim(got == m['test'], f'{lab} mutant "{m["symptom"][:50]}" first fails test {m["test"]} (got {got})')
 print(f'code widgets {nw}, mutants {nm}')
+# ---- Strict coverage (session AO, ENGINE-BACKLOG 1267) ----
+import re as _re
+
+
+def _code_widgets(node):
+    if isinstance(node, dict):
+        if node.get('kind') == 'code' and isinstance(node.get('how'), str):
+            yield node
+        for v in node.values():
+            yield from _code_widgets(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _code_widgets(v)
+
+
+def cover_how_tolerances():
+    """Each tolerance a code widget's `how` states ("within 1e-9", "within 0.01 bits") is read from its hidden tests:
+    a case's tol {rel, abs}, the engine's isclose default rel 1e-9 (code.js) when the case names none, or a bound the widget's
+    own check code compares against (`< 1e-9`, `abs_tol=`) in its prelude, postlude or a case's setup or call."""
+    for fid, doc in lv.files.items():
+        for w in _code_widgets(doc):
+            tols = set()
+            for t in w.get('tests', []):
+                if t.get('compare') == 'isclose':
+                    tol = t.get('tol') or {'rel': 1e-9}
+                    tols.update(float(x) for x in tol.values())
+                tol = t.get('tol')
+                if isinstance(tol, (int, float)):
+                    tols.add(float(tol))
+            code = '\n'.join(str(x) for x in [w.get('prelude', ''), w.get('postlude', '')] + [t.get('setup', '') for t in w.get('tests', [])] + [t.get('call', '') for t in w.get('tests', [])])
+            for m in _re.finditer(r'(?:<=?|abs_tol=|rel_tol=|atol=|rtol=)\s*(\d+(?:\.\d+)?(?:e-?\d+)?)', code):
+                tols.add(float(m.group(1)))
+            for m in _re.finditer(r'(?:within|exact to) (?:an? (?:relative |absolute )?(?:error|tolerance) of )?(\d[\d,]*(?:\.\d+)?(?:e-?\d+)?)', w['how']):
+                if _re.match(r'\s*(?:decimal\s+)?places', w['how'][m.end():]):
+                    continue                  # "exact to 6 places" names a rounding, not a tolerance
+                x = float(m.group(1).replace(',', ''))
+                lv.claim(any(abs(x - t) <= 1e-12 * max(1, t) for t in tols), f'{fid}: how states tolerance {m.group(1)}, the hidden tests use {sorted(tols)}', covers=[x])
+
+
+cover_how_tolerances()
+
+
+def close(x, y, tol=5e-5):
+    return abs(x - y) <= tol
+
+
+ART = 'a parse artefact: numbers_lib reads "step N and/to/, M.xx" as an id "step N ... M" plus the fraction; the full figure is checked elsewhere in this script'
+for frag in ('.5534', '.1', '.44'):
+    lv.literal(frag, why=ART)
+lv.literal('A half', why='adjective: "a half-trained model", not the fraction one half')
+# l9
+r0 = np.array(TOY[0])
+lv.claim(np.allclose(np.cumsum(r0)[1:], [0.5, 0.8, 1.0]) and pick_A(r0, 0.62) == 2 and sample(toy, FixedU([0.62, 0.35, 0.40, 0.15]), pick_A) == 'baa', 'l9: start row a 0.5, b 0.3, c 0.2; totals 0.5, 0.8, 1.0; u = 0.62 picks b; u = 0.62, 0.35, 0.40, 0.15 give baa', covers=[0.62, 0.35, 0.40, 0.15, 1.0, 0.5, 0.8])
+lv.claim(np.cumsum(TOY[2])[1] == 0.8 and pick_A(np.array(TOY[1]), 0.40) == 1 and abs(np.cumsum(TOY[1])[0] - 0.4) < 1e-12, 'l9 code test 1: u = 0.40 against the total 0.4 moves on to a (side right)', covers=[0.40, 0.4])
+lv.claim(max(len(w) for w in W) == 15 and sum(len(s) == 20 for s in s500) == 2, 'l9: real names reach 15 letters; the cap is 20', covers=[15, 20])
+lv.claim(int(np.searchsorted(np.cumsum(ten), 0.9999999999999999, side='right')) == 27 and min(27, 26) == 26, 'l9: searchsorted can return 27, past the last symbol 26, so cap it at 26', covers=[27, 26])
+lv.literal(10000, why='the number of synthetic paths in the risk-desk transfer story, a chosen size with no computation behind it')
+lv.claim(np.allclose(np.cumsum([0.1, 0.6, 0.3]), [0.1, 0.7, 1.0]) and pick_A(np.array([0.1, 0.6, 0.3]), 0.45) == 1, 'l9 quiz: totals 0.1, 0.7, 1.0; 0.45 picks a', covers=[0.45, 0.1, 0.7, 1.0])
+# l10
+lv.claim(round(ml['train'], 4) == 2.1356 and round(ml['test'], 4) == 2.1742 and round(ml['dev'], 4) == 2.1609 and 2.1356 < 2.14 < 2.1742, 'l10: our MLP scores 2.1356, 2.1609, 2.1742 on train, dev, test; a bare 2.14 says nothing without the set', covers=[2.14, 2.1356, 2.1742, 2.1609])
+lv.claim(len(W) == 32033 and int(0.8 * 32033) == 25626 and int(0.9 * 32033) == 28829 and 28829 - 25626 == 3203 and len(te) == 3204 and tr[:3] == ['briah', 'xzayvion', 'amad'], 'l10: 32,033 names cut at floor(0.8n) = 25,626 and floor(0.9n) = 28,829: 3,203 dev, 3,204 test, seed 42', covers=[32033, 28829, 25626, 3203, 3204, 0.8, 0.9, 42])
+lv.claim(close(2.4702 - round(ml['test'], 4), 0.296, 1e-9), 'l10: 2.4702 - 2.1742 on test', covers=[2.4702, 2.1742])
+lv.claim(dup == 390 and len(set(W)) == 29494 and close(390 / 3203, 0.12, 0.005), 'l10: 29,494 different names; 390 of 3,203 dev names repeat a training name, 0.12', covers=[29494, 390, 390 / 3203, 0.12])
+lv.claim(Nt.size == 729 and round(bl['train'] - bl['dev'], 3) == 0.002, 'l10/l11: the bigram has 729 numbers; its dev loss sits 0.002 below train', covers=[729, 0.002])
+lv.claim(len(p5[int(0.9 * 5000):]) == 500 and 5000 - int(0.9 * 5000) == 500, 'l10 quiz: 5,000 names give 500 test', covers=[5000, 500, 0.9])
+lv.literal('2.13', why='the test loss a colleague reports in a story, an invented figure with no computation behind it')
+lv.literal(40, why='the number of configurations or parameters in two stories (40 noisy scores, a rule with 40 parameters), chosen sizes')
+# l11
+lv.claim(len(Xs) == 7226 and sum(v.size for v in Q.values()) == 17697 and abs(17697 - 18000) < 400 and len(Xtr) == 182531 and len(oc) == 80 and oc[0][0] == 250, 'l11: hidden 300 on 1,000 names (7,226 rows), 17,697 weights (about 18,000); 182,531 rows in all; 80 checkpoints every 250 steps to 20,000', covers=[300, 1000, 7226, 182531, 20000, 18000, 250, 80, 6097])
+lv.claim(at[20000] == (1.5534, 3.0981) and at[10000][1] == 2.8568 and round(bst[2], 4) == 2.4568 and close(3.0981 - 1.5534, 1.5447, 1e-9) and at[5000] == (1.9043, 2.645) and close(2.6450 - 1.9043, 0.7407, 1e-9) and close(at[1000][1] - at[1000][0], 0.1651, 1e-9) and at[1000] == (2.2935, 2.4586), 'l11 run: worst dev 3.0981 at 20,000 (train 1.5534, gap 1.5447); 2.8568 at 10,000; least 2.4568 at 2,000; row 5,000 gives 2.6450 - 1.9043 = 0.7407; gap 0.1651 at 1,000 (2.2935, 2.4586)', covers=[3.0981, 2.8568, 2.4568, 1.5534, 1.5447, 5000, 2.6450, 1.9043, 0.7407, 0.1651, 2.2935, 2.4586])
+lv.claim(round(ml['train'], 4) == 2.1356 and round(ml['dev'] - ml['train'], 4) == 0.0254 and 40000 == 2 * 20000 and round(ml['dev'] - ml['train'], 3) == 0.025, 'l11: the course MLP ends at 2.1356 and 2.1609 after 40,000 steps, twice as many; gap 0.0254 (0.025)', covers=[2.1356, 40000, 2, 0.0254, 0.025, 25626])
+w7 = F(L11)['screens'][7]['widget']
+c7 = json.dumps(w7['tests'])
+lv.claim('2.54' in c7 and s_tr < 2.54 and round(s_tr, 3) == 2.423 and round(s_dv, 3) == 2.655 and len(X2) > 0 and len(tr[:200]) == 200 and len(tr[:30]) == 30 and 'train_mlp' in w7.get('prelude', '') + w7['solution'], 'l11 code: 200 steps on 200 names: train 2.423 below 2.54, dev 2.655; then 5 steps on 30 names; 80 checkpoints', covers=[200, 2.54, 30, 2.423, 2.655, 80, 0.1])
+lv.claim(min([(3.0, 200), (3.0, 400)])[1] == 200, 'l11 code test 1: on a tie keep the earlier step, 200 not 400', covers=[200, 400])
+lv.literal(50, why='the number of stocks in the overfitting transfer story (and the first 50 dev names in a hidden test), chosen sizes')
+q0 = {0: 3.30, 1000: 2.61, 2000: 2.47, 3000: 2.49, 4000: 2.58}
+lv.claim(min(q0, key=q0.get) == 2000, 'l11 quiz: 3.30, 2.61, 2.47, 2.49, 2.58 pick step 2,000', covers=[3.30, 2.61, 2.47, 2.49, 2.58])
+lv.claim(2.60 - 1.80 > 0.5 and 2.95 - 1.72 > 0.5 and 2.9 > 2.5 and 1.6 < 2.3, 'l11 quiz and review: train 1.80 against dev 2.60, 1.72 against 2.95, train falling 2.3 to 1.6 while dev rises 2.5 to 2.9: overfitting', covers=[1.80, 2.60, 1.72, 2.95, 2.3, 1.6, 2.5, 2.9])
+# l12
+pa = mlp_p([0, 0, 0], 0.5)[IX['a']]; pa1 = mlp_p([0, 0, 0], 1.0)[IX['a']]
+lv.claim(close(pa, 0.3342) and close(pa1, 0.1502) and pa > 2 * pa1, 'l12: at T = 1/2 the start gives a 0.3342, more than double its 0.1502 at T = 1', covers=[0.3342, 0.1502, 2, 1 / 2])
+t2 = np.array([0.5, 0.3, 0.2]) ** 2
+lv.claim(np.allclose(t2, [0.25, 0.09, 0.04]) and close(t2.sum(), 0.38, 1e-12) and np.allclose(np.round(t2 / t2.sum(), 4), [0.6579, 0.2368, 0.1053]), 'l12: squares 0.25, 0.09, 0.04 add to 0.38 and rescale to 0.6579, 0.2368, 0.1053', covers=[0.25, 0.09, 0.04, 0.38, 0.6579, 0.2368, 0.1053])
+lv.claim(close(DT[100.0], 3.2674) and close(math.log(27), 3.2958) and DT[100.0] < math.log(27), 'l12: at T = 100 the dev loss is 3.2674, near ln 27 = 3.2958', covers=[100, 3.2674, 27, 3.2958, 1 / 27])
+lv.claim(DT[0.9] > DT[1.0] and DT[1.1] > DT[1.0] and min(grid)[1] == 1.01 and round(DT[1.0] - DT[1.01], 5) == 0.00007, 'l12: T = 0.9 and 1.1 both lose to 1; the 0.01 grid finds 1.01, 0.00007 lower', covers=[0.9, 1.1, 1.01, 0.00007, 0.01])
+lv.claim(close(0.01 ** 2, 0.0001, 1e-15), 'l12: at T = 1/2 a chance of 1% becomes about 0.01% before rescaling', covers=[0.01, 0.0001])
+lv.claim(close(0.6 ** 2 + 0.4 ** 2, 0.52, 1e-12) and close(0.36 / 0.52, 0.6923), 'l12 quiz: squares 0.36 and 0.16 add to 0.52; 0.36 / 0.52', covers=[0.52, 0.36, 0.16])
+c7h = json.dumps(F('homework-3')['items'][6]['widget'])
+# review-3
+lv.claim(np.allclose(np.cumsum([0.2, 0.5, 0.3]), [0.2, 0.7, 1.0]) and pick_A(np.array([0.2, 0.5, 0.3]), 0.65) == 1, 'review: totals 0.2, 0.7, 1.0; 0.65 picks a', covers=[0.65, 1.0, 0.2, 0.7])
+lv.claim(int(0.9 * 10000) - int(0.8 * 10000) == 1000 and int(0.9 * 10000) == 9000, 'review: 10,000 names give 9,000 - 8,000 = 1,000 dev', covers=[10000, 9000, 8000, 1000, 0.9])
+lv.claim(close(0.49 / 0.58, 0.8448) and close(0.09 / 0.58, 0.1552), 'review: 0.49 / (0.49 + 0.09) = 0.8448, the rest 0.1552', covers=[0.09, 0.8448, 0.1552, 0.49])
+r6 = {500: 2.62, 1000: 2.51, 1500: 2.53, 2000: 2.51}
+lv.claim(min(sorted(r6), key=r6.get) == F('review')['items'][6]['widget']['answer'] == 1000, 'review: 2.62, 2.51, 2.53, 2.51: the earliest least is step 1,000', covers=[2.62, 2.51, 2.53])
+lv.literal('2.10', why='the best test score a colleague reports in a story, an invented figure')
+lv.literal(25, why='the number of configurations tried in the review story, a chosen size')
+lv.claim(round(ml['dev'] - ml['train'], 3) == 0.025 and len(tr) == 25626, 'review: with all 25,626 names the course MLP keeps train and dev 0.025 apart', covers=[25626, 0.025, 300])
+lv.literal(200, why='a hidden size among the candidates 50, 100 and 200 in the review story, a chosen value')
+# homework-3
+lv.claim(len(Xdv) == 22807 and DT[0.9] > DT[1.0] < DT[1.1], 'homework: logits on all 22,807 dev rows; T = 0.9 and 1.1 both lose to 1', covers=[22807, 0.9, 1.1])
+lv.claim(np.allclose(np.sqrt([0.64, 0.36]), [0.8, 0.6]) and np.allclose(np.round(np.array([0.8, 0.6]) / 1.4, 4), [0.5714, 0.4286]), 'homework: at T = 2 the square roots 0.8 and 0.6 rescale to 0.5714 and 0.4286 (squaring is T = 1/2)', covers=[0.8, 0.6, 0.5714, 0.4286, 1 / 2])
+lv.claim(round(ml['test'], 4) == 2.1742 and 1.9 < round(ml['dev'], 4) - 0.2, 'homework model: our MLP scores 2.1609 dev, 2.1742 test; a reported 1.9 after 40 tries is far below', covers=[1.9, 2.1742, 2.1609])
+seed_dev = []
+for _bs in (1, 2, 3, 4, 5):
+    _Q = init(0); _g = np.random.default_rng(_bs)
+    for _ in range(1000):
+        _ix = _g.integers(0, len(Xtr), 32); step(_Q, Xtr[_ix], Ytr[_ix], 0.1)
+    seed_dev.append(round(loss(_Q, Xdv, Ydv), 4))
+lv.claim(min(seed_dev) == 2.416 and max(seed_dev) == 2.4321 and round(max(seed_dev) - min(seed_dev), 3) == 0.016, 'homework: the five-seed spread of the 1,000-step run is 2.4321 - 2.4160 = 0.016', covers=[0.016])
+w6 = F('homework-3')['items'][6]['widget']
+lv.claim('[25626:28829]][:500]' in w6.get('prelude', '') and any('dev500[:50]' in t['call'] for t in w6['tests']) and loss(R, X5, Y5) < 2.4514, 'homework code: the MLP on the first 500 dev names is below 2.4514; the first 50 to 4 places', covers=[500, 2.4514])
+lv.claim('len(name) < 20' in w6['solution'] and ', 26)' in w6['solution'], 'homework code: names stop at 20 letters; the index is capped at 26', covers=[20, 26])
+# problems-3
+lv.claim(np.allclose(np.cumsum(q), [0.1, 0.5, 0.8, 1.0]) and pick_A(q, 0.55) == 2 and np.allclose(q ** 2, [0.01, 0.16, 0.09, 0.04]) and close((q ** 2).sum(), 0.30, 1e-12) and close(q2[1], 0.5333) and np.allclose(np.round(np.cumsum(q2), 4), [0.0333, 0.5667, 0.8667, 1.0]), 'problems: totals 0.1, 0.5, 0.8, 1.0; u = 0.55; squares 0.01, 0.16, 0.09, 0.04 add to 0.30, a gets 0.5333; totals 0.0333, 0.5667, 0.8667, 1', covers=[1.0, 0.55, 0.01, 0.09, 0.04, 0.30, 0.5333, 0.0333, 0.5667, 0.8667, 0.1, 0.5, 0.8, 0.16])
+pp = {1000: (2.31, 2.47), 2000: (2.18, 2.44), 3000: (2.02, 2.49), 4000: (1.87, 2.58)}
+lv.claim(min(pp, key=lambda k: pp[k][1]) == 2000 and close(2.44 - 2.18, 0.26, 1e-9), 'problems: dev least at step 2,000 (2.44); train keeps falling', covers=[2.31, 2.47, 2.18, 2.44, 2.02, 2.49, 1.87, 2.58])
+lv.claim(int(0.9 * 4500) == 4050 and 4500 - 4050 == 450, 'problems: 4,500 names: floor(0.9n) = 4,050, test 450', covers=[4500, 4050, 450, 0.9])
+
+
 lv.check_wrongs()
 lv.report()

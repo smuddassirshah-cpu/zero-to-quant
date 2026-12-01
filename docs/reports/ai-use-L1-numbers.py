@@ -4,13 +4,13 @@ Method A counts next-token pairs with a Counter over the token list; method B co
 spaced string for "a b" with str.count, and products are taken in exact fractions both times.
 Run from the repository root or app/: python3 docs/reports/ai-use-L1-numbers.py   (exits 0 when every check passes)
 """
-import os, sys
+import os, re, sys
 from fractions import Fraction as F
 from collections import Counter, defaultdict
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'app', 'tools'))
 from numbers_lib import Level
 
-lv = Level('ai-use', 1)
+lv = Level('ai-use', 1, coverage='strict')
 
 
 def table_a(text):
@@ -139,7 +139,7 @@ lv.expect('problems', 'items[0].parts[2].widget.wrong[1].value', round(1 / 3, 4)
 lv.expect('problems', 'items[0].parts[2].explain.text', 0.1667)
 
 # small sums in example chats
-lv.claim(F(15, 100) * 200 == 30, '15% of 200 = 30 (l2 example C)')
+lv.claim(F(15, 100) * 200 == 30, '15% of 200 = 30 (l2 example C)', covers=[200, 0.15])
 lv.expect('l2', 'screens[4].canvas.params.rows[2][2]', 30)
 lv.claim(F(10, 100) * 90 == 9, '10% of 90 = 9 (review r5 example B)')
 lv.expect('review', 'items[4].canvas.params.rows[1][2]', 9)
@@ -150,6 +150,38 @@ rank = sorted(rows, key=lambda k: (-(rows[k][0] + rows[k][1]), -helpful[k]))
 lv.claim(rank == ['Q', 'R', 'P'], 'l3 ranks Q, R, P')
 lv.claim(abs(0.55 + 0.45 - 1) < 1e-12, 'l3 illustrative shares add to 1')
 lv.claim(1971 != 1981, 'l4 edge: UK decimal coins in 1971 (Decimal Day, 15 February 1971), not 1981')
+
+# ---------------- strict coverage (session AO backlog 0.8) ----------------
+def grab(ref, path, pattern, label=''):
+    """The figures a screen prints, read from its own text with a regex: checks recompute from them."""
+    m = re.search(pattern, lv.text(ref, path))
+    lv.claim(m is not None, f'{ref} {path}: the text holds {pattern!r} {label}')
+    return [F(g.replace(',', '').rstrip('.')) for g in m.groups()] if m else [F(0)] * re.compile(pattern).groups
+
+
+def factors(text, words):
+    return [chance_a(text, a, b) for a, b in zip(words, words[1:])]
+
+
+# row for "the": total 6, chances 1/2 and 1/6 (l1 caption, l4 steps, homework model); the table saw 20 words
+lv.claim(sum(row.values()) == 6 and [chance_a(AB, 'the', k) for k in ('cat', 'dog')] == [F(1, 2), F(1, 6)], 'row for "the": total 6, cat 1/2, dog 1/6',
+         covers=[sum(row.values()), 0.5, float(F(1, 6)), len(W), float(dog)])
+# l1 explore option: cat and mat figures are the illustrative frame's own values
+cm = grab('l1', 'screens[1].widget.options[1].why', r'Cat gets only ([\d.]+) there, and mat gets ([\d.]+)')
+lv.claim([F(str(fr[1]['values'][k])) for k in ('cat', 'mat')] == cm, 'l1 option why quotes the big-model frame for cat and mat', covers=[float(x) for x in cm])
+# review-1 r8 and homework-1 h4 feedback: the factors the working multiplies
+f8 = factors(AB, long_s)
+nz8 = [x for x in f8 if x != 1]
+lv.claim(nz8 == [F(1, 6), F(1, 2), F(1, 3), F(1, 6)] and p8 == F(1, 216) and round(float(p8), 5) == 0.00463, 'review-1 r8 working: 1/6 x 1/2 x 1/3 x 1/6 = 1/216, about 0.00463',
+         covers=[float(x) for x in nz8] + [float(p8), round(float(p8), 5)])
+f4 = factors(HT, 'the fund raised rates .'.split())
+lv.claim(f4 == [F(1, 3), 1, F(1, 2), 1] and h4 == F(1, 6), 'homework-1 h4 working: 1/3 x 1 x 1/2 x 1 = 1/6', covers=[float(x) for x in f4] + [float(h4)])
+# figures no computation states
+lv.literal('A third', why='l1 option "A third exam question" is an ordinal, not the fraction 1/3')
+lv.literal('ten times', why='l1 q-more-text: a scenario multiple of training text, not a computed ratio')
+lv.literal(500, why='review-1 r-fine-tune: the number of chats in a scenario')
+lv.literal(150, why='homework-1 longform: the lower end of the length guide in words')
+lv.literal(250, why='homework-1 longform: the upper end of the length guide in words')
 
 lv.check_wrongs()
 lv.report()

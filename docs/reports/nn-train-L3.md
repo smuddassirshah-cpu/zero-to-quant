@@ -62,3 +62,7 @@ Version 1.0, 2,851 bytes, SHA-256 `52c79ff41ccd14b5eb6e09a23fbc9399c80116f939b70
 - `dropout(x, p, mode="train", rng=None) -> (Tensor, mask)`: inverted dropout as a `Tensor` op; mask entries 0 or $1/(1 - p)$, drawn as `rng.random(shape) >= p`; backward multiplies by the mask; `mode="eval"` or `p = 0` returns `x` and `None`; `p` must be in $[0, 1)$.
 - `random_relu_features(X, p, seed) -> ndarray`: $\max(0, \mathbf{X}\mathbf{W})$ with $\mathbf{W}$ of shape $(d, p)$ drawn $N(0, 1/d)$ from `default_rng(seed)`; a 1-D `X` is one input.
 - `min_norm_fit(F, y) -> ndarray`: `np.linalg.pinv(F) @ y`.
+
+## Feedback lines (session AO, ENGINE-BACKLOG 1269)
+
+`grade-all --code --strict-feedback` found 4 hidden tests that a recorded mutant first fails with no `byKey["test-N"]` line, and no line that no mutant reaches. Added 4 lines: homework-3 4 (`items[0]` tests 1, 3; `items[1]` tests 1, 2); l9 to l12 had theirs from the concept-audit fix pass. Each was written after running every mutant in the page's order, one namespace, in the venv (`scratchpad/ao-fb/mut.py`) and reading what it returns at that test; where two to four mutants land on one test, the line names each mistake. Mutants added 0, lines removed 0, hidden tests unchanged. Gates: `grade-all --code --strict-feedback` 0 failures on every file of the level; number script strict; voice scan 0 and 0; validator 0 errors; `same-course-reuse --all` nothing for nn-train; playthrough of each changed file green with and without `--mobile`.

@@ -107,6 +107,11 @@
       "source": "import numpy as np\n\n\ndef ddpm_sampler(eps_model, betas, n, seed):\n    betas = np.asarray(betas, dtype=float)\n    T = len(betas)\n    alphas = 1.0 - betas\n    abar = np.cumprod(alphas)\n    rng = np.random.default_rng(seed)\n    x = rng.standard_normal((n, 2))\n    for t in range(T, 0, -1):\n        eps = np.asarray(eps_model(x, t), dtype=float)\n        x = (x - np.sqrt(1.0 - abar[t - 1]) * eps) / np.sqrt(abar[t - 1])\n        if t > 1:\n            x = x + np.sqrt(betas[t - 1]) * rng.standard_normal((n, 2))\n    return x\n",
       "test": 1,
       "symptom": "Jumps to an estimate of x_0 at every step instead of stepping back once."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef ddpm_sampler(eps_model, betas, n, seed):\n    betas = np.asarray(betas, dtype=float)\n    T = len(betas)\n    alphas = 1.0 - betas\n    abar = np.cumprod(alphas)\n    rng = np.random.default_rng(seed)\n    x = rng.standard_normal((n, 2))\n    for t in range(T - 1, -1, -1):\n        eps = np.asarray(eps_model(x, t), dtype=float)\n        x = (x - betas[t] / np.sqrt(1.0 - abar[t]) * eps) / np.sqrt(alphas[t])\n        if t > 0:\n            x = x + np.sqrt(betas[t]) * rng.standard_normal((n, 2))\n    return x\n",
+      "test": 8,
+      "symptom": "Loops over 0-based indices and passes them to the predictor, so it sees T - 1 down to 0."
      }
     ],
     "budget": 3000
@@ -116,7 +121,7 @@
     "generic": "Not quite. Read the first failing test.",
     "byKey": {
      "test-1": "Start from `rng.standard_normal((n, 2))`, step from $t = T$ down to 1, and draw fresh noise only for $t > 1$.",
-     "test-8": "Call the predictor at $t = T, T - 1, \\ldots, 1$, in that order."
+     "test-8": "Pass the step number $t = T, T - 1, \\ldots, 1$ to the predictor, in that order, not a 0-based index."
     }
    },
    "explain": {

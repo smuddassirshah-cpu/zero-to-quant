@@ -261,6 +261,16 @@ for j, p in enumerate((PROMPT, 'Who art thou?\n', 'Tell me thy name.\n')):
     vals.append(qa[0])
 lv.claim(0.76 <= min(vals) and max(vals) <= 0.80 and round(min(vals), 2) == 0.76 and round(max(vals), 2) == 0.80, 'new line between 0.76 and 0.80', covers=[0.76, 0.80, 0.8])
 lv.claim(all(sum(v for c, v in f['values'].items() if c != 'new line') < 0.1 for f in frames), 'capitals shown together under a tenth', covers=[0.1])
+# l1 s1 option 'name' (audit r2 finding 1): the four capitals shown take under a tenth, all 26 about a fifth
+CAPS = [c for c in G.VOCAB if c.isupper()]
+caps26 = []
+for p in (PROMPT, 'Who art thou?\n', 'Tell me thy name.\n'):
+    qa = sm(G.forward_logits(W, np.array(G.encode(p)))[-1])
+    qb = sm(S4.lm_logits(np.array(G.encode(p))[None], G.to_model(W), 4).data[0, -1])
+    sa, sb = sum(qa[G.encode(c)[0]] for c in CAPS), sum(qb[G.encode(c)[0]] for c in CAPS)
+    lv.claim(abs(sa - sb) < 1e-12 and sum(qa[G.encode(c)[0]] for c in 'WAHT') < 0.1, f'l1 explore {p!r}: four shown capitals {sum(qa[G.encode(c)[0]] for c in "WAHT"):.4f}, all 26 {sa:.4f} (two forward passes)')
+    caps26.append(sa)
+lv.claim(len(CAPS) == 26 and all(round(s, 1) == 0.2 for s in caps26), f'all 26 capitals take about a fifth: {[round(s, 4) for s in caps26]}', covers=[26])
 
 
 def greedy_b(w, conv, n=30):

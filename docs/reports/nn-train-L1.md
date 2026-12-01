@@ -69,3 +69,7 @@ None.
 - `momentum_step(params, vels, grads, lr, beta) -> (params, vels)`: heavy ball, $v \leftarrow \beta v - \eta g$, $p \leftarrow p + v$.
 - `adam_step(params, grads, m, v, t, lr, b1=0.9, b2=0.999, eps=1e-8) -> (params, m, v)`: `t` from 1, bias-corrected, `eps` outside the root.
 - `warmup_cosine(t, lr_max, warmup, total) -> float`: `t` clamped to `[0, total]`; `lr_max * t / warmup` during warm-up, then half a cosine to 0 at `total`.
+
+## Feedback lines (session AO, ENGINE-BACKLOG 1269)
+
+`grade-all --code --strict-feedback` found 19 hidden tests that a recorded mutant first fails with no `byKey["test-N"]` line, and no line that no mutant reaches. Added 19 lines: l3 6 (`screens[7]` tests 1, 2, 8; `screens[8]` tests 1, 2, 3), l4 6 (`screens[7]` tests 1, 3, 4, 5, 6; `screens[8]` test 1), homework-1 7 (`items[0]` tests 2, 4, 7, 9; `items[1]` tests 1, 3, 4). Each was written after running every mutant in the page's order, one namespace, in the venv (`scratchpad/ao-fb/mut.py`) and reading what it returns at that test; where two to four mutants land on one test, the line names each mistake. Mutants added 0, lines removed 0, hidden tests unchanged. Gates: `grade-all --code --strict-feedback` 0 failures on every file of the level; number script strict; voice scan 0 and 0; validator 0 errors; `same-course-reuse --all` nothing for nn-train; playthrough of each changed file green with and without `--mobile`.

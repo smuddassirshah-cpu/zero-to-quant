@@ -538,6 +538,20 @@ lv.claim(len(PS) == 11 and PS[5] == 40 and 2 * 60 == 120, 'double descent: 40 tr
 lv.claim(2 / 512 == 1 / 256 and math.sqrt(2 / 128) == 1 / 8, 'He: 2/512 = 1/256; fan-in 128 gives 1/8', covers=[512, 256, 128])
 lv.claim(round(math.exp(ln65)) == 65 and round(math.exp(ln27)) == 27, 'vocabularies of 65 and 27 classes', covers=[65, 27])
 lv.claim(0.001 * 1e-8 / (2e-8) == 0.0005, 'rare token: 0.001 x 1e-8 / (2 x 1e-8)', covers=['0.001 \\times 10^-8', '2 \\times 10^-8'])
+# l2 s8 t1 option (concept audit finding 2): warm moments with t reset to 1 scale m by 10 and sqrt(v) by about 32, so the steps shrink to a third or less over the 50 morning steps
+_fm, _fv = 1 / (1 - 0.9), math.sqrt(1 / (1 - 0.999))
+_shr = [math.sqrt(1 - 0.999 ** t) / (1 - 0.9 ** t) for t in range(1, 51)]
+_warm = []
+for _s in range(200):
+    _g = np.random.default_rng(_s).normal(0.5, 1.0, 3050)
+    _m = _v = 0.0
+    for _x in _g[:3000]:
+        _m, _v = 0.9 * _m + 0.1 * _x, 0.999 * _v + 0.001 * _x * _x
+    _m, _v = 0.9 * _m + 0.1 * _g[3000], 0.999 * _v + 0.001 * _g[3000] ** 2
+    _warm.append((_m / (1 - 0.9)) / math.sqrt(_v / (1 - 0.999)) / ((_m / (1 - 0.9 ** 3001)) / math.sqrt(_v / (1 - 0.999 ** 3001))))
+lv.claim(round(_fm, 6) == 10 and round(_fv) == 32 and abs(_shr[0] - 1 / 3) < 0.02 and max(_shr) <= _shr[0] and abs(float(np.median(_warm)) - 1 / 3) < 0.02 and max(_shr) / math.sqrt(1 - 0.999 ** 3001) < 1 / 3,
+         f'l2 s8: t reset to 1 multiplies m by {_fm:.0f} and sqrt(v) by {_fv:.2f}; the step is {_shr[0]:.4f} of its warm size at once (median {float(np.median(_warm)):.4f} over 200 warm runs) and between {min(_shr):.3f} and {max(_shr):.3f} over 50 steps',
+         covers=[10, 32, 1 / 3])
 lv.literal('0.999', why='beta2, a setting of the optimiser stated as the question gives it')
 lv.literal('0.99', why='beta2 in a review question, a setting')
 lv.literal('10^-8', why='epsilon and a tolerance, settings')

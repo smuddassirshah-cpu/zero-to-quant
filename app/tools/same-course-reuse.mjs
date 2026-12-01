@@ -6,7 +6,7 @@
 // Usage (from app/): node tools/same-course-reuse.mjs [--all | --file <json>] [--json] [--no-waivers] [--content <dir>]
 //   --all            every problems-<n>.json of every course (the gate: exit 1 on an unwaived error)
 //   --all-exams      also compare each set with every exam and mock the course's skills do not reach (parts[] items included): warnings tagged [all-exams], never gating    --no-extras   leave out the warning-only kinds ratio, xparam, story, chain-union (engine pass 7 remainder, package 3)
-//   --file <json>    one file of any kind (a review, homework or lesson too); fresh-check.mjs --file runs this by default for problems-<n>.json (--no-same-course to skip)
+//   --file <json>    one file of any kind (a review, homework or lesson too; a generated fluency-* set is read as its drawn prompts, --fluency-seeds n per family, default 8); fresh-check.mjs --file runs this by default for problems-<n>.json (--no-same-course to skip)
 //   --numbers n      shared distinctive numbers needed for a numbers hit (default 3)       --df n   a number or matrix held by more than n units of the app is not distinctive (default 40)
 //   --warn-run n     shared words in one run for a text warning (default 10)                 --error-run n   for a text error (default 12)
 //   --boiler n       a shingle held by more than n units of the app is boilerplate (default 20)      --no-retold   leave out the retold and rate kinds      --learn   rewrite tools/retold-model.json from the content
@@ -419,7 +419,18 @@ export const fmtHit = (h, doc) => `[same-course-reuse]${h.allExams ? ' [all-exam
 // Every matched pair of a hit, one per line: the target's text, then the source's (engine pass 8 B: --pairs).
 export const fmtPairs = (h) => (h.pairs ?? (h.texts ? [h.texts] : [])).map((p) => `      pair: "${String(p[0]).replace(/\s+/g, ' ')}"  <-  "${String(p[1]).replace(/\s+/g, ' ')}"`);
 
-const main = () => {
+/* A generated fluency set (AUTHORING section 16) as a problem-set shaped document: each family drawn at `seeds` seeds, the distinct prompts as items.
+   Only --file reads it (--all and the corpus leave fluency-* out); the drawn numbers are random, so the text and shape kinds are the ones that mean something. */
+const fluencyDoc = async (doc, seeds) => {
+  const { gen } = await import('./fluency-rules.mjs');
+  const items = [], seen = new Set();
+  for (const f of doc.families ?? []) {
+    const r = gen.sample(f, { seeds, set: doc.id || 'set' });
+    for (const it of r.items ?? []) if (!seen.has(it.prompt)) { seen.add(it.prompt); items.push({ id: `${f.id}-${it.seed}`, question: it.prompt }); }
+  }
+  return { id: doc.id, items };
+};
+const main = async () => {
   const argv = process.argv.slice(2), has = (k) => argv.includes(k);
   const C = O(argv, '--content', join(APP, 'content'));
   const opts = { numbers: Number(O(argv, '--numbers', 3)), df: Number(O(argv, '--df', 15)), warnRun: Number(O(argv, '--warn-run', 10)), errorRun: Number(O(argv, '--error-run', 12)), boiler: Number(O(argv, '--boiler', 5)), shapes: !has('--no-shapes'), shapeDf: Number(O(argv, '--shape-df', 4)), retold: !has('--no-retold'), exams: !has('--no-exams'), extras: !has('--no-extras') };
@@ -433,7 +444,7 @@ const main = () => {
   else { console.error('usage: same-course-reuse.mjs --all | --file <json> [--json] [--no-waivers] [--numbers n] [--df n] [--warn-run n] [--error-run n] [--content dir]'); process.exit(2); }
   const all = [];
   for (const rel of rels) {
-    const doc = rd(join(C, rel)), id = (h) => (doc.items?.[Number(h.item.match(/\d+/)[0])] ?? {}).id;
+    const doc = isFluency(rel.split('/').pop()) ? await fluencyDoc(rd(join(C, rel)), has('--fluency-seeds') ? Number(O(argv, '--fluency-seeds', 8)) : 8) : rd(join(C, rel)), id = (h) => (doc.items?.[Number(h.item.match(/\d+/)[0])] ?? {}).id;
     for (const h of scanSet(corpus, rel, doc, opts)) all.push({ ...h, line: fmtHit(h, doc), itemId: id(h) });
     if (has('--all-exams')) for (const h of scanSet(corpus, rel, doc, { ...opts, allExams: true })) all.push({ ...h, line: fmtHit(h, doc), itemId: id(h) });   // every exam and mock, warnings only, never gating
   }

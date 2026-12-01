@@ -919,6 +919,11 @@
       "source": "import math\n\ndef mi_as_kl(joint):\n    \"\"\"I(X; Y) in bits as D(joint || product of margins), from chances or counts.\"\"\"\n    total = sum(sum(row) for row in joint)\n    p = [[c for c in row] for row in joint]\n    px = [sum(row) for row in p]\n    py = [sum(col) for col in zip(*p)]\n    out = 0.0\n    for i, row in enumerate(p):\n        for j, c in enumerate(row):\n            if c > 0:\n                out += c * math.log2(c / (px[i] * py[j]))\n    return out\n",
       "test": 5,
       "symptom": "Counts are not turned into chances."
+     },
+     {
+      "source": "import math\n\ndef mi_as_kl(joint):\n    \"\"\"I(X; Y) in bits as D(joint || product of margins), from chances or counts.\"\"\"\n    total = sum(sum(row) for row in joint)\n    p = [[c / total for c in row] for row in joint]\n    px = [sum(row) for row in p]\n    py = [sum(row[j] for row in p) for j in range(2)]\n    out = 0.0\n    for i, row in enumerate(p):\n        for j, c in enumerate(row):\n            if c > 0:\n                out += c * math.log2(c / (px[i] * py[j]))\n    return out\n",
+      "test": 6,
+      "symptom": "Builds the column margins for two columns only, so a third column has none."
      }
     ]
    },
@@ -942,7 +947,8 @@
     "byKey": {
      "error": "Your code stopped with an error. Skip zero cells before taking a log.",
      "test-5": "Test 5 holds counts. Divide by the total first.",
-     "test-6": "Test 6 has two rows and three columns."
+     "test-6": "Test 6 has two rows and three columns. Build the margins from the table, not from a fixed size.",
+     "test-1": "Test 1 came out wrong: divide each cell by its row chance times its column chance, and use `math.log2`."
     }
    },
    "explain": {

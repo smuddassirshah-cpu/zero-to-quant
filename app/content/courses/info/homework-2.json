@@ -116,9 +116,9 @@
     "generic": "Some tests failed. Read the first failing row.",
     "byKey": {
      "error": "Your code stopped with an error. Return a dict, and return infinity rather than divide by zero.",
-     "test-3": "Test 3 swaps $p$ and $q$. The weights come from the first argument.",
      "test-7": "Test 7 wants infinity in nats as well as in bits when $q_i = 0 < p_i$.",
-     "test-8": "Test 8 has $p_3 = q_3 = 0$. Skip a term with $p_i = 0$ before you test $q_i$."
+     "test-8": "Test 8 has $p_3 = q_3 = 0$. Skip a term with $p_i = 0$ before you test $q_i$.",
+     "test-1": "Test 1 came out wrong: weigh by `p`, take the log of $p_i / q_i$, and divide nats by $\\ln 2$ for bits."
     }
    },
    "explain": {
@@ -193,6 +193,11 @@
       "source": "import math\n\ndef held_out_loss(train_counts, test_counts, alpha):\n    n, k, m = sum(train_counts), len(train_counts), sum(test_counts)\n    loss = 0.0\n    for tr, te in zip(train_counts, test_counts):\n        q = (tr + alpha) / (n + k * alpha)\n        if q == 0:\n            return math.inf\n        loss -= te / m * math.log(q)\n    return loss\n\ndef best_smoothing(train_counts, test_counts, alphas):\n    \"\"\"The alpha whose add-alpha model of train_counts has the least\n    cross-entropy on test_counts; the smallest such alpha on a tie.\"\"\"\n    return min(alphas, key=lambda a: (held_out_loss(train_counts, test_counts, a), a))\n",
       "test": 2,
       "symptom": "A test bucket with no count still sinks alpha = 0 when its chance is 0."
+     },
+     {
+      "source": "import math\n\ndef held_out_loss(train_counts, test_counts, alpha):\n    n, k, m = sum(train_counts), len(train_counts), sum(test_counts)\n    loss = 0.0\n    for tr, te in zip(train_counts, test_counts):\n        if te == 0:\n            continue\n        q = (tr + alpha) / (n + k * alpha)\n        if q == 0:\n            continue\n        loss -= te / m * math.log(q)\n    return loss\n\ndef best_smoothing(train_counts, test_counts, alphas):\n    \"\"\"The alpha whose add-alpha model of train_counts has the least\n    cross-entropy on test_counts; the smallest such alpha on a tie.\"\"\"\n    return min(alphas, key=lambda a: (held_out_loss(train_counts, test_counts, a), a))\n",
+      "test": 1,
+      "symptom": "Skips a test bucket whose chance is 0, so alpha = 0 looks cheap."
      }
     ]
    },
@@ -202,8 +207,8 @@
     "byKey": {
      "error": "Your code stopped with an error. A chance of 0 inside a log must give an infinite loss, not a crash.",
      "test-2": "Test 2 has no unseen bucket, and no smoothing wins there. Make sure $\\alpha = 0$ is not ruled out when its loss is finite.",
-     "test-6": "Test 6 offers 0 and 0.1. With an unseen bucket, 0 gives an infinite loss, so 0.1 wins.",
-     "test-7": "Test 7 is a tie: every $\\alpha$ gives $q = 0.5$ and the same loss. Return the smallest, 0.5, not the first or the largest."
+     "test-7": "Test 7 is a tie: every $\\alpha$ gives $q = 0.5$ and the same loss. Return the smallest, 0.5, not the first or the largest.",
+     "test-1": "Test 1 has a bucket unseen in training: with $\\alpha = 0$ its chance is 0, so the loss is infinite."
     }
    },
    "explain": {
@@ -333,7 +338,7 @@
    "widget": {
     "kind": "longform",
     "prompt": "Let $p$ and $q$ be distributions over the same outcomes. Prove that $D(p \\| q) = \\sum_i p_i \\log_2 \\frac{p_i}{q_i} \\ge 0$, using Jensen's inequality. State where you need $p_i > 0$, and when equality holds. Then compute $D(p \\| q)$ in bits for $p = (0.6, 0.3, 0.1)$ and $q = (0.4, 0.4, 0.2)$. Optional, one more point: give it in nats too.",
-    "model": "**Set-up.** Sum only over outcomes with $p_i > 0$: there $q_i / p_i$ is defined, and terms with $p_i = 0$ contribute 0. If some $q_i = 0 < p_i$, $D = \\infty \\ge 0$, so assume every such $q_i > 0$.\n\n1. $-D(p \\| q) = \\sum p_i \\log_2 \\tfrac{q_i}{p_i}$: flip each fraction, which flips the sign of its log.\n2. $= E_p\\big[\\log_2 \\tfrac{q(X)}{p(X)}\\big]$: a sum weighted by $p_i$ is an expected value under $p$.\n3. $\\le \\log_2 E_p\\big[\\tfrac{q(X)}{p(X)}\\big]$: Jensen, since $\\log_2$ is concave.\n4. $= \\log_2 \\sum q_i$: in each term $p_i \\cdot \\tfrac{q_i}{p_i} = q_i$.\n5. $\\le \\log_2 1 = 0$: the $q_i$ add to at most 1, and $\\log_2$ is increasing.\n\nSo $D(p \\| q) \\ge 0$. The last sum runs over $p_i > 0$, so it is at most 1, and exactly 1 when $q$ puts no chance outside them.\n\n**Equality.** Jensen is an equality only when $q_i / p_i$ is one constant $c$; the last step needs $\\sum q_i = c = 1$. So $D = 0$ exactly when $q = p$.\n\n**Example.** The terms are $0.6 \\log_2 1.5 \\approx 0.351$, $0.3 \\log_2 0.75 \\approx -0.125$ and $0.1 \\log_2 0.5 = -0.100$. So $D \\approx 0.126$ bits; in nats, $0.126 \\times 0.6931 \\approx 0.088$.",
+    "model": "**Set-up.** Sum only over outcomes with $p_i > 0$: there $q_i / p_i$ is defined, and terms with $p_i = 0$ contribute 0. If some $q_i = 0 < p_i$, $D = \\infty \\ge 0$, so assume every such $q_i > 0$.\n\n1. $-D(p \\| q) = \\sum p_i \\log_2 \\tfrac{q_i}{p_i}$: flip each fraction, which flips the sign of its log.\n2. $= E_p\\big[\\log_2 \\tfrac{q(X)}{p(X)}\\big]$: a sum weighted by $p_i$ is an expected value under $p$.\n3. $\\le \\log_2 E_p\\big[\\tfrac{q(X)}{p(X)}\\big]$: Jensen, since $\\log_2$ is concave.\n4. $= \\log_2 \\sum q_i$: in each term $p_i \\cdot \\tfrac{q_i}{p_i} = q_i$.\n5. $\\le \\log_2 1 = 0$: the $q_i$ add to at most 1, and $\\log_2$ is increasing.\n\nSo $D(p \\| q) \\ge 0$. The last sum runs over $p_i > 0$, so it is at most 1, and exactly 1 when $q$ puts no chance outside them.\n\n**Equality.** Jensen is an equality only when $q_i / p_i$ is one constant $c$; the last step needs $\\sum q_i = c = 1$. So $D = 0$ exactly when $q = p$.\n\n**Example.** The terms are $0.6 \\log_2 1.5 \\approx 0.351$, $0.3 \\log_2 0.75 \\approx -0.125$ and $0.1 \\log_2 0.5 = -0.100$. So $D \\approx 0.126$ bits; in nats, $D \\ln 2 \\approx 0.088$.",
     "rubric": [
      {
       "points": 2,

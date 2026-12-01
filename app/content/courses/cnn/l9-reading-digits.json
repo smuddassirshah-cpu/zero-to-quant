@@ -631,6 +631,11 @@
             "source": "import numpy as np\nfrom autograd import Tensor, softmax\nfrom cnn_ops_l2 import conv2d, maxpool2d\nfrom cnn_ops_l3 import load_split, load_weights\n\nX_tr, y_tr, X_va, y_va, X_te, y_te = load_split()\nparams = load_weights('cnn-w-exit.json')   # [W, b, V, c]\n\n\ndef cnn_forward(X, params):\n    W, b, V, c = params\n    h = conv2d(X, W, b, 1, 1).relu()\n    h = maxpool2d(h, 2)\n    z = h.reshape(len(X), -1) @ V + c\n    return z.data\n",
             "test": 2,
             "symptom": "The scores are returned before the softmax, so the rows do not sum to 1."
+          },
+          {
+            "source": "import numpy as np\nfrom autograd import Tensor, softmax\nfrom cnn_ops_l2 import conv2d, maxpool2d\nfrom cnn_ops_l3 import load_split, load_weights\n\nX_tr, y_tr, X_va, y_va, X_te, y_te = load_split()\nparams = load_weights('cnn-w-exit.json')   # [W, b, V, c]\n\n\nfrom cnn_ops_l3 import cnn_logits\n\n\ndef cnn_forward(X, params):\n    return softmax(cnn_logits(params, X))\n",
+            "test": 6,
+            "symptom": "Calls the module’s `cnn_logits` instead of building the pass from `conv2d` and `maxpool2d`."
           }
         ]
       },
@@ -954,6 +959,11 @@
             "source": "import numpy as np\n\n\ndef confusion(y_true, y_pred, k):\n    k = max(max(y_true), max(y_pred)) + 1\n    cm = np.zeros((k, k), dtype=int)\n    for t, p in zip(y_true, y_pred):\n        cm[t, p] += 1\n    return cm\n",
             "test": 3,
             "symptom": "The size comes from the labels seen, so a class with no images drops out of the table."
+          },
+          {
+            "source": "import numpy as np\n\n\ndef confusion(y_true, y_pred, k):\n    cm = np.zeros((k, k), dtype=int)\n    for t, p in zip(y_true, y_pred):\n        cm[t, p] = 1\n    return cm\n",
+            "test": 2,
+            "symptom": "Sets a cell to 1 instead of adding 1, so a repeated pair counts once."
           }
         ],
         "prelude": "import numpy as _np\nimport cnn_ops_l3 as _o\n_a = _o.load_split()\n_y_te = _a[5]\n_y_pred = _o.predict(_o.cnn_logits, _o.load_weights('cnn-w-exit.json'), _a[4])\n"

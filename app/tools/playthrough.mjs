@@ -2660,6 +2660,35 @@ const main = async () => {
         await evalOnly(() => { ZQ.content.exam = window.__realExam; delete window.__realExam; });
         if (!ex.card || !/is locked/.test(ex.title)) fails.push(`#exam/topic-gating-probe: an exam file with requires should show the locked card (card ${ex.card}, title "${ex.title}")`);
         await importDoc();
+        /* 7g. ENGINE-BACKLOG 1403: Learn and Review list the AI strand's topics under an "AI strand" heading after the stage's others, and the strand switch removes heading and topics */
+        {
+          const aiSt = await evalOnly(() => { const st = ZQ.content.allStages().find(x => x.topics.some(t => ZQ.content.topicStrand(t) === 'ai')); return st ? st.id : null; });
+          if (aiSt != null) {
+            const learnProbe = async () => {
+              await route('learn');
+              return evalOnly((n) => {
+                const b = (sel) => document.querySelector(sel);
+                if (b('.zl-view [data-view="courses"]')) b('.zl-view [data-view="courses"]').click();
+                if (b('.zl-tab[data-tab="all"]')) b('.zl-tab[data-tab="all"]').click();
+                if (b(`.zl-stages [data-stage="${n}"]`)) b(`.zl-stages [data-stage="${n}"]`).click();
+                return new Promise(res => setTimeout(() => {
+                  const kids = [...document.querySelectorAll('.zl-topics > *')], h = kids.findIndex(e => e.matches('[data-strand-h="ai"]'));
+                  res({ h, n: kids.length, after: h < 0 ? 0 : kids.slice(h + 1).filter(e => e.matches('.zl-topic')).length, before: (h < 0 ? kids : kids.slice(0, h)).filter(e => e.matches('.zl-topic')).length, text: h < 0 ? '' : kids[h].textContent });
+                }, 600));
+              }, aiSt);
+            };
+            const reviewProbe = async () => { await route('review'); await page.waitForTimeout(800); return evalOnly(() => ({ h: document.querySelectorAll('[data-exams] [data-strand-h="ai"]').length, rows: document.querySelectorAll('[data-exams] [data-strand-h="ai"] + .rv-exs .rv-ex').length })); };
+            await evalOnly(() => ZQ.state.settings.set({ aiStrand: true, quantOnly: false }));
+            const on = await learnProbe(), rOn = await reviewProbe();
+            if (on.h < 0 || on.after < 1 || on.before < 0 || !/AI strand/.test(on.text)) fails.push(`Learn: stage ${aiSt} should list its AI topics after an "AI strand" heading (heading at ${on.h} of ${on.n}, ${on.after} AI sections after it)`);
+            if (rOn.h !== 1 || rOn.rows < 1) fails.push(`Review: the AI topic exams should sit under one "AI strand" heading (headings ${rOn.h}, rows ${rOn.rows})`);
+            await evalOnly(() => ZQ.state.settings.set({ aiStrand: false }));
+            const off = await learnProbe(), rOff = await reviewProbe();
+            if (off.h >= 0) fails.push('Learn: the AI strand heading should disappear with the strand switch off');
+            if (rOff.h) fails.push('Review: the AI strand heading should disappear with the strand switch off');
+            await evalOnly(() => ZQ.state.settings.set({ aiStrand: true }));
+          }
+        }
         console.log(`${fails.length ? 'FAIL' : 'ok  '} gating  Stage 0 open, ${locked3} locked with its card${ANY_EXTRA ? ' at ' + [DESKTOP, ...EXTRA].map(v => v.w).join(', ') + ' px' : ''}, Strict, Open anyway, test-out, old save, Refresh chip, met level open, started level, exam requires, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
       } catch (e) {
         fails.push('threw: ' + String(e.message || e).split('\n')[0]);

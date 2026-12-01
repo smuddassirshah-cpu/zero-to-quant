@@ -480,6 +480,11 @@
       "source": "import numpy as np\n\n\ndef rnn_bptt(x, y, params):\n    x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)\n    Wx, Wh, b, Wy, by = (np.asarray(params[k], dtype=float) for k in ('Wx', 'Wh', 'b', 'Wy', 'by'))\n    T, n = x.shape[0], Wh.shape[0]\n    hs = [np.zeros(n)]\n    for t in range(T):\n        hs.append(np.tanh(x[t] @ Wx + hs[-1] @ Wh + b))\n    H = np.array(hs[1:])\n    E = H @ Wy + by - y\n    loss = 0.5 * np.sum(E ** 2) / T\n    dY = E\n    g = {'Wx': np.zeros_like(Wx), 'Wh': np.zeros_like(Wh), 'b': np.zeros_like(b), 'Wy': H.T @ dY, 'by': dY.sum(axis=0)}\n    carry = np.zeros(n)\n    for t in reversed(range(T)):\n        dh = dY[t] @ Wy.T + carry\n        da = dh * (1 - H[t] ** 2)\n        g['Wx'] += np.outer(x[t], da)\n        g['Wh'] += np.outer(hs[t], da)\n        g['b'] += da\n        carry = da @ Wh.T\n    return float(loss), g\n",
       "test": 2,
       "symptom": "Forgets the 1/T of the mean in the backward pass."
+     },
+     {
+      "source": "import numpy as np\n\n\ndef rnn_bptt(x, y, params):\n    x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)\n    Wx, Wh, b, Wy, by = (np.asarray(params[k], dtype=float) for k in ('Wx', 'Wh', 'b', 'Wy', 'by'))\n    T, n = x.shape[0], Wh.shape[0]\n    hs = [np.zeros(n)]\n    for t in range(T):\n        hs.append(np.tanh(x[t] @ Wx + hs[-1] @ Wh + b))\n    H = np.array(hs[1:])\n    E = H @ Wy + by - y\n    loss = 0.5 * np.sum(E ** 2) / T\n    dY = E / T\n    g = {'Wx': np.zeros_like(Wx), 'Wh': np.zeros_like(Wh), 'b': np.zeros_like(b), 'Wy': H.T @ dY, 'by': dY.sum(axis=0)}\n    carry = np.zeros(n)\n    for t in reversed(range(T)):\n        dh = dY[t] @ Wy.T + carry\n        da = dh * (1 - H[t] ** 2)\n        g['Wx'] += np.outer(x[t], da)\n        g['Wh'] += np.outer(hs[t], da)\n        g['b'] += da\n        carry = da @ Wh.T\n    return float(loss), g\n\n\ngrad_check = fd_rel_err   # my own central-difference check\n",
+      "test": 10,
+      "symptom": "Keeps a self-check under the name `grad_check`, which the test reads as the autograd's."
      }
     ]
    },
@@ -488,7 +493,7 @@
     "generic": "Not yet. Run the forward pass, keep every state, then walk back from $T$ to 1.",
     "byKey": {
      "test-2": "At each step the gradient into $\\mathbf h_t$ is the readout's share plus what flows back from step $t + 1$; multiply by $1 - \\mathbf h_t^2$, and pair it with $\\mathbf h_{t-1}$ for $\\mathbf W_h$. Add each step's term (`+=`): the weights are shared.",
-     "test-10": "Write the backward pass yourself, without the autograd."
+     "test-10": "Write the backward pass with NumPy alone: no `autograd`, `Tensor` or `grad_check`, not even as a helper's name."
     }
    },
    "explain": {

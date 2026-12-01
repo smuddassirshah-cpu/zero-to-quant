@@ -5,13 +5,14 @@ in CPython floats, which must agree after rounding. The best line on the 0.1 gri
 Run: python3 docs/reports/ai-basics-L2-numbers.py   (exits 0 when every check passes)
 """
 import os
+import re
 import sys
 from fractions import Fraction as F
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'app', 'tools'))
 from numbers_lib import Level
 
-lv = Level("ai-basics", 2)
+lv = Level("ai-basics", 2, coverage="strict")
 X = [1, 2, 3, 4, 5]; Y = [3, 4, 6, 7, 9]
 
 
@@ -108,6 +109,36 @@ def run_code(f, path, recompute=None):
     return w
 
 
+def fl(vals):
+    return [float(v) for v in vals]
+
+
+def grab(ref, path, pattern, label=''):
+    """The figures a screen prints, read from its own text with a regex (unicode minus read as minus)."""
+    m = re.search(pattern, lv.text(ref, path).replace('\u2212', '-'))
+    lv.claim(m is not None, f'{ref} {path}: the text holds {pattern!r} {label}')
+    return [float(g.replace(',', '').rstrip('.')) for g in m.groups()] if m else [float('nan')] * re.compile(pattern).groups
+
+
+def line_parts(w, b, xs, ys, label):
+    """Predictions, errors (prediction minus y), squares, their sum and mean for a line: every figure a worked hint quotes."""
+    w, b = F(str(w)), F(str(b))
+    pr = [w * x + b for x in xs]
+    er = [p - y for p, y in zip(pr, ys)]
+    sq = [e * e for e in er]
+    lv.claim(abs(float(sum(sq) / len(xs)) - mse_f(float(w), float(b), xs, ys)) < 1e-9, f'{label}: squares of the errors add to {float(sum(sq)):g}, MSE {float(sum(sq) / len(xs)):g}',
+             covers=fl(pr + er + sq + [sum(sq), sum(sq) / len(xs)]))
+    return pr, er, sq
+
+
+def nudge_item(ref, path, var):
+    """'At v = a the MSE is m. v = a1 gives m1 and v = a2 gives m2': the rule keeps the lower trial only when it beats m."""
+    v = r'\$' + var + r'\$'
+    a, m, a1, m1, a2, m2 = grab(ref, path + '.prose', rf'At {v} = ([\d.]+) the MSE is ([\d.]+)\. {v} = ([\d.]+) gives ([\d.]+) and {v} = ([\d.]+) gives ([\d.]+)')
+    best = min((m1, a1), (m2, a2))
+    return (best[1] if best[0] < m else a), [a, m, a1, m1, a2, m2]
+
+
 # ---------------- the course numbers ----------------
 lv.claim([2 * x + 1 - y for x, y in zip(X, Y)] == [0, 1, 1, 2, 2], 'errors of y = 2x + 1 are 0, 1, 1, 2, 2')
 lv.claim(M(2, 1) == 2 and M(0, 0) == F('38.2') and M(1.5, 1.5) == F('0.1') and M(1.5, 1.3) == F('0.06') and M(0, 5.8) == F('4.56'), 'MSE 2, 38.2, 0.1, 0.06, 4.56')
@@ -123,11 +154,16 @@ lv.claim((wls, my - wls * mx) == (F('1.5'), F('1.3')), 'least squares line is 1.
 wq, bq, eq, rq, hist = fit_q(F(1, 10))
 lv.claim((wq, bq, eq, rq) == (F('1.5'), F('1.3'), F('0.06'), 16), 'step 0.1: (1.5, 1.3), 0.06, 16 rounds')
 lv.claim(fit_q(F(1, 2))[:4] == (F('1.5'), F('1.5'), F('0.1'), 4), 'step 0.5: (1.5, 1.5), 0.1, 4 rounds')
-lv.claim(fit_q(F(1, 100))[:4] == (F('1.48'), F('1.36'), F('0.0608'), 155), 'step 0.01: (1.48, 1.36), 0.0608, 155 rounds')
-lv.claim((M(0.1, 0), M(-0.1, 0), M(0.1, 0.1), M(0.1, -0.1)) == (F('34.23'), F('42.39'), F('33.14'), F('35.34')), 'first round 34.23, 42.39, 33.14, 35.34')
-lv.claim((M(1.6, 1.3), M(1.4, 1.3), M(1.5, 1.4), M(1.5, 1.2)) == (F('0.17'), F('0.17'), F('0.07'), F('0.07')), 'around the best: 0.17 and 0.07')
-lv.claim((M(1.49, 1.36), M(1.47, 1.36), M(1.48, 1.37), M(1.48, 1.35), M(1.49, 1.35), M(1.47, 1.37)) ==
-         (F('0.0611'), F('0.0627'), F('0.0609'), F('0.0609'), F('0.0606'), F('0.0622')), 'step 0.01 stop: singles 0.0611 0.0627 0.0609 0.0609, pair 0.0606')
+lv.claim(fit_q(F(1, 100))[:4] == (F('1.48'), F('1.36'), F('0.0608'), 155), 'step 0.01: (1.48, 1.36), 0.0608, 155 rounds', covers=fl(fit_q(F(1, 100))[:3]))
+R1 = (M(0.1, 0), M(-0.1, 0), M(0.1, 0.1), M(0.1, -0.1))
+lv.claim(R1 == (F('34.23'), F('42.39'), F('33.14'), F('35.34')), 'first round 34.23, 42.39, 33.14, 35.34', covers=fl(R1))
+RB = (M(1.6, 1.3), M(1.4, 1.3), M(1.5, 1.4), M(1.5, 1.2))
+lv.claim(RB == (F('0.17'), F('0.17'), F('0.07'), F('0.07')), 'around the best: 0.17 and 0.07', covers=fl(RB))
+S01 = fit_q(F(1, 100))
+RS = (M(S01[0] + F(1, 100), S01[1]), M(S01[0] - F(1, 100), S01[1]), M(S01[0], S01[1] + F(1, 100)), M(S01[0], S01[1] - F(1, 100)), M(S01[0] + F(1, 100), S01[1] - F(1, 100)), M(S01[0] - F(1, 100), S01[1] + F(1, 100)))
+lv.claim(RS == (F('0.0611'), F('0.0627'), F('0.0609'), F('0.0609'), F('0.0606'), F('0.0622')) and min(RS[:4]) > S01[2] > RS[4],
+         'step 0.01 stop: singles 0.0611 0.0627 0.0609 0.0609 all above the stop, the pair (+0.01, -0.01) 0.0606 below it',
+         covers=fl(RS) + fl((S01[0] + F(1, 100), S01[1] - F(1, 100), F(1, 100))))
 lv.claim(M(1.5, 1.3, X, [3, 4, 6, 7, 15]) == F('7.74'), 'outlier MSE 7.74')
 
 # l5
@@ -159,7 +195,7 @@ lv.expect('l6', scr('l6', 'The best line') + '.widget.answer', M(1.5, 1.3))
 lv.expect('l6', scr('l6', 'One wild point') + '.widget.answer', M(1.5, 1.3, X, [3, 4, 6, 7, 15]))
 DA = [2, -1, 3, -2, 1]
 lv.claim(F(sum(e * e for e in DA), 5) == F('3.8') and F(25, 5) == 5, 'desk forecasts: A 3.8, B 5')
-lv.claim(abs(3.8 ** 0.5 - 1.95) < 0.005, 'root of 3.8 is about 1.95')
+lv.claim(round(float(F(sum(e * e for e in DA), 5)) ** 0.5, 2) == 1.95, 'root of 3.8 is about 1.95', covers=[round(float(F(sum(e * e for e in DA), 5)) ** 0.5, 2)])
 lv.expect('l6', scr('l6', 'Scoring forecasts in pounds') + '.widget.answer', 3.8)
 lv.expect('l6', 'quiz[1].widget.answer', F(12, 8))
 lv.expect('l6', 'quiz[0].widget.answer', F(4 + 1 + 4, 3))
@@ -173,7 +209,8 @@ bars = node('l7', scr('l7', 'Fifteen rounds of moving'))['canvas']['state']['val
 lv.claim([F(str(v)) for v in bars.values()] == hist and len(hist) == 16, 'bars are the 16 MSE values of the step 0.1 run')
 first_below = next(i for i, h in enumerate(hist) if h < 1)
 lv.expect('l7', scr('l7', 'Fifteen rounds of moving') + '.widget.answer', first_below)
-lv.claim(hist[12] == F('1.24') and hist[13] == F('0.5'), 'round 12 leaves 1.24, round 13 leaves 0.50')
+lv.claim(hist[12] == F('1.24') and hist[13] == F('0.5'), 'round 12 leaves 1.24, round 13 leaves 0.50', covers=fl(hist[12:14]))
+lv.claim(hist.index(min(hist)) == 15 and hist[15] == F('0.06'), 'the step 0.1 run first reaches 0.06 after round 15', covers=[hist.index(min(hist)), float(hist[15])])
 w = run_code('l7', scr('l7', 'One round in code'))
 for t in w['tests']:
     args = eval(t['call'][len('list(nudge_once'):-1])
@@ -226,7 +263,8 @@ lv.claim(repr(s15) == '1.5000000000000002', 'fifteen 0.1s make 1.500000000000000
 
 # ---------------- review-2 ----------------
 lv.expect('review', item('review', 'r-error-one') + '.widget.answer', 3 * 2 - 1 - 4)
-lv.claim(sum(e * e for e in [5, -5, 4, -4]) == 82, 'r-cancel squares 82')
+RC = grab('review', item('review', 'r-cancel') + '.prose', r'are (-?\d+), (-?\d+), (-?\d+) and (-?\d+)')
+lv.claim(sum(e * e for e in RC) == 82 and sum(RC) == 0, 'r-cancel squares 82, errors cancel', covers=[e * e for e in RC] + [sum(e * e for e in RC)])
 lv.expect('review', item('review', 'r-squares') + '.widget.answer', 4 + 1 + 0 + 9)
 lv.expect('review', item('review', 'r-mse-four') + '.widget.answer', F(14, 4))
 lv.expect('review', item('review', 'r-mse-three') + '.widget.answer', round(14 / 3, 2))
@@ -245,7 +283,11 @@ for t in w['tests']:
     else:
         a = eval(t['call'][3:])
         lv.claim(abs(float(mse_q(*a)) - eval(t['expect'])) < 1e-9, f"h-fit-fresh {t['call']} = exact")
-lv.claim(mse_q(F('1.1'), F('0.5'), HX, HY) == F('0.14') and fit_q(F(1, 10), HX, HY)[2] == F('0.16'), 'fresh table: nudging stops at 0.16, the line 1.1x + 0.5 scores 0.14')
+HF = fit_q(F(1, 10), HX, HY)
+lv.claim(mse_q(F('1.1'), F('0.5'), HX, HY) == F('0.14') and HF[2] == F('0.16'), 'fresh table: nudging stops at 0.16, the line 1.1x + 0.5 scores 0.14',
+         covers=fl((mse_q(F('1.1'), F('0.5'), HX, HY), F('1.1'), F('0.5')) + HF[:3]) + [HF[3]])
+lv.claim(grab('homework', item('homework', 'h-fit-fresh') + '.feedback.byKey.test-5', r'stops at \(([\d.]+), ([\d.]+)\) after (\d+) rounds, MSE ([\d.]+)') == fl(HF[:2]) + [HF[3], float(HF[2])],
+         'h-fit-fresh test-5 line quotes the exact step 0.1 run on the fresh table')
 w = run_code('homework', item('homework', 'h-pairs'))
 for t in w['tests']:
     xs, ys, s = eval(t['call'][len('list(fit_with_pairs'):-1])
@@ -255,15 +297,16 @@ H4X = [0, 1, 2, 3]; H4Y = [2, 3, 5, 6]
 lv.expect('homework', item('homework', 'h-mse-fresh') + '.widget.answer', M(1.5, 2, H4X, H4Y))
 lv.expect('homework', item('homework', 'h-round-fresh') + '.widget.answer', round_q(F(1), F(2), F(1, 2), H4X, H4Y)[1])
 lv.claim(round_q(F(1), F(2), F(1, 2), H4X, H4Y) == (F('1.5'), 2), 'h-round-fresh ends at (1.5, 2)')
-lv.claim((M(1, 2, H4X, H4Y), M(1.5, 2, H4X, H4Y), M(0.5, 2, H4X, H4Y), M(1.5, 2.5, H4X, H4Y), M(1.5, 1.5, H4X, H4Y)) ==
-         (F('0.5'), F('0.125'), F('2.625'), F('0.625'), F('0.125')), 'h-round-fresh trial errors 0.5, 0.125, 2.625, 0.625, 0.125 (a tie)')
+HR = (M(1, 2, H4X, H4Y), M(1.5, 2, H4X, H4Y), M(0.5, 2, H4X, H4Y), M(1.5, 2.5, H4X, H4Y), M(1.5, 1.5, H4X, H4Y))
+lv.claim(HR == (F('0.5'), F('0.125'), F('2.625'), F('0.625'), F('0.125')), 'h-round-fresh trial errors 0.5, 0.125, 2.625, 0.625, 0.125 (a tie)', covers=fl(HR))
 
 # ---------------- problems-2 ----------------
 PX = [1, 2, 3, 4, 5]; PY = [1, 3, 4, 6, 6]
 lv.expect('problems', 'items[0].parts[0].widget.answer', 4 + 1 - 6)
 lv.expect('problems', 'items[0].parts[1].widget.answer', M(1, 1, PX, PY))
 lv.expect('problems', 'items[0].parts[2].widget.answer', M(1.5, 0, PX, PY))
-lv.claim((M(1.1, 1, PX, PY), M(0.9, 1, PX, PY), M(1.1, 1.1, PX, PY), M(1.1, 0.9, PX, PY)) == (F('0.39'), F('0.63'), F('0.46'), F('0.34')), 'shop round: 0.39, 0.63, 0.46, 0.34')
+SR = (M(1.1, 1, PX, PY), M(0.9, 1, PX, PY), M(1.1, 1.1, PX, PY), M(1.1, 0.9, PX, PY))
+lv.claim(SR == (F('0.39'), F('0.63'), F('0.46'), F('0.34')), 'shop round: 0.39, 0.63, 0.46, 0.34', covers=fl(SR))
 lv.claim(round_q(F(1), F(1), F(1, 10), PX, PY) == (F('1.1'), F('0.9')), 'shop round ends at (1.1, 0.9)')
 lv.expect('problems', 'items[0].parts[3].widget.answer', 0.9)
 lv.expect('problems', 'items[0].parts[4].widget.answer', M(1.1, 0.9, PX, PY))
@@ -271,14 +314,60 @@ QX = [1, 2, 3, 4, 5]; QY = [2, 6, 5, 9, 8]
 lv.claim(sum(6 - y for y in QY) == 0, 'stuck: flat errors add to 0')
 lv.expect('problems', 'items[1].parts[1].widget.answer', M(0, 6, QX, QY))
 lv.expect('problems', 'items[1].parts[2].widget.answer', M(1.6, 1.2, QX, QY))
-lv.claim((M(1.7, 1.2, QX, QY), M(1.5, 1.2, QX, QY), M(1.6, 1.3, QX, QY), M(1.6, 1.1, QX, QY)) == (F('1.67'), F('1.59'), F('1.53'), F('1.53')), 'stuck trials 1.67, 1.59, 1.53, 1.53')
+ST = (M(1.7, 1.2, QX, QY), M(1.5, 1.2, QX, QY), M(1.6, 1.3, QX, QY), M(1.6, 1.1, QX, QY))
+lv.claim(ST == (F('1.67'), F('1.59'), F('1.53'), F('1.53')), 'stuck trials 1.67, 1.59, 1.53, 1.53', covers=fl(ST))
 lv.claim(round_q(F('1.6'), F('1.2'), F(1, 10), QX, QY) == (F('1.6'), F('1.2')), 'stuck: the round changes nothing')
 lv.claim(M(1.5, 1.5, QX, QY) == F('1.5'), 'stuck: 1.5x + 1.5 scores 1.5 (least squares)')
 RX = [0, 1, 2, 3]; RY = [-1, 1, 3, 5]
 lv.expect('problems', 'items[2].parts[0].widget.answer', M(0, 0, RX, RY))
-lv.claim((M(1, 0, RX, RY), M(-1, 0, RX, RY), M(1, 1, RX, RY), M(1, -1, RX, RY)) == (F('1.5'), F('23.5'), F('1.5'), F('3.5')), 'script problem trials 1.5, 23.5, 1.5 (tie), 3.5')
+SP2 = (M(1, 0, RX, RY), M(-1, 0, RX, RY), M(1, 1, RX, RY), M(1, -1, RX, RY))
+lv.claim(SP2 == (F('1.5'), F('23.5'), F('1.5'), F('3.5')), 'script problem trials 1.5, 23.5, 1.5 (tie), 3.5', covers=fl(SP2))
 lv.claim(fit_q(F(1), RX, RY)[:4] == (2, -1, 0, 3), 'script problem: (2, -1), MSE 0, 3 rounds')
 lv.expect('problems', 'items[2].parts[3].widget.answer', 3)
+
+# ---------------- strict coverage (session AO backlog 0.8) ----------------
+# worked hints: every prediction, error and square they quote, from the line and the data
+flat_pr, flat_er, flat_sq = line_parts(0, 5.8, X, Y, 'l5 flat line y = 5.8')
+lv.claim(grab('l5', scr('l5', 'Add them up?') + '.hints[1].text', r'They are ([-\d.]+), ([-\d.]+), ([-\d.]+), ([-\d.]+) and ([-\d.]+)') == fl(flat_er), 'l5 hint lists the flat line errors (line minus y) in order')
+line_parts(1.5, 1.5, X, Y, 'l6 hook y = 1.5x + 1.5')
+line_parts(0, 0, X, Y, 'l6 no line: squares of y')
+line_parts(1.5, 1.3, X, Y, 'l6 best line y = 1.5x + 1.3')
+line_parts(1.5, 1.3, X, [3, 4, 6, 7, 15], 'l6 one wild point')
+line_parts(1.5, 2, H4X, H4Y, 'homework-2 h-mse-fresh y = 1.5x + 2')
+line_parts(1.5, 0, PX, PY, 'problems-2 line B y = 1.5x')
+line_parts(1.1, 0.9, PX, PY, 'problems-2 after the round y = 1.1x + 0.9')
+line_parts(1.6, 1.2, QX, QY, 'problems-2 stuck line y = 1.6x + 1.2')
+# nudge items: the key is the rule applied to the screen's own trial errors
+for ref, path, var in (('l7', 'quiz[0]', 'w'), ('l7', 'quiz[1]', 'b'), ('review', item('review', 'r-nudge-w'), 'w')):
+    new, figs = nudge_item(ref, path, var)
+    lv.claim(abs(new - node(ref, path)['widget']['answer']) < 1e-9, f'{ref} {path}: the rule keeps {var} = {new:g}', covers=figs)
+new, figs = nudge_item('review', item('review', 'r-nudge-stay'), 'b')
+corr = [o for o in node('review', item('review', 'r-nudge-stay'))['widget']['options'] if o.get('correct')][0]
+lv.claim(f'= {new:g}' in corr['text'], f'review-2 r-nudge-stay: the rule keeps b = {new:g}, the correct option', covers=figs)
+# review-2 r-count-rounds: four printed rounds that moved plus the round that changed nothing
+rr = grab('review', item('review', 'r-count-rounds') + '.prose', r'round: ([\d.]+), ([\d.]+), ([\d.]+), ([\d.]+), then a round that changes nothing')
+lv.claim(all(a > b for a, b in zip(rr, rr[1:])) and len(rr) + 1 == node('review', item('review', 'r-count-rounds'))['widget']['answer'], 'review-2 r-count-rounds: 4 falling MSEs plus the still round = 5', covers=rr)
+# l8 test-1 line: 16 rounds, and 15 for the slip that skips the last round
+lv.claim(grab('l8', scr('l8', 'The fitting script') + '.feedback.byKey.test-1', r'Expected (\d+) rounds\. If you got (\d+)') == [rq, rq - 1], f'l8 test-1 line: {rq} rounds, {rq - 1} without the still round', covers=[rq, rq - 1])
+# l8 price transfer: the day in the hint and the printed line give the key
+day, hw_, hb_ = grab('l8', scr('l8', 'A line through prices') + '.hints[0].text', r'x = (\d+)\$ into \$y = ([\d.]+)x \+ ([\d.]+)')
+lv.claim((F(str(hw_)), F(str(hb_))) == (pw, pb) and abs(hw_ * day + hb_ - node('l8', scr('l8', 'A line through prices'))['widget']['answer']) < 1e-9, f'l8 price hint: {hw_}x + {hb_} at day {day:g}', covers=[day, hw_, hb_])
+# homework-2 h-pairs: the paired rule at step 0.01 and 0.1 on the course data, as the test lines quote
+P01 = fit_q(F(1, 100), pairs=True)
+P1 = fit_q(F(1, 10), pairs=True)
+lv.claim(grab('homework', item('homework', 'h-pairs') + '.feedback.byKey.test-1', r'stop at \(([\d.]+), ([\d.]+)\), MSE ([\d.]+), after (\d+) rounds') == fl(P01[:3]) + [P01[3]],
+         f'h-pairs test-1 line: {fl(P01[:3])}, {P01[3]} rounds', covers=fl(P01[:3]) + [P01[3]])
+lv.claim(P1[2] > eq, f'h-pairs at step 0.1 stops at MSE {float(P1[2]):g}, worse than plain nudging {float(eq):g}')
+# stage B lines: l6 predict test-1, l8 fit_by_nudging test-6 (the tie)
+lv.claim(grab('l6', scr('l6', 'Predict in code') + '.feedback.byKey.test-1', r'is \$(\d+) \\times (\d+) \+ (\d+) = (\d+)\$') == [2, 5, 1, 2 * 5 + 1], 'l6 predict test-1 line: 2 x 5 + 1 = 11', covers=[2 * 5 + 1])
+T6 = ([0, 1, 2, 3], [2, 1, 0, -1])
+lv.claim(M(0, 1, *T6) == M(0, 0, *T6) == F(grab('l8', scr('l8', 'The fitting script') + '.feedback.byKey.test-6', r'error, ([\d.]+), as')[0]).limit_denominator(100) and fit_q(F(1), *T6)[3] == 1,
+         'l8 test-6 line: b = 1 ties b = 0 at MSE 1.5, so the run takes 1 round', covers=[float(M(0, 0, *T6))])
+# figures no computation states
+lv.literal(0.05, why='l7 transfer: the fund chooses to move its cut-off by 0.05, a chosen step')
+lv.literal(0.31, why='l7 q-stopped: the MSE a hypothetical script stops at, a scenario figure')
+lv.literal(0.001, why='review-2 r-tiny-step: the step a team proposes, a scenario figure')
+lv.literal('a fifth', why='review-2 r-outlier and r-count-rounds: "a fifth point", "a fifth round" are ordinals, not the fraction 1/5')
 
 lv.check_wrongs()
 lv.report()

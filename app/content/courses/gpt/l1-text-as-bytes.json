@@ -985,6 +985,7 @@
         "correct": "Your count matches Python's encoder on every test.",
         "generic": "Not quite. Check the first failing test.",
         "byKey": {
+          "test-2": "Test 2 is the pound sign, U+00A3, which takes 2 bytes. Count bytes from `ord(ch)` and the table, not characters.",
           "test-9": "Test 9 tries the edge of each row. U+0080 is the first code point that needs 2 bytes, so compare with `<`, not `<=`.",
           "test-11": "Your code calls `.encode`, `bytes(` or `bytearray`. Work it out from `ord(ch)` and the table instead."
         }
@@ -1171,7 +1172,7 @@
         "correct": "Every span slices out exactly its own character.",
         "generic": "Not quite. Check the first failing test.",
         "byKey": {
-          "test-3": "Test 3 checks the spans around `ï`. A two-byte character must move the position on by 2.",
+          "test-1": "In test 1 the pound sign spans bytes 0 to 2 and the 5 spans 2 to 3. Count bytes, and end each span one past its last byte, as a slice does.",
           "test-6": "Test 6 has an emoji, which takes 4 bytes. Check your top row."
         }
       },
@@ -1547,6 +1548,11 @@
             "source": "def safe_truncate(s, n_bytes):\n    out, used = [], 0\n    for ch in s:\n        k = len(ch.encode('utf-8'))\n        if used + k >= n_bytes:\n            break\n        out.append(ch)\n        used += k\n    return ''.join(out)\n",
             "test": 2,
             "symptom": "Stops one byte early, so a name that fills the field exactly loses its last character."
+          },
+          {
+            "source": "def safe_truncate(s, n_bytes):\n    out = s[:n_bytes]\n    if len(out.encode('utf-8')) > n_bytes:\n        out = out[:-1]\n    return out\n",
+            "test": 6,
+            "symptom": "Takes the first n characters and drops at most one, so a name with several two-byte characters still runs over."
           }
         ]
       },
@@ -1572,8 +1578,9 @@
         "correct": "Every name fits its field and no character is split.",
         "generic": "Not quite. Check the first failing test.",
         "byKey": {
+          "test-1": "Test 1 cuts `Price £5` at 7 bytes. Count bytes, and leave out a character that would not fit whole rather than split it.",
           "test-2": "Test 2 asks for 8 bytes of `Price £5`. `s[:8]` is 8 characters, which is 9 bytes here: count bytes.",
-          "test-6": "Test 6 cuts `Société Générale` at 12 bytes. The second `é` would end at byte 13, so stop before it."
+          "test-6": "Test 6 cuts `Société Générale` at 12 bytes, where several two-byte characters run over. Keep dropping characters until the bytes fit: the answer ends at `G`."
         }
       },
       "explain": {

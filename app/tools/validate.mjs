@@ -3211,8 +3211,8 @@ const verifyDraws = () => {
     const keep = (tags, diff) => (!want.length || (Array.isArray(tags) && tags.some(t => want.includes(t)))) && (!band || (diff >= band[0] && diff <= band[1]));
     let files = 0, items = 0, aiHit = null;
     const uids = [];
-    /* a stage exam or stage paper never draws from the AI strand (ENGINE-BACKLOG 1261): an ai course's drills, or bank items tagged with an ai skill */
-    const stageFile = /^stage-\d+\.json$/.test(path.basename(file));
+    /* a non-AI exam (a stage exam, or any mock without strand "ai") never draws from the AI strand (ENGINE-BACKLOG 1261, 1402): an ai course's drills, or bank items tagged with an ai skill */
+    const nonAiExam = !(examStrandManifest[path.basename(file).replace(/\.json$/, '')] === 'ai');   // 1402: any exam but an AI-strand mock (strand "ai") is non-AI
     const aiSkill = (sk) => Object.keys(cur.courseDocs).some(cid => aiCourse(cid) && sk in ((cur.courseDocs[cid] || {}).skills || {}));
     if (kind === 'bank') {
       bankData.forEach((doc, id) => {
@@ -3225,7 +3225,7 @@ const verifyDraws = () => {
         files++; if (keep(drillTags(doc), doc.difficulty)) { items++; uids.push(`drills/${id}`); if (!aiHit && (aiCourse(doc.course) || (doc.skills || []).some(aiSkill))) aiHit = `drills/${id}`; }
       });
     }
-    if (stageFile && aiHit) err(file, `${at}.from`, `"${d.from}" draws ${aiHit} from the AI strand: a stage exam never tests it (strand "ai")`);
+    if (nonAiExam && aiHit) err(file, `${at}.from`, `"${d.from}" draws ${aiHit} from the AI strand: only an AI-strand mock (strand "ai") draws it, never a stage, topic or quant mock`);
     if (!files) err(file, `${at}.from`, `"${d.from}" matches no ${kind === 'bank' ? 'bank file' : 'drill'}${sample ? '' : ' (sample files are drawn only by a sample exam)'}`);
     else if (items < d.n) err(file, `${at}.n`, `draws ${d.n} but only ${items} item${items === 1 ? '' : 's'} in ${d.from} match the tags and difficulty`);
     else {

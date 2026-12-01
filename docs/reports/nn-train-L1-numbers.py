@@ -385,6 +385,34 @@ E(L2, 'screens[8].widget.answer', n2)
 lv.claim(n2 == next(k for k in range(1, 200) if r2 ** k <= 1e-3), 'heavy-ball count by direct search')
 lv.claim(math.ceil(math.log(1000) / math.log(1 / 0.9)) == 66, 'plain descent needs 66 steps at rate 0.9')
 cov(k2, r2, math.sqrt(19), math.log(1000), math.log(1 / r2), math.log(1000) / math.log(1 / r2))
+# the iterates, not the rate: at the optimal pair both modes have a repeated eigenvalue, so the error goes as (a + b k) rho^k
+lam19 = np.array([0.1, 1.9])
+s19, b19 = 4 / (math.sqrt(1.9) + math.sqrt(0.1)) ** 2, r2 ** 2
+
+
+def hb19_steps(x0):
+    """first k after which the error stays at or below a thousandth of the start (heavy ball from rest)"""
+    xp, x, last = x0.copy(), x0.copy(), 0
+    for k in range(1, 300):
+        xp, x = x, x - s19 * lam19 * x + b19 * (x - xp)
+        if np.linalg.norm(x) > 1e-3 * np.linalg.norm(x0):
+            last = k
+    return last + 1
+
+
+rs19 = np.random.default_rng(19)
+HB19 = [hb19_steps(rs19.standard_normal(2)) for _ in range(200)]
+HB19_MED = int(np.median(HB19))
+print(f'l2 s[8] heavy-ball iterates at kappa 19: {min(HB19)} to {max(HB19)} steps, median {HB19_MED}')
+cov(HB19_MED)
+lv.claim(min(HB19) > n2 and HB19_MED == 22, f'l2 s[8]: the real iterates need more than the rate\'s {n2} steps, about 22 (range {min(HB19)} to {max(HB19)})')
+# the slip "real": a learner who measures the iterates with run_momentum lands in 20 to 23 from any start; the band 22 +- 2 holds them all and stays clear of 15
+lv.slip(L2, 'screens[8]', 'real', ('median of 200 starts', HB19_MED), ('fewest', min(HB19)), ('most', max(HB19)))
+lv.claim(min(HB19) >= 20 and max(HB19) <= 23, f'l2 s[8] slip "real": every start needs 20 to 23 steps (got {min(HB19)} to {max(HB19)})')
+xg = np.array([1.0, 1.0])
+for _ in range(66):
+    xg = xg - 2 / 2.0 * lam19 * xg
+lv.claim(np.allclose(np.abs(xg), 0.9 ** 66) and 0.9 ** 65 > 1e-3 >= 0.9 ** 66, 'plain descent at its best step shrinks both modes by exactly 0.9 a step, so its iterates need the 66 the rate gives')
 E(L2, 'quiz[0].widget.answer', 1 / (1 - 0.8))
 E(L2, 'quiz[2].widget.answer', round(9 / 11, 3))
 cov(99 / 101, (9 / 11) ** 2)
@@ -690,8 +718,10 @@ lv.literal('50', why='the warm-up length of a review item, an input of its E() c
 lv.literal('1.5', why='the per-row gradient sd given in a problem')
 lv.literal('ten times', why='a rounding word for the measured ratio 0.226/0.0194 = 11.7 (l3 screens[5]), checked by the claim below')
 lv.claim(8 < float(np.mean(asw[0.003])) / float(np.mean(asw[0.1])) < 15, 'Adam at 0.003 ends about ten times above Adam at 0.1')
-lv.literal('a quarter', why='a rounding word for 15 steps of 66 (0.23, l2 screens[8]), checked by the claim below')
-lv.claim(0.2 < 15 / 66 < 0.25, 'the heavy ball needs a little under a quarter of plain descent\'s steps')
+lv.literal('a third', why='a rounding word for the iterates\' median 22 steps of plain descent\'s 66 (l2 screens[8]), checked by the claim below')
+lv.claim(HB19_MED / 66 == 1 / 3, 'the real heavy-ball iterates need a third of plain descent\'s steps (22 of 66)')
+lv.literal('twelve times', why='a rounding word for 50 steps against 4 (12.5, l1 screens[6]), checked by the claim below')
+lv.claim(len(range(0, 400, 8)) == 50 and math.ceil(400 / 128) == 4 and 12 < 50 / 4 < 13, 'batch 8 takes over twelve times the steps of batch 128 per epoch: 50 against 4')
 lv.literal('1/4', why='the step 1/lambda for the quiz\'s bowl with both eigenvalues 4, a given')
 lv.claim(NCOV['matched'] > 0, f'recomputed values compared with the figures the level states: {NCOV["matched"]} equal a stated figure at its stated precision, {NCOV["unstated"]} are not stated')
 lv.check_wrongs()

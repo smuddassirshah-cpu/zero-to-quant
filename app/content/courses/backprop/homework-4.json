@@ -96,7 +96,13 @@
    },
    "feedback": {
     "correct": "All three pass their gradient checks, and `logsumexp` is stable and passes back the softmax.",
-    "generic": "Not quite. Check the first failing test."
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 checks `exp`: its slope is $e^x$, the output itself, not $x$.",
+     "test-2": "Test 2 checks `log`: divide the gradient by $x$, never multiply.",
+     "test-5": "Test 5 has entries near 1000: take out the largest entry before `np.exp`.",
+     "test-7": "Test 7 feeds `A` into two terms: the exp backward must add into `A.grad`, not assign."
+    }
    },
    "explain": {
     "text": "The slopes are $e^x$, $1/x$ and, for log-sum-exp, the softmax of the row. Taking out the row maximum $m$ uses $\\ln \\sum_j e^{x_j} = m + \\ln \\sum_j e^{x_j - m}$."
@@ -166,7 +172,11 @@
    },
    "feedback": {
     "correct": "Both gradients have their input’s shape and agree with central differences.",
-    "generic": "Not quite. Check the shapes first."
+    "generic": "Not quite. Check the shapes first.",
+    "byKey": {
+     "test-1": "Test 1 wants the weight gradient shaped like `W`: sum the batch copies into one.",
+     "test-2": "Test 2 compares values: add the batch copies of the weight gradient, never average them."
+    }
    },
    "explain": {
     "text": "`dX` is `G @ W.T` item by item. `W` was broadcast over the batch, so its gradient is the sum over items of $\\mathbf{X}_b^T\\mathbf{G}_b$: transpose the last two axes, multiply, and sum axis 0."
@@ -438,7 +448,16 @@
    },
    "feedback": {
     "correct": "Your autograd passes fresh gradient checks, handles reuse and broadcasting, and is stable.",
-    "generic": "Not quite. Check the first failing test."
+    "generic": "Not quite. Check the first failing test.",
+    "byKey": {
+     "test-1": "Test 1 uses `w` twice: add into `grad` with `+=`, never assign.",
+     "test-2": "Test 2 checks a seeded network: the fused loss is a mean, so divide its gradient by the batch size.",
+     "test-6": "Test 6 has logits near 1000: subtract each row's largest logit before `np.exp`.",
+     "test-8": "Test 8 is a very deep chain: build the order with a loop and a stack, not recursion.",
+     "test-9": "Test 9's node `a` has two consumers: visit each node once, and run its backward only after both have added in.",
+     "test-10": "Test 10 sums along an axis: put the dropped axis back before you broadcast the gradient.",
+     "test-11": "Test 11 has rows 1000 apart: take each row's own largest logit, not the largest in the batch."
+    }
    },
    "explain": {
     "text": "Each operation adds its share into its parents’ `grad` with `+=`, summed by `unbroadcast`; `backward` orders the graph with a stack; `cross_entropy` uses log-sum-exp and one fused backward, $(\\mathbf{P} - \\mathbf{Y})/n$."

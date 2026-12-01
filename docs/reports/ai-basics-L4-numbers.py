@@ -11,13 +11,14 @@ import json
 import math
 import os
 import random
+import re
 import sys
 from fractions import Fraction as F
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'app', 'tools'))
 from numbers_lib import Level
 
-lv = Level("ai-basics", 4)
+lv = Level("ai-basics", 4, coverage="strict")
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 TEXT = "the cat sat on the mat . the cat ate the jam . the dog sat on the cat ."
 W = TEXT.split()
@@ -48,6 +49,17 @@ def node(f, path):
         if part:
             n = n[int(part)] if part.isdigit() else n[part]
     return n
+
+
+def fl(vals):
+    return [float(v) for v in vals]
+
+
+def grab(ref, path, pattern, label=''):
+    """The figures a screen prints, read from its own text with a regex: checks recompute from them."""
+    m = re.search(pattern, lv.text(ref, path).replace('\u2212', '-'))
+    lv.claim(m is not None, f'{ref} {path}: the text holds {pattern!r} {label}')
+    return [F(g.replace(',', '').rstrip('.')) for g in m.groups()] if m else [F(0)] * re.compile(pattern).groups
 
 
 # ---------------- counting, two ways ----------------
@@ -147,8 +159,9 @@ lv.claim(row(W, 'cat') == {'sat': 1, 'ate': 1, '.': 1} and row(W, 'sat') == {'on
          and row(W, 'jam') == {'.': 1} and row(W, '.') == {'the': 2} and 'the' not in R['cat'], 'rows cat, sat, dog, jam, "." and the(cat) = 0')
 CT = ch([3, 1, 1, 1])
 lv.claim(CT == [F(1, 2), F(1, 6), F(1, 6), F(1, 6)], 'the row chances 1/2, 1/6, 1/6, 1/6')
-lv.claim([sum(CT[:k + 1]) for k in range(4)] == [F(1, 2), F(2, 3), F(5, 6), 1], 'running totals 1/2, 2/3, 5/6, 1')
-lv.claim([sample(CT, u) for u in (0.1, 0.5, 0.62, 0.9, 0.0)] == [0, 1, 1, 3, 0], 'u 0.1 cat, 0.5 mat, 0.62 mat, 0.9 dog, 0 cat')
+lv.claim([sum(CT[:k + 1]) for k in range(4)] == [F(1, 2), F(2, 3), F(5, 6), 1], 'running totals 1/2, 2/3, 5/6, 1', covers=fl(CT + [sum(CT[:k + 1]) for k in range(4)]))
+U62 = float(grab('l15', scr('l15', 'A number from 0 to 1') + '.question', r'Drag \$u\$ to ([\d.]+)\.')[0])
+lv.claim([sample(CT, u) for u in (0.1, 0.5, U62, 0.9, 0.0)] == [0, 1, 1, 3, 0], 'u 0.1 cat, 0.5 mat, 0.62 mat, 0.9 dog, 0 cat', covers=[U62])
 tot = 0.0
 for c in [1 / 2, 1 / 6, 1 / 6, 1 / 6]:
     tot = tot + c
@@ -158,7 +171,8 @@ TH = tp(CT, 2)
 T2 = tp(CT, 0.5)
 lv.claim(TH == [F(3, 4), F(1, 12), F(1, 12), F(1, 12)], 'temperature 1/2: 3/4, 1/12 x3')
 lv.claim(round(T2[0], 3) == 0.366 and round(T2[1], 4) == 0.2113 and abs(T2[0] - (math.sqrt(3) - 1) / 2) < 1e-12, 'temperature 2: 0.366, 0.2113 (cat = (sqrt3 - 1)/2)')
-lv.claim(round(math.sqrt(0.5), 4) == 0.7071 and round(math.sqrt(1 / 6), 4) == 0.4082 and round(math.sqrt(.5) + 3 * math.sqrt(1 / 6), 4) == 1.9319, 'roots 0.7071, 0.4082, total 1.9319')
+RT = [round(math.sqrt(float(CT[0])), 4), round(math.sqrt(float(CT[1])), 4), round(sum(math.sqrt(float(c)) for c in CT), 4)]
+lv.claim(RT == [0.7071, 0.4082, 1.9319], 'roots 0.7071, 0.4082, total 1.9319 of the row for the', covers=RT)
 lv.claim(round(0.7071 / 1.9319, 3) == 0.366 and round(0.4082 / 1.9319, 3) == 0.211, 'printed 0.7071 / 1.9319 = 0.366, 0.4082 / 1.9319 = 0.211')
 lv.claim(sum(F(1, 36) for _ in range(3)) + F(1, 4) == F(1, 3), 'squares add to 1/3')
 
@@ -209,7 +223,8 @@ lv.claim(F(1, 20) == F('0.05') and abs(1 / 19 - 0.0526) < 0.0001 and F(3, 20) + 
 lv.expect('l14', scr('l14', 'Chances from a row') + '.widget.answer', float(ch([4, 3, 1])[0]))
 UPD = {'up': {'up': int(node('l14', scr('l14', 'Up after up') + '.canvas.params.rows')[0][1]), 'down': int(node('l14', scr('l14', 'Up after up') + '.canvas.params.rows')[0][2])}, 'down': {'up': int(node('l14', scr('l14', 'Up after up') + '.canvas.params.rows')[1][1]), 'down': int(node('l14', scr('l14', 'Up after up') + '.canvas.params.rows')[1][2])}}
 lv.claim(UPD == {'up': {'up': 68, 'down': 62}, 'down': {'up': 61, 'down': 58}}, 'share table read from the canvas: 68, 62, 61, 58')
-lv.claim(68 + 62 == 130 and 68 + 61 == 129 and 68 + 62 + 61 + 58 == 249, 'share table totals 130, 129, 249')
+SHT = [UPD['up']['up'] + UPD['up']['down'], UPD['up']['up'] + UPD['down']['up'], sum(sum(r.values()) for r in UPD.values())]
+lv.claim(SHT == [130, 129, 249], 'share table totals 130 (up row), 129 (up column), 249 (all) from the canvas', covers=SHT + [UPD['up']['up'], UPD['up']['down']])
 lv.claim(round(68 / 130, 3) == 0.523 and round(68 / 129, 3) == 0.527 and round(68 / 249, 3) == 0.273, 'share chances 0.523, slips 0.527, 0.273')
 lv.claim(abs(float(F(68, 130)) - 0.523) < 0.0005, 'share 68/130 exact')
 lv.expect('l14', scr('l14', 'Up after up') + '.widget.answer', 0.523)
@@ -221,6 +236,7 @@ lv.expect('l15', scr('l15', 'Sampling') + '.widget.answer', 'dog')
 lv.claim(sample(CT, 0.9) == 3, 'u 0.9 dog')
 lv.expect('l15', scr('l15', 'A running total') + '.widget.answer', 0.8333)
 CC = ch([1, 1, 1])
+lv.claim(list(R['cat'].values()) == [1, 1, 1] and [sum(CC[:k + 1]) for k in range(3)] == [F(1, 3), F(2, 3), 1], "l15 cat's running totals 1/3, 2/3, 1", covers=fl([sum(CC[:k + 1]) for k in range(3)]))
 seq = ['the']
 for u in (0.1, 0.5, 0.9):
     r = rows_a(W)[seq[-1]]
@@ -256,6 +272,8 @@ lv.expect('l15', scr('l15', 'Sampling in one rule') + '.widget.answer', float(60
 lv.claim(600 * CT[1] == 100 and 600 / 4 == 150, 'slips 100 and 150')
 FT = [F('0.55'), F('0.35'), F('0.10')]
 lv.claim(sample(FT, 0.6) == 1 and [sum(FT[:k + 1]) for k in range(3)] == [F('0.55'), F('0.9'), 1], 'FTSE u 0.6 fell; totals 0.55, 0.9, 1')
+ftp = grab('l15', scr('l15', "A chatbot's next word") + '.prose', r'rose ([\d.]+), fell ([\d.]+) and closed ([\d.]+)')
+lv.claim(ftp == FT, 'l15 FTSE prose chances are the script row', covers=fl(ftp))
 lv.claim(sample(CT, 0.5) == 1, 'quiz u 0.5 mat')
 UF = [F('0.2'), F('0.5'), F('0.3')]
 lv.expect('l15', quiz('l15', 'q-running') + '.widget.answer', float(UF[0] + UF[1]))
@@ -274,13 +292,15 @@ lv.claim([r[1]['answer'] for r in tok] == [len("an unbelievable rally".split()),
 lv.claim(''.join(node('l16', scr('l16', 'Three ways to split') + '.canvas.right.params.cells')) == 'anunbelievablerally', 'character cells')
 CTR = [F(3, 5), F(1, 5), F(1, 5)]
 CTT = tp(CTR, 2)
-lv.claim(CTT[0] == F(9, 11) and F(9, 25) / F(11, 25) == F(9, 11) and round(float(CTT[0]), 4) == 0.8182, 'contract: pay 0.6, squares 0.36, 0.04, 0.04 add to 0.44, pay 9/11 = 0.8182')
+lv.claim(CTT[0] == F(9, 11) and [c ** 2 for c in CTR] == [F(9, 25), F(1, 25), F(1, 25)] and sum(c ** 2 for c in CTR) == F(11, 25) and round(float(CTT[0]), 4) == 0.8182,
+         'contract: pay 0.6, squares 0.36, 0.04, 0.04 add to 0.44, pay 9/11 = 0.8182', covers=fl([c ** 2 for c in CTR] + [sum(c ** 2 for c in CTR), CTT[0]]))
 lv.claim(round(float(tp(CTR, 0.5)[0]), 4) == 0.4641 and [c ** 2 for c in CTR][0] == F(9, 25), 'contract slips: 0.6, 0.36, 0.4641')
 lv.expect('l16', scr('l16', 'Drafting a contract') + '.widget.answer', round(float(CTT[0]), 4))
 lv.claim([w['value'] for w in node('l16', scr('l16', 'Drafting a contract') + '.widget.wrong')] == [0.6, 0.36, 0.4641], 'contract wrong values read from the widget')
 lv.expect('l16', quiz('l16', 'q-half-half') + '.widget.answer', float(tp([F(1, 2), F(1, 2)], 2)[0]))
 lv.expect('l16', quiz('l16', 'q-quarter') + '.widget.answer', float(tp([F(1, 4), F(3, 4)], 2)[1]))
-lv.claim(0.0625 + 0.5625 == 0.625 and 0.5625 / 0.625 == 0.9, 'quarter: squares 0.0625, 0.5625, total 0.625')
+QSQ = [F(1, 4) ** 2, F(3, 4) ** 2]
+lv.claim(QSQ == [F('0.0625'), F('0.5625')] and sum(QSQ) == F('0.625') and QSQ[1] / sum(QSQ) == F('0.9'), 'quarter: squares 0.0625, 0.5625, total 0.625', covers=fl(QSQ + [sum(QSQ)]))
 lv.expect('l16', quiz('l16', 'q-stock') + '.widget.answer', len('stock'))
 frames = node('l16', scr('l16', 'The temperature dial') + '.canvas.controls')[0]['frames']
 lv.claim([round(frames[k]['values']['cat'], 4) for k in range(3)] == [0.75, 0.5, 0.366], 'dial frames 0.75, 0.5, 0.366')
@@ -288,45 +308,51 @@ lv.claim([round(frames[k]['values']['cat'], 4) for k in range(3)] == [0.75, 0.5,
 # ---------------- review-4 ----------------
 lv.expect('review', item('review', 'r-twelve') + '.widget.answer', 11)
 lv.expect('review', item('review', 'r-temp-half') + '.widget.answer', round(float(tp([F('0.6'), F('0.4')], 2)[0]), 3))
-lv.claim(round(0.36 / 0.52, 3) == 0.692, '0.36/0.52')
+HSQ = [F('0.6') ** 2, F('0.4') ** 2]
+lv.claim(HSQ == [F('0.36'), F('0.16')] and sum(HSQ) == F('0.52') and round(float(HSQ[0] / sum(HSQ)), 3) == 0.692, 'r-temp-half: squares 0.36, 0.16, total 0.52, 0.692', covers=fl(HSQ + [sum(HSQ)]))
 log = "buy sell buy buy sell hold buy".split()
 lv.expect('review', item('review', 'r-buy-sell') + '.widget.answer', row(log, 'buy')['sell'])
 lv.claim(count_b(log, 'sell', 'buy') == 1 and log.count('buy') == 4, 'buy-sell slips 1 and 4')
-lv.claim(sample([F('0.4'), F('0.25'), F('0.35')], 0.65) == 2, 'r-pick-down: down (boundary 0.65)')
+pk = grab('review', item('review', 'r-pick-down') + '.prose', r'up ([\d.]+), flat ([\d.]+), down ([\d.]+), in that order\. A draw gives \$u = ([\d.]+)\$')
+lv.claim(sample(pk[:3], float(pk[3])) == 2 and pk[0] + pk[1] == pk[3], 'r-pick-down: u 0.65 sits on the boundary 0.4 + 0.25 and picks down', covers=fl(pk))
 lv.expect('review', item('review', 'r-six-three-one') + '.widget.answer', float(ch([6, 3, 1])[0]))
 lv.expect('review', item('review', 'r-stockholders') + '.widget.answer', len('stockholders'))
 names = open(os.path.join(ROOT, 'app', 'content', 'data', 'ai', 'names.txt')).read().split()
 nn = sum(1 for n in names for ch_ in n if ch_ == 'n')
 nend = sum(1 for n in names if n.endswith('n'))
 nend_b = sum(1 for n in names for a, b in zip(n + '.', (n + '.')[1:]) if a == 'n' and b == '.')
-lv.claim(len(names) == 32033 and nn == 18327 and nend == nend_b == 6763, 'names: 32,033, n 18,327 times, n then end 6,763 (two ways)')
+lv.claim(len(names) == 32033 and nn == 18327 and nend == nend_b == 6763, 'names: 32,033, n 18,327 times, n then end 6,763 (two ways)', covers=[len(names), nn, nend])
 lv.expect('review', item('review', 'r-names-n') + '.widget.answer', round(6763 / 18327, 3))
 lv.claim(round(6763 / 32033, 3) == 0.211, 'names slip 0.211')
 lv.expect('review', item('review', 'r-temp-two') + '.widget.answer', round(float(tp([F('0.64'), F('0.36')], 0.5)[0]), 3))
 lv.claim(round(0.4096 / (0.4096 + 0.1296), 2) == 0.76, 'temp-two squared slip 0.76')
+tt = grab('review', item('review', 'r-temp-two') + '.prose', r'chances ([\d.]+) and ([\d.]+)\. Their square roots are ([\d.]+) and ([\d.]+)\.')
+lv.claim([math.sqrt(tt[0]), math.sqrt(tt[1])] == fl(tt[2:]) and float(tt[2] + tt[3]) == 1.4, 'r-temp-two: roots 0.8 and 0.6 add to 1.4', covers=fl(tt) + [float(tt[2] + tt[3])])
 dd = "up up down up down down up up".split()
+lv.claim(lv.text('review', item('review', 'r-down-down') + '.prose') == f"A share's moves over {len(dd)} days: `{' '.join(dd)}`.", 'r-down-down prose: the 8 days are the script sequence', covers=[len(dd)])
 lv.expect('review', item('review', 'r-down-down') + '.widget.answer', 0.3333)
 lv.claim(ch([row(dd, 'down')['up'], row(dd, 'down')['down']])[1] == F(1, 3) and F(dd.count('down'), 8) == F(3, 8), 'down after down 1/3; slip 3/8')
 
 # ---------------- homework-4 ----------------
 lv.expect('homework', item('homework', 'h-temp-row') + '.widget.answer', 0.6667)
-lv.claim(tp(ch([2, 1, 1]), 2)[0] == F(2, 3) and sum(x ** 2 for x in ch([2, 1, 1])) == F(3, 8), 'counts 2,1,1 at T 1/2: 2/3, squares 3/8')
+lv.claim(tp(ch([2, 1, 1]), 2)[0] == F(2, 3) and sum(x ** 2 for x in ch([2, 1, 1])) == F(3, 8), 'counts 2,1,1 at T 1/2: 2/3, squares 3/8', covers=[float(sum(x ** 2 for x in ch([2, 1, 1]))), float(ch([2, 1, 1])[1])])
 lv.expect('homework', item('homework', 'h-emma') + '.widget.answer', len('.emma.') - 1)
 lv.claim(sample(CT, 0.5) == 1, 'h-at-or-above: 0.5 gives mat')
 FRESH = "buy low . sell high . buy the dip . sell the news . buy the rumour .".split()
-lv.claim(row(FRESH, 'buy') == {'low': 1, 'the': 2} and row(FRESH, '.') == {'sell': 2, 'buy': 2} and tp(ch([1, 2]), 2) == [F(1, 5), F(4, 5)], 'fresh text rows; buy at power 2: 1/5, 4/5')
+lv.claim(row(FRESH, 'buy') == {'low': 1, 'the': 2} and row(FRESH, '.') == {'sell': 2, 'buy': 2} and tp(ch([1, 2]), 2) == [F(1, 5), F(4, 5)], 'fresh text rows; buy at power 2: 1/5, 4/5', covers=fl(tp(ch([1, 2]), 2)))
 
 # ---------------- problems-4 ----------------
 P1 = "buy the dip . sell the news . buy the dip . buy the rumour .".split()
 p1 = row(P1, 'the')
-lv.claim(len(P1) == 16 and p1 == {'dip': 2, 'news': 1, 'rumour': 1}, 'p-dip rows')
+lv.claim(len(P1) == 16 and p1 == {'dip': 2, 'news': 1, 'rumour': 1}, 'p-dip rows (the dip twice)', covers=[p1['dip']])
+lv.claim([sum(ch([2, 1, 1])[:k + 1]) for k in range(3)] == [F(1, 2), F(3, 4), 1], 'p-dip running totals 1/2, 3/4, 1', covers=fl([sum(ch([2, 1, 1])[:k + 1]) for k in range(3)]))
 lv.expect('problems', item('problems', 'p-dip') + '.parts[0].widget.answer', sum(p1.values()))
 lv.expect('problems', item('problems', 'p-dip') + '.parts[1].widget.answer', float(ch([2, 1, 1])[0]))
 lv.claim(sample(ch([2, 1, 1]), 0.6) == 1, 'p-dip u 0.6 news')
 lv.expect('problems', item('problems', 'p-dip') + '.parts[3].widget.answer', 0.6667)
 P2 = "up up down up up up down down up up".split()
 lv.expect('problems', item('problems', 'p-days') + '.parts[0].widget.answer', len(P2) - 1)
-lv.claim(row(P2, 'up') == {'up': 4, 'down': 2} and row(P2, 'down') == {'up': 2, 'down': 1}, 'p-days rows')
+lv.claim(row(P2, 'up') == {'up': 4, 'down': 2} and row(P2, 'down') == {'up': 2, 'down': 1}, 'p-days rows (down up twice)', covers=[row(P2, 'down')['up']])
 lv.expect('problems', item('problems', 'p-days') + '.parts[1].widget.answer', 0.6667)
 lv.expect('problems', item('problems', 'p-days') + '.parts[2].widget.answer', 0.3333)
 BOE = [F('0.81'), F('0.09'), F('0.09'), F('0.01')]
@@ -335,12 +361,29 @@ lv.claim([round(x, 4) for x in b2] == [0.5625, 0.1875, 0.1875, 0.0625] and abs(s
 lv.expect('problems', item('problems', 'p-boe') + '.parts[0].widget.answer', round(b2[0], 4))
 lv.expect('problems', item('problems', 'p-boe') + '.parts[1].widget.answer', round(b2[3], 4))
 ratio = float(b2[3]) / float(BOE[3])
-lv.claim(abs(ratio - 6.25) < 1e-9 and 6 < ratio < 7 and 'more than six times' in json.dumps(node('problems', item('problems', 'p-boe') + '.parts[1]'), ensure_ascii=False), 'p-boe prose ratio 0.0625 / 0.01 = 6.25: more than six times')
+lv.claim(abs(ratio - 6.25) < 1e-9 and 6 < ratio < 7 and lv.files['problems-4'] is not None and 'more than six times' in json.dumps(node('problems', item('problems', 'p-boe') + '.parts[1]'), ensure_ascii=False), 'p-boe prose ratio 0.0625 / 0.01 = 6.25: more than six times', covers=[6, ratio])
 lv.claim(sample(b2, 0.6) == 1 and sample(BOE, 0.6) == 0, 'BoE u 0.6: cut at T 2, hold at T 1')
 bh = tp(BOE, 2)
 lv.expect('problems', item('problems', 'p-boe') + '.parts[4].widget.answer', round(float(bh[0]), 4))
-lv.claim(sum(x ** 2 for x in BOE) == F('0.6724') and round(0.6561 / 0.6724, 4) == 0.9758, 'BoE squares total 0.6724, hold 0.9758')
+lv.claim(sum(x ** 2 for x in BOE) == F('0.6724') and round(0.6561 / 0.6724, 4) == 0.9758, 'BoE squares total 0.6724, hold 0.9758', covers=fl([x ** 2 for x in BOE] + [sum(x ** 2 for x in BOE)]))
+bp = grab('problems', item('problems', 'p-boe') + '.prose', r'hold ([\d.]+), cut ([\d.]+), raise ([\d.]+) and pause ([\d.]+), in that order')
+lv.claim(bp == BOE, 'p-boe prose chances are the script row', covers=fl(bp))
+BR = [math.sqrt(float(c)) for c in BOE]
+lv.claim(abs(sum(BR) - 1.6) < 1e-12 and [round(float(x), 2) for x in b2] == [0.56, 0.19, 0.19, 0.06], 'p-boe roots add to 1.6; temperature 2 row to 2 places 0.56, 0.19, 0.19, 0.06', covers=[round(sum(BR), 12)] + [round(float(x), 2) for x in b2])
+lv.claim([round(float(sum(b2[:k + 1])), 4) for k in range(4)] == [0.5625, 0.75, 0.9375, 1.0] and sum(BOE[:3]) == F('0.99'), 'p-boe running totals 0.5625, 0.75, 0.9375, 1 at T 2; pause starts at 0.99 at T 1',
+         covers=[round(float(sum(b2[:k + 1])), 4) for k in range(4)] + [float(sum(BOE[:3]))])
 
+
+# ---------------- strict coverage (session AO backlog 0.8) ----------------
+cr = grab('l14', scr('l14', 'Chances from a row') + '.hints[1].text', r'\$(\d+) \+ (\d+) \+ (\d+) = (\d+)\$')
+lv.claim(cr[3] == sum(cr[:3]) and ch([int(x) for x in cr[:3]]) == [F(1, 2), F(3, 8), F(1, 8)], 'l14 chances from a row: 4 + 3 + 1 = 8, so 1/2, 3/8, 1/8', covers=[float(cr[3])] + fl(ch([int(x) for x in cr[:3]])))
+n600 = grab('l15', scr('l15', 'Sampling in one rule') + '.question', r'Out of (\d+) picks')[0]
+lv.claim(n600 * CT[0] == node('l15', scr('l15', 'Sampling in one rule') + '.widget.answer'), f'l15 {n600} picks x 1/2 = the key', covers=[float(n600)])
+t8 = node('l15', scr('l15', 'Picking in code') + '.widget.tests')[7]
+cs8 = eval(t8['call'][len('pick'):])[1]
+u8 = eval(t8['call'][len('pick'):])[2]
+s8 = sum(F(str(c)) for c in cs8)
+lv.claim(s8 == grab('l15', scr('l15', 'Picking in code') + '.feedback.byKey.test-8', r'add to ([\d.]+), just under u')[0] and s8 < F(str(u8)), f'l15 pick test-8 line: the chances add to {float(s8)}, under u = {u8}', covers=[float(s8)])
 
 # ---------------- code widgets: solution, starter and mutants ----------------
 def run_code(f, path):

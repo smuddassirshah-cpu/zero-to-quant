@@ -357,11 +357,15 @@
         const anim = reduced ? '' : mode;
         topicsEl.classList.toggle('zl-xfade', anim === 'tab');
         if (anim === 'tab') { topicsEl.style.animation = 'none'; void topicsEl.offsetWidth; topicsEl.style.animation = ''; }
-        topicsEl.innerHTML = topics.length ? topics.map((t, i) => `
+        /* ENGINE-BACKLOG 1403: the AI strand's topics come after the stage's others, under their own heading; C.stages() has dropped them when the strand switch is off */
+        const sec = (t, i) => `
           <section class="zl-topic${anim === 'stage' ? ' enter' : ''}" data-track="${t.track}" aria-labelledby="zl-t-${t.id.replace('.', '-')}" ${anim === 'stage' ? `style="animation-delay:${Math.min(i, 5) * 80}ms"` : ''}>
             ${topicHead(t)}
             <div class="zl-grid">${topicCourses(t).map(c => card(c, t)).join('')}</div>
-          </section>`).join('') : emptyState();
+          </section>`;
+        const main = topics.filter(t => C.topicStrand(t) !== 'ai'), ai = topics.filter(t => C.topicStrand(t) === 'ai');
+        const aiHead = ai.length ? `<h3 class="zl-strand-h" data-strand-h="ai">${C.strandBadge('ai', C.strandNoteOf(ai.flatMap(t => t.courses || [])), 'is-sm')}<span class="zl-strand-t">AI strand</span><span class="zl-strand-n secondary">Optional. Outside the quant path and every stage test.</span></h3>` : '';
+        topicsEl.innerHTML = topics.length ? main.map(sec).join('') + aiHead + ai.map((t, i) => sec(t, main.length + i)).join('') : emptyState();
         fillBars(topicsEl, instant);
       };
 

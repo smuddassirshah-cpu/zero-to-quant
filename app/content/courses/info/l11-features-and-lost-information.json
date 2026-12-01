@@ -807,6 +807,11 @@
       "source": "import math\nfrom collections import Counter\n\ndef mi(xs, ys):\n    n = len(xs)\n    cx, cy, cxy = Counter(xs), Counter(ys), Counter(zip(xs, ys))\n    return sum(c / n * math.log2(c * n / (cx[x] * cy[y])) for (x, y), c in cxy.items())\n\ndef rank_features(columns, labels):\n    \"\"\"Feature names by mutual information with labels, highest first; ties by name.\"\"\"\n    return sorted(columns, key=lambda name: (-mi(columns[name], labels),))\n",
       "test": 2,
       "symptom": "Ties are left in the order of the dict instead of by name."
+     },
+     {
+      "source": "import math\nfrom collections import Counter\n\ndef mi(xs, ys):\n    n = len(xs)\n    cx, cy, cxy = Counter(xs), Counter(ys), Counter(zip(xs, ys))\n    return sum(c / n * math.log2(c * n / (cx[x] * cy[y])) for (x, y), c in cxy.items())\n\ndef entropy(ys):\n    n = len(ys)\n    return -sum(c / n * math.log2(c / n) for c in Counter(ys).values())\n\ndef rank_features(columns, labels):\n    \"\"\"Feature names by mutual information with labels, highest first; ties by name.\"\"\"\n    def left(name):\n        rows = {}\n        for x, y in zip(columns[name], labels):\n            rows.setdefault(x, []).append(y)\n        return sum(entropy(r) for r in rows.values())\n    return sorted(columns, key=lambda name: (left(name), name))\n",
+      "test": 3,
+      "symptom": "Adds each row's remaining entropy without weighting it by the row's share, so the merged feature with fewer rows ranks above links."
      }
     ]
    },
@@ -830,7 +835,8 @@
     "byKey": {
      "error": "Your code stopped with an error. Check that every value is counted with its label.",
      "test-2": "Test 2 has two equal columns. Break the tie by name: \"a\" before \"b\".",
-     "test-3": "Test 3 compares links with its merged version. Merging cannot add information."
+     "test-3": "Test 3 compares links with its merged version. Merging cannot add information: if the merged feature ranks higher, check that each row's entropy is weighted by the row's share of the emails.",
+     "test-1": "Test 1 came out in reverse: sort from the most information to the least."
     }
    },
    "explain": {

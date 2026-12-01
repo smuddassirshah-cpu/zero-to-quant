@@ -70,6 +70,19 @@ put('exams/h.json', { id: 'h', items: [{ id: 'h1', prose: 'Another story.', widg
 check('a different algorithm is not listed', !/reference solution/.test(run(['--exam', 'h']).stdout));
 check('--no-code-sim switches it off', !/reference solution/.test(run(['--exam', 'g', '--no-code-sim']).stdout));
 
+// 1401: the syntax-tree check. A pair that differs in method and module names at every call (which the lexical check keeps) has the same tree; an unrelated algorithm does not.
+const solA = (m) => `def tidy(rows):\n    out = []\n    for r in rows:\n        a = r.${m[0]}().${m[1]}().${m[2]}()\n        b = a.${m[3]}(",").${m[4]}()\n        if b.${m[5]}() > 2:\n            out.${m[6]}(b.${m[7]}().${m[8]}())\n        else:\n            out.${m[6]}(a.${m[9]}().${m[10]}())\n    for k in range(len(out)):\n        out[k] = out[k].${m[11]}().${m[12]}().${m[13]}()\n    return out\n`;
+const codeAst = (s) => ({ kind: 'code', language: 'python', starter: 'def tidy(rows):\n    pass\n', solution: s, tests: [{ call: 'tidy([" A"])', expect: '[]' }] });
+put('courses/c1/l4.json', { id: 'l4', screens: [{ type: 'code', title: 'Tidy', prose: 'Write it.', widget: codeAst(solA(['strip', 'lower', 'title', 'split', 'copy', 'count', 'append', 'pop', 'strip', 'casefold', 'rstrip', 'swapcase', 'isdigit', 'index'])) }] });
+put('exams/i.json', { id: 'i', items: [{ id: 'i1', prose: 'A text story.', widget: codeAst(solA(['lstrip', 'upper', 'rsplit', 'rpartition', 'items', 'bit_length', 'add', 'remove', 'encode', 'keys', 'values', 'zfill', 'center', 'expandtabs'])) }] });
+r = run(['--exam', 'i', '--no-code-sim']);
+check('a solution with other method names but the same tree is listed by shape (exit 0)', r.status === 0 && /same syntax-tree shape/.test(r.stdout), r.stdout);
+check('the lexical check alone misses that pair', !/reference solution matches after renaming/.test(run(['--exam', 'i', '--no-ast-sim']).stdout), run(['--exam', 'i', '--no-ast-sim']).stdout);
+check('an unrelated algorithm is not listed by shape', !/same syntax-tree shape/.test(run(['--exam', 'h']).stdout) && !/same syntax-tree shape/.test(run(['--exam', 'h', '--no-code-sim']).stdout));
+check('--no-ast-sim switches it off', !/same syntax-tree shape/.test(run(['--exam', 'i', '--no-ast-sim']).stdout));
+r = run(['--exam', 'i', '--python', '/nonexistent/python']);
+check('without Python the check is skipped with one note and exit 0', r.status === 0 && !/same syntax-tree shape/.test(r.stdout) && (r.stderr.match(/note: no Python/g) || []).length === 1, r.stdout + r.stderr);
+
 rmSync(root, { recursive: true, force: true });
 console.log(fails ? `${fails} failure(s)` : 'all passed');
 process.exitCode = fails ? 1 : 0;
