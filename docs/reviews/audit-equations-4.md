@@ -1,0 +1,58 @@
+# Concept audit: equations Level 4 (simultaneous equations), round 1
+
+- Commit read: `704bd68` on branch `audit14-equations-4`. Blind read: no earlier review, audit, ledger, concepts script or author report for these files was opened before the ledger and findings were committed.
+- Scope: `l14-two-clues`, `l15-swapping-in`, `l16-where-lines-cross`, `l17-two-baskets`, `review-4`, `homework-4`, `problems-4`, `fluency-l15-swapping-in` (the only fluency set attached to a Level 4 lesson). Stage 0 depth (topic 0.2).
+- Sources: Hull, *Options, Futures and Other Derivatives*, ch. 19 (delta); Strang, *Introduction to Linear Algebra*, 5.3 (Cramer's rule); Axler, *Linear Algebra Done Right*, 3.B (consistent and inconsistent systems); Euclid, Common Notions 2 and 3 (equals added to or taken from equals); Clement, Lochhead and Monk (1981) on the reversal error; short derivations; engine source `app/js/engine/widgets/drag-point.js`, `multi.js`, `order.js`, `app/js/engine/grade.js` (relEqual, matchWrong), `app/js/engine/canvas/plane.js` (snap).
+- Ledger: `docs/reports/audit-equations-4-ledger.md` (353 rows). Script: `docs/reports/equations-L4-concepts.py` (331 checks).
+
+## Verdict
+
+The level is sound. Every graded key, every numeric slip and every printed figure recomputes. No statement is false. Seven findings, all minor: five are wording that drops a condition or uses an undefined term, one is a tolerance wider than the snap grid, one is a slip collision in the fluency family.
+
+| severity | serious | minor | total |
+|---|---|---|---|
+| wrong | 0 | 0 | 0 |
+| imprecise | 0 | 6 | 6 |
+| misleading | 0 | 1 | 1 |
+| total | 0 | 7 | 7 |
+
+Ledger verdicts: correct 346, imprecise 6, misleading 1, wrong 0, unverified 0.
+
+## Findings
+
+1. `l14-two-clues.json` | `screens[3].prose` | imprecise, minor | The definition reads "Two equations that share their unknowns are called **simultaneous equations**." Sharing letters is not what makes a pair simultaneous. The defining property is that both must be true at once, for the same values. | Evidence: $x + y = 3$ in one problem and $x + y = 5$ in another share their unknowns and are not a simultaneous pair. l16 `screens[2].prose` already uses the right idea ("makes both equations true at once"). Basis: standard definition (any GCSE text; Axler 3.B speaks of a system that the same values must satisfy). | Fix: replace the sentence with "Two equations that must both be true at once, for the same $t$ and $d$, are called **simultaneous equations**."
+
+2. `l15-swapping-in.json` | `summary.ideas[2]` | imprecise, minor | "Gather on one side and factorise; never divide by the unknown." The rule holds only when the unknown could be 0. `screens[5].explain.text` states the condition ("it could be 0"); the summary drops it. | Evidence: l13 divides by letters throughout ("Divide both sides by $s$", "Divide both sides by $Pr$"), and l16 `screens[8]` divides by $c - b$ after noting it is positive. A learner who keeps "never divide by the unknown" as a rule meets a contradiction one lesson later. Basis: division by $x$ is valid exactly when $x \neq 0$. | Fix: "A line and a curve can meet twice. Gather on one side and factorise. Dividing by $x$ would lose the answer $x = 0$."
+
+3. `l16-where-lines-cross.json` | `summary.ideas[1]`, `quiz[1].widget.options[2].why`, `quiz[1].feedback.correct`, `quiz[1].feedback.generic`; `review-4.json` `items[2].widget.options[2].why`, `items[2].explain.text` | imprecise, minor | "Intercept" is used six times and never defined. The lesson body says only that the lines "start 3 apart". The word is first defined in `functions/l7-slope-and-start`, a later course of the same topic. | Evidence: `grep -i intercept` over `equations/l*.json` finds the word only in the l16 summary and quiz; the concepts script checks this. Basis: brief item 5, a convention stated once where it first matters. | Fix: in `l16` `screens[4].explain.text`, replace "and they start 3 apart" with "and they cross the $y$-axis 3 apart, at 1 and at 4. The height where a line crosses the $y$-axis is its **intercept**". The explanation then has four sentences, so drop the last one into the caption, or split as follows, which keeps three: "At $m = 2$ both lines climb 2 for every 1 across. Their **intercepts**, the heights where they cross the $y$-axis, are 1 and 4, so they stay 3 apart and never meet: the lines are **parallel**. Algebra agrees: $2x + 1 = 2x + 4$ gives $1 = 4$, which is false."
+
+4. `l16-where-lines-cross.json` | `screens[9].widget.points[0].tol` | imprecise, minor | The break-even drag accepts four positions that are not the crossing. P snaps to 0.5 and the tolerance is 0.6, measured as a straight-line distance, so $(9.5, 25)$, $(10.5, 25)$, $(10, 24.5)$ and $(10, 25.5)$ all grade as correct while the label shows, for example, "P (10.5, 25)". | Evidence: `drag-point.js` `near()` uses `Math.hypot(dx, dy) <= tol`; `plane.js` snaps both coordinates to `snap`. The script lists five passing snapped positions. The three other drags of the level (l16 `screens[0]`, `screens[1]`, l17 `screens[2]`) use 0.2 or 0.3 and pass only the exact point. | Fix: set `"tol": 0.3`.
+
+5. `l17-two-baskets.json` | `screens[7].prose` | imprecise, minor | "$\text{2 unknowns} \Rightarrow \text{2 facts, neither a multiple of the other}$". As a need this is true. Read as the recipe the screen presents, it says two such facts are enough, and that is false. | Evidence: $2x + y = 5$ and $4x + 2y = 11$ are not multiples of each other and have no solution (script check). This is the parallel case of l16 and of `hw4-clash`, where the facts are not multiples and no prices fit. What must not be multiples is the two left sides (the baskets), as `screens[5].explain.text` says correctly. Basis: unique solution if and only if $ad - bc \neq 0$ (Strang 5.3). | Fix: replace the display with "$$\text{2 unknowns} \quad\Rightarrow\quad \text{2 facts whose baskets are not multiples of each other}$$".
+
+6. `l17-two-baskets.json` | `screens[3].widget.options[0].why` (id `flip`) | misleading, minor | "You put the 3 on the wrong side. X is the dearer share, so $x$ is the one with 3 added." In the right answer $x = y + 3$ the 3 is added to $y$. "$x$ with 3 added" is $x + 3$, which is the wrong option the learner just chose ($y = x + 3$). | Evidence: the screen's own generic line says it the right way round: "Decide which price is bigger, then add the £3.00 to the other." | Fix: "You put the 3 on the wrong side. X is the dearer share, so add the 3 to $y$: $x = y + 3$."
+
+7. `fluency-l15-swapping-in.json` | `families[0].wrong[0]` (id `bracket-dropped`) and `where` | imprecise, minor | In 86 of the 17,482 draws the bracket-dropped pair equals the swapped-order pair $(y_0, x_0)$. `bracket-dropped` is listed first and `matchWrong` takes the first match, so a learner who solved correctly and typed the pair in the wrong order is told to "put the expression in brackets". | Evidence: full enumeration in the script. Example: $y = -x - 7$ and $5x - 2y = -21$ have the solution $(-5, -2)$; dropping the bracket gives $7x - 7 = -21$, $x = -2$, $y = -5$, which is the swapped pair. | Fix: add to `where` the condition `"(a*x0 + b*(m*x0 + c) - c) != (a + b*m)*(m*x0 + c)"` (the bracket-dropped $x$ is not $y_0$). It removes 86 draws or fewer than 1 per cent.
+
+## Watch list
+
+- Numeric `wrong[]` slips: all 98 recomputed from the mistake the `byKey` line names (script `slip()`), each also checked clear of the key band. None is wrong. Region slips of the two drags (l16 `screens[0]` `once`, `screens[9]` `fee` and `four`) hold the snapped position their line names.
+- Keys, accept figures and printed figures: every linear pair solved by Cramer's rule in exact fractions and substituted back; curve crossings by enumeration. The l16 `screens[3]` accept line "5/3, or 1.67" sits inside its tolerance of 0.005 ($|1.67 - 5/3| = 0.0033$). Finding 4 is the one tolerance fault.
+- Canvas hints and feedback that quote a label or position: l16 `screens[0]` (lockX, snap 0.5, target $(2.5, 6)$), `screens[1]` $(4, 3)$, `screens[9]` $(10, 25)$ and l17 `screens[2]` $(12.5, 7)$ are all snapped positions. l16 `screens[4]` slider runs $-2$ to 4 in steps of 0.5, so $m = 0$, 2 and 4 named in the feedback can all be set.
+- Code widgets: none in the level.
+- Lesson pointers: l14 `screens[1]` "the last screen" (screen 1, £4.00) holds; l15 `screens[2]` "what the balance did" (screen 2) holds; l16 `screens[0]` "Back to the cinema" and `screens[1]` "the prices you found by subtracting the orders" point to l14, correct; `hw4-derive-general` "a pair solved earlier" is l14 `screens[4]`, correct. Problem parts that name "part 2" or "part 3" match their one-based positions.
+- Dropped hypotheses and conventions: findings 1, 2, 3 and 5. "Same sign subtract, opposite signs add" is stated with "equal in size" (l14 `screens[7]`). Delta is defined where it is used (l17 `screens[9]`, `hw4-hedge`). Dividing by $c - b$ is justified by $c > b$ (l16 `screens[8]`). The negative root in `p-remote-cars` is rejected on the stated domain.
+- Multi-select `byKey` lines (l15 `screens[5]` `x0`, quiz `neg`, `r4-curve` `o`, `hw4-curve` `o`): `multi.js` returns the first wrong pick, else the first missing option, so each line fires only when that option alone is missing. Correct as written.
+- `p-salt-solutions` part 1 lists the true equation $0.15x + 0.4y = 0.25(x + y)$ under `wrong`. The question asks for the right side "as one number" and the line begins "True, but", so this is a form request, not a false verdict. No finding.
+
+## Overlap with earlier reads
+
+Filled after the first commit; see the end of this file.
+
+## Gates
+
+- `node tools/validate.mjs`: 0 errors (6441 warnings, none new: no content changed).
+- `node tools/run-number-scripts.mjs --only docs/reports/equations-L4-numbers.py`: 1 passed. The same for `problems-equations-numbers.py` and `fluency-equations-numbers.py`: 1 passed each.
+- `node tools/grade-all.mjs --file <path> --local-cdn <pkgs>` on all eight files (none has a code widget; run for the expression and numeric keys): 0 failures each.
+- `docs/reports/equations-L4-concepts.py`: 331 checks, 7 failing, exit 1. Each failing check is tagged FINDING and maps to findings 1 to 7. All 324 other checks pass.
+- No playthrough (content unchanged).
