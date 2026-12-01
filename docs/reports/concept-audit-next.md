@@ -7,7 +7,7 @@ Closed in session 15: regression L1 to L3 (round 5), validation L1 to L3 (round 
 Open, fixes merged, next round owed (blind, with the previous fix's fix-pass read folded in):
 - alpha L1 to L3: round 3 (reads `7863d55..98980b5`). Round 2's serious finding was a one-seed key in l12 `screens[7]`; check every signal claim on fresh seeds.
 - backtest L1 to L3: round 4 (reads `ba1540a..e56f6c4`). Round 3 found only shown equations false at printed precision.
-- arma L1 to L3: round 3 (reads the round 2 fix, `fix-s15-arma-r2`; its range is in `docs/reviews/audit-arma-1-3-r2.md` `## Fix pass`). Printed figures recur in every round.
+- arma L1 to L3: round 3 (reads `6a52843..2b30feb`). Printed figures recur in every round.
 
 Not yet audited: the other Stage 2 and 3 courses (opt-dash, coint, garch, convex, stat-models, momentum-rep, algebra, topology), then Stage 1 (analysis, linear-maps, complex, vector-calc, cpp-pricing, options, trees, taylor, plotting, git, pytest, sql) and Stage 0 (proof); backtest, alpha and arma L4; exams after their courses close; bank `fresh-check` hits.
 
