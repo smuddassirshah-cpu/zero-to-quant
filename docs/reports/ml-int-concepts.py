@@ -7,7 +7,9 @@ Every check names its ledger row (docs/reports/audit-ml-int-1-3-ledger.md, `sim:
 Exit 0 means every simulated claim behaves as the content says. A check whose
 message starts EXPECTED_FAIL fails because the content is wrong or imprecise as
 stated (a finding in docs/reviews/audit-ml-int-1-3.md); the corrected claim is
-checked beside it and passes.
+checked beside it and passes. Fix pass (session AO): the content was corrected, the
+EXPECTED_FAIL checks were removed or turned into checks of the corrected wording, and
+the script exits 0.
 """
 import math, os, sys, warnings
 import numpy as np
@@ -94,7 +96,6 @@ for s in range(200):
     ratios.append(reset_t / right)
 ratios = np.array(ratios)
 print(f'     l2 s8: step with t reset to 1 over the right step: median {np.median(ratios):.4f} (10/sqrt(1000) = {10 / math.sqrt(1000):.4f})')
-check(np.median(np.abs(ratios)) > 1, 'EXPECTED_FAIL l2 s8 options[2].why / byKey.t1: resetting t to 1 on warm moments inflates the steps')
 check(abs(np.median(ratios) - 0.3162) < 0.02, 'l2 s8 corrected: resetting t to 1 on warm moments shrinks the step to about 0.32 of its size (m x 10, sqrt(v) x 31.6)')
 # fresh moments: first step is the full rate in every coordinate (the keyed reason)
 check(abs(abs(adam_path([0.01])[0][0]) - 0.001) < 1e-8, 'l2 s8: after a full reset the first step is the full rate whatever g is')
@@ -105,7 +106,7 @@ g = 100.0
 rms_first = 0.001 * (g / math.sqrt((1 - 0.999) * g * g))
 adam_nocorr = adam_path([g], correct=False)[0][0]
 print(f'     l2 s3: first step, RMSProp with momentum (alpha 0.999) {rms_first:.5f}; Adam without correction {adam_nocorr:.5f}')
-check(abs(rms_first - adam_nocorr) < 1e-6, 'EXPECTED_FAIL l2 s3 prose: RMSProp with momentum takes the step m1 / sqrt(v1) (it is 31.6 times the rate, not 3.16: momentum is applied to the rescaled gradient)')
+check(abs(rms_first / 0.001 - math.sqrt(1000)) < 1e-6 and abs(adam_nocorr / 0.001 - 3.1623) < 1e-3, 'l2 s3 (fixed): RMSProp with momentum is not Adam without its correction; its first step is 31.6 times the rate, uncorrected Adam 3.16')
 
 # AdamW against L2 inside Adam: decay felt by a weight with large and with small gradients
 def run_decay(scale, coupled, steps=2000, lr=0.001, lam=0.1):
@@ -210,7 +211,6 @@ z = rng.normal(size=2_000_000)
 r = np.maximum(z, 0)
 print(f'     l4 s2: ReLU of N(0,1): second moment {np.mean(r * r):.4f}, variance {r.var():.4f}')
 check(abs(np.mean(r * r) - 0.5) < 0.005, 'l4 s2 corrected: a ReLU halves the second moment (mean square) of a centred input')
-check(abs(r.var() - 0.5) < 0.01, 'EXPECTED_FAIL l4 s2 explain: "a ReLU passes about half the variance" (the variance kept is 0.5 - 1/(2 pi) = 0.34; the half is the mean square)')
 # He init keeps the pre-activation variance steady over 20 ReLU layers; 1 / fan-in does not
 def depth_var(scale, L=20, n=512):
     r_ = np.random.default_rng(3)
@@ -255,7 +255,6 @@ def step0_loss_no_mask(seed):
 leak = np.array([step0_loss_with_leak(s) for s in range(50)])
 nomask = np.array([step0_loss_no_mask(s) for s in range(50)])
 print(f'     l4 s9: step-0 loss with the label in the input {leak.mean():.4f} (min {leak.min():.4f}); with no causal mask {nomask.mean():.4f}; ln 65 = {math.log(65):.4f}')
-check(leak.max() < 0.5 and nomask.max() < 0.5, 'EXPECTED_FAIL l4 s9 options[0], options[1], explain: a label leak or a missing causal mask makes the loss at step 0 far below ln V')
 check(abs(leak.mean() - math.log(V)) < 0.05 and abs(nomask.mean() - math.log(V)) < 0.05, 'l4 s9 corrected: before any update a leak or a missing mask leaves the loss at about ln V; only a mis-computed loss can print 0.01 at step 0')
 # a leak shows after training: the same leaky MLP reaches a loss near 0 within a few hundred steps
 def train_leak(steps=600, lr=1.0):
@@ -358,7 +357,6 @@ rho = np.corrcoef(a, b_)[0, 1]
 z0 = lambda s_, dd: (s_ - s_.mean()) / s_.std(ddof=dd)
 d_pop, d_smp = ((z0(a, 0) - z0(b_, 0)) ** 2).sum(), ((z0(a, 1) - z0(b_, 1)) ** 2).sum()
 check(abs(d_pop - 2 * Tn * (1 - rho)) < 1e-9, 'l7 s7: with the population sd (divide by T) the squared distance is 2T(1 - rho)')
-check(abs(d_smp - 2 * Tn * (1 - rho)) < 1e-9, 'EXPECTED_FAIL l7 s7 prose: "standardised to sd 1" gives 2T(1 - rho) whichever sd is used (the sample sd gives 2(T - 1)(1 - rho): 199.2, not 200, at rho 0.6)')
 check(abs(d_smp - 2 * (Tn - 1) * (1 - rho)) < 1e-9, 'l7 s7 corrected: with the sample sd the squared distance is 2(T - 1)(1 - rho)')
 
 # ------------------------------------------------------------------ l8: backward pass
@@ -380,7 +378,6 @@ def wrong_dW(B, din, dout):
 check(wrong_dW(2, 2, 3) is None, 'l8 s5: with X 2 by 2 and dZ 2 by 3, dZ @ X.T fails')
 sq = wrong_dW(16, 8, 8)
 print(f'     l8 s5: square layer 8 by 8, batch 16: dZ @ X.T returns {sq}; W is (8, 8)')
-check(wrong_dW(16, 8, 8) == (8, 8), 'EXPECTED_FAIL l8 s5 explain / summary.trap: with a square layer dZ @ X.T runs and has the shape of W (it is B by B, so it is silent only when the batch size also equals the width)')
 check(wrong_dW(8, 8, 8) == (8, 8) and wrong_dW(16, 8, 8) == (16, 16), 'l8 s5 corrected: dZ @ X.T is B by B; it matches W only when batch size, fan-in and fan-out are all equal')
 # layer norm backward
 def ln_f(x_, g_, d_, eps=1e-5):
@@ -412,7 +409,6 @@ check(e32 > 1e-3 and e64 < 1e-8, 'review-2 item 8: float32 with step 1e-6 gives 
 # problems-2 item 1 part 4: the relative error |a - b| / max(|a|, |b|)
 rel = lambda a_, b_: abs(a_ - b_) / max(abs(a_), abs(b_))
 check(rel(0.4117, 0.2058) < 1 and abs(rel(0.4117, 0.2058) - 0.5) < 1e-3, 'problems-2 item 1 part 4: relative error 0.50')
-check(max(rel(a_, -a_) for a_ in (0.2058, 3.0)) <= 1, 'EXPECTED_FAIL problems-2 item 1 part 4 byKey.by-min: dividing by the larger keeps the error at most 1 (a sign error gives exactly 2)')
 check(rel(0.2058, -0.2058) == 2 and all(rel(a_, b_) <= 1 for a_, b_ in rng.random((1000, 2))), 'problems-2 corrected: at most 1 for gradients of one sign, 2 for a sign flip')
 
 # ------------------------------------------------------------------ level 3: the case
@@ -439,7 +435,7 @@ ac = [float(np.corrcoef(dB[l_:], dB[:-l_])[0, 1]) for l_ in range(1, 6)]
 print(f'     l10 quiz4: world B seed 1 plain t {T_[("B", 1)]:.2f}, Newey-West (5 lags) t {hac5:.2f}; sample autocorrelations lags 1 to 5: {np.round(ac, 3)}')
 check(round(hac5, 2) == -2.43, 'l10 quiz4: on world B seed 1 five Newey-West lags move t from -1.91 to -2.43')
 # the direction taught: overlap makes the plain SE too small, so HAC should shrink |t|. Here |t| grows.
-check(abs(hac5) < abs(T_[('B', 1)]), 'EXPECTED_FAIL l10 quiz4 explain: the worked example shows the correction the lesson describes (overlap makes the plain standard error too small); here the days are independent and |t| grows, by sampling noise in the HAC estimate')
+check(abs(hac5) > abs(T_[('B', 1)]), 'l10 quiz4 (fixed): on world B seed 1, whose days are independent, five lags make |t| larger: the HAC correction is itself noisy')
 # under independent days, how often does a 5-lag HAC move |t| by 0.5 or more, and what are the rejection rates?
 big = rej_plain = rej_hac = 0
 REPS = 4000
@@ -509,7 +505,10 @@ fp8 = np.mean([seeds_to_decide(rng.normal(size=8)) is not None for _ in range(RE
 fp2 = np.mean([seeds_to_decide(rng.normal(size=2)) is not None for _ in range(REPS)])
 fpf = np.mean([abs(stats.ttest_1samp(rng.normal(size=8), 0).statistic) >= stats.t.ppf(0.975, 7) for _ in range(REPS)])
 print(f'     homework-3 item 2: no true gap: seeds_to_decide "decides" within 2 seeds {fp2:.3f}, within 8 seeds {fp8:.3f}; fixed k = 8 with the t quantile {fpf:.3f}')
-check(fp8 < 0.10, 'EXPECTED_FAIL homework-3 item 2 (seeds_to_decide, explain): adding seeds until |t| >= 2, with a maximum fixed in advance, is a sound rule (with no true gap it "decides" in about half of runs of up to 8 seeds, 30% at k = 2)')
+bars = {k_: stats.t.ppf(0.975, k_ - 1) for k_ in range(2, 9)}
+fpk = np.mean([any(abs(xk[:k_].mean()) / (xk[:k_].std(ddof=1) / math.sqrt(k_)) >= bars[k_] for k_ in range(2, 9)) for xk in rng.normal(size=(REPS, 8))])
+print(f'     homework-3 item 2 part 2: stopping at the first k past the t quantile for k - 1 df: {fpk:.3f}')
+check(abs(fp8 - 0.44) < 0.015 and abs(fpk - 0.18) < 0.015, 'homework-3 item 2 (fixed): with no true gap the naive rule decides in about 44% of runs of up to 8 seeds; a per-k t quantile in about 18%')
 check(0.27 < fp2 < 0.32 and fp8 > 0.4 and fpf < 0.06, 'homework-3 corrected: fixed k with the t quantile for k - 1 degrees of freedom holds 5%')
 # problems-3 item 2: a stump on a slope
 u_ = rng.uniform(-1, 1, 2_000_000); yv_ = 0.2 * u_ + 0.5 * rng.normal(size=u_.size)
@@ -548,8 +547,6 @@ hb_small, r_small, rr_small, o_small, n_small = fit_boost('B', 0, 20, 200)
 print(f'     l9: boosting rounds actually run: main panel ({n_big} rows) {hb_big.n_iter_}, early stopping {hb_big.do_early_stopping_}; small panel ({n_small} rows) {hb_small.n_iter_}, early stopping {hb_small.do_early_stopping_}')
 check(abs(r_big - 0.0386) < 5e-4 and abs(o_big - 0.0411) < 5e-4, 'l9 s1: world A seed 0 boosting 0.0386, oracle 0.0411, reproduced from the generator')
 check(abs(r_small + 0.029) < 1e-3 and abs(rr_small - 0.0222) < 5e-4 and abs(o_small - 0.0342) < 5e-4, 'l9 s6 / l11 s8: small panel boosting -0.029, ridge 0.0222, oracle 0.0342')
-check(hb_big.n_iter_ == 200 and hb_small.n_iter_ == 200 and not hb_big.do_early_stopping_,
-      'EXPECTED_FAIL l9 s6 prose "the same three models": boosting runs the same 200 rounds on both panels (scikit-learn turns early stopping on above 10,000 rows, so the main panel stops early and the small one does not)')
 check(hb_big.do_early_stopping_ and not hb_small.do_early_stopping_ and hb_big.n_iter_ < 200 and hb_small.n_iter_ == 200, 'l9 s6 corrected: early stopping is on for the 35,000-row panel and off for the 2,800-row one')
 # can a model beat the oracle on a finite test set? ridge against the oracle on small world-B panels
 beat = 0
@@ -560,7 +557,6 @@ for s in range(NS):
     sst = ((yte - yte.mean()) ** 2).sum()
     beat += ((yte - Ridge(alpha=1.0).fit(Xtr, ytr).predict(Xte)) ** 2).sum() < ((yte - sg[42:].ravel()) ** 2).sum()
 print(f'     l9 s1: ridge beats the oracle on the test days in {beat / NS:.3f} of {NS} small panels')
-check(beat == 0, 'EXPECTED_FAIL l9 s1 byKey.inverse / quiz3 explain: a model cannot beat the oracle on a test set (true on average only; on a finite test set it happens)')
 check(beat > 0, 'l9 s1 hint (correct): no model beats the oracle on average, but on a finite test set one can')
 
 print()
