@@ -1123,6 +1123,8 @@ MUT = [
     (L3, "screens[6].widget", "cross_val_score(model, X, y, cv=folds).mean()", "model.fit(X, y).score(X, y)", "any", None),
     (L3, "screens[8].widget", "ccp_alpha=alpha, ", "", "any", None),
     (L4, "screens[7].widget", "mean_right = sum(right) / len(right)", "mean_right = sum(right) / len(left)", 2, "test-2"),
+    # round 3 fix pass: a right leaf built with >= counts a row at the threshold on both sides (test 4, added then)
+    (L4, "screens[7].widget", "right = [y for x, y in pairs if x > threshold]", "right = [y for x, y in pairs if x >= threshold]", 4, "test-4"),
     (L4, "screens[8].widget", " - sse(list(y_right))", "", "any", None),
     (L4, "screens[9].widget", "LinearRegression().fit(X_train, y_train)", "LinearRegression().fit(X_test, y_test)", "any", None),
     (L5, "screens[6].widget", "np.mean(probs, axis=0)", "(np.mean([m.predict_proba(X)[:, 1] > 0.5 for m in models], axis=0))", "any", None),
