@@ -130,82 +130,125 @@
    "tags": [
     "case-aloud"
    ],
-   "prose": "Write `seeds_to_decide(diffs_by_seed)`: the smallest number of seeds $k \\ge 2$ whose first $k$ per-seed differences give $|t| \\ge 2$, or `None` if none do. Treat equal, non-zero differences as decisive.",
-   "question": "Complete the function.",
-   "widget": {
-    "kind": "code",
-    "language": "python",
-    "starter": "import numpy as np\n\n\ndef seeds_to_decide(diffs_by_seed):\n    # the smallest k >= 2 for which the first k per-seed differences give |t| >= 2,\n    # t = mean / (sd / sqrt(k)) with the sample sd; None if no k does\n    ...\n",
-    "solution": "import numpy as np\n\n\ndef seeds_to_decide(diffs_by_seed):\n    d = np.asarray(diffs_by_seed, dtype=float)\n    for k in range(2, len(d) + 1):\n        x = d[:k]\n        sd = x.std(ddof=1)\n        if sd == 0:\n            if x.mean() != 0:\n                return k\n            continue\n        if abs(x.mean()) / (sd / np.sqrt(k)) >= 2:\n            return k\n    return None\n",
-    "examples": [
-     {
-      "call": "seeds_to_decide([0.01, 0.012, 0.008])",
-      "compare": "equal",
-      "expect": "2"
+   "prose": "A colleague answers \"how many seeds?\" by adding seeds one at a time until $|t| \\ge 2$. You code the rule, then judge it.",
+   "parts": [
+    {
+     "question": "Write `seeds_to_decide(diffs_by_seed)`: the smallest number of seeds $k \\ge 2$ whose first $k$ per-seed differences give $|t| \\ge 2$, or `None` if none do. Treat equal, non-zero differences as decisive.",
+     "widget": {
+      "kind": "code",
+      "language": "python",
+      "starter": "import numpy as np\n\n\ndef seeds_to_decide(diffs_by_seed):\n    # the smallest k >= 2 for which the first k per-seed differences give |t| >= 2,\n    # t = mean / (sd / sqrt(k)) with the sample sd; None if no k does\n    ...\n",
+      "solution": "import numpy as np\n\n\ndef seeds_to_decide(diffs_by_seed):\n    d = np.asarray(diffs_by_seed, dtype=float)\n    for k in range(2, len(d) + 1):\n        x = d[:k]\n        sd = x.std(ddof=1)\n        if sd == 0:\n            if x.mean() != 0:\n                return k\n            continue\n        if abs(x.mean()) / (sd / np.sqrt(k)) >= 2:\n            return k\n    return None\n",
+      "examples": [
+       {
+        "call": "seeds_to_decide([0.01, 0.012, 0.008])",
+        "compare": "equal",
+        "expect": "2"
+       }
+      ],
+      "tests": [
+       {
+        "call": "seeds_to_decide([0.01, 0.012, 0.008])",
+        "compare": "equal",
+        "expect": "2"
+       },
+       {
+        "call": "seeds_to_decide([0.004, -0.002, 0.006, 0.003, 0.005])",
+        "compare": "equal",
+        "expect": "5"
+       },
+       {
+        "call": "seeds_to_decide([0.01, -0.01, 0.01, -0.01])",
+        "compare": "equal",
+        "expect": "None"
+       },
+       {
+        "call": "seeds_to_decide([0.003, 0.003, 0.003])",
+        "compare": "equal",
+        "expect": "2"
+       },
+       {
+        "call": "seeds_to_decide([-0.002, 0.001, -0.004, -0.003, -0.003, -0.002])",
+        "compare": "equal",
+        "expect": "5"
+       },
+       {
+        "call": "seeds_to_decide([0.02])",
+        "compare": "equal",
+        "expect": "None"
+       }
+      ],
+      "how": "Submit runs 6 hidden tests on planted lists: a quick decision, one that needs more seeds, one that never decides, equal differences, a negative effect, and a single seed. Results are compared exactly.",
+      "mutants": [
+       {
+        "source": "import numpy as np\n\n\ndef seeds_to_decide(diffs_by_seed):\n    d = np.asarray(diffs_by_seed, dtype=float)\n    for k in range(2, len(d) + 1):\n        x = d[:k]\n        sd = x.std()\n        if sd == 0:\n            if x.mean() != 0:\n                return k\n            continue\n        if abs(x.mean()) / (sd / np.sqrt(k)) >= 2:\n            return k\n    return None\n",
+        "test": 5,
+        "symptom": "Uses the sd that divides by k, which decides too early."
+       },
+       {
+        "source": "import numpy as np\n\n\ndef seeds_to_decide(diffs_by_seed):\n    d = np.asarray(diffs_by_seed, dtype=float)\n    for k in range(2, len(d) + 1):\n        x = d[:k]\n        sd = x.std(ddof=1)\n        if sd == 0:\n            if x.mean() != 0:\n                return k\n            continue\n        if abs(x.mean()) / sd >= 2:\n            return k\n    return None\n",
+        "test": 2,
+        "symptom": "Forgets the square root of k in the standard error."
+       },
+       {
+        "source": "import numpy as np\n\n\ndef seeds_to_decide(diffs_by_seed):\n    d = np.asarray(diffs_by_seed, dtype=float)\n    for k in range(2, len(d) + 1):\n        x = d[:k]\n        sd = x.std(ddof=1)\n        if sd == 0:\n            if x.mean() != 0:\n                return k\n            continue\n        if x.mean() / (sd / np.sqrt(k)) >= 2:\n            return k\n    return None\n",
+        "test": 5,
+        "symptom": "Tests only a positive effect, missing a negative one."
+       }
+      ]
+     },
+     "feedback": {
+      "correct": "That is the colleague's rule: seeds added one at a time until $|t| \\ge 2$.",
+      "generic": "Not yet. Check the sd, the root of $k$ and the sign.",
+      "byKey": {
+       "test-2": "The second list decides at the wrong $k$. Divide the sample sd by $\\sqrt{k}$ for the standard error.",
+       "test-5": "The negative list decides at the wrong $k$. Compare $|t|$ with 2, and use the sample sd, `ddof=1`."
+      }
+     },
+     "explain": {
+      "text": "The loop tests $|t|$ after every new seed and stops at the first crossing. Test 1 stops at 2 seeds with $t = 11$, yet the two-sided 5% bar for 2 seeds is 12.7."
      }
-    ],
-    "tests": [
-     {
-      "call": "seeds_to_decide([0.01, 0.012, 0.008])",
-      "compare": "equal",
-      "expect": "2"
+    },
+    {
+     "question": "The colleague means the rule as a 5% test of whether the gap is real. What should they do instead?",
+     "widget": {
+      "kind": "choice",
+      "layout": "stack",
+      "options": [
+       {
+        "id": "fixed",
+        "text": "Fix $k$ before looking, then compare $|t|$ once with the $t$ quantile for $k - 1$ degrees of freedom: 2.36 at $k = 8$.",
+        "correct": true
+       },
+       {
+        "id": "keep",
+        "text": "Keep the rule: a bar of 2 is the two-sided 5% test.",
+        "why": "Only for many seeds, and only for one look. At $k = 2$ the 5% bar is 12.7, and every extra look is another chance to cross by luck."
+       },
+       {
+        "id": "per-k",
+        "text": "Keep stopping at the first crossing, but use the $t$ quantile for $k - 1$ degrees of freedom at each $k$.",
+        "why": "Each look is then a 5% test, but seven looks are not: with no true gap it stops in about 18% of runs of up to 8 seeds."
+       },
+       {
+        "id": "more",
+        "text": "Keep adding seeds past 8 until $|t| \\ge 2$, however many it takes.",
+        "why": "More looks give more chances to cross by luck: with no true gap, an unlimited run crosses 2 sooner or later."
+       }
+      ]
      },
-     {
-      "call": "seeds_to_decide([0.004, -0.002, 0.006, 0.003, 0.005])",
-      "compare": "equal",
-      "expect": "5"
+     "feedback": {
+      "correct": "One test at a $k$ fixed in advance: then 5% means 5%.",
+      "generic": "Not quite. Ask how often each rule stops when the two models are equal.",
+      "byKey": {
+       "keep": "With no true gap the rule \"decides\" in about 44% of runs of up to 8 seeds, not 5%."
+      }
      },
-     {
-      "call": "seeds_to_decide([0.01, -0.01, 0.01, -0.01])",
-      "compare": "equal",
-      "expect": "None"
-     },
-     {
-      "call": "seeds_to_decide([0.003, 0.003, 0.003])",
-      "compare": "equal",
-      "expect": "2"
-     },
-     {
-      "call": "seeds_to_decide([-0.002, 0.001, -0.004, -0.003, -0.003, -0.002])",
-      "compare": "equal",
-      "expect": "5"
-     },
-     {
-      "call": "seeds_to_decide([0.02])",
-      "compare": "equal",
-      "expect": "None"
+     "explain": {
+      "text": "Stopping at the first $|t| \\ge 2$ is optional stopping: with no true gap it \"decides\" in about 44% of runs of up to 8 seeds. One test at a fixed $k$ with its own $t$ quantile keeps the false alarms at 5%. Choose $k$ in advance from a planning calculation, as l12 does."
      }
-    ],
-    "how": "Submit runs 6 hidden tests on planted lists: a quick decision, one that needs more seeds, one that never decides, equal differences, a negative effect, and a single seed. Results are compared exactly.",
-    "mutants": [
-     {
-      "source": "import numpy as np\n\n\ndef seeds_to_decide(diffs_by_seed):\n    d = np.asarray(diffs_by_seed, dtype=float)\n    for k in range(2, len(d) + 1):\n        x = d[:k]\n        sd = x.std()\n        if sd == 0:\n            if x.mean() != 0:\n                return k\n            continue\n        if abs(x.mean()) / (sd / np.sqrt(k)) >= 2:\n            return k\n    return None\n",
-      "test": 5,
-      "symptom": "Uses the sd that divides by k, which decides too early."
-     },
-     {
-      "source": "import numpy as np\n\n\ndef seeds_to_decide(diffs_by_seed):\n    d = np.asarray(diffs_by_seed, dtype=float)\n    for k in range(2, len(d) + 1):\n        x = d[:k]\n        sd = x.std(ddof=1)\n        if sd == 0:\n            if x.mean() != 0:\n                return k\n            continue\n        if abs(x.mean()) / sd >= 2:\n            return k\n    return None\n",
-      "test": 2,
-      "symptom": "Forgets the square root of k in the standard error."
-     },
-     {
-      "source": "import numpy as np\n\n\ndef seeds_to_decide(diffs_by_seed):\n    d = np.asarray(diffs_by_seed, dtype=float)\n    for k in range(2, len(d) + 1):\n        x = d[:k]\n        sd = x.std(ddof=1)\n        if sd == 0:\n            if x.mean() != 0:\n                return k\n            continue\n        if x.mean() / (sd / np.sqrt(k)) >= 2:\n            return k\n    return None\n",
-      "test": 5,
-      "symptom": "Tests only a positive effect, missing a negative one."
-     }
-    ]
-   },
-   "feedback": {
-    "correct": "Seeds added one at a time until the evidence decides.",
-    "generic": "Not yet. Check the sd, the root of $k$ and the sign.",
-    "byKey": {
-     "test-2": "The second list decides at the wrong $k$. Divide the sample sd by $\\sqrt{k}$ for the standard error.",
-     "test-5": "The negative list decides at the wrong $k$. Compare $|t|$ with 2, and use the sample sd, `ddof=1`."
     }
-   },
-   "explain": {
-    "text": "Adding seeds until $|t| \\ge 2$ is a sequential test, so in practice fix the maximum in advance. The function answers \"how many seeds?\" with the evidence in hand."
-   }
+   ]
   },
   {
    "id": "h3-case-order",

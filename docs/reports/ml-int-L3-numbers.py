@@ -292,12 +292,15 @@ import warnings  # noqa: E402
 warnings.filterwarnings('ignore')
 nw = nm = 0
 for fid, doc in lv.files.items():
+    units = []
     for u in doc.get('screens', []) + doc.get('items', []):
+        units.append((u, f'{fid} {u.get("title") or u.get("id")}'))
+        units.extend((pt, f'{fid} {u.get("id")}-p{j + 1}') for j, pt in enumerate(u.get('parts', [])))     # code widgets inside follow-up parts (homework-3 h2)
+    for u, lab_ in units:
         w = u.get('widget') or {}
         if w.get('kind') != 'code':
             continue
         nw += 1
-        lab_ = f'{fid} {u.get("title") or u.get("id")}'
         lv.claim(first_fail(w, w['solution']) == 0, f'{lab_}: model solution passes {len(w["tests"])} tests')
         lv.claim(first_fail(w, w['starter']) != 0, f'{lab_}: starter fails')
         lv.claim(len(w.get('mutants', [])) >= 2, f'{lab_}: at least two mutants')
@@ -441,6 +444,31 @@ lv.slip(PR, pp(2, 2), 'no-square', ('printed', math.ceil(2 * 0.00165 / 0.0014)),
 lv.slip(PR, pp(2, 2), 'round-down', ('printed', math.floor((2 * 0.00165 / 0.0014) ** 2)), ('unrounded', math.floor(need2)))
 lv.slip(PR, pp(2, 3), 'two', ('printed', 6), ('unrounded', k2))
 lv.slip(PR, pp(2, 3), 'first-bar', ('printed', math.ceil((2.571 * 0.00165 / 0.0014) ** 2)), ('unrounded', math.ceil((float(stats.t.ppf(0.975, 5)) * s_A / float(gm)) ** 2)))
+
+# homework-3 h2 (concept audit fix pass, finding 14): the naive rule "add seeds until |t| >= 2" against one test at a fixed k
+hw2 = lv.files['homework-3']['items'][1]
+w2 = hw2['parts'][0]['widget']
+t_test1 = (0.01 + 0.012) / 2 / (_st.stdev([0.01, 0.012]) / math.sqrt(2))
+lv.claim(eval(w2['tests'][0]['expect']) == 2 and round(t_test1, 6) == 11.0, f'h2 test 1 stops at 2 seeds with t = {t_test1:.4f}', covers=[11, 2])
+q1, q7 = float(stats.t.ppf(0.975, 1)), float(stats.t.ppf(0.975, 7))
+lv.claim(round(q1, 1) == 12.7 and round(q7, 2) == 2.36 and t_test1 < q1, f'h2: two-sided 5% bars {q1:.3f} for 2 seeds and {q7:.4f} for 8; test 1 does not clear its own bar', covers=[12.7, 2.36, 8])
+_r = np.random.default_rng(20261201)
+_D = _r.standard_normal((200_000, 8))
+_tk = {k: np.abs(_D[:, :k].mean(1)) / (_D[:, :k].std(1, ddof=1) / math.sqrt(k)) for k in range(2, 9)}
+naive = np.any([_tk[k] >= 2 for k in range(2, 9)], axis=0).mean()
+perk = np.any([_tk[k] >= stats.t.ppf(0.975, k - 1) for k in range(2, 9)], axis=0).mean()
+fixed = (_tk[8] >= q7).mean()
+lv.claim(round(naive, 2) == 0.44 and round(perk, 2) == 0.18 and round(fixed, 2) == 0.05,
+         f'h2 with no true gap, 200,000 runs of up to 8 seeds: the naive rule stops in {naive:.4f}, a per-k t quantile in {perk:.4f}, one test at k = 8 in {fixed:.4f}', covers=[0.44, 0.18, 0.05])
+
+# l9 s6 and l11 s8 (finding 10): scikit-learn's boosting turns early stopping on above 10,000 rows, so the main panel stops early and the small one runs 200 rounds
+_es = {n_: HistGradientBoostingRegressor(max_iter=3, random_state=0).fit(_r.standard_normal((n_, 2)), _r.standard_normal(n_)).do_early_stopping_ for n_ in (10_000, 10_001)}
+_Xm, _ym, _ = panel('A', 0)
+_hm = HistGradientBoostingRegressor(max_iter=200, learning_rate=0.05, max_leaf_nodes=15, random_state=0).fit(_Xm[:350].reshape(-1, 8), _ym[:350].ravel())
+_Xs, _ys, _ = panel('B', 0, 20, 200)
+_hs = HistGradientBoostingRegressor(max_iter=200, learning_rate=0.05, max_leaf_nodes=15, random_state=0).fit(_Xs[:140].reshape(-1, 8), _ys[:140].ravel())
+lv.claim(_es == {10_000: False, 10_001: True} and _hm.do_early_stopping_ and _hm.n_iter_ < 200 and not _hs.do_early_stopping_ and _hs.n_iter_ == 200,
+         f'boosting early stopping: off at 10,000 rows, on at 10,001; main panel (35,000 rows) stops at {_hm.n_iter_} rounds, small panel (2,800 rows) runs {_hs.n_iter_}', covers=[10000, 200])
 print(f'code widgets {nw}, mutants {nm}')
 lv.check_wrongs()
 lv.report()

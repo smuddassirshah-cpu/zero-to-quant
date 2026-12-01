@@ -204,7 +204,7 @@
     "dl-quickfire"
    ],
    "pace": 60,
-   "prose": "A ReLU layer has fan-in 512. He initialisation keeps the variance of activations steady from layer to layer.",
+   "prose": "A ReLU layer has fan-in 512. He initialisation keeps the variance of the pre-activations steady from layer to layer.",
    "canvas": {
     "kind": "table",
     "params": {
@@ -272,7 +272,7 @@
     }
    },
    "explain": {
-    "text": "A ReLU passes about half the variance, so He uses $2/512$, an sd of $0.0625$. The spoken sentence: variance two over fan-in, because ReLU halves it."
+    "text": "A ReLU keeps half the mean square of an input symmetric about zero, so He uses $2/512$, an sd of $0.0625$. The spoken sentence: variance two over fan-in, because a ReLU halves the mean square."
    }
   },
   {
@@ -653,7 +653,7 @@
      {
       "id": "leak",
       "text": "The labels leak into the inputs of the model.",
-      "why": "A leak makes the loss too low, not too high."
+      "why": "A leak cannot act before the first update, and once learnt it makes the loss too low, not too high."
      }
     ]
    },
@@ -693,7 +693,7 @@
     "dl-quickfire"
    ],
    "pace": 90,
-   "prose": "The interviewer goes on: \"Your loss starts at 0.01 for 65 classes. What is wrong?\"",
+   "prose": "The interviewer goes on: \"A few hundred steps in, your character model with 65 classes shows a loss of 0.03, on training and validation data alike. What is wrong?\"",
    "question": "Select all that apply.",
    "widget": {
     "kind": "multi",
@@ -716,20 +716,20 @@
      },
      {
       "id": "good",
-      "text": "Nothing: the model is simply very good at the start.",
-      "why": "An untrained model cannot beat uniform guessing by that much: it should start near $4.1744$."
+      "text": "Nothing: the model is simply very good already.",
+      "why": "Held-out text is not that predictable: no honest character model gets near 0.03 on validation data."
      },
      {
       "id": "lr",
       "text": "The learning rate is too low.",
-      "why": "Step 0 is before any update, so the rate plays no part."
+      "why": "A low rate slows the fall. It cannot make a loss too good."
      }
     ]
    },
    "hints": [
     {
      "rung": "nudge",
-     "text": "A loss of 0.01 means near-certain right answers before training."
+     "text": "A loss of 0.03 means near-certain right answers, even on held-out text."
     },
     {
      "rung": "point",
@@ -742,13 +742,13 @@
    ],
    "feedback": {
     "correct": "Each one makes the loss look far too good.",
-    "generic": "Not quite. Ask how an untrained model could look certain.",
+    "generic": "Not quite. Ask how a model could look certain on held-out text.",
     "byKey": {
-     "good": "An untrained model sits near uniform, about $\\ln 65$."
+     "good": "Held-out text cannot be predicted that well, so a loss of 0.03 there means a bug."
     }
    },
    "explain": {
-    "text": "A starting loss far below $\\ln V$ means the model can see the answer or the loss is mis-computed. Check the inputs for the target, the mask, and the reduction axis."
+    "text": "A loss far below what the text allows means the model can see the answer or the loss is mis-computed. A leak or a missing mask needs a few updates to show, while a wrong reduction shows from step 0. Check the inputs for the target, the mask, and the reduction axis."
    }
   },
   {
@@ -804,7 +804,7 @@
       "expect": "False"
      }
     ],
-    "how": "Submit runs 6 hidden tests. Test 1 uses uniform logits over 65 classes and expects $\\ln 65$ twice and no flag. Test 2 is a small hand case, test 3 a planted leak that must be flagged, test 4 a logit of 800, and test 5 the expected value for 27 classes. Test 6 has nearly uniform logits and no flag. Numbers are compared to $10^{-9}$ relative.",
+    "how": "Submit runs 6 hidden tests. Test 1 uses uniform logits over 65 classes and expects $\\ln 65$ twice and no flag. Test 2 is a small hand case, test 3 confident, correct logits whose tiny loss must be flagged, test 4 a logit of 800, and test 5 the expected value for 27 classes. Test 6 has nearly uniform logits and no flag. Numbers are compared to $10^{-9}$ relative.",
     "mutants": [
      {
       "source": "import numpy as np\n\n\ndef sanity_checks(logits, targets):\n    z = np.asarray(logits, dtype=float)\n    t = np.asarray(targets)\n    expected = float(np.log(len(z)))\n    m = z.max(axis=1, keepdims=True)\n    lse = m[:, 0] + np.log(np.exp(z - m).sum(axis=1))\n    actual = float(np.mean(lse - z[np.arange(len(t)), t]))\n    flag = abs(actual - expected) > 0.5 * expected\n    return expected, actual, flag\n",
@@ -824,7 +824,7 @@
      {
       "source": "import numpy as np\n\n\ndef sanity_checks(logits, targets):\n    z = np.asarray(logits, dtype=float)\n    t = np.asarray(targets)\n    expected = float(np.log(z.shape[1]))\n    m = z.max(axis=1, keepdims=True)\n    lse = m[:, 0] + np.log(np.exp(z - m).sum(axis=1))\n    actual = float(np.mean(lse - z[np.arange(len(t)), t]))\n    flag = actual > 1.5 * expected\n    return expected, actual, flag\n",
       "test": 3,
-      "symptom": "Flags only a loss that is too high, so a leak passes."
+      "symptom": "Flags only a loss that is too high, so a loss that is too low passes."
      },
      {
       "source": "import numpy as np\n\n\ndef sanity_checks(logits, targets):\n    z = np.asarray(logits, dtype=float)\n    t = np.asarray(targets)\n    expected = float(np.log(z.shape[1]))\n    lse = np.log(np.exp(z).sum(axis=1))\n    actual = float(np.mean(lse - z[np.arange(len(t)), t]))\n    flag = abs(actual - expected) > 0.5 * expected\n    return expected, actual, flag\n",
@@ -848,11 +848,11 @@
     }
    ],
    "feedback": {
-    "correct": "Uniform logits give exactly $\\ln V$, and the leak is caught.",
+    "correct": "Uniform logits give exactly $\\ln V$, and a loss that is too low is caught.",
     "generic": "Not yet. Check $V$, the log, the mean and the flag.",
     "byKey": {
      "test-1": "Uniform logits over 65 classes should give $4.1744$ for both numbers. Take $V$ from the number of columns, use the natural log, and average the rows.",
-     "test-3": "A planted leak gives a tiny loss, which must be flagged too. Flag a difference either way.",
+     "test-3": "Confident, correct logits give a tiny loss, which must be flagged too. Flag a difference either way.",
      "test-4": "A logit of 800 overflowed. Subtract each row's maximum before exponentiating."
     }
    },
