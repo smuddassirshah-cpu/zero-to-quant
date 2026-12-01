@@ -84,7 +84,7 @@ Read after the first commit of this file (`494a202`): `docs/reviews/review-1.3.m
 | Found by an earlier read only | 0 |
 | Found by both | 0 |
 
-- `review-1.3.md` lists 15 findings on level 4 files: 13 sentence-length notes and 2 on a bare £ in maths. None is conceptual, and all are marked fixed.
+- `review-1.3.md` lists 12 findings on level 4 files: 10 sentence-length notes and 2 on a bare £ in maths. None is conceptual, and all are marked fixed.
 - `review-problems-1.3-c.md` has 2 minor findings on `problems-4` (a loose first part of `p-corner-sprinkler`; freshness of `p-drone-landing` against lesson 16), both structural and both fixed; `problems-5` was read as clean. This audit agrees: neither problem set has a finding here.
 - The author report for level 5 lists the corner values 0.84, 0.72, 0.24, 0 and a grid maximum of 0.88 for `l20` screen 5, without the edge $w_1 = 0$ (finding 7), and "variance $\tfrac{1}{150}$" for `review-5` without the equal-weights slip (finding 3). Its Monte Carlo and SLSQP checks of the keys agree with the script here.
 - All 8 `wrong` findings are new to every earlier read (2 serious, 6 minor). Under the convergence rule (at most one new `wrong` per three levels) these two levels do not close on this round.
