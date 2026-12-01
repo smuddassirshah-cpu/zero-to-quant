@@ -227,7 +227,7 @@ xb = np.array([[1.7, -0.3, 4.0]])
 bn = 2.0 * (xb - xb.mean(0)) / np.sqrt(xb.var(0) + 1e-5) + 0.7
 check(np.allclose(bn, 0.7), 'l4 s6: batch norm on a batch of one outputs beta')
 
-# l4 s9: "Your loss starts at 0.01 for 65 classes": keyed causes include a label leak and a missing causal mask.
+# l4 s9: "A few hundred steps in ... a loss of 0.03 for 65 classes, train and validation alike": keys leak, mask, axis.
 V = 65
 def step0_loss_with_leak(seed):
     r_ = np.random.default_rng(seed)
@@ -274,6 +274,13 @@ tl = train_leak()
 print(f'     l4 s9: leaky MLP after 600 full-batch steps: loss {tl:.4f}')
 check(tl < 0.05, 'l4 s9 corrected: with the leak the loss falls to near 0 within 600 steps, far below any honest model')
 check(abs(math.log(65) / 65 - 0.064) < 0.001, 'l4 s9 options[2]: dividing the mean loss by V as well prints ln 65 / 65 = 0.064 at step 0')
+# l4 s9 figure (fix-pass read finding 1): an honest char model a few hundred steps in sits near 2.0 to 2.5 nats and never
+# below the entropy of English, about 0.7 nats a character (Shannon 1951). Key axis prints true / V; 0.03 needs a true 1.95,
+# inside that range, while 0.01 would need 0.65, below the floor. Leak and mask reach any value down to near 0 (tl above).
+honest_lo, honest_hi, floor_ = 2.0, 2.5, 0.7
+check(round(honest_lo / V, 2) == 0.03 and 0.03 * V < honest_hi and 0.01 * V < floor_ < 0.03 * V and tl < 0.03,
+      'l4 s9: a printed 0.03 is reachable by every key (axis: 1.95 / 65; leak and mask: trained loss below it), 0.01 is not reachable by axis')
+check(math.exp(-0.03) > 0.97 and 0.03 < floor_, 'l4 s9 good / hint: 0.03 nats is p = 0.97 a character, far below what held-out text allows')
 
 # ------------------------------------------------------------------ l5: stable softmax
 with np.errstate(all='ignore'):
