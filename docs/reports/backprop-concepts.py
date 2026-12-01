@@ -97,20 +97,31 @@ for n_in in (10, 1000):
         nodes += 1
     check(f"l4 backward/forward operation ratio stays small, {n_in} inputs", bwd_ops / fwd_ops <= 4, f"{bwd_ops / fwd_ops:.2f}")
 
-# homework-1 items[3]: the question promises "Each name appears once in a spec", so a solution that assigns a leaf's
-# gradient is correct under the promise.  The hidden tests must then accept it.
+# homework-1 items[3] (fix pass, Finding 1): hidden test 6 uses x three times, so the question now says a name may
+# appear more than once and its gradient is the sum of its shares.  The model solution (which adds) passes all six
+# tests; a solution that assigns a leaf's gradient, right only under the old "appears once" promise, fails test 6.
 w = code_widget(HW1, "items")[1]
-assign_ns = {}
-exec(w["solution"].replace("grads[node] += g", "grads[node] = g"), assign_ns)
-promised = "appears once" in next(i for i in HW1["items"] if i.get("widget") is w)["question"]
-ok_all = True
-for t in w["tests"]:
-    got = eval(t["call"], assign_ns)
-    want = eval(t["expect"]) if isinstance(t["expect"], str) else t["expect"]
-    if any(not math.isclose(got[k], want[k], rel_tol=1e-9, abs_tol=1e-12) for k in want):
-        ok_all = False
-check("homework-1 grad_of: a solution that is right when each name appears once passes the hidden tests",
-      (not promised) or ok_all, "test 6 uses x three times, against the question's promise")
+q_hw1 = next(i for i in HW1["items"] if i.get("widget") is w)["question"]
+
+
+def hw1_results(src):
+    env = {}
+    exec(src, env)
+    res = []
+    for t in w["tests"]:
+        got = eval(t["call"], env)
+        want = eval(t["expect"]) if isinstance(t["expect"], str) else t["expect"]
+        res.append(all(math.isclose(got[k], want[k], rel_tol=1e-9, abs_tol=1e-12) for k in want))
+    return res
+
+
+model_res = hw1_results(w["solution"])
+assign_res = hw1_results(w["solution"].replace("grads[node] += g", "grads[node] = g"))
+check("homework-1 grad_of: the question allows a name more than once and asks for the sum of its shares; the model "
+      "solution passes all six tests and a solution written to 'each name once' fails only test 6",
+      "appears once" not in q_hw1 and "more than once" in q_hw1 and "sum of the shares" in q_hw1
+      and all(model_res) and assign_res == [True] * 5 + [False],
+      f"model {model_res}, assign {assign_res}")
 
 # ================================================================== level 2
 a, b, c, f = V2(1.5), V2(-2.0), V2(4.0), V2(-3.0)
@@ -141,8 +152,10 @@ try:
     deep_ok = True
 except RecursionError:
     deep_ok = False
-check("l8 s[3] explain: the level 2 backward() runs a chain of ten thousand boxes", deep_ok,
-      "RecursionError at CPython's default limit of 1000" if not deep_ok else "")
+check("l8 s[3] explain (fix pass, Finding 6): the level 2 recursive backward() stops with a RecursionError on a chain "
+      "of ten thousand boxes, as the explain now says",
+      (not deep_ok) and "RecursionError" in L8["screens"][3]["explain"]["text"],
+      "RecursionError at CPython's default limit of 1000" if not deep_ok else "the chain ran")
 
 # ================================================================== level 3
 m = MLP(2, [3, 1], seed=42)
@@ -187,8 +200,13 @@ hid2 = [abs(v) for x in X4 for v in hidden_and_out(m2, x)[0]]
 check("l11 s[4] eta 2.0 jumps to 8.0 and stays", close(l2[1], 8.0, 1e-4) and close(l2[50], 8.0, 1e-4))
 check("l11 s[4]/quiz[2]: at eta 2.0 the output unit saturates and two points are wrong by 2",
       min(abs(o) for o in outs2) > 0.999 and sorted(round(abs(o - t)) for o, t in zip(outs2, Y4)) == [0, 0, 2, 2])
-check("l11 s[4] options[2].why and quiz[2]: at eta 2.0 EVERY unit saturates (every tanh, every neuron far from 0)",
-      min(hid2) > 0.9, f"smallest hidden |h| is {min(hid2):.3f}; {sum(1 for v in hid2 if v < 0.9)} of 12 hidden outputs are below 0.9")
+lines_eta2 = [L11["screens"][4]["widget"]["options"][2]["why"], L11["screens"][4]["explain"]["text"],
+              L11["quiz"][2]["widget"]["options"][0]["text"], L11["quiz"][2]["explain"]["text"]]
+check("l11 s[4] options[2].why and quiz[2] (fix pass, Finding 3): at eta 2.0 not every hidden unit saturates, and the "
+      "lines name the output unit, not every unit",
+      min(hid2) < 0.9 and all("output" in s_ for s_ in lines_eta2)
+      and not any(p_ in s_ for s_ in lines_eta2 for p_ in ("every unit", "every tanh", "every neuron")),
+      f"smallest hidden |h| is {min(hid2):.3f}; {sum(1 for v in hid2 if v < 0.9)} of 12 hidden outputs are below 0.9")
 
 
 def train_no_reset(model, steps, lr):
@@ -213,12 +231,16 @@ satn = [abs(v) for x in X4 for v in hidden_and_out(mn, x)[0]]
 check("l11 s[5] no reset: every hidden unit saturates", min(satn) > 0.99)
 finals = [train_no_reset(MLP(2, [3, 1], seed=s), 200, 0.05)[-1] for s in range(40)]
 near2 = sum(1 for v in finals if abs(v - 2) < 0.1)
-check("l11 s[5] explain: from some other seeds the no-reset loop sticks near a loss of 2", near2 >= 1,
+check("l11 s[5]: from some seeds the no-reset loop sticks near a loss of 2", near2 >= 1,
       f"{near2} of 40 seeds end within 0.1 of 2")
 right = [train(MLP(2, [3, 1], seed=s), X4, Y4, 200, 0.05)[-1] for s in range(40)]
 zero_bug, stuck_bug, stuck_ok = sum(1 for v in finals if v < 1e-3), sum(1 for v in finals if v >= 2), sum(1 for v in right if v >= 2)
-check("l11 s[5] explain, fb.correct: without the reset 'a zero here is luck' (the loop reaches 0 from a minority of seeds)",
-      zero_bug < 20, f"no reset: {zero_bug} of 40 seeds reach 0 and {stuck_bug} end at 2 or more; the correct loop ends at 2 or more from {stuck_ok}")
+s5_text = L11["screens"][5]["explain"]["text"] + " " + L11["screens"][5]["feedback"]["correct"]
+check("l11 s[5] explain, fb.correct (fix pass, Finding 4): from seeds 0 to 39 the no-reset loop ends at 2 or more nine "
+      "times against the correct loop's three, and the lines no longer call a zero luck",
+      zero_bug > 20 and stuck_bug == 9 and stuck_ok == 3 and "luck" not in s5_text
+      and "seeds 0 to 39" in s5_text and "nine times" in s5_text and "three" in s5_text,
+      f"no reset: {zero_bug} of 40 seeds reach 0 and {stuck_bug} end at 2 or more; the correct loop ends at 2 or more from {stuck_ok}")
 
 # l10 s[0], s[6]: no single tanh neuron beats a loss of 4 on the XOR points, and it attains 4 at output 0
 rg = np.random.default_rng(0)
@@ -308,14 +330,20 @@ pts = {1e-8: (-8.4198, -8.4198), 1e-10: (-6.798, -6.3597), 1e-5: (-5.4396, -10.8
 check("l12 s[3] canvas points at 1e-5, 1e-8, 1e-10 (log10 of the forward and central errors)",
       all(close(math.log10(abs(fwd(h) - true)), a_, 0.01) and close(math.log10(abs(cen(h) - true)), b_, 0.01) for h, (a_, b_) in pts.items()))
 
-# l12 s[7]: the kink.  On it the central difference is 0.5; the lesson says the trouble is a check that lands
-# "exactly" on the kink (l16 s[6] options[1].why: "A kink matters only if a check lands on it").
+# l12 s[7]: the kink.  On it the central difference is 0.5; the audit found "exactly on the kink" too narrow (any
+# point within h straddles it), and the fix pass wrote "within $h$" in l12 s[7] and l16 s[6] options[1].why.
 relu = lambda v: max(0.0, v)
 hk = 0.001
 check("l12 s[7] central difference of max(0, x) at 0 with h = 0.001 is 0.5", (relu(hk) - relu(-hk)) / (2 * hk) == 0.5)
 off = [(relu(x0 + hk) - relu(x0 - hk)) / (2 * hk) for x0 in (0.0005, -0.0005)]
-check("l12 s[7] explain: only a point exactly on the kink fails; a point off it (here h/2 away) checks against slope 1 or 0",
-      close(off[0], 1.0, 1e-9) and close(off[1], 0.0, 1e-9), f"central differences {off[0]:.2f} and {off[1]:.2f}: any point within h straddles the kink")
+edge = (relu(hk + hk) - relu(hk - hk)) / (2 * hk)          # exactly h away: no longer straddles
+L16 = load("l16-a-small-array-autograd")
+kink_lines = [L12["screens"][7]["explain"]["text"], L16["screens"][6]["widget"]["options"][1]["why"]]
+check("l12 s[7] explain, l16 s[6] options[1].why (fix pass, Finding 5): a point within h of the kink (here h/2 away) "
+      "straddles it and fails against either slope; at h away it checks; the lines say 'within $h$'",
+      close(off[0], 0.75, 1e-9) and close(off[1], 0.25, 1e-9) and close(edge, 1.0, 1e-9)
+      and all("within $h$" in s_ for s_ in kink_lines) and "exactly" not in kink_lines[0],
+      f"central differences {off[0]:.2f} and {off[1]:.2f} at +-h/2, {edge:.2f} at h")
 
 # l12 s[5], quiz[2]: the course network's check at four steps
 vals = {h: check_gradients(MLP(2, [3, 1], seed=42), X4, Y4, h) for h in (1e-1, 1e-2, 1e-4, 1e-6)}
@@ -552,7 +580,7 @@ Pz.relu().sum().backward()
 check("autograd.py relu passes slope 0 at exactly 0 (as l15 s[7] states)", Pz.grad.tolist() == [0.0, 1.0])
 
 # l12 s[4] against l16 summary.formula: the per-parameter relative error of level 3 and the global relative error of
-# level 4 are presented as one check with one threshold.  They are not: an error in a gradient much smaller than
+# level 4 were presented as one check with one threshold (the fix pass now states the difference).  They differ: an error in a gradient much smaller than
 # the largest one fails the first and passes the second.  Planted bug: a tanh whose slope is doubled, on a path whose
 # gradients are about 1e-8 of the largest.
 def tanh_doubled(x_):
@@ -583,9 +611,18 @@ for i in range(3):
     wb.data[i] = k
     nm = (up - dn) / 2e-5
     per = max(per, abs(wb.grad[i] - nm) / max(abs(wb.grad[i]), abs(nm), 1e-12))
-check("l16 summary: a check that passes below 1e-6 certifies each parameter's gradient, as level 3's relative error does",
-      not (glob < 1e-6 and per > 1e-2),
-      f"gradient of wb wrong by a factor of 2: grad_check (global) {glob:.1e} passes, level 3's per-parameter error {per:.2f} fails")
+alone = ag.grad_check(f_bug, [wb])
+L13 = load("l13-backward-through-a-product")
+note16 = L16["summary"]["formula"]["note"]
+gc_lines = [L13["screens"][5]["explain"]["text"], L16["screens"][10]["explain"]["text"]]
+check("l16 summary, s[10], l13 s[5] (fix pass, Finding 2): the global error passes a gradient wrong by a factor of 2 that "
+      "is 1e-8 of the largest, level 3's per-parameter error and grad_check on that parameter alone catch it, and the "
+      "lessons say so",
+      glob < 1e-6 and per > 1e-2 and alone > 1e-2
+      and "on its own" in note16 and "level 3" in gc_lines[0] and "global relative error" in gc_lines[0]
+      and "level 3" in gc_lines[1] and "of its own" in gc_lines[1],
+      f"gradient of wb wrong by a factor of 2: grad_check (global) {glob:.1e} passes, level 3's per-parameter error "
+      f"{per:.2f} and grad_check on wb alone {alone:.2f} fail")
 
 # autograd.py: Tensor(data) aliases a float64 array, so sgd_step changes the caller's array (noted, not a content claim)
 raw = np.ones(3)
