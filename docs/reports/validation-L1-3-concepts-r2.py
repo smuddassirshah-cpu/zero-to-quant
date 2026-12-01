@@ -432,6 +432,12 @@ _ncol = s[7]["canvas"]["params"]["cols"]
 check("l5.s7.blocked", near(bl, 7.10, 0.006) and has(s[7]["explain"]["text"], "7.10") and s[7]["widget"]["answer"] == _ncol - _tc[-1], f"{bl:.4f}")
 check("l5.s7.later-differs-from-earlier", _ncol - _tc[-1] != _tc[0] - 1 and _tc[0] - 1 in [x["value"] for x in s[7]["widget"]["wrong"]],
       f"fix r2 (standing observation): later training days {_ncol - _tc[-1]}, earlier {_tc[0] - 1}, so counting the wrong side is a slip, not the key")
+_ex = s[7]["explain"]["canvas"]["shade"]
+check("l5.s7.explain-canvas", sorted(int(c[3:]) for c in _ex["test"]["ids"]) == _tc and len(_ex["future"]["ids"]) == s[7]["widget"]["answer"])
+_hl = next(h for h in s[7]["hints"] if h.get("highlight"))["highlight"]
+check("fix.l5.s7.reveal-matches-block", sorted(int(c[3:]) for c in _ex["future"]["ids"]) == sorted(int(c[3:]) for c in _hl) == list(range(_tc[-1] + 1, _ncol + 1))
+      and "caption" not in s[7]["explain"]["canvas"],
+      f"fix-pass read R1: reveal shades test days {_tc} and future days {_tc[-1] + 1} to {_ncol}, as the hint highlight")
 Xp, yp = ns5["make_vol"](7, phi=0.0)
 a0, b0 = ns5["shuffled_vs_ordered"](Xp, yp, 0)
 check("l5.s5.no-memory", near(a0, 2.56, 0.006) and near(b0, 2.62, 0.006) and near(b0 / a0 - 1, 0.02, 0.006) and near(ns5["autocorr"](yp, 1), -0.004, 0.0006))
@@ -878,7 +884,7 @@ fx = J("l7-purging")["screens"][7]["explain"]["text"]
 check("fix.l7.s7.nine-rows", has(fx, "and no embargo, purged and unpurged scores are identical, 4.9685", "59 rows after the block", "ours covered 9 rows")
       and rows_5day == 4 <= (5 - 1) + 5 == 9 < len([i for i in range(100, 200) if i - 19 <= 99]) == 19, "purge 4 plus embargo 5 rows after each block")
 fx = J("l12-too-many-models")["screens"][7]["prose"]
-check("fix.l12.s7.rule-runs-high", has(fx, "averages less than", "over two fifths for 3 tries", "about a fifth for 40")
+check("fix.l12.s7.rule-runs-high", has(fx, "averages less than", "over two fifths below it for 3 tries", "about a fifth below it for 40")
       and under[3] > 0.4 and near(under[40], 0.2, 0.025) and all(u > 0 for u in under.values()), f"3: {under[3]:.3f}, 40: {under[40]:.3f}")
 fx = J("l3-tuning")["screens"][3]["explain"]["text"]
 check("fix.l3.s3.range", has(fx, "about 1.7 to 1.9 times the true noise of the mean") and 1.65 <= ratio <= 1.95, f"{ratio:.3f}")
@@ -895,6 +901,19 @@ check("fix.l10.s7.choice", ok10, "every test with more columns than k: leaky > 0
 w6 = [o for o in J("l6-walking-forward")["screens"][6]["widget"]["options"] if o["id"] == "always"][0]["why"]
 check("fix.l6.s6.fold-7", has(w6, "folds 2 to 7, up to and including the fold that holds the change") and brk_fold == 7
       and all(e < r for e, r in zip(fold_e[1:7], fold_r[1:7])))
+# fix-pass read R2: the reason holds in fold 7 too. Both training windows of folds 2 to 7 end before day 1,000,
+# and on fresh seeds 200 to 259 expanding wins fold 7 more often than chance (42 of 60, binomial p 0.003).
+_spl = list(TimeSeriesSplit(10).split(Xs))
+_w7 = 0
+for _sd in range(200, 260):
+    _X, _y = ns6["make_signals"](_sd)
+    _tr, _te = _spl[6]
+    _m = [np.mean((Ridge(alpha=1.0).fit(_X[t], _y[t]).predict(_X[_te]) - _y[_te]) ** 2) for t in (_tr, _tr[-250:])]
+    _w7 += _m[0] < _m[1]
+from scipy.stats import binomtest
+check("fix.l6.s6.fold-7-reason", has(w6, "All six train only on days before the change, so more data gives steadier coefficients")
+      and all(tr[-1] < 1000 for tr, _ in _spl[1:7]) and binomtest(_w7, 60, alternative="greater").pvalue < 0.01,
+      f"fold 7 trains to day {_spl[6][0][-1]}; expanding wins fold 7 on {_w7} of 60 fresh seeds")
 l5f = J("l5-shuffling-lies")
 check("fix.l5.s10", has(l5f["screens"][10]["explain"]["text"], "let a flexible model copy them, as your volatility model did"))
 check("fix.l5.q-hit.base-rate", has([o for o in l5f["quiz"][1]["widget"]["options"] if o["id"] == "seven"][0]["text"], "7 points better than the base rate")
