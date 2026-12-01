@@ -18,10 +18,13 @@ from scipy.stats import entropy
 if '--n' not in sys.argv:
     sys.argv += ['--n', '60']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fluency_addup import check_addup  # noqa: E402
 from fluency_check import Checker  # noqa: E402
 
 SET = 'fluency-l6-the-extra-bits'
 GAP = 0.003
+ENTROPY_GAP = 0.0035
+ENTROPY_TOL = 0.002
 
 
 def r3(x):
@@ -29,16 +32,22 @@ def r3(x):
 
 
 def shown_route(label, key, terms, tol=0.0015):
-    """The solution prints each term to 3 places; a learner who adds the printed terms must land inside the band."""
-    if abs(sum(r3(t) for t in terms) - key) > tol:
-        ck.fail('%s: printed terms add to %s, key %s' % (label, sum(r3(t) for t in terms), key))
+    """The solution prints each term to 3 places and then their sum, as the template does ({r1 + r2 + r3:dp3}).
+    The printed terms must add exactly to the printed total, and a learner who types that total must land inside the
+    band of the key."""
+    shown = [Decimal(repr(r3(t))).quantize(Decimal('0.001')) for t in terms]
+    printed_total = Decimal(repr(r3(sum(r3(t) for t in terms)))).quantize(Decimal('0.001'))
+    if sum(shown) != printed_total:
+        ck.fail('%s: printed terms %s add to %s but the total prints %s' % (label, shown, sum(shown), printed_total))
+    if abs(float(printed_total) - key) > tol:
+        ck.fail('%s: printed total %s is outside %s of key %s' % (label, printed_total, tol, key))
 
 
-def offered(key, named):
-    """Keep each (id, value) clear of the key and of every earlier slip by GAP, as the set's `when` does."""
+def offered(key, named, gap=GAP):
+    """Keep each (id, value) clear of the key and of every earlier slip by `gap`, as the set's `when` does."""
     out, prev = {}, []
     for sid, v in named:
-        if abs(v - key) > GAP and all(abs(v - u) > GAP for u in prev):
+        if abs(v - key) > gap and all(abs(v - u) > gap for u in prev):
             out[sid] = v
         prev.append(v)
     return out
@@ -60,8 +69,8 @@ def entropy_fam(V):
     p = np.array([x1, x2, 100 - x1 - x2]) / 100
     key = entropy(p, base=2)
     s = -np.log2(p)
-    shown_route('entropy %s' % p, key, p * s)
-    return key, offered(key, [('nats', entropy(p)), ('unweighted', s.mean()), ('summed', s.sum())])
+    shown_route('entropy %s' % p, key, p * s, ENTROPY_TOL)
+    return key, offered(key, [('nats', entropy(p)), ('unweighted', s.mean()), ('summed', s.sum())], ENTROPY_GAP)
 
 
 def cross(V):
@@ -93,7 +102,13 @@ def to_nats(V):
     return d * math.log(2), {'divided': d / math.log(2), 'bits': d}
 
 
-ck = Checker('info')
+class Check(Checker):
+    def check_item(self, set_id, fam, it, derive):
+        check_addup(self, '%s/%s seed %s' % (set_id, fam, it['seed']), it['solution'])
+        return Checker.check_item(self, set_id, fam, it, derive)
+
+
+ck = Check('info')
 ck.add(SET, 'kl-coins', kl_coins)
 ck.add(SET, 'kl-three', kl_three)
 ck.add(SET, 'bits-to-nats', to_nats)

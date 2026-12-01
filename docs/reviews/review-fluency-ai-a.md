@@ -28,3 +28,18 @@ Format: `N. file | JSON path | severity | problem | evidence | exact fix`. Sever
 - Tolerances: every "Give N places" key accepts a learner who rounds to N places. The info KL, cross-entropy and sequence output routes through the printed rounded terms stay inside (worst 0.00141), except item 1.
 - Notation: matches the hosts ($\mathbf{G} = \partial L/\partial \mathbf{Y}$, `keepdims=True`, $p_{r, y_r}$ and $Z_{1,k}$, $D(a \| b)$ in bits with (heads, tails), $\mathbf q \cdot \mathbf k$ and $\sqrt d$). The fee-rate family mirrors l14 screen 9.
 - Voice: no em-dash, no exclamation mark, British spelling, £ for money.
+
+## Fix pass
+
+Each correction recomputed before writing (300 draws per family in the number scripts, which now also run `docs/reports/fluency_addup.py`: every printed `a + b + c = t` span must add exactly; 0 failures on 300 draws per script).
+
+1. FIXED. entropy `tol` 0.002, accept line "within 0.002", the three `when` gaps 0.0035; script `ENTROPY_GAP` 0.0035 and the printed route now checked against 0.002 (worst printed route 0.00171 passes). The slips keep 0.001 tolerance, so no slip window meets the key window (0.002 + 0.001 < 0.0035).
+2. FIXED. entropy, cross-entropy, kl-three, kl-coins print rounded terms with their exact sum (`r1`, `r2`, `r3` lets), then the unrounded key to 4 places. Add-up check in `shown_route` and `check_addup` on every draw.
+3. FIXED. output-row solution[1] is now the exact quotient form, ending `{key:dp3}`.
+4. FIXED. softmax-entry solution[1] ends on `{key:dp4}`.
+5. FIXED. `{zsum:()}` (l15 scores) and `{usum:()}` (l8 noexp).
+6. FIXED. scaled-weight noexp `when` begins `noexp > 0 and noexp < 1 and`; `scaled_weight` in the script has the same guard.
+7. FIXED. scale-a-score byd `tol` 0.006 (key is a whole number at least 0.5 from every byd value, so the key window stays clear).
+8. FIXED. l14 mean slips (row-bias, column-bias, scalar) `tol` 0.004.
+
+Disputed: none. Deferred: none. New file: `docs/reports/fluency_addup.py` (shared add-up check).

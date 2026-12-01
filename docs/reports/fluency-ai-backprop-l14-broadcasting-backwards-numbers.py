@@ -16,6 +16,7 @@ import numpy as np
 if '--n' not in sys.argv:
     sys.argv += ['--n', '60']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fluency_addup import check_addup  # noqa: E402
 from fluency_check import Checker  # noqa: E402
 
 SET = 'fluency-l14-broadcasting-backwards'
@@ -78,6 +79,7 @@ def tup(text):
 
 class Check(Checker):
     def check_item(self, set_id, fam, it, derive):
+        check_addup(self, '%s/%s seed %s' % (set_id, fam, it['seed']), it['solution'])
         if fam != 'broadcast-shape':
             return Checker.check_item(self, set_id, fam, it, derive)
         label = '%s/%s seed %s' % (set_id, fam, it['seed'])

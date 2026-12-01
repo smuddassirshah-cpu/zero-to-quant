@@ -17,6 +17,7 @@ import mpmath as mp
 if '--n' not in sys.argv:
     sys.argv += ['--n', '60']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fluency_addup import check_addup  # noqa: E402
 from fluency_check import Checker  # noqa: E402
 
 mp.mp.dps = 40
@@ -127,7 +128,13 @@ def wrap(f):
     return g
 
 
-ck = Checker('backprop')
+class Check(Checker):
+    def check_item(self, set_id, fam, it, derive):
+        check_addup(self, '%s/%s seed %s' % (set_id, fam, it['seed']), it['solution'])
+        return Checker.check_item(self, set_id, fam, it, derive)
+
+
+ck = Check('backprop')
 ck.add(SET, 'softmax-entry', wrap(softmax_entry))
 ck.add(SET, 'cross-entropy-loss', wrap(loss))
 ck.add(SET, 'gradient-entry', wrap(gradient))

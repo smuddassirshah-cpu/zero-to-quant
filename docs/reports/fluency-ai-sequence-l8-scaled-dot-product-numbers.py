@@ -22,6 +22,7 @@ from sympy.stats import Normal, variance
 if '--n' not in sys.argv:
     sys.argv += ['--n', '60']
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fluency_addup import check_addup  # noqa: E402
 from fluency_check import Checker  # noqa: E402
 
 SET = 'fluency-l8-scaled-dot-product'
@@ -80,7 +81,8 @@ def scaled_weight(V):
     j = int(V['j']) - 1
     key = softmax(s / math.sqrt(m * m))[j]
     tot = sum(u)
-    named = [('unscaled', softmax(s)[j], True), ('noexp', u[j] / tot if tot else 0.0, tot != 0), ('equal', 1 / 3, True)]
+    ok = tot != 0 and 0 < u[j] / tot < 1   # the slip is offered only where it can be a weight
+    named = [('unscaled', softmax(s)[j], True), ('noexp', u[j] / tot if tot else 0.0, ok), ('equal', 1 / 3, True)]
     return key, offered(key, named, 0.0015)
 
 
@@ -104,7 +106,13 @@ def count(V):
     return S.size, {'qd': Q.size, 'kd': K.size, 'out': out.size}
 
 
-ck = Checker('sequence')
+class Check(Checker):
+    def check_item(self, set_id, fam, it, derive):
+        check_addup(self, '%s/%s seed %s' % (set_id, fam, it['seed']), it['solution'])
+        return Checker.check_item(self, set_id, fam, it, derive)
+
+
+ck = Check('sequence')
 ck.add(SET, 'score-spread', spread)
 ck.add(SET, 'scale-a-score', scale)
 ck.add(SET, 'divide-by-d', divide_by_d)
