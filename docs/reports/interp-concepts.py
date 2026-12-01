@@ -211,8 +211,8 @@ extra = np.array(extra)
 check("L2:position-8-is-predictable", losses[:, 8].mean() > 2.3 and extra[:, 8].mean() < 0.05 and abs(extra[:, 9:].mean() - losses[:, 9:].mean()) < 0.01,
       f"loss at position 8: {losses[:, 8].mean():.4f} as built, {extra[:, 8].mean():.4f} with one added positional head; "
       f"second half {extra[:, 9:].mean():.4f}")
-note("L2:position-8", "l7 s6 keys 'nothing yet shows the repeat has begun' to 'why can no head lower the loss at position 8': true for repeats of "
-     "unknown length, not for these fixed-length sequences (check above)")
+note("L2:position-8", "l7 s6 keyed 'why can no head lower the loss at position 8': true for repeats of unknown length, not for these "
+     "fixed-length sequences (check above). Fix pass: re-keyed to the induction circuit, which has no earlier copy of the token at 8")
 ideal_first = float(np.mean([math.log(10 - k) for k in range(8)]))
 note("L2:first-half-floor", f"a predictor that knows the 8 tokens are distinct pays ln(10 - k): mean {ideal_first:.4f} nats over the first half, "
      f"against ln 10 = {math.log(10):.4f} (uniform) and the built model's {first:.4f}")

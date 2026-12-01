@@ -159,6 +159,10 @@ lv.claim(round(SECOND - FIRST, 3) == -2.434 and round(round(SECOND, 4) - round(F
 pm = [two(f'mean loss at position {i}', float(POSA[:, i].mean()), float(POSB[:, i].mean())) for i in range(16)]
 lv.claim(pm[8] > 1 and pm[9] < 1 and all(x > 1 for x in pm[:9]) and max(pm[9:]) < 0.02, 'loss first below 1 at position 9', covers=[max(pm[9:])])
 lv.claim(close(math.log(10), 2.302585, 1e-6), 'ln 10', covers=[math.log(10)])
+# l7 s6 (audit fix pass): the token at 8 has no earlier copy, so the induction circuit cannot help there; but the repeat always
+# starts at 9 with the token at 1, so a positional head could (docs/reports/interp-concepts.py 'L2:position-8-is-predictable')
+lv.claim(bool((SEQS[:, 9] == SEQS[:, 1]).all()) and all(len(set(x[1:9].tolist())) == 8 for x in SEQS) and pm[8] > math.log(10),
+         'l7 s6: position 8 has no earlier copy of its token, the repeat starts at 9 with the token at 1, and the loss at 8 sits above ln 10', covers=[])
 SCA = {hd: {k: float(np.mean([rule_scores(a[1]['pattern'][hd])[k] for a in RUN_A])) for k in ('previous', 'bos', 'same_token', 'induction')} for hd in HEADS}
 SCB = {hd: {k: float(np.mean([rule_scores(b[1][hd])[k] for b in RUN_B])) for k in ('previous', 'bos', 'same_token', 'induction')} for hd in HEADS}
 for hd in HEADS:

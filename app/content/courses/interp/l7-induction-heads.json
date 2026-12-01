@@ -91,7 +91,7 @@
     "correct": "Position 9: the loss falls from 2.4155 to 0.0049.",
     "generic": "Find the first point below 1.",
     "byKey": {
-     "eight": "Position 8 is still high, 2.4155: it predicts the first token of the repeat, which nothing reveals.",
+     "eight": "Position 8 is still high, 2.4155: it predicts the first token of the repeat, and its own token has no earlier copy to look up.",
      "ten": "Position 9 is already low."
     }
    },
@@ -954,7 +954,7 @@
    "type": "trap",
    "difficulty": 3,
    "title": "Did it memorise them?",
-   "prose": "A colleague says the model has memorised these 200 sequences. We draw 200 new ones from another seed, which the model has never seen, and measure again.",
+   "prose": "A colleague says the model has memorised these 200 sequences. Our weights were built by hand and saw no sequence. Still, a trained model would need this test: we draw 200 new ones from another seed and measure again.",
    "canvas": {
     "kind": "table",
     "params": {
@@ -1036,7 +1036,7 @@
   {
    "type": "ladder",
    "difficulty": 2,
-   "title": "Position 8 cannot be predicted",
+   "title": "Why position 8 stays high",
    "prose": "Position 8 predicts the token at 9, the first token of the repeat. Its mean loss is 2.4155, against $\\ln 10 = 2.3026$.",
    "canvas": {
     "kind": "series",
@@ -1082,55 +1082,55 @@
      ]
     }
    },
-   "question": "Why can no head lower the loss at position 8?",
+   "question": "Why does the induction circuit not lower the loss at position 8?",
    "widget": {
     "kind": "choice",
     "options": [
      {
       "id": "future",
-      "text": "Nothing yet shows the repeat has begun, so any of the 10 tokens could come next.",
+      "text": "Its token has no earlier copy yet, so the circuit has nothing to look up.",
       "correct": true
      },
      {
       "id": "weak",
       "text": "The induction head is too weak at that position.",
-      "why": "There is no earlier copy to use: the repeat has not begun."
+      "why": "Strength is not the issue: the token at 8 has no earlier copy to match."
      },
      {
       "id": "mask",
       "text": "The causal mask hides position 8 from the heads.",
-      "why": "Position 8 sees all earlier positions; the next token is simply not implied."
+      "why": "Position 8 sees all earlier positions; what is missing is an earlier copy of its own token."
      },
      {
       "id": "bos",
       "text": "Position 8 attends only to BOS, which carries nothing.",
-      "why": "Its loss is high because the next token is unknowable, not because of BOS."
+      "why": "L1H0 rests on BOS there because it finds no earlier copy of the token: BOS is the effect, not the cause."
      }
     ]
    },
    "hints": [
     {
      "rung": "nudge",
-     "text": "What does position 8 know?"
+     "text": "What does the induction head need at position 8?"
     },
     {
      "rung": "point",
-     "text": "8 tokens, all different.",
+     "text": "An earlier copy of the token at 8. The 8 tokens are all different.",
      "highlight": [
       "m8"
      ]
     },
     {
      "rung": "step",
-     "text": "The repeat's first token is any of them, or not; nothing tells."
+     "text": "With no earlier copy there is nothing to copy from."
     }
    ],
    "feedback": {
-    "correct": "The repeat's start is not in the context yet.",
-    "generic": "Ask what position 8 can see."
+    "correct": "No earlier copy yet, so the induction circuit has nothing to look up.",
+    "generic": "Ask what the induction head needs."
    },
    "explain": {
-    "text": "At 8 the sequence could go on with any token, so the loss stays near $\\ln 10$ (2.4155, a little above, from confident misses). From 9 on, each token has an earlier copy."
+    "text": "Position 8's token has no earlier copy, so the induction circuit cannot help: the loss stays near $\\ln 10$ (2.4155, a little above, from confident misses). Here the repeat always starts at 9, so a head looking from position 8 back to 1 could predict it; this model has none. In real text, where a repeat can start anywhere, position alone would not give it away."
    }
   },
   {
@@ -1270,7 +1270,7 @@
      {
       "source": "import numpy as np\n\n\ndef induction_score(pattern, half):\n    a = np.asarray(pattern)\n    return float(np.mean([a[i, i - half + 1] for i in range(half, a.shape[0])]))\n",
       "test": 1,
-      "symptom": "Starts one row early, at a row whose next token is unpredictable."
+      "symptom": "Starts one row early, at a row whose token has no earlier copy."
      },
      {
       "source": "import numpy as np\n\n\ndef induction_score(pattern, half):\n    a = np.asarray(pattern)\n    return float(np.mean([a[i, i - 1] for i in range(1, a.shape[0])]))\n",
@@ -1454,7 +1454,7 @@
   "ideas": [
    "On repeated sequences the loss drops from about 2.44 to 0.0104 at position 9: the in-context learning score is −2.434 nats.",
    "L1H0 is an induction head: at row $i$ it attends to the token after the earlier copy, $i - 7$ (score 0.8605), and copies it.",
-   "Unseen sequences work as well, so the weights hold a copying rule, not memorised sequences; position 8 stays unpredictable."
+   "Unseen sequences work as well, so the weights hold a copying rule, not memorised sequences; position 8 has no earlier copy to use, so its loss stays high."
   ],
   "formula": {
    "name": "In-context learning score",
@@ -1560,7 +1560,7 @@
      {
       "id": "c",
       "text": "Its training data contained those exact sequences",
-      "why": "Fresh random sequences are not in any training set."
+      "why": "Fresh random sequences are in no training set, and these weights were built by hand without one."
      },
      {
       "id": "d",
