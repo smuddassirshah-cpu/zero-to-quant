@@ -8,9 +8,9 @@ Binding with `docs/briefs/ai-wave-rules.md`, which this file overrides on setup,
 - Commit messages end with:
 
   Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-  Claude-Session: https://claude.ai/code/session_01E26gTNeYamBsK7D62EXBEA
+  Claude-Session: https://claude.ai/code/session_01E26gTPRjgQYWVpsjY5Zmvs
 
-- Venv (CI pins): `/tmp/claude-0/-home-user-zero-to-quant/e79b9d71-2ea4-5a10-8bb9-d3eb09d936d7/scratchpad/venv/bin/python`. Local CDN: `/tmp/claude-0/-home-user-zero-to-quant/e79b9d71-2ea4-5a10-8bb9-d3eb09d936d7/scratchpad/pkgs`. These replace the paths in `ai-strand-interfaces.md`.
+- Venv (CI pins): `/tmp/claude-0/-home-user-zero-to-quant/cfe29a35-373f-59a7-8d2f-09f8de051236/scratchpad/venv/bin/python`. Local CDN: `/tmp/claude-0/-home-user-zero-to-quant/cfe29a35-373f-59a7-8d2f-09f8de051236/scratchpad/pkgs`. These replace the paths in `ai-strand-interfaces.md`.
 - Run number scripts only through `node tools/run-number-scripts.mjs --python <venv> --only <name>` from `app/`.
 - Finish every playthrough in the foreground before handing back. Hand back at most six lines; detail goes to your report file.
 
