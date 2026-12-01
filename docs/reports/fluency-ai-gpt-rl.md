@@ -57,4 +57,36 @@ screenshots at 440 px read, no layout fault.
 
 `train-compute` asks for the mantissa in a stated unit of $10^k$ FLOPs: a fluency widget has no `scale` (its fields
 are templates and `scale` is a number), so a learner who types the full value, such as `3.15e23`, is marked wrong;
-the placeholder says "a number such as 3.15". Raised in the inbox.
+the placeholder says "a number such as 3.15" (a template `scale` makes the family undrawable). Raised in the inbox.
+
+## Set 3: `rl/fluency-l7-value-iteration`
+
+Conventions kept from l5 to l7: every move on the grid pays the step cost $-0.04$, a bump into a wall or edge included,
+and the reward is paid now while only the landing value carries $\gamma$; the slippery grid goes ahead with 0.8 and
+slips to each side with 0.1; a fixed policy's backup is $r + \gamma \sum p\,v$ (l6); the dice game's sweep is
+$V \leftarrow E[\max(X, \gamma V)]$; an American put's node is $\max(\text{exercise}, \text{df} \times \text{average})$
+with risk-neutral chance 0.5; the contraction bound counts the smallest $k$ with $c\gamma^k$ below the tolerance.
+Values on the grid have 2 decimals so each key is exact to 4 places.
+
+| Family | Weight | Distinct prompts in 200 | Slips |
+|---|---|---|---|
+| deterministic-backup | 1 | 200 | no-step, no-disc (when not equal to no-step), disc-step (when not equal to no-disc) |
+| slippery-backup | 2 | 200 | no-slip, no-slip-cost, no-disc (draws where two would meet are rejected) |
+| policy-backup | 1 | 200 | no-disc, no-reward, gamma-reward |
+| dice-sweep | 1 | 74 | undiscounted (when a roll lies between $\gamma V$ and $V$), seven-numbers |
+| american-put | 1 | 200 | hold (exercise wins), exercise (holding wins), undiscounted (when the average beats exercise), down |
+| sweeps-bound | 1 | 92 | rounded-down, decimal-places (when it is neither the key nor one less) |
+
+The American put draws keep the value after a fall above the exercise value now, as a real tree does; holding wins on
+about two draws in three. Checks: validator 0 errors, no warning on the file; voice scan (`VOICE_BASE` rl, 35) 0
+sentences over 35 words and nothing on the new file (it lists 14 doubled words, all inside the Python `mutants`
+sources of l9, l10, l19 and homework-3, which this set does not touch); `test-fluency.mjs` 316/316; `grade-all.mjs
+--fluency-seeds 60` 0 failures; number script through the runner passes in about 40 s (4,329 checks plus an exhaustive
+band check over every finite or reducible var space); `same-course-reuse.mjs --all` 0 errors; playthrough `--fluency`
+green with and without `--mobile`; screenshots at 440 px read, no layout fault.
+
+## Engine limits
+
+Three bullets in `docs/BACKLOG-INBOX.md` under "Raised later (fluency gpt and rl, wave AO agent B)": the
+thousands-separator format (941 again), a per-draw `scale` on a Fluency numeric widget, and a bracketed decimal format.
+No `course.json` proposal.
