@@ -4,7 +4,8 @@
 Every check loads the content JSON, pulls the string or value at its path and tests it against a
 recomputation, a derivation or a seeded simulation. One line is printed per failure, then a count line.
 Exit 0 only when every check passes. A check that fails because the content is wrong stays failing:
-the failures at the base commit 8741223 are findings 1 to 8 of docs/reviews/audit-validation-1-3-r3.md.
+the failures at the base commit 8741223 are findings 1 to 9 of docs/reviews/audit-validation-1-3-r3.md
+(finding 9, the unverified target-encoding bar, was added after the overlap read).
 
 Run from the repo root with the venv Python of the brief (scikit-learn 1.6.1):
     python docs/reports/validation-L1-3-concepts-r3.py [--no-code] [--quick]
@@ -413,6 +414,28 @@ e = get(f, 'screens[5].explain.text')
 C('l10 S5 explain "0.45 and 0.74 of R2 from nothing"', not ('of $R^2$ from nothing' in e) or close(S[:, 0].mean(), vals['sel'], 0.05),
   'the leaky selection score itself averages %.2f; the 0.74 is the gap to an honest score of %.2f, which the sentence does not say' % (S[:, 0].mean(), S[:, 1].mean()))
 C('l10 S6/S7 seed 1: 0.403 and -0.005; five datasets', close(S[0, 0], 0.403, 6e-4) and close(S[0, 1], -0.005, 6e-4) and close(S[:5, 0].min(), 0.14, 6e-3) and close(S[:5, 0].max(), 0.40, 6e-3) and close(S[:5, 1].min(), -0.948, 6e-4))
+# target-encoding, scale and PCA bars: the page holds no generator for them. Own design, added after the overlap read (finding 9):
+# n rows of pure noise, 50 columns, a category with `groups` levels; the encoder is the group mean of y.
+from sklearn.decomposition import PCA
+def te_design(seed, groups, n=200):
+    rng = np.random.default_rng(seed); Xt = rng.standard_normal((n, 50)); g = rng.permutation(np.arange(n) % groups); yt = rng.standard_normal(n); cv = KFold(5, shuffle=True, random_state=0)
+    def te(leaky):
+        out = []; enc = np.array([yt[g == k].mean() for k in g])
+        for tr, te_ in cv.split(yt):
+            if leaky: ztr, zte = enc[tr], enc[te_]
+            else:
+                m = {k: yt[tr][g[tr] == k].mean() for k in np.unique(g[tr])}; ztr = np.array([m[k] for k in g[tr]]); zte = np.array([m.get(k, yt[tr].mean()) for k in g[te_]])
+            out.append(LinearRegression().fit(ztr.reshape(-1, 1), yt[tr]).score(zte.reshape(-1, 1), yt[te_]))
+        return np.mean(out)
+    sc = cross_val_score(Ridge(), StandardScaler().fit_transform(Xt), yt, cv=cv).mean() - cross_val_score(Pipeline([('s', StandardScaler()), ('m', Ridge())]), Xt, yt, cv=cv).mean()
+    pc = cross_val_score(LinearRegression(), PCA(3).fit_transform(Xt), yt, cv=cv).mean() - cross_val_score(Pipeline([('p', PCA(3)), ('m', LinearRegression())]), Xt, yt, cv=cv).mean()
+    return sc, pc, te(True) - te(False)
+T = {gr: np.array([te_design(s, gr) for s in range(1, 21)]).mean(0) for gr in (20, 40, 100)}
+C('l10 S5 own design: scale and PCA leaks near 0, target encoding large (direction and ranking of the bars)', all(abs(t[0]) < 0.01 and abs(t[1]) < 0.02 and t[2] > 0.2 for t in T.values()), str({k: np.round(v, 3).tolist() for k, v in T.items()}))
+_scripts = [os.path.join(dp, fn) for base in ('reports', 'reviews') for dp, _, fns in os.walk(os.path.join(ROOT, '..', '..', '..', '..', 'docs', base)) for fn in fns if fn.endswith('.py') and 'concepts' not in fn]
+_gen = [p_ for p_ in _scripts if 'l10-scaling-with-future' in open(p_, encoding='utf-8', errors='ignore').read() and re.search(r'target.{0,12}encod', open(p_, encoding='utf-8', errors='ignore').read(), re.I)]
+C('l10 S5 target-encoding bar %.2f has a generator on the page or in a committed number script' % vals['te'], 'make_' in json.dumps(get(f, 'screens[5]')) or bool(_gen),
+  'unverified: no widget or number script builds the 20 datasets; own designs give %.2f (20 groups), %.2f (40) and %.2f (100)' % (T[20][2], T[40][2], T[100][2]))
 Sf = np.array([sel(s) for s in range(100, 100 + REP(40))]); C('l10 selection on fresh seeds: leaky above 0, honest below', (Sf[:, 0] > 0).all() and (Sf[:, 1] < 0).mean() > 0.9)
 Xq, yq = make_shift(3); a = LinearRegression().fit(StandardScaler().fit(Xq).transform(Xq)[:140], yq[:140]).predict(StandardScaler().fit(Xq).transform(Xq)[140:])
 b = LinearRegression().fit(StandardScaler().fit(Xq[:140]).transform(Xq)[:140], yq[:140]).predict(StandardScaler().fit(Xq[:140]).transform(Xq)[140:])

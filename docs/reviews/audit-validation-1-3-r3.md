@@ -1,6 +1,6 @@
 # Concept audit, round 3 (blind): validation levels 1 to 3
 
-Blind commit: this file, the ledger and the concepts script were written on branch `audit-s15-validation-r3` at base `8741223`, before any earlier review, audit, ledger or author report of this course was opened. The overlap and gates sections were added afterwards (see the end).
+Blind commit: `74a1efe` on branch `audit-s15-validation-r3`, base `8741223`. This file, the ledger and the concepts script were written before any earlier review, audit, ledger or author report of this course was opened. Finding 9 and the sections from "Changes after the blind commit" on were added afterwards.
 
 Auditor: Fable, audit session 15, 1 December 2026. Stage 2 code course (`app/content/curriculum.json`, topic 2.1), so the ledger is the full one.
 
@@ -25,8 +25,8 @@ All 21 content files of levels 1 to 3, every line: `l1-holding-back`, `l2-rotati
 
 ## Ledger and script
 
-- Ledger: `docs/reports/audit-validation-1-3-r3-ledger.md`, 3,970 rows: correct 3,961, imprecise 7, wrong 2 (one finding at two sites), misleading 0, unverified 0.
-- Concepts script: `docs/reports/validation-L1-3-concepts-r3.py`, 431 checks. Every check loads the JSON and tests the string or value at its path. It exits 1 at the base commit with 8 failing checks, one per finding below (finding 2's two sites share a check). It exits 0 once the eight fixes are in.
+- Ledger: `docs/reports/audit-validation-1-3-r3-ledger.md`, 3,970 rows: correct 3,958, imprecise 7, wrong 2 (one finding at two sites), misleading 0, unverified 3 (finding 9, at three sites). At the blind commit the three unverified rows stood as correct; see "Changes after the blind commit".
+- Concepts script: `docs/reports/validation-L1-3-concepts-r3.py`, 433 checks (431 at the blind commit). Every check loads the JSON and tests the string or value at its path. It exits 1 at the base commit with 9 failing checks, one per finding below (finding 2's two sites share a check). It exits 0 once the nine fixes are in.
 - Monte Carlo and fresh-seed checks in the script, fixed seeds: spread of a test MSE (40,000 draws); LOO against 5-fold spread (3,000 datasets); fold sd against the true sd of a CV mean (2,000 datasets); nested gaps over seeds 0 to 19 and fresh seeds 300 to 319; shuffled against ordered kNN and ridge on 60 fresh volatility seeds; rolling against expanding on 40 fresh seeds; purging on 40 (h = 5) and 24 (h = 20) fresh seeds; the regime flip on 60 fresh seeds; overlap hit rates (200,000 share-months); target encoding (20 panels); the scaling leak on 400 fresh seeds; feature selection on seeds 1 to 20 and 40 fresh seeds; survivorship on 60 fresh panels; correlated searches (200,000 draws); resplits of 3,000 flats (200 datasets).
 - Code feedback: the script replays every code widget (44) in the venv through the page's test order and compare rules: solution, starter, the 41 mutants in the JSON and 27 mutants of my own for the 26 `byKey.test-N` lines that had none. The same 68 mutants were also run under Pyodide through the page grader (`grade-all --code`, with my mutants injected into a scratch copy of the course): no `mutant-wrong-test`, no `mutant-passes`. Every `byKey.test-N` line is reached by a wrong program that first fails test N.
 
@@ -37,9 +37,9 @@ All 21 content files of levels 1 to 3, every line: `l1-holding-back`, `l2-rotati
 | wrong | 0 | 1 |
 | imprecise | 0 | 7 |
 | misleading | 0 | 0 |
-| unverified | 0 | 0 |
+| unverified | 0 | 1 |
 
-No finding changes a graded key, a slip value, a definition or a method. The one `wrong` is a duration stated at whole-year precision (finding 2), counted under the session 14 ruling on printed figures.
+No finding changes a graded key, a slip value, a definition or a method. The one `wrong` is a duration stated at whole-year precision (finding 2), counted under the session 14 ruling on printed figures. The `unverified` row is the target-encoding bar of lesson 10, which no script can rebuild (finding 9); it is not a pass.
 
 ## What was checked
 
@@ -86,4 +86,47 @@ No `wrong` in the fix pass.
 - `homework-1` `items[6]`: "about a third of the sd" is 0.0104 / 0.027 = 0.39, a loose gloss that changes no reading.
 - `problems-3` `items[0]`: 4.49 and 2.31 sds follow from the printed sds 1.780 and 3.579 (exact values round to 4.50 and 2.30); true as stated under the printed-input ruling.
 - `l2-rotating-folds` `screens[6]`: the extrapolation reading rests on the chart (both end folds high, shuffled folds level). The generator is not on the page, so the row's basis is the chart's own consistency.
-- `l10-scaling-with-future` `screens[5]`: the scale, PCA and target-encoding bars were not rebuilt by me (their datasets are not on the page); the basis is the course's number script, run and green. The selection bar was rebuilt.
+
+9. `l10-scaling-with-future.json` | `screens[5].canvas.state.values.te`, `screens[5].canvas.state.caption`, `screens[5].explain.text`; quoted by `homework-3.json` `items[8].widget.model` | unverified, minor (added after the overlap read) | "Target encoding: 0.45", "a mean over 20 seeded datasets". No widget on the page and no committed number script builds those datasets, so the figure cannot be rebuilt. | In a design of my own (200 rows of noise, 50 columns, a category of equal groups encoded by its mean label, 5 shuffled folds, seeds 1 to 20) the inflation is 0.23 with 20 groups, 0.53 with 40 and 1.33 with 100. The scale leak is 0.00 and the PCA leak −0.01 in the same design. So the direction and ranking of the bars hold, and 0.45 is plausible, but its value depends on a design nobody can see. The selection bar is rebuilt: 0.739 over `make_noise` seeds 1 to 20. Script checks "l10 S5 own design" (passes) and "l10 S5 target-encoding bar 0.45 has a generator" (fails). | This needs more than a sentence. Either commit a number script that names the generator and seeds behind the scale, PCA and target-encoding bars, so the 0.45 is asserted. Or adopt the 40-group design above (`te_design` in the concepts script) and print its values: caption "Scale: 0.00. PCA: −0.01. Target encoding: 0.53. Selection: 0.74."; bar values −0.01 and 0.53; "0.53 and 0.74" in `screens[5].explain.text` (and in finding 6's fix); "added 0.53 to CV $R^2$" in `homework-3` `items[8]`; "its leak rounded to −0.01" in `review-3` `items[1]` option `pca` and "their leaks round to 0.00 and −0.01" in the explain.
+
+## Changes after the blind commit
+
+Blind commit `74a1efe`. After it I read `audit-validation-1-3.md`, `audit-validation-1-3-r2.md`, `review-2.1.md` (validation section), `review-problems-validation-1-3.md`, `review-holes-1.6-2.1.md` and `review-reuse-af-hits-reauthor-validation.md`.
+
+- Finding 9 was added. Rounds 1 and 2 both marked the 0.45 bar `unverified` and asked for a number script. My blind ledger had passed the row on the basis "the course's number script, run and green". That basis does not hold: no number script names this lesson's target-encoding design. The three ledger rows are now `unverified`, the "left as correct" note on this screen is removed, and the script gained two checks (own design; generator present).
+- Nothing else in the blind findings, verdicts or fixes was changed.
+
+## Overlap with earlier reads
+
+| | Count | Which |
+|---|---|---|
+| Found by this round only | 8 | findings 1 to 8: 1 wrong minor (finding 2), 7 imprecise minor |
+| Found by both, same defect at the same site | 0 | |
+| Found by earlier reads only, fixed before this round | 43 | round 1: 19 findings (20 less the withdrawn 15) and 4 observations; `review-2.1` 5 and `review-problems` 6; round 2: 6 new findings and the 3 follow-ups of its fix-pass read |
+| Found by earlier reads only, still standing | 1 | the unverified 0.45 (rounds 1 and 2), not found blind here; now finding 9 |
+
+Notes on the lineage.
+
+- No earlier read names any of findings 1 to 8 at its site. Searched for: "16 seeds", "six years", "the same change", "vol_20d", "w // 2", "from nothing", "month 30", "seldom".
+- Finding 7 sits in a sentence the round 1 fix pass wrote, at a site round 1 named for another defect (its finding 5: the lines part from the first months, not from month 30). The fixer's own note counts "chart month 29", so the two conventions were already mixed there.
+- Finding 4's sentence and finding 5's line are original text. Round 1 noted that a trailing window shifted back `w // 2` passes every test of that widget, as an alternative solution, without testing even windows.
+- Finding 2, the one `wrong`, is original text in a quiz item; no earlier read names it.
+- The known limit of l6 test 6 (round 2 finding 1) was checked and not raised: its lines are true.
+
+New `wrong` in this round: 1 (finding 2), and none from the fix-pass read. That is at the convergence limit of one new `wrong` per three levels.
+
+## Gates
+
+Run at the blind commit's content (base `8741223`; no content file was edited).
+
+- Validator (`node tools/validate.mjs`): 0 errors, 6,503 warnings, exit 0. `content/manifest.json` unchanged.
+- Number scripts (`run-number-scripts --only validation`): 4 of 4 passed, exit 0.
+- Concepts scripts: `validation-L1-3-concepts.py` 375 checks, 0 failed, exit 0; `validation-L1-3-concepts-r2.py` 196 checks, 0 failed, exit 0; `validation-L1-3-concepts-r3.py` 433 checks, 9 failed, exit 1 (findings 1 to 9).
+- `grade-all --code --file`, one run per code file under Pyodide (`l1` to `l12`, `homework-1` to `homework-3`): 0 failures, exit 0 for all 15. With my 27 mutants injected into a scratch copy of the course (`--root`): no `mutant-wrong-test` and no `mutant-passes`. A deliberately mislabelled mutant was caught, so the check was live.
+- Voice (`voice-scan.py 35`, course folder): 0 sentences over 35 words, 0 explanations over three sentences.
+- No playthrough: no content file was changed.
+
+## Inbox
+
+Two bullets appended blind to `docs/BACKLOG-INBOX.md` under "Raised later (audit validation r3)": the mutant-reach check runs on ai-strand files only (26 `byKey.test-N` lines here had no mutant; mine are in the concepts script), and a "seeded datasets" figure needs a number script that names its generator (finding 9, third round).
+
