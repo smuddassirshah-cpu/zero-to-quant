@@ -111,3 +111,37 @@ Notes that are not findings:
 - `l11-gradient-boosting.json` `screens[7]`: the function is named `hgb_time_ordered_stop` but fits `GradientBoostingClassifier`, and its correct line sets its 2 trees against the histogram model's 24. The contrast holds: the histogram model itself is best at 1 tree on the later block (script).
 - `l12-trees-on-returns.json` `screens[9]`: $t = 4.09$ and 3.39 are exact from the counts (567 and 556 of 980 against 503). From the rounded cells 0.579 and 0.513 a learner gets 4.13; no key depends on it.
 - `l6-random-forest.json` `screens[3]`: the measured $\rho$ and $\sigma^2$ name no seeds. Two hundred fresh books give 0.095 and 0.151 for bagging and 0.036 and 0.181 for $m = 2$, within sampling error of the printed 0.11, 0.146, 0.04 and 0.175, and the ratio of the floors is the same.
+
+## Overlap with earlier reads
+
+Read after commit `bfc41b7` (ledger, script and findings committed blind): `audit-ensembles-1-3.md` (round 1, its watch list, simulation table and fix pass), `review-2.1.md`, `review-problems-ensembles-1-3.md`, the ensembles lines of `review-holes-1.6-2.1.md`, and the ensembles row of `docs/reports/concept-audit-log.md`.
+
+| This round's finding | Earlier reads |
+|---|---|
+| 1, Gini and entropy "nearly always choose the same split" | Round 1 simulated the claim (`l2.agree`: same root split in more than 75% of 2,000 nodes) and passed it under that reading. Not raised. New here. |
+| 2, "12 books ... steady" | Round 1 reproduced 0.7 points over 12 books of its own choosing and passed it. The missing seed list and "steady" were not raised. New here. |
+| 3 to 10 | Not named by any earlier read. |
+| 11, "close to a full forest" (wrong) | Not named by any earlier read. New `wrong`. |
+| 12, tie rule not tested | Round 1's watch list notes that `homework-1` `test-7` is not reached by a program without the purity check. The `>=` program and the tie rule were not raised. New here. |
+| 13, bagged stumps "no trend" | Round 1 finding 9, same two sites ("flat by 10 trees"). The fix replaced "flat" by "wobble, no trend", which keeps part of the defect. Found by both. |
+
+| Conceptual findings | Count |
+|---|---|
+| Found by this round only | 12 |
+| Found by earlier reads only (19 of round 1 and 8 before it, all fixed before `9e29f82` and read as correct here) | 27 |
+| Found by both (finding 13 with round 1 finding 9) | 1 |
+
+New `wrong` this round: 1 (finding 11), none of it from the fix-pass read. Under the convergence rule (at most one new `wrong` per three levels, fix-pass read done) the course meets the count for closing once this round's fix pass is read.
+
+None of this round's findings contradicts a round 1 fix. Nineteen of the twenty round 1 fixes read as correct; the twentieth (finding 9) is finding 13.
+
+## Gates
+
+All at `9e29f82` content, with `OMP_NUM_THREADS=1`. Content is unchanged, so no playthrough and no voice scan.
+
+- `node tools/validate.mjs`: 0 errors, 6,491 warnings.
+- `node tools/run-number-scripts.mjs --only ensembles`: 3 of 514 scripts, 3 passed, 0 new failures.
+- `docs/reports/ensembles-L1-3-concepts-r2.py` (this round): exit 1, 1,093 checks, 13 failing, one per finding, about 125 s.
+- `docs/reports/ensembles-L1-3-concepts.py` (round 1, run, not read): exit 0, 248 checks, 0 failing, 101 s.
+- `node tools/grade-all.mjs --code --local-cdn <pkgs> --file <each of the 21 files>`: exit 0, 0 failures; 221 widgets checked and 44 Python code widgets run under the local Pyodide.
+- Inbox: two bullets appended blind to `docs/BACKLOG-INBOX.md` under "Raised later (audit ensembles r2)": a validator lead for reliability claims without a seed list, and a grade-all warning for a tie rule that no mutant tests.
