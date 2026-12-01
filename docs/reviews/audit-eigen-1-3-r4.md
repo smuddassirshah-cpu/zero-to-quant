@@ -124,3 +124,21 @@ Notes on the overlap.
 - Page-grader replay of 37 mutants (`tools/code-runner.mjs`): every key as in the table under "What was checked".
 - No playthrough and no voice scan: content unchanged.
 - Inbox: 2 bullets appended to `docs/BACKLOG-INBOX.md` under "Raised later (audit eigen r4)".
+
+## Fix pass
+
+Opus fixer, branch `fix-s15-eigen-r4`, base `51bcf7d`. Content edits in three files of `app/content/courses/eigen/`; no lesson id, `course.json` or engine file touched.
+
+1. fixed. `homework-3` `items[8].model` (c): the check now reads `$0.42(597) + 0.49(302.5) = 250.74 + 148.225 = 398.965 \approx 399$ and $-0.45(597) + 0.68(302.5) = -268.65 + 205.7 = -62.95 \approx -63$`. Basis: exact decimal products, computed twice (by hand and with Python `Decimal`): 250.74, 148.225, sum 398.965; -268.65, 205.700, sum -62.950. The residuals come from the rounded $a = 597$ and $b = 302.5$, so "$\approx$" is the honest sign. True as stated by the auditor (imprecise, not false at whole-number precision).
+2. fixed. `l5-perpendicular-eigenvectors` `screens[5].widget.options[3].why` now ends "any perpendicular pair will do." Basis: $4\mathbf{I}\mathbf{v} = 4\mathbf{v}$ for every $\mathbf{v}$, so every non-zero vector is an eigenvector, but $(1, 0)$ and $(1, 1)$ meet at 45°; any perpendicular pair is an orthogonal eigenbasis (Axler 7.29). True as stated.
+3. fixed differently. `homework-2` `items[9].feedback.byKey.test-6` now reads: "Test 6 expects 0.6608, the smallest eigenvalue of the three-asset $\boldsymbol{\Sigma}$. The 2 by 2 formula for the smaller eigenvalue gives 0.7156: it uses only the first two assets. `np.linalg.eigvalsh(Sigma)[0]` works for any number of assets." Basis: my mutant (the closed form $\tfrac{a+d}{2} - \sqrt{(\tfrac{a-d}{2})^2 + b^2}$ on $\Sigma_{11}, \Sigma_{22}, \Sigma_{12}$) passes tests 1 to 5 (on test 3 it gives the exact 0.5, since $\boldsymbol{\Sigma}$ is 2 by 2 there) and first fails test 6 in the page grader (`grade-all --code`, checked by setting the mutant's `test` to 7 and seeing `mutant-wrong-test: first fails test 6`). On the test 6 data $\boldsymbol{\Sigma}_{1:2,1:2} = \begin{pmatrix}5.2&-2.4\\-2.4&2\end{pmatrix}$ gives $3.6 - \sqrt{8.32} = 0.715559$; `eigvalsh` of the full $\boldsymbol{\Sigma}$ gives 0.660791 (both recomputed twice: closed form and `eigvalsh` of the block). Departs from the auditor's text by naming the value the mistake returns, in the pattern of the test-5 and test-7 lines, and by dropping the $(0.5, 0.5, 0)$ sentence, which speaks to no program that reaches test 6. True as stated (misleading, minor).
+
+Keys or slips changed: none. Mutants added: one, `homework-2` `items[9].widget.mutants[5]` (2 by 2 closed form for the smaller eigenvalue, `test: 6`). No hidden test added; existing tests unchanged. Model passes, starter fails, the new mutant first fails test 6.
+
+Gates:
+- `validate.mjs`: 0 errors (6,491 warnings, as at base); `content/manifest.json` restored.
+- Concepts scripts, venv Python: `eigen-L1-3-concepts.py` 446 checks, exit 0; `-r2.py` 881, exit 0 (its 8 NOTE lines are earlier rounds'); `-r3.py` 800, exit 0; `-r4.py` 502 checks, 0 failed, exit 0, 0 NOTE lines (the finding 1 and 3 notes no longer fire).
+- `run-number-scripts --only eigen`: 4 of 514, 4 passed, 0 new failures; `--changed 51bcf7d` after the commit: 13 of 514, 13 passed, 0 new failures.
+- `grade-all --code --file`: `homework-2.json` 0 failures, `homework-3.json` 0 failures; `grade-all --file l5-perpendicular-eigenvectors.json` 0 failures.
+- Voice (`voice-scan.py 35`, eigen): 0 over 35 words, 0 explanations over three sentences.
+- Playthrough desktop and `--mobile`: `--lesson eigen/l5-perpendicular-eigenvectors`, `--set eigen/homework-2`, `--set eigen/homework-3`, all passed.
