@@ -140,3 +140,20 @@ All Python runs with `OMP_NUM_THREADS=1`, at `45832e0` content.
 - Named-mistake replay under Pyodide: 21 programs in 8 temporary widget copies. 16 first fail the test their line names. The other five are controls: two equivalent programs pass every test, a swapped-weights program first fails test 1 of l2 screen 10 (its own line), and two leaks in homework-1 item 6 first fail tests 2 and 3, which carry no line.
 - Playthrough: not run. No content was changed.
 - Inbox: no engine limit met; nothing appended to `docs/BACKLOG-INBOX.md`.
+
+## Fix pass
+
+Opus fixer, branch `fix-s15-ensembles-r4` from `ed0523d`; content commit `5ab9031`. All Python runs with `OMP_NUM_THREADS=1`, scikit-learn 1.6.1. Withdrawn findings 1 and 5 left alone.
+
+2. fixed differently. `l9-fixing-mistakes.json` `screens[6].explain.text`, first sentence now: "A depth-4 tree has up to 16 leaves, against 2 for a stump, so a few rounds fit the 40 trades almost exactly." "Has 16 leaves" is false as stated: the code is `DecisionTreeRegressor(max_depth=4, random_state=0)` on residuals, not a `max_leaf_nodes=16` cap (no `max_leaf_nodes` anywhere in the course or its scripts). My refit on `make_trades(7)` reproduces the canvas's depth-4 curve exactly and gives 14, 10, 10, 11, 7 and 8 leaves in rounds 1 to 6, each of depth 4; a `max_leaf_nodes=16` fit does not reproduce the curve. $2^4 = 16$ is the bound (ISLP 8.1.1). "A few rounds ... almost exactly": training MSE is 3.495, 2.065, 0.769 after rounds 1 to 3 and 0.049 after round 6, matching the prose's 0.05 and the step hint. I dropped "two or three rounds memorise them" because 2.07 after two rounds is not memorised.
+3. fixed. `l11-gradient-boosting.json` `quiz[3].widget.options[1]`: text "The impurity importance, where the model stores one"; why "Histogram boosting in scikit-learn stores none. Where a model has one, it is measured on training rows and favours features with many split points, as in lesson 8." Basis: in scikit-learn 1.6.1 a fitted `HistGradientBoostingClassifier` has no `feature_importances_` (and no attribute containing "import"), a fitted `GradientBoostingClassifier` has one; the lesson's credit model is the monotone, early-stopped histogram model. The second sentence keeps the earlier-passed claim (user guide 1.10 and 4.2; Strobl et al. 2007). The why line opens with "Histogram boosting" rather than the auditor's lowercase "scikit-learn's"; the meaning is the same. The option stays wrong and permutation importance stays the key.
+4. fixed. The six `how` lines now read "Check runs N hidden tests: K on A ... and one ..." exactly as the auditor pasted them. Basis: I listed each `tests` array: l1 s7 five on `X12` and one 3-row case; l5 s10 three on `make_loans`, one with `[]` for $B$; l6 s7 three on `make_loans`, one with `[]`; l6 s9 four on `make_loans`, one on an all-zero `y`; l9 s5 four on `fit_stumps` stumps, one on `[]` (third in order); l11 s7 three on `make_daily`, one on an 8-row series with `y` equal to the feature.
+
+Keys or slips changed: none. Hidden tests added: none (no finding is a code finding). Checks updated: none needed; the r4 script reads the JSON and accepts the fixed wording, the r3 regex `Check runs (\d+) hidden tests` still matches, and no number or delta script quotes the old lines (the frozen fixture copies under `app/tools/fixtures/retold-af` are left unchanged).
+
+Gates after the fix:
+- Concepts scripts: `ensembles-L1-3-concepts.py` 248 checks, 0 failing, exit 0; `-r2.py` 1,116, 0 failing, exit 0; `-r3.py` 359, 0 failed, exit 0; `-r4.py` 318, 0 failed, exit 0 (its 8 finding checks now pass).
+- Number scripts: `--changed ed0523d` 6 of 6 passed; `--only ensembles` 3 of 3 passed.
+- Validator 0 errors (manifest restored). Voice: 0 sentences over 35 words, 0 explanations over three sentences.
+- `grade-all --code --file` on l1, l5, l6, l9, l11: 16 Python code widgets, 0 failures, exit 0 each.
+- Playthrough of l1, l5, l6, l9 and l11, desktop and `--mobile`: all passed.
