@@ -5,7 +5,7 @@
      ZQ.gen.parse(src)                         an expression string to a syntax tree (throws GenError)
      ZQ.gen.evaluate(src | tree, env)          the value: an exact rational { n, d } (BigInt), a float (number), a string or a boolean
      ZQ.gen.template(src)                      a compiled template: literal text and {expression:format} placeholders
-     ZQ.gen.render(tpl, env, mode)             the text; mode 'tex' (default) or 'num' (a number the numeric widget can read)
+     ZQ.gen.render(tpl, env, mode)             the text; mode 'tex' (default: prose with maths between dollars), 'math' (all maths: an expression key) or 'num' (a number the numeric widget can read)
      ZQ.gen.format(value, spec)                one value through a format ("+", "c", "+c", "()", "frac", "+frac", "dp2", "+dp2")
      ZQ.gen.checkFamily(family)                the static problems of a family (messages), none when it is well formed
      ZQ.gen.draw(family, rng, opts)            one item { family, vars, lets, prompt, widget, wrong, solution } or { rejected }
@@ -329,8 +329,10 @@
     const t = v.toFixed(k);
     return /^-0(\.0*)?$/.test(t) ? t.slice(1) : t;
   };
-  const SPEC = /^(\+)?(c|\(\)|frac|cfrac|\(frac\)|dp(\d+)|sf(\d+))?$/;
-  const FORMAT_LIST = '+, c, +c, (), frac, +frac, cfrac, +cfrac, (frac), dpN, +dpN, sfN, +sfN';
+  const SPEC = /^(\+)?(,)?(c|\(\)|frac|cfrac|\(frac\)|dp(\d+)|sf(\d+))?$/;   // 1 sign, 2 thousands comma (ENGINE-BACKLOG 941), 3 kind, 4 dp digits, 5 sf digits
+  const FORMAT_LIST = '+, c, +c, (), frac, +frac, cfrac, +cfrac, (frac), dpN, +dpN, sfN, +sfN, and with a thousands comma ,  +,  ,frac  ,dpN  +,dpN  ,sfN  +,sfN';
+  /* a thousands separator in every run of four or more integer digits: `{,}` inside maths (mode 'math', or 'tex' between dollars), `,` in text */
+  const groupDigits = (body, maths) => body.replace(/\d+(\.\d+)?/g, (t) => { const [i, f] = t.split('.'); return i.replace(/\B(?=(\d{3})+$)/g, maths ? '{,}' : ',') + (f === undefined ? '' : '.' + f); });
   /* a number as N significant figures (ENGINE-BACKLOG 840), half away from zero, trailing zeros kept: 0.0034567 with sf3 is 0.00346, 1234.5 with sf2 is 1200 */
   const floatToQ = (x) => {
     const t = Math.abs(x).toPrecision(15), m = /^(\d)(?:\.(\d+))?e([+-]\d+)$/.exec(t);
@@ -360,10 +362,12 @@
     return bad('significant figures could not be written');
   };
   /* One value through a format. spec: "" plain, "+" signed, "c" coefficient, "+c", "()", "frac", "+frac", "dpN", "+dpN". */
-  const format = (v, spec = '', mode = 'tex') => {
+  const format = (v, spec = '', mode = 'tex', inMaths = false) => {
     const m = SPEC.exec(spec);
     if (!m) bad(`unknown format ":${spec}" (the formats are ${FORMAT_LIST})`);
-    const signed = !!m[1], kind = m[2] || '';
+    const signed = !!m[1], comma = !!m[2], kind = m[3] || '';
+    if (comma && ['c', '()', 'cfrac', '(frac)'].includes(kind)) bad(`the format "${spec}" does not exist (the thousands comma goes with plain, frac, dpN and sfN)`);
+    if (comma && typeof v === 'string') bad(`a format cannot be applied to the text "${v}"`);
     if ((kind === '()' || kind === '(frac)') && signed) bad(`the format "+${kind}" does not exist`);
     if (typeof v === 'string' && (signed || kind)) bad(`a format cannot be applied to the text "${v}"`);
     if (typeof v === 'boolean') bad('a true or false value cannot be written into text');
@@ -377,10 +381,11 @@
       else body = isQ(mag) ? fracText(mag) : plain(mag, mode);
     } else if (kind === '(frac)') { const t = isQ(v) ? fracText(absOf(v)) : plain(absOf(v), mode); return negative(v) ? (isQ(v) && v.d !== 1n ? `\\left(-${t}\\right)` : `(-${t})`) : t; }
     else if (kind === 'frac') body = isQ(mag) ? fracText(mag) : plain(mag, mode);
-    else if (kind.startsWith('dp')) { const k = Number(m[3]); if (k > 10) bad('dp takes 0 to 10'); body = fixed(mag, k); }
-    else if (kind.startsWith('sf')) body = (negative(mag) ? '-' : '') + sigFig(mag, Number(m[4]));
+    else if (kind.startsWith('dp')) { const k = Number(m[4]); if (k > 10) bad('dp takes 0 to 10'); body = fixed(mag, k); }
+    else if (kind.startsWith('sf')) body = (negative(mag) ? '-' : '') + sigFig(mag, Number(m[5]));
     else if (kind === '()') { const t = plain(v, mode); return negative(v) ? `(${t})` : t; }
     else body = plain(mag, mode);
+    if (comma) body = groupDigits(body, mode === 'math' || (mode === 'tex' && inMaths));
     if (signed) return (negative(v) ? '-' : '+') + body;
     return body;
   };
@@ -463,7 +468,7 @@
     const colon = splitTop(t, ':');
     if (colon.length > 2) bad(`more than one ":" in "{${body}}"`);
     const spec = colon.length === 2 ? colon[1].trim() : '';
-    if (colon.length === 2) { const m = SPEC.exec(spec); if (!m || spec === '' || (m[1] && (m[2] === '()' || m[2] === '(frac)')) || (m[4] && (Number(m[4]) < 1 || Number(m[4]) > 10)) || (m[3] && Number(m[3]) > 10)) bad(`unknown format ":${spec}" in "{${body}}" (the formats are ${FORMAT_LIST}; dp takes 0 to 10, sf 1 to 10)`); }
+    if (colon.length === 2) { const m = SPEC.exec(spec); if (!m || spec === '' || (m[1] && (m[3] === '()' || m[3] === '(frac)')) || (m[2] && ['c', '()', 'cfrac', '(frac)'].includes(m[3])) || (m[5] && (Number(m[5]) < 1 || Number(m[5]) > 10)) || (m[4] && Number(m[4]) > 10)) bad(`unknown format ":${spec}" in "{${body}}" (the formats are ${FORMAT_LIST}; dp takes 0 to 10, sf 1 to 10)`); }
     if (!colon[0].trim()) bad('an empty {} in a template (write {{ and }} for a literal brace)');
     return { expr: parse(colon[0]), spec, src: colon[0].trim() };
   };
@@ -489,8 +494,8 @@
   };
   const tcache = new Map();
   const tplOf = (t) => { if (typeof t !== 'string') return t; let c = tcache.get(t); if (!c) { c = template(t); tcache.set(t, c); } return c; };
-  const render = (tpl, env, mode = 'tex') => tplOf(tpl).parts.map((p) => {
-    if (p.lit !== undefined) return p.lit;
+  const render = (tpl, env, mode = 'tex') => { let inMaths = false; return tplOf(tpl).parts.map((p) => {
+    if (p.lit !== undefined) { if (mode === 'tex') inMaths = (inMaths ? 1 : 0) + (p.lit.replace(/\\\$/g, '').match(/\$/g) || []).length & 1; return p.lit; }
     if (p.poly) {
       const v = Object.prototype.hasOwnProperty.call(env, p.poly.v) ? env[p.poly.v] : p.poly.v;
       return polyText(typeof v === 'string' ? v : plain(v, 'tex'), p.poly.coefs.map((c) => evalTree(c, env)));
@@ -500,8 +505,8 @@
       return monoText(typeof v === 'string' ? v : plain(v, 'tex'), evalTree(p.mono.c, env), evalTree(p.mono.k, env));
     }
     if (p.falling) return fallingText(evalTree(p.falling.n, env), evalTree(p.falling.r, env));
-    return format(evalTree(p.expr, env), p.spec, mode);
-  }).join('');
+    return format(evalTree(p.expr, env), p.spec, mode, inMaths);
+  }).join(''); };
   const templateRefs = (src) => {
     const ids = new Set(), fns = new Set();
     const add = (t) => { const r = refs(t); r.ids.forEach((x) => ids.add(x)); r.fns.forEach((x) => fns.add(x)); };
@@ -514,7 +519,7 @@
   const VAR_NAME = /^[a-z][A-Za-z0-9_]*$/;
   const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
   const WIDGET_FIELDS = {
-    numeric: ['kind', 'answer', 'answers', 'unordered', 'tol', 'tolerance', 'unit', 'placeholder', 'accept', 'label'],
+    numeric: ['kind', 'answer', 'answers', 'unordered', 'tol', 'tolerance', 'unit', 'placeholder', 'accept', 'label', 'scale'],
     expression: ['kind', 'answer', 'answers', 'unordered', 'accept', 'form', 'upToConstant', 'tolerance', 'integers', 'functions', 'keyboard', 'label'],
   };
   const FORMS = ['expanded', 'factorised', 'factorised-fully', 'completed-square', 'simplified', 'rectangular', 'fraction', 'exact-angle'];
@@ -657,7 +662,7 @@
   };
 
   /* ---------- Drawing ---------- */
-  const NUMERIC_KEYS = new Set(['answer', 'answers', 'abs', 'rel', 'value']);
+  const NUMERIC_KEYS = new Set(['answer', 'answers', 'abs', 'rel', 'value', 'scale']);
   const asNumber = (text, at) => {
     const s = String(text).trim().replace(/\s+/g, '');
     let m;
@@ -674,7 +679,7 @@
         if (typeof x === 'string') {
           if (['kind', 'form', 'keyboard'].includes(at)) return x;
           if (numeric && NUMERIC_KEYS.has(key)) return asNumber(render(x, env, 'num'), `widget.${at}`);
-          return render(x, env, numeric ? 'num' : 'tex');
+          return render(x, env, numeric ? 'num' : 'math');
         }
         if (Array.isArray(x)) return x.map((y, i) => walk(y, key, `${at}[${i}]`));
         if (x && typeof x === 'object') return Object.fromEntries(Object.entries(x).map(([kk, y]) => [kk, walk(y, kk, `${at}.${kk}`)]));
@@ -727,7 +732,7 @@
         const offered = (f.wrong || []).filter((x) => { if (x.when === undefined) return true; const v = evaluate(x.when, env); if (typeof v !== 'boolean') bad(`wrong "${x.id}" when "${x.when}" is not a condition (true or false)`); return v; });   // ENGINE-BACKLOG 839
         const wrong = offered.map((x) => {
           const o = { id: x.id };
-          if (x.tex !== undefined) o.tex = render(x.tex, env);
+          if (x.tex !== undefined) o.tex = render(x.tex, env, 'math');
           if (x.value !== undefined) {
             if (f.widget.answers !== undefined) {   // a numeric set: the wrong value is a comma-separated list of numbers
               o.value = render(x.value, env, 'num');
