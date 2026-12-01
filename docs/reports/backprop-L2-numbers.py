@@ -14,7 +14,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'app', 'tools'))
 from numbers_lib import Level  # noqa: E402
 
-lv = Level("backprop", 2)
+lv = Level("backprop", 2, coverage="strict")
 E = lv.expect
 
 
@@ -229,6 +229,64 @@ two('review-2 item 9: 2*x box receives x = -1 and passes 2 * x', 2 * xx, -2, 1e-
 two('review-2 item 9: total 4x + 1', 2 * xx + 2 * xx + 1, -3, 1e-12)
 two('review-2 item 9: one-slot wrong -1 is one share plus the final 1', 2 * xx + 1, -1, 1e-12)
 two('review-2 item 9: square-only wrong -4', 2 * xx + 2 * xx, -4, 1e-12)
+
+# ---- Strict coverage (session AO, ENGINE-BACKLOG 1267) ----
+import re as _re
+
+
+def _code_widgets(node):
+    if isinstance(node, dict):
+        if node.get('kind') == 'code' and isinstance(node.get('how'), str):
+            yield node
+        for v in node.values():
+            yield from _code_widgets(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _code_widgets(v)
+
+
+def cover_how_tolerances():
+    """Each tolerance a code widget's `how` states ("within 1e-9", "within 0.01 bits") is read from its hidden tests:
+    a case's tol {rel, abs}, the engine's isclose default rel 1e-9 (code.js) when the case names none, or a bound the widget's
+    own check code compares against (`< 1e-9`, `abs_tol=`) in its prelude, postlude or a case's setup or call."""
+    for fid, doc in lv.files.items():
+        for w in _code_widgets(doc):
+            tols = set()
+            for t in w.get('tests', []):
+                if t.get('compare') == 'isclose':
+                    tol = t.get('tol') or {'rel': 1e-9}
+                    tols.update(float(x) for x in tol.values())
+                tol = t.get('tol')
+                if isinstance(tol, (int, float)):
+                    tols.add(float(tol))
+            code = '\n'.join(str(x) for x in [w.get('prelude', ''), w.get('postlude', '')] + [t.get('setup', '') for t in w.get('tests', [])] + [t.get('call', '') for t in w.get('tests', [])])
+            for m in _re.finditer(r'(?:<=?|abs_tol=|rel_tol=|atol=|rtol=)\s*(\d+(?:\.\d+)?(?:e-?\d+)?)', code):
+                tols.add(float(m.group(1)))
+            for m in _re.finditer(r'(?:within|exact to) (?:an? (?:relative |absolute )?(?:error|tolerance) of )?(\d[\d,]*(?:\.\d+)?(?:e-?\d+)?)', w['how']):
+                x = float(m.group(1).replace(',', ''))
+                lv.claim(any(abs(x - t) <= 1e-12 * max(1, t) for t in tols), f'{fid}: how states tolerance {m.group(1)}, the hidden tests use {sorted(tols)}', covers=[x])
+
+
+cover_how_tolerances()
+
+
+def close(x, y, tol=5e-7):
+    return abs(x - y) <= tol
+
+
+gL5 = lambda x, y: (x + y) * x
+lv.claim(close(2.01 + 3, 5.01, 1e-12) and close(gL5(2.01, 3), 10.0701, 1e-9) and close(gL5(2.01, 3) - gL5(2, 3), 0.0701, 1e-9) and close(cd(gL5, (2.0, 3.0), 0), 7, 1e-5), 'l5 nudge: x to 2.01 gives s = 5.01, g = 10.0701, up 0.0701 (rate 7)', covers=[2.01, 5.01, 10.0701, 0.0701])
+lv.claim(close(cd(lambda y: -3200 * y + 1100 * y, (0.0,), 0), -2100, 1e-6), 'l5 gilt: -3,200 + 1,100 = -2,100 per basis point', covers=[3200, 1100, 2100])
+lv.claim(close(10 * 250 * (4012 - 4000), 30000, 0) and close(cd(lambda F: 10 * 250 * (F - 4000), (4012.0,), 0), 2500, 1e-2), 'l7 futures: 10 x 250 x (4,012 - 4,000) = 30,000; F.grad = 2,500', covers=[4000, 4012, 30000, 250, 2500])
+t4 = D('l8')['screens'][3]['widget']['tests'][3]
+lv.claim('range(5)' in t4['setup'] and 'y * 2 + 1' in t4['setup'] and t4['expect'] == '(63.0, 32.0)' and 2 ** 5 == 32 and 2 ** 6 - 1 == 63, 'l8 test 4: five rounds of y * 2 + 1 (ten boxes) give x.grad 2^5 = 32.0', covers=[32.0])
+lv.claim(close(cd(lambda p2: 0.8 * (-400) * (p2 - 1), (5.0,), 0), -320, 1e-6), 'l8 desk: r = 0.8, q2 = -400, so the sensitivity is -320 pounds a dollar', covers=[0.8, 400, 320])
+fe = lambda x, y: math.exp(x * x - y)
+lv.claim(close(fe(1, 0.5), 1.6487, 5e-5) and close(cd(fe, (1.0, 0.5), 0), 3.2974, 5e-5) and close(cd(fe, (1.0, 0.5), 1), -1.6487, 5e-5), 'homework test 1: e^(x^2 - y) at (1, 0.5): 1.6487, 3.2974, -1.6487', covers=[1.6487, 3.2974, 0.5])
+lv.claim(close(3.01 * 3.01, 9.0601, 1e-9) and close(3.01 * 3.01 - 9, 0.0601, 1e-9) and close(6 * 0.01, 0.06, 1e-12) and close(3.01 * 3, 9.03, 1e-9) and close(3.01 * 3 - 9, 0.03, 1e-9), 'homework model: x to 3.01: 9.0601, up 0.0601; one slot held: 9.03, up 0.03', covers=[3.01, 9.0601, 0.0601, 0.01, 9.03, 0.03])
+ht = [t.get('setup', '') + t['call'] for t in D('homework')['items'][5]['widget']['tests']]
+lv.claim(any('x * x * x' in s for s in ht), 'homework code: one test uses a value three times, x * x * x', covers=[3])
+
 
 lv.check_wrongs()
 lv.report()
