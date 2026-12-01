@@ -1,0 +1,212 @@
+{
+  "course": "ml-int",
+  "pack": "mi",
+  "skills": [
+    "mi-code"
+  ],
+  "id": "mi-batchnorm-train",
+  "name": "Batch norm in training mode",
+  "difficulty": 3,
+  "pace": 900,
+  "pattern": "ml-from-scratch",
+  "tags": [
+    "normalisation",
+    "batch-norm"
+  ],
+  "fn": "mi_batchnorm_train",
+  "returns": "a tuple (out, new_mean, new_var) of NumPy arrays",
+  "brief": "Write `mi_batchnorm_train(x, gamma, beta, running_mean, running_var, momentum=0.1, eps=1e-5)` for a batch `x` of shape $(N, D)$: the batch-norm forward pass in training mode.\n\nNormalise each feature by the batch's mean and variance, then scale by `gamma` and shift by `beta`. Also return the running mean and variance, each moved a share `momentum` towards the batch's. Both variances divide by $N$, as in `nn-train` l7-batch-norm.",
+  "definition": "Per feature: $\\mu = \\frac1N\\sum_i x_i$, $\\sigma^2 = \\frac1N\\sum_i (x_i - \\mu)^2$, $y_i = \\gamma(x_i - \\mu)/\\sqrt{\\sigma^2 + \\epsilon} + \\beta$. The running pair becomes $(1 - m)\\,\\text{old} + m\\,\\text{batch}$ for momentum $m$.",
+  "constraints": [
+    "$1 \\le N \\le 64$ rows and $1 \\le D \\le 32$ features; `gamma`, `beta` and the running pair have length $D$.",
+    "$0 \\le$ `momentum` $\\le 1$ and `eps` $> 0$.",
+    "NumPy is available.",
+    "Each test has a 5-second limit in the browser.",
+    {
+      "arg": "x",
+      "type": "list",
+      "len": [
+        1,
+        64
+      ],
+      "of": {
+        "type": "list",
+        "len": [
+          1,
+          32
+        ],
+        "of": "number"
+      }
+    },
+    {
+      "arg": "gamma",
+      "type": "list",
+      "len": [
+        1,
+        32
+      ],
+      "of": "number"
+    },
+    {
+      "arg": "beta",
+      "type": "list",
+      "len": [
+        1,
+        32
+      ],
+      "of": "number"
+    },
+    {
+      "arg": "running_mean",
+      "type": "list",
+      "len": [
+        1,
+        32
+      ],
+      "of": "number"
+    },
+    {
+      "arg": "running_var",
+      "type": "list",
+      "len": [
+        1,
+        32
+      ],
+      "of": "number",
+      "range": [
+        0,
+        null
+      ]
+    },
+    {
+      "arg": "momentum",
+      "type": "number",
+      "range": [
+        0,
+        1
+      ]
+    },
+    {
+      "arg": "eps",
+      "type": "number",
+      "range": [
+        0,
+        1
+      ]
+    }
+  ],
+  "hint": "Take means over axis 0. The running variance uses the same divide-by-N variance as the output.",
+  "starter": "import numpy as np\n\n\ndef mi_batchnorm_train(x, gamma, beta, running_mean, running_var, momentum=0.1, eps=1e-5):\n    ...\n",
+  "solution": "import numpy as np\n\n\ndef mi_batchnorm_train(x, gamma, beta, running_mean, running_var, momentum=0.1, eps=1e-5):\n    x = np.asarray(x, dtype=float)\n    mu = x.mean(axis=0)\n    var = ((x - mu) ** 2).mean(axis=0)\n    out = np.asarray(gamma, dtype=float) * (x - mu) / np.sqrt(var + eps) + np.asarray(beta, dtype=float)\n    new_mean = (1 - momentum) * np.asarray(running_mean, dtype=float) + momentum * mu\n    new_var = (1 - momentum) * np.asarray(running_var, dtype=float) + momentum * var\n    return out, new_mean, new_var\n",
+  "prelude": "import numpy as np\n\n\ndef _normalised():\n    x = np.random.default_rng(3).normal(5.0, 2.0, size=(6, 4))\n    out = np.asarray(mi_batchnorm_train(x, np.ones(4), np.zeros(4), np.zeros(4), np.ones(4))[0])\n    return bool(np.allclose(out.mean(axis=0), 0.0) and np.allclose(out.var(axis=0), 1.0, atol=1e-3))\n",
+  "examples": [
+    {
+      "call": "mi_batchnorm_train([[1.0], [3.0]], [1.0], [0.0], [0.0], [1.0])[0]",
+      "compare": "isclose",
+      "note": "Mean 2, variance 1: the rows become about −1 and 1.",
+      "expect": "[[-0.9999950000374997], [0.9999950000374997]]"
+    },
+    {
+      "call": "mi_batchnorm_train([[1.0], [3.0]], [1.0], [0.0], [0.0], [1.0])[1]",
+      "compare": "isclose",
+      "note": "The running mean moves 0.1 of the way from 0 to 2.",
+      "expect": "[0.2]"
+    }
+  ],
+  "tests": [
+    {
+      "name": "A batch of three",
+      "call": "mi_batchnorm_train([[1.0, 4.0], [3.0, 4.5], [8.0, 6.5]], [1.0, 1.0], [0.0, 0.0], [0.0, 0.0], [1.0, 1.0])[0]",
+      "compare": "isclose",
+      "why": "Feature 1 has mean 4 and variance 26/3; feature 2 has mean 5 and variance 7/6.",
+      "expect": "[[-1.0190487428175694, -0.925816132], [-0.3396829142725232, -0.462908066], [1.3587316570900927, 1.388724198]]"
+    },
+    {
+      "name": "Scale and shift",
+      "call": "mi_batchnorm_train([[1.0, 4.0], [3.0, 4.5], [8.0, 6.5]], [2.0, 0.5], [1.0, -1.0], [0.0, 0.0], [1.0, 1.0])[0]",
+      "compare": "isclose",
+      "why": "Each normalised column is multiplied by its gamma and moved by its beta.",
+      "expect": "[[-1.0380974856351388, -1.462908066], [0.32063417145495365, -1.231454033], [3.7174633141801854, -0.305637901]]"
+    },
+    {
+      "name": "Running mean",
+      "call": "mi_batchnorm_train([[1.0, 4.0], [3.0, 4.5], [8.0, 6.5]], [1.0, 1.0], [0.0, 0.0], [0.0, 0.0], [1.0, 1.0])[1]",
+      "compare": "isclose",
+      "why": "0.9 of 0 plus 0.1 of the batch means 4 and 5: 0.4 and 0.5.",
+      "expect": "[0.4, 0.5]"
+    },
+    {
+      "name": "Running variance",
+      "call": "mi_batchnorm_train([[1.0, 4.0], [3.0, 4.5], [8.0, 6.5]], [1.0, 1.0], [0.0, 0.0], [0.0, 0.0], [1.0, 1.0])[2]",
+      "compare": "isclose",
+      "why": "0.9 of 1 plus 0.1 of 26/3 and 7/6: 1.7667 and 1.0167, with the variance over N.",
+      "expect": "[1.7666666666666666, 1.0166666666666666]"
+    },
+    {
+      "name": "A constant feature",
+      "call": "mi_batchnorm_train([[2.0], [2.0], [2.0]], [3.0], [0.5], [0.0], [1.0])[0]",
+      "compare": "isclose",
+      "why": "Every row equals the mean, so each output is beta, 0.5.",
+      "expect": "[[0.5], [0.5], [0.5]]"
+    },
+    {
+      "name": "A batch of one",
+      "call": "mi_batchnorm_train([[1.5, -2.0]], [2.0, 2.0], [0.25, -0.75], [0.0, 0.0], [1.0, 1.0])[0]",
+      "compare": "isclose",
+      "why": "One row is its own mean, so the output is beta.",
+      "expect": "[[0.25, -0.75]]"
+    },
+    {
+      "name": "Momentum 1",
+      "call": "mi_batchnorm_train([[0.0, 10.0], [2.0, 20.0]], [1.0, 1.0], [0.0, 0.0], [7.0, 7.0], [1.0, 1.0], momentum=1.0)[1]",
+      "compare": "isclose",
+      "why": "With momentum 1 the running mean becomes the batch mean, (1, 15).",
+      "expect": "[1.0, 15.0]"
+    },
+    {
+      "name": "Shapes",
+      "call": "[list(np.shape(a)) for a in mi_batchnorm_train(np.ones((5, 3)), np.ones(3), np.zeros(3), np.zeros(3), np.ones(3))]",
+      "compare": "equal",
+      "why": "The output is (5, 3); the running pair is (3,) each.",
+      "expect": "[[5, 3], [3], [3]]"
+    },
+    {
+      "name": "A small variance",
+      "call": "mi_batchnorm_train([[0.0], [0.002]], [1.0], [0.0], [0.0], [1.0])[0]",
+      "compare": "isclose",
+      "why": "The variance is 1e-6, so epsilon 1e-5 dominates: the outputs are ±0.001/√(1.1e-5) = ±0.3015.",
+      "expect": "[[-0.3015113445777636], [0.3015113445777636]]"
+    },
+    {
+      "name": "A seeded batch",
+      "call": "_normalised()",
+      "compare": "equal",
+      "why": "With gamma 1 and beta 0 each feature comes out with mean 0 and variance close to 1.",
+      "expect": "True"
+    }
+  ],
+  "how": "Submit runs 10 hidden tests. They cover a batch of three, a scale and a shift, the running mean and the running variance. Then a constant feature, a batch of one, momentum 1, the shapes, a small variance and a seeded batch. Numbers are compared to $10^{-9}$ relative.",
+  "notes": [
+    "Epsilon goes inside the square root, so a constant feature gives 0 over a small positive number, not 0 over 0.",
+    "A batch of one has variance 0, so every output is `beta`: one reason inference uses the running pair."
+  ],
+  "planted": [
+    {
+      "code": "import numpy as np\n\n\ndef mi_batchnorm_train(x, gamma, beta, running_mean, running_var, momentum=0.1, eps=1e-5):\n    x = np.asarray(x, dtype=float)\n    mu = x.mean(axis=0)\n    var = ((x - mu) ** 2).mean(axis=0)\n    out = np.asarray(gamma, dtype=float) * (x - mu) / np.sqrt(var + eps) + np.asarray(beta, dtype=float)\n    new_mean = (1 - momentum) * np.asarray(running_mean, dtype=float) + momentum * mu\n    new_var = (1 - momentum) * np.asarray(running_var, dtype=float) + momentum * x.var(axis=0, ddof=1)\n    return out, new_mean, new_var\n",
+      "slip": "Moves the running variance towards the N − 1 variance, as PyTorch does, where this task divides by N.",
+      "nearMiss": true
+    },
+    {
+      "code": "import numpy as np\n\n\ndef mi_batchnorm_train(x, gamma, beta, running_mean, running_var, momentum=0.1, eps=1e-5):\n    x = np.asarray(x, dtype=float)\n    mu = x.mean(axis=0)\n    var = ((x - mu) ** 2).mean(axis=0)\n    out = np.asarray(gamma, dtype=float) * (x - mu) / np.sqrt(var + eps) + np.asarray(beta, dtype=float)\n    new_mean = momentum * np.asarray(running_mean, dtype=float) + (1 - momentum) * mu\n    new_var = momentum * np.asarray(running_var, dtype=float) + (1 - momentum) * var\n    return out, new_mean, new_var\n",
+      "slip": "Swaps the weights, so the running pair keeps 0.1 of the old value instead of 0.9."
+    },
+    {
+      "code": "import numpy as np\n\n\ndef mi_batchnorm_train(x, gamma, beta, running_mean, running_var, momentum=0.1, eps=1e-5):\n    x = np.asarray(x, dtype=float)\n    mu = x.mean(axis=0)\n    var = ((x - mu) ** 2).mean(axis=0)\n    out = np.asarray(gamma, dtype=float) * (x - mu) / (np.sqrt(var) + eps) + np.asarray(beta, dtype=float)\n    new_mean = (1 - momentum) * np.asarray(running_mean, dtype=float) + momentum * mu\n    new_var = (1 - momentum) * np.asarray(running_var, dtype=float) + momentum * var\n    return out, new_mean, new_var\n",
+      "slip": "Adds epsilon outside the square root, which changes a small-variance feature."
+    },
+    {
+      "code": "import numpy as np\n\n\ndef mi_batchnorm_train(x, gamma, beta, running_mean, running_var, momentum=0.1, eps=1e-5):\n    x = np.asarray(x, dtype=float)\n    mu = x.mean(axis=1, keepdims=True)\n    var = ((x - mu) ** 2).mean(axis=1, keepdims=True)\n    out = np.asarray(gamma, dtype=float) * (x - mu) / np.sqrt(var + eps) + np.asarray(beta, dtype=float)\n    new_mean = (1 - momentum) * np.asarray(running_mean, dtype=float) + momentum * mu.mean()\n    new_var = (1 - momentum) * np.asarray(running_var, dtype=float) + momentum * var.mean()\n    return out, new_mean, new_var\n",
+      "slip": "Normalises each row across its features, which is layer norm, not batch norm."
+    }
+  ]
+}

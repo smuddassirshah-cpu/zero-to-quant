@@ -1,0 +1,159 @@
+{
+  "course": "ml-int",
+  "pack": "mi",
+  "skills": [
+    "mi-code"
+  ],
+  "id": "mi-bpe-one-merge",
+  "name": "One byte-pair merge",
+  "difficulty": 4,
+  "pace": 1200,
+  "pattern": "ml-from-scratch",
+  "tags": [
+    "tokenisation",
+    "bpe"
+  ],
+  "fn": "mi_bpe_one_merge",
+  "returns": "a tuple (pair, new_ids)",
+  "brief": "Write `mi_bpe_one_merge(ids, new_id)`: one round of byte-pair encoding on a list of token ids.\n\nCount every adjacent pair, overlaps included. Take the most frequent pair; on a tie take the smallest pair, comparing `(a, b)` as tuples. Replace it by `new_id` scanning left to right, and return the pair and the new list. If no pair occurs twice, return `None` and an unchanged copy. Leave `ids` unchanged.\n\nYou met BPE in `gpt` l2-merging-pairs, which broke ties by first occurrence: this drill uses the smallest pair instead.",
+  "definition": "A pair $(a, b)$ occurs at position $i$ when `ids[i] == a` and `ids[i + 1] == b`. The merge scans left to right and, after a match, jumps past both ids.",
+  "constraints": [
+    "`ids` holds 0 to 2,000 whole numbers from 0 to 100,000, and `new_id` is not among them.",
+    "Each test has a 5-second limit in the browser.",
+    {
+      "arg": "ids",
+      "type": "list",
+      "len": [
+        0,
+        2000
+      ],
+      "of": "int",
+      "range": [
+        0,
+        100000
+      ]
+    },
+    {
+      "arg": "new_id",
+      "type": "int",
+      "range": [
+        0,
+        100001
+      ]
+    }
+  ],
+  "hint": "`zip(ids, ids[1:])` walks every position once. `min` over the pairs with the top count breaks the tie.",
+  "starter": "def mi_bpe_one_merge(ids, new_id):\n    ...\n",
+  "solution": "def mi_bpe_one_merge(ids, new_id):\n    counts = {}\n    for pair in zip(ids, ids[1:]):\n        counts[pair] = counts.get(pair, 0) + 1\n    if not counts or max(counts.values()) < 2:\n        return None, list(ids)\n    best = max(counts.values())\n    pair = min(p for p, c in counts.items() if c == best)\n    out, i = [], 0\n    while i < len(ids):\n        if i + 1 < len(ids) and (ids[i], ids[i + 1]) == pair:\n            out.append(new_id)\n            i += 2\n        else:\n            out.append(ids[i])\n            i += 1\n    return pair, out\n",
+  "prelude": "def _kept():\n    ids = [1, 1, 2, 1, 1]\n    mi_bpe_one_merge(ids, 9)\n    return ids\n",
+  "examples": [
+    {
+      "call": "mi_bpe_one_merge([1, 2, 1, 2, 3], 256)",
+      "compare": "equal",
+      "note": "(1, 2) occurs twice and becomes 256.",
+      "expect": "((1, 2), [256, 256, 3])"
+    },
+    {
+      "call": "mi_bpe_one_merge([1, 2, 3], 256)",
+      "compare": "equal",
+      "note": "No pair occurs twice.",
+      "expect": "(None, [1, 2, 3])"
+    }
+  ],
+  "tests": [
+    {
+      "name": "A clear winner",
+      "call": "mi_bpe_one_merge([5, 6, 5, 6, 7, 5, 6], 300)",
+      "compare": "equal",
+      "why": "(5, 6) occurs 3 times.",
+      "expect": "((5, 6), [300, 300, 7, 300])"
+    },
+    {
+      "name": "A tie",
+      "call": "mi_bpe_one_merge([9, 2, 9, 2, 4, 1, 4, 1], 256)",
+      "compare": "equal",
+      "why": "(9, 2) and (4, 1) both occur twice; (4, 1) is the smaller pair, though (9, 2) comes first.",
+      "expect": "((4, 1), [9, 2, 9, 2, 256, 256])"
+    },
+    {
+      "name": "Overlaps count",
+      "call": "mi_bpe_one_merge([8, 8, 8, 8, 1, 2, 1, 2], 260)",
+      "compare": "equal",
+      "why": "(8, 8) occurs at positions 0, 1 and 2, three times, against twice for (1, 2).",
+      "expect": "((8, 8), [260, 260, 1, 2, 1, 2])"
+    },
+    {
+      "name": "A run of three",
+      "call": "mi_bpe_one_merge([3, 3, 3, 0, 3, 3, 0], 270)",
+      "compare": "equal",
+      "why": "The first 3 3 merges, the third 3 stays, then the next 3 3 merges.",
+      "expect": "((3, 3), [270, 3, 0, 270, 0])"
+    },
+    {
+      "name": "No pair twice",
+      "call": "mi_bpe_one_merge([1, 2, 3, 4], 256)",
+      "compare": "equal",
+      "why": "Every pair occurs once, so nothing merges.",
+      "expect": "(None, [1, 2, 3, 4])"
+    },
+    {
+      "name": "Empty",
+      "call": "mi_bpe_one_merge([], 256)",
+      "compare": "equal",
+      "why": "An empty list has no pairs.",
+      "expect": "(None, [])"
+    },
+    {
+      "name": "One id",
+      "call": "mi_bpe_one_merge([42], 256)",
+      "compare": "equal",
+      "why": "One id has no neighbour.",
+      "expect": "(None, [42])"
+    },
+    {
+      "name": "Input unchanged",
+      "call": "_kept()",
+      "compare": "equal",
+      "why": "The caller's list is the same after the call.",
+      "expect": "[1, 1, 2, 1, 1]"
+    },
+    {
+      "name": "Ids above 255",
+      "call": "mi_bpe_one_merge([256, 257, 256, 257, 256], 258)",
+      "compare": "equal",
+      "why": "(256, 257) and (257, 256) tie at 2; (256, 257) is smaller.",
+      "expect": "((256, 257), [258, 258, 256])"
+    },
+    {
+      "name": "The bytes of a word",
+      "call": "mi_bpe_one_merge(list('banana'.encode('utf-8')), 256)",
+      "compare": "equal",
+      "why": "a n and n a tie at 2; (97, 110) is smaller.",
+      "expect": "((97, 110), [98, 256, 256, 97])"
+    }
+  ],
+  "how": "Submit runs 10 hidden tests. They cover a clear winner, a tie, overlapping pairs, a run of three and no pair twice. Then an empty list, one id, the input left unchanged, ids above 255 and the bytes of a word. Results are compared exactly.",
+  "notes": [
+    "Counting and merging differ: `7 7 7` holds the pair (7, 7) twice, but the left-to-right merge replaces it once.",
+    "Say the tie rule aloud before you code: another rule gives another tokeniser."
+  ],
+  "planted": [
+    {
+      "code": "def mi_bpe_one_merge(ids, new_id):\n    counts = {}\n    for pair in zip(ids, ids[1:]):\n        counts[pair] = counts.get(pair, 0) + 1\n    if not counts or max(counts.values()) < 2:\n        return None, list(ids)\n    best = max(counts.values())\n    pair = next(p for p, c in counts.items() if c == best)\n    out, i = [], 0\n    while i < len(ids):\n        if i + 1 < len(ids) and (ids[i], ids[i + 1]) == pair:\n            out.append(new_id)\n            i += 2\n        else:\n            out.append(ids[i])\n            i += 1\n    return pair, out\n",
+      "slip": "Breaks a tie by first occurrence, the rule of l2, where this task takes the smallest pair.",
+      "nearMiss": true
+    },
+    {
+      "code": "def mi_bpe_one_merge(ids, new_id):\n    counts = {}\n    i = 0\n    while i + 1 < len(ids):\n        pair = (ids[i], ids[i + 1])\n        counts[pair] = counts.get(pair, 0) + 1\n        i += 2 if ids[i] == ids[i + 1] else 1\n    if not counts or max(counts.values()) < 2:\n        return None, list(ids)\n    best = max(counts.values())\n    pair = min(p for p, c in counts.items() if c == best)\n    out, i = [], 0\n    while i < len(ids):\n        if i + 1 < len(ids) and (ids[i], ids[i + 1]) == pair:\n            out.append(new_id)\n            i += 2\n        else:\n            out.append(ids[i])\n            i += 1\n    return pair, out\n",
+      "slip": "Counts a run of equal ids without overlaps, so (8, 8) in 8 8 8 8 counts twice instead of three times."
+    },
+    {
+      "code": "def mi_bpe_one_merge(ids, new_id):\n    counts = {}\n    for pair in zip(ids, ids[1:]):\n        counts[pair] = counts.get(pair, 0) + 1\n    if not counts or max(counts.values()) < 2:\n        return None, list(ids)\n    best = max(counts.values())\n    pair = min(p for p, c in counts.items() if c == best)\n    out, i = [], 0\n    while i < len(ids):\n        if i + 1 < len(ids) and (ids[i], ids[i + 1]) == pair:\n            out.append(new_id)\n            i += 1\n        else:\n            out.append(ids[i])\n            i += 1\n    return pair, out\n",
+      "slip": "Moves on by one after a match, so the second id of the pair is written again."
+    },
+    {
+      "code": "def mi_bpe_one_merge(ids, new_id):\n    counts = {}\n    for pair in zip(ids, ids[1:]):\n        counts[pair] = counts.get(pair, 0) + 1\n    if not counts:\n        return None, list(ids)\n    best = max(counts.values())\n    pair = min(p for p, c in counts.items() if c == best)\n    out, i = [], 0\n    while i < len(ids):\n        if i + 1 < len(ids) and (ids[i], ids[i + 1]) == pair:\n            out.append(new_id)\n            i += 2\n        else:\n            out.append(ids[i])\n            i += 1\n    return pair, out\n",
+      "slip": "Merges even when the best pair occurs only once."
+    }
+  ]
+}
