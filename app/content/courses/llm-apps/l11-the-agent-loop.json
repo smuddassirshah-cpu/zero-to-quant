@@ -362,7 +362,7 @@
    "type": "ladder",
    "difficulty": 2,
    "title": "Repeated calls",
-   "prose": "A cheaper stop: if the last 3 tool calls are identical (same name, same arguments), nothing new can come of a fourth. Add that check to the same run of T10, cap still 6.",
+   "prose": "A cheaper stop: if the last 3 tool calls are identical (same name, same arguments) and the tools are fixed lookups like these, a fourth will return the same again. Add that check to the same run of T10, cap still 6.",
    "canvas": {
     "kind": "console",
     "params": {
@@ -544,7 +544,7 @@
      {
       "id": "fine",
       "text": "Nothing: the result is in the messages either way",
-      "why": "The model looks for the result of its call; under 'user' it is not one."
+      "why": "The model looks for a result tied to its call; plain text in a user message is not one."
      },
      {
       "id": "answer",
@@ -572,7 +572,7 @@
     }
    },
    "explain": {
-    "text": "Append the result as a tool message tied to the call it answers. Real model APIs require this pairing (Anthropic's carries it in a tool-result block that names the call) and reject or ignore the rest."
+    "text": "Append the result as a tool result tied to the call it answers. Real model APIs require this pairing and reject or ignore the rest. Some use a separate tool role, as here; Anthropic's puts a tool-result block carrying the call's id inside a user message."
    }
   },
   {
@@ -855,7 +855,7 @@
       "expect": "19"
      }
     ],
-    "how": "Submit runs 8 hidden tests: a close, a move and its three calls, and a search. Then a fall written with its minus sign, a close that ends in a zero, the holiday task T12 (a raised error gives `None` and the calls made), and the count of the 20 planted tasks answered right. `parse_question`, `TOOLS`, `TASKS` and the scripted `respond` are defined.",
+    "how": "Submit runs 8 hidden tests: a close, a move and its three calls, and a search. Then a fall written with its minus sign, a close that ends in a zero, and the holiday task T12 (a raised error gives `None` and the calls made). The last checks the count of the 20 planted tasks answered right. `parse_question`, `TOOLS`, `TASKS` and the scripted `respond` are defined.",
     "mutants": [
      {
       "source": "def run_workflow(task, tools):\n    req = parse_question(task['question'])\n    calls = []\n    try:\n        if req['query']:\n            calls.append('search_notes')\n            ids = tools['search_notes']['fn'](req['query'], 1)\n            return str(ids[0]), calls\n        closes = []\n        for d in req['dates']:\n            calls.append('get_close')\n            closes.append(tools['get_close']['fn'](req['ticker'], d))\n        if len(closes) == 1:\n            return f'{closes[0]:.2f}', calls\n        calls.append('pct_change')\n        change = tools['pct_change']['fn'](closes[1], closes[0])\n        return f'{change:.2f}%', calls\n    except Exception:\n        return None, calls\n",

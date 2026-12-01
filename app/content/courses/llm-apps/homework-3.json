@@ -12,7 +12,7 @@
    ],
    "performance": "code",
    "title": "An agent harness",
-   "prose": "Write `Agent(tools, schemas, max_steps)` from nothing, with a `run(task, model)` method. `tools` maps a name to a function; `schemas` maps it to `{'description', 'input_schema'}`; `model(messages, specs)` replies as in this level; a task has `id`, `question`, `answer` and `required`.\n\n- Start with `{'role': 'user', 'content': '[<id>] <question>'}`; show the model `name`, `description` and `input_schema` for each tool.\n- Validate every call (types, required, enum, bounds, extra keys). Return each failure as `{'error': message}` in a tool message. Mention JSON for broken arguments, list the real tools for an unknown one, name the field and the expected type (`string` or Python's `str` both count) or the missing field, and pass a tool's own exception message on.\n- Stop on an answer, after 3 identical calls in a row (`'repeated'`) or at the cap (`'max_steps'`).",
+   "prose": "Write `Agent(tools, schemas, max_steps)` from nothing, with a `run(task, model)` method. `tools` maps a name to a function; `schemas` maps it to `{'description', 'input_schema'}`; `model(messages, specs)` replies as in this level; a task has `id`, `question`, `answer` and `required`.\n\n- Start with `{'role': 'user', 'content': '[<id>] <question>'}`; show the model `name`, `description` and `input_schema` for each tool.\n- Validate every call (types, required, enum, bounds, extra keys). Return each failure as `{'error': message}` in a tool message. Mention JSON for broken arguments and list the real tools for an unknown one. Name the field and the expected type (`string` or Python's `str` both count) or the missing field, and pass a tool's own exception message on.\n- Stop on an answer, after 3 identical calls in a row (`'repeated'`) or at the cap (`'max_steps'`).",
    "question": "Return `{'status', 'answer', 'messages', 'score'}`, with `score` as l12's `score_trajectory`.",
    "widget": {
     "kind": "code",
@@ -186,7 +186,7 @@
       "compare": "isclose"
      }
     ],
-    "how": "Submit runs 6 hidden tests: a percentage move, a close ending in zero, a search, the holiday task T12 (which gives `None`), a two-task scorecard with one answer planted wrong, and the scorecard of the 20 planted tasks (within relative $10^{-9}$).",
+    "how": "Submit runs 6 hidden tests: a percentage move, a close ending in zero, a search and the holiday task T12 (which gives `None`). The last two are a two-task scorecard with one answer planted wrong, and the scorecard of the 20 planted tasks (within relative $10^{-9}$).",
     "mutants": [
      {
       "source": "import math\n\n\ndef fixed_chain(task, tools):\n    req = parse_question(task['question'])\n    try:\n        if req['query']:\n            return str(tools['search_notes'](req['query'], 1)[0])\n        closes = [tools['get_close'](req['ticker'], d) for d in req['dates']]\n        if len(closes) == 1:\n            return f'{closes[0]:.2f}'\n        return f\"{tools['pct_change'](closes[1], closes[0]):.2f}%\"\n    except Exception:\n        return None\n\n\ndef chain_scorecard(tasks, tools):\n    right = [fixed_chain(t, tools) == t['answer'] for t in tasks]\n    p = sum(right) / len(right)\n    return {'solved': sum(right), 'rate': p, 'se': math.sqrt(p * (1 - p) / len(right))}\n",
