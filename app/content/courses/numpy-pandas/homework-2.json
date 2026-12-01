@@ -179,6 +179,16 @@
             "source": "import io\nimport math\nimport pandas as pd\n\ndef risk_summary(text):\n    df = pd.read_csv(io.StringIO(text), index_col=\"date\", parse_dates=True).sort_index()\n    close = df[\"close\"]\n    ret = close.pct_change().dropna()\n    return {\n        \"last\": round(float(close.iloc[-1]), 2),\n        \"gaps\": int(df[\"close\"].isna().sum()),\n        \"worst_day\": ret.idxmin().strftime(\"%Y-%m-%d\"),\n        \"worst\": round(float(ret.min()), 4),\n        \"vol\": round(float(ret.std() * math.sqrt(252)), 4),\n    }\n",
             "test": 10,
             "symptom": "no ffill: pct_change pads the gap by its deprecated default"
+          },
+          {
+            "source": "import io\nimport math\nimport pandas as pd\n\ndef risk_summary(text):\n    df = pd.read_csv(io.StringIO(text), index_col=\"date\", parse_dates=True).sort_index()\n    close = df[\"close\"]\n    ret = close.pct_change(fill_method=None).dropna()\n    return {\n        \"last\": round(float(close.iloc[-1]), 2),\n        \"gaps\": int(df[\"close\"].isna().sum()),\n        \"worst_day\": ret.idxmin().strftime(\"%Y-%m-%d\"),\n        \"worst\": round(float(ret.min()), 4),\n        \"vol\": round(float(ret.std() * math.sqrt(252)), 4),\n    }\n",
+            "test": 5,
+            "symptom": "no ffill, pct_change(fill_method=None): vol 0.3005"
+          },
+          {
+            "source": "import io\nimport math\nimport pandas as pd\n\ndef risk_summary(text):\n    df = pd.read_csv(io.StringIO(text), index_col=\"date\", parse_dates=True).sort_index()\n    close = df[\"close\"].dropna()\n    ret = close.pct_change().dropna()\n    return {\n        \"last\": round(float(close.iloc[-1]), 2),\n        \"gaps\": int(df[\"close\"].isna().sum()),\n        \"worst_day\": ret.idxmin().strftime(\"%Y-%m-%d\"),\n        \"worst\": round(float(ret.min()), 4),\n        \"vol\": round(float(ret.std() * math.sqrt(252)), 4),\n    }\n",
+            "test": 5,
+            "symptom": "closes dropped with dropna, not forward-filled: vol 0.2571"
           }
         ],
         "tests": [
@@ -267,7 +277,7 @@
           "test-2": "Test 2 counts missing closes in the file as sent: 1. Count before you fill.",
           "test-3": "Test 3 expects 10 April as the worst day. 11 April means a gap became a £0.00 price, a fake −1.0.",
           "test-4": "Test 4 expects −0.0176, the return on 10 April, as a decimal rounded to 4 places.",
-          "test-5": "Test 5 expects 0.2273. Check `ddof`: pandas `std` divides by n − 1, and the annual factor is the square root of 252.",
+          "test-5": "Test 5 expects 0.2273. A larger number, 0.3005 or 0.2571, means the gap was not forward-filled. Otherwise check `ddof`: pandas `std` divides by n − 1, and the annual factor is the square root of 252.",
           "test-10": "Test 10 expects no `fill_method` warning from `pct_change`. Call `ffill` on the closes first, and leave `fill_method` out or set it to `None`. The gap filling inside `pct_change` is deprecated, and pandas will remove it.",
           "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
