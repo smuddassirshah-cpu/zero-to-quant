@@ -6,7 +6,7 @@ Setup: the Agent tool's worktree isolation branches from the default branch, not
 
 Scope: six worktree agents, readers and fixers pipelined.
 
-1. If the Fable limit has reset (after 7 Dec 08:00 UTC), resume A11 in log order: fix-pass reads for ml-int (commit 1c6d6af), ai-safety (efcda06), cnn (57d0444, then cnn round 2); backprop round 2; info (partial ledger uncommitted in worktree `ao-audit-info`), makemore; then ai-basics, ai-use, ai-papers, gpt, representations, rl, sequence. Do not move audits to another model without the user.
+1. If the Fable limit has reset (after 7 Dec 08:00 UTC), resume A11 in log order: fix-pass reads for ml-int (commit 1c6d6af), ai-safety (efcda06), cnn (57d0444, then cnn round 2); backprop round 2; info and makemore (restart: partial work died with the container); then ai-basics, ai-use, ai-papers, gpt, representations, rl, sequence. Do not move audits to another model without the user.
 2. Opus or Sonnet meanwhile: fix the six `[hidden-count]` files (KNOWN_ISSUES; leave backtest to the audit session), then make 1413 an error; A12 engine item for an AI capstone role, then briefs and content; gpt l13 `rule-billions` `scale`.
 3. Network-gated: paper claims only if `curl -sI https://arxiv.org` succeeds. Phone timing (A2): ask the user.
 
