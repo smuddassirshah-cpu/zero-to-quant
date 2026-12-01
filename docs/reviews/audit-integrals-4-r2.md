@@ -60,7 +60,18 @@ Ledger verdicts: 1,197 correct, 3 wrong (findings 1 and 2), 13 imprecise (findin
 
 ## Overlap with earlier reads
 
-To be filled after the first commit of this file.
+Read after commit `bfcadbe` held the ledger, the script and the findings: `docs/reviews/audit-integrals-4.md` (round 1, 14 findings and its fix pass), its overlap section on the problem-set reads (`review-problems-1.3-c`, `review-delta-problems-aa-2`, `review-delta-ac-3`), and the row for L4 in `docs/reports/concept-audit-log.md`.
+
+| conceptual findings | count |
+|---|---|
+| this audit only | 10 |
+| earlier reads only | 15 (round 1's 14 and one problem-set finding; all fixed before this read, so none could be found again) |
+| both | 0 |
+
+- New `wrong` not found by any earlier read: 2 (findings 1 and 2), both minor last-digit figures. Neither is a definition, method, convention or key.
+- None of the ten findings sits on a sentence the round 1 fix pass wrote. Every fix-pass sentence named in round 1's fix list (l14 `summary.ideas[0]`; l15 `screens[8]` caption, `screens[10]` prose, `normal-habit` and explanation; l16 `screens[3]`, `screens[4]` console and test lines, `screens[11]` prose, `quiz[1]` option 4; l17 `screens[1]`, `screens[4]`, `screens[8]` first sentence, `screens[11]` explanation, summary; review-4 item 6; homework-4 items 6 and 9) is a ledger row here with verdict `correct`. Finding 8 is on the unchanged formula sentence of l17 `screens[8]`.
+- Round 1's finding 13 said no natural coding fails test 6 first. With the reworded line ("Check that no call reaches $x = 0$") this read found the class it fits: a correct midpoint sum that also calls $f$ at a strip end (three codings, all `test-6`). The two reads agree that the line is true of its test.
+- Round 1 judged the first-strip constant 0.59 against the whole error 0.605 as within "about"; this read agrees (97%).
 
 ## Gates
 
