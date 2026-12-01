@@ -290,7 +290,7 @@
         "generic": "Some tests failed. For `[1.2, -0.8, 0.9]` the matrix is `[[1, 1.2], [1, -0.8], [1, 0.9]]`.",
         "byKey": {
           "test-1": "For three days $\\mathbf{A}$ is 3 by 2: ones in column 1, returns in column 2.",
-          "error": "Your code stopped with an error. Replace the `...` with an expression that builds $\\mathbf{A}$."
+          "error": "Your code did not load, so no test ran. Look for a syntax slip, such as an unclosed bracket, in the line you filled in."
         }
       },
       "explain": {
@@ -405,7 +405,19 @@
             "compare": "isclose"
           }
         ],
-        "how": "Check runs 6 hidden tests. Each returns [alpha, beta] rounded to 6 decimal places and is compared with math.isclose. The first run loads NumPy, which takes a few seconds."
+        "how": "Check runs 6 hidden tests. Each returns [alpha, beta] rounded to 6 decimal places and is compared with math.isclose. The first run loads NumPy, which takes a few seconds.",
+        "mutants": [
+          {
+            "source": "import numpy as np\n\ndef fit(rm, rs):\n    rm = np.array(rm, dtype=float)\n    y = np.array(rs, dtype=float)\n    A = np.column_stack([np.ones(len(rm)), rm])\n    xhat = np.linalg.solve(A.T * A, A.T * y)\n    return xhat\n",
+            "test": 1,
+            "symptom": "* where @ was needed"
+          },
+          {
+            "source": "import numpy as np\n\ndef fit(rm, rs):\n    rm = np.array(rm, dtype=float)\n    y = np.array(rs, dtype=float)\n    A = np.column_stack([np.ones(len(rm)), rm])\n    xhat = np.linalg.solve(A @ A.T, A.T @ y)\n    return xhat\n",
+            "test": 1,
+            "symptom": "A @ A.T for A.T @ A"
+          }
+        ]
       },
       "hints": [
         {
@@ -430,11 +442,11 @@
         "generic": "Some tests failed. For the points (0, 1), (1, 3), (2, 2) the answer is `[1.5, 0.5]`.",
         "byKey": {
           "test-1": "For our ten days the answer is about `[0.128826, 1.275483]`. Check you used `@`, not `*`, and `A.T @ A`, not `A @ A.T`.",
-          "error": "Your code stopped with an error. A shape error often means `*` where `@` was needed, or `A @ A.T` instead of `A.T @ A`."
+          "error": "Your code did not load, so no test ran. Look for a syntax slip, such as an unclosed bracket, in the line you filled in."
         }
       },
       "explain": {
-        "text": "`A.T @ A` is the 2 by 2 matrix of sums, and `A.T @ y` is the 2-vector. Solving gives $\\hat\\alpha = 0.1288$ (% a day) and $\\hat\\beta = 1.2755$.\n\n```python\nxhat = np.linalg.solve(A.T @ A, A.T @ y)\n```",
+        "text": "`A.T @ A` is the 2 by 2 matrix of sums, and `A.T @ y` is the 2-vector. Solving gives $\\hat\\alpha = 0.1288$ (% a day) and $\\hat\\beta = 1.2755$. Strictly, alpha is this intercept for returns in excess of the risk-free rate; on raw daily returns the gap is tiny.\n\n```python\nxhat = np.linalg.solve(A.T @ A, A.T @ y)\n```",
         "canvas": {
           "values": {
             "X-0-0": 0.1288,
@@ -579,7 +591,7 @@
         "generic": "Some tests failed. For our ten days beta is about 1.275483, the same as `fit`.",
         "byKey": {
           "test-1": "Your beta differs from `fit`. Centre both arrays, and divide the cross sum by the sum of squares of `dx`.",
-          "error": "Your code stopped with an error. Fill in both `...` lines."
+          "error": "Your code did not load, so no test ran. Look for a syntax slip, such as an unclosed bracket, in the two lines you filled in."
         }
       },
       "explain": {
@@ -619,7 +631,7 @@
           {
             "id": "accuracy",
             "text": "`np.linalg.solve` is inaccurate on only ten days",
-            "why": "You blamed rounding. `solve` is accurate to about 15 digits; these differ in the second decimal, so the model changed."
+            "why": "You blamed rounding. `solve` is accurate to about 15 digits; these differ by about 0.07, so the model changed."
           },
           {
             "id": "star",
@@ -805,7 +817,7 @@
         "generic": "Some tests failed. For the points (0, 1), (1, 3), (2, 2) the answer is 0.25.",
         "byKey": {
           "test-1": "For our ten days $R^2$ is about 0.805. Check the residuals use `A @ xhat`, and that you subtract the ratio from 1.",
-          "error": "Your code stopped with an error. Fill in both `...` lines."
+          "error": "Your code did not load, so no test ran. Look for a syntax slip, such as an unclosed bracket, in the two lines you filled in."
         }
       },
       "explain": {
@@ -1219,7 +1231,7 @@
         "generic": "Some tests failed. For our data the answer is about `[1.275483, 0.426895]`.",
         "byKey": {
           "test-1": "For our data the betas are about 1.275 and 0.427. Return the slopes, not the intercepts.",
-          "error": "Your code stopped with an error. Replace the `...` with code that returns two betas."
+          "error": "Your code did not load, so no test ran. Look for a syntax slip, such as an unclosed bracket, in the code you added."
         }
       },
       "explain": {

@@ -964,7 +964,7 @@
           {
             "id": "either",
             "text": "Sometimes `True`, sometimes `False`",
-            "why": "A seeded generator gives the same numbers on every run and every machine."
+            "why": "A seeded generator gives the same numbers on every run and every machine with the same NumPy version."
           },
           {
             "id": "error",
@@ -1054,6 +1054,13 @@
         "language": "python",
         "starter": "import numpy as np\n\ndef standardise(R):\n    R = np.asarray(R, dtype=float)\n    mean = ...   # one per column\n    sd = ...     # one per column, ddof=1\n    return (R - mean) / sd\n",
         "solution": "import numpy as np\n\ndef standardise(R):\n    R = np.asarray(R, dtype=float)\n    mean = R.mean(axis=0)          # one per column\n    sd = R.std(axis=0, ddof=1)     # one per column, ddof=1\n    return (R - mean) / sd\n",
+        "mutants": [
+          {
+            "source": "import numpy as np\n\ndef standardise(R):\n    R = np.asarray(R, dtype=float)\n    mean = R.mean(axis=1)          # one per column\n    sd = R.std(axis=1, ddof=1)     # one per column, ddof=1\n    return (R - mean) / sd\n",
+            "test": 1,
+            "symptom": "mean and deviation along `axis=1`: a shapes error"
+          }
+        ],
         "tests": [
           {
             "call": "np.round(standardise([[2.5, 2.5, 1.0], [2.0, -0.5, -1.5], [0.5, 2.0, 2.0], [1.0, 0.0, 0.5]]), 6).tolist()",
@@ -1106,8 +1113,8 @@
         "correct": "Column means and sample deviations, stretched down the rows.",
         "generic": "Some tests failed. Check the axis and `ddof=1`.",
         "byKey": {
-          "test-1": "Compare the first column with yours. If every column has a different scale, check `axis=0`; if values are about 15% too big, add `ddof=1`.",
-          "error": "Your code stopped with an error. A shapes message means a mean or deviation was taken over the wrong axis."
+          "test-1": "Compare the first column with yours. If every column has a different scale, check `axis=0`; if values are about 15% too big, add `ddof=1`. A shapes error means a mean or deviation was taken along `axis=1`.",
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
@@ -1183,11 +1190,11 @@
         "generic": "Some tests failed. Draw all `n` returns in one call, then compound them with `np.cumprod`.",
         "byKey": {
           "test-1": "For seed 42 the first price is 100.3047. If yours differs, draw with `rng.normal(0.0, sigma, n)` from the seeded `rng`.",
-          "error": "Your code stopped with an error. Check that both `...` lines are replaced."
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
-        "text": "The seed fixes the draws, so the path is the same on every run and every machine. `np.cumprod(1 + returns)` compounds them, and `start *` broadcasts the start price across the path.\n\n```python\nstart * np.cumprod(1 + rng.normal(0.0, sigma, n))\n```"
+        "text": "With the same NumPy version, the seed gives the same path on every run and every machine. `np.cumprod(1 + returns)` compounds them, and `start *` broadcasts the start price across the path.\n\n```python\nstart * np.cumprod(1 + rng.normal(0.0, sigma, n))\n```"
       }
     }
   ],

@@ -34,13 +34,13 @@ def check(cond, msg):
 
 # ---------- structure ----------
 check(item["performance"] == "code" and W["kind"] == "code" and W["language"] == "python", "kind")
-check(len(W["tests"]) == 13 and len(W["examples"]) == 1 and len(W["tests"]) > len(W["examples"]), "13 tests, 1 example")
+check(len(W["tests"]) == 14 and len(W["examples"]) == 1 and len(W["tests"]) > len(W["examples"]), "14 tests, 1 example")
 check(W["examples"][0] == W["tests"][0], "example is test 1")
 check(6 <= len(doc["items"]) <= 12, "homework size")
 check(any(i.get("difficulty") == 5 for i in doc["items"]), "a difficulty 5")
 check(any(i.get("kind") == "longform" for i in doc["items"]), "a longform")
 check(sum(1 for i in doc["items"] if i.get("performance")) == 1, "one performance item")
-check("13 hidden tests" in W["how"] and "eight small factor sets" in W["how"], "how counts")
+check("14 hidden tests" in W["how"] and "nine small factor sets" in W["how"], "how counts")
 
 # ---------- the data, parsed back from the tests ----------
 def parse_setup(setup):
@@ -53,7 +53,7 @@ distinct = []
 for F, s in sets:
     if (F, s) not in distinct:
         distinct.append((F, s))
-check(len({json.dumps(F) for F, s in distinct}) == 8, "eight factor sets")
+check(len({json.dumps(F) for F, s in distinct}) == 9, "nine factor sets")
 
 
 def Q(v):
@@ -158,6 +158,13 @@ F8 = np.array(sets[12][0], float)
 sv = np.linalg.svd(F8, compute_uv=False)
 check(sv[-1] > 1e-3 and np.linalg.matrix_rank(F8) == 2, "test-13: independent, smallest singular value %.4g" % sv[-1])
 check(abs(np.corrcoef(F8[:, 1], F8[:, 1])[0, 1]) > 0.99, "corr")
+# test 14 (fix pass, audit least-squares 1-3 finding 11b): two non-constant factors with correlation above 0.9999, still independent
+F14, s14 = sets[13]
+P14, f14, e14 = route1(F14, s14)
+check([Q(v) for v in e14] == [1, -1, -1, 1], "test-14: (1,-1,-1,1) exactly")
+F14a = np.array(F14, float)
+check(np.linalg.matrix_rank(F14a) == 3 and np.corrcoef(F14a[:, 1], F14a[:, 2])[0, 1] > 0.9999, "test-14: rank 3, correlation above 0.9999")
+check("0.9999" in bk["test-14"] and "(1, -1, -1, 1)" in bk["test-14"], "byKey text test-14")
 check(np.linalg.matrix_rank(np.array(F5, float)) == 2, "matrix_rank sees the decimal copy")
 print("det(F^T F) for the decimal copy, as stored:", np.linalg.det(np.array(F5, float).T @ np.array(F5, float)))
 

@@ -60,7 +60,7 @@
         "byKey": {
           "test-3": "Test 3 is newest first. `resample` sorts by itself, but `pct_change` on the daily closes does not: sort first.",
           "test-1": "Test 1 expects `monthly` `[0.048256, 0.014313, 0.045004]`. Other numbers usually mean `mean` instead of `last`.",
-          "error": "Your code stopped with an error. Return plain floats: `round(float(...), 4)`."
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
@@ -124,7 +124,7 @@
         "byKey": {
           "test-1": "Test 1 expects `[27.1, 38.9, -10.0, -15.0, 45.0]`. On 3 May AZN is sold down to 0, so 6 May's AZN move earns nothing.",
           "test-2": "Test 2 sells 2000 BARC short on 2 May: P&L is 0.0 on 2 May, then −40.0 as BARC rises 2p.",
-          "error": "Your code stopped with an error. `held` must have the same dates and tickers as `px` before you multiply."
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
@@ -146,6 +146,13 @@
         "language": "python",
         "starter": "import pandas as pd\n\ndef best_month(long):\n    wide = ...\n    me = ...\n    ret = me.pct_change().dropna()\n    return {t: ret[t].idxmax().strftime(\"%Y-%m\") for t in ret.columns}\n",
         "solution": "import pandas as pd\n\ndef best_month(long):\n    wide = long.pivot(index=\"date\", columns=\"ticker\", values=\"close\")\n    me = wide.resample(\"ME\").last()\n    ret = me.pct_change().dropna()\n    return {t: ret[t].idxmax().strftime(\"%Y-%m\") for t in ret.columns}\n",
+        "mutants": [
+          {
+            "source": "import pandas as pd\n\ndef best_month(long):\n    wide = long.pivot(\"date\", \"ticker\", \"close\")\n    me = wide.resample(\"ME\").last()\n    ret = me.pct_change().dropna()\n    return {t: ret[t].idxmax().strftime(\"%Y-%m\") for t in ret.columns}\n",
+            "test": 1,
+            "symptom": "`pivot` arguments by position"
+          }
+        ],
         "tests": [
           {
             "setup": "d = pd.to_datetime([\"2024-01-30\", \"2024-01-31\", \"2024-02-28\", \"2024-02-29\", \"2024-03-27\", \"2024-03-28\", \"2024-04-29\", \"2024-04-30\"]); long = pd.DataFrame({\"date\": list(d) * 2, \"ticker\": [\"AZN\"] * 8 + [\"BARC\"] * 8, \"close\": [107.10, 106.60, 103.40, 104.82, 107.20, 106.94, 111.20, 112.00, 1.62, 1.65, 1.80, 1.94, 2.06, 2.10, 2.08, 2.07]})",
@@ -186,9 +193,9 @@
         "correct": "Wide, monthly, returns, then the best label.",
         "generic": "Some tests failed. Check that returns come from month-end closes of each ticker.",
         "byKey": {
-          "test-1": "Test 1 expects `{'AZN': '2024-04', 'BARC': '2024-02'}`. Compare your month-end closes with the last close of each month.",
+          "test-1": "Test 1 expects `{'AZN': '2024-04', 'BARC': '2024-02'}`. Compare your month-end closes with the last close of each month. A `TypeError` from `pivot` means its arguments need their names: `index=`, `columns=`, `values=`.",
           "test-3": "Test 3 expects `{'X': '2024-02', 'Y': '2024-03'}`. Getting them the other way round means monthly means instead of `last`.",
-          "error": "Your code stopped with an error. `wide` needs one column per ticker: `long.pivot(index=\"date\", columns=\"ticker\", values=\"close\")`."
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
@@ -492,6 +499,18 @@
         "language": "python",
         "starter": "import pandas as pd\n\ndef trend_returns(df, fast, slow):\n    \"\"\"Each row's return from a fast and slow moving average rule, share by share.\"\"\"\n    ...\n",
         "solution": "import pandas as pd\n\ndef trend_returns(df, fast, slow):\n    s = df.sort_values(\"date\")\n    g = s.groupby(\"ticker\")[\"close\"]                         # each share on its own rows\n    f = g.transform(lambda c: c.rolling(fast).mean())\n    w = g.transform(lambda c: c.rolling(slow).mean())       # NaN until the window is full\n    pos = (f > w).astype(int)                               # NaN > x is False: out\n    held = pos.groupby(s[\"ticker\"]).shift(1)                # set at the share's previous close\n    ret = g.pct_change()\n    return (held * ret).reindex(df.index)\n",
+        "mutants": [
+          {
+            "source": "import pandas as pd\n\ndef trend_returns(df, fast, slow):\n    s = df.sort_values(\"date\")\n    g = s.groupby(\"ticker\")[\"close\"]                         # each share on its own rows\n    f = s[\"close\"].rolling(fast).mean()\n    w = s[\"close\"].rolling(slow).mean()       # NaN until the window is full\n    pos = (f > w).astype(int)                               # NaN > x is False: out\n    held = pos.shift(1)                # set at the share's previous close\n    ret = g.pct_change()\n    return (held * ret).reindex(df.index)\n",
+            "test": 1,
+            "symptom": "nothing grouped by ticker"
+          },
+          {
+            "source": "import pandas as pd\n\ndef trend_returns(df, fast, slow):\n    s = df.sort_values(\"date\")\n    g = s.groupby(\"ticker\")[\"close\"]                         # each share on its own rows\n    f = g.transform(lambda c: c.rolling(fast).mean())\n    w = g.transform(lambda c: c.rolling(slow).mean())       # NaN until the window is full\n    pos = (f >= w).astype(int)                               # NaN > x is False: out\n    held = pos.groupby(s[\"ticker\"]).shift(1)                # set at the share's previous close\n    ret = g.pct_change()\n    return (held * ret).reindex(df.index)\n",
+            "test": 1,
+            "symptom": "`>=`: equal averages held"
+          }
+        ],
         "prelude": "import pandas as pd\n\ndef toy():\n    \"\"\"Two shares over nine trading days, one row per share per day, share by share.\"\"\"\n    days = pd.bdate_range(\"2024-09-02\", periods=9)\n    closes = {\"KTX\": [40, 41, 44, 43, 42, 45, 41, 43, 46],\n              \"LMN\": [80, 78, 77, 79, 76, 75, 78, 80, 79]}\n    rows = [(d, t, float(c[i])) for t, c in closes.items() for i, d in enumerate(days)]\n    return pd.DataFrame(rows, columns=[\"date\", \"ticker\", \"close\"])\n\ndef share(out, df, t):\n    \"\"\"out on share t's rows of df, in date order, rounded to 6 places, None for NaN.\"\"\"\n    rows = df[df[\"ticker\"] == t].sort_values(\"date\").index\n    return [None if x != x else round(float(x), 6) for x in out.loc[rows]]\n\ndef panel(seed, n_days=60, n_shares=5):\n    \"\"\"Seeded closes for n_shares over n_days, about one day in twenty missing per share, rows shuffled.\"\"\"\n    x = seed\n    def u():\n        nonlocal x\n        x = (6364136223846793005 * x + 1442695040888963407) % 2 ** 64\n        return (x >> 11) / 2 ** 53\n    days = pd.bdate_range(\"2024-01-02\", periods=n_days)\n    rows = []\n    for j in range(n_shares):\n        p = 20 + 80 * u()\n        for d in days:\n            p *= 1 + 0.04 * (u() - 0.5)\n            if u() >= 0.05:\n                rows.append((d, f\"S{j}\", round(p, 2)))\n    df = pd.DataFrame(rows, columns=[\"date\", \"ticker\", \"close\"])\n    order = sorted(range(len(df)), key=lambda i: u())\n    return df.iloc[order].reset_index(drop=True)\n",
         "examples": [
           {
@@ -575,12 +594,12 @@
         "correct": "Each window, shift and return stays inside one share. Each position meets only the return after it.",
         "generic": "Some tests failed. Read the first failing test against the rules above.",
         "byKey": {
-          "test-1": "Test 1 is the example: KTX with `fast = 2` and `slow = 4`. KTX is out until its slow window is full. It is first held after the 5 September close, so it earns the 6 September return.",
+          "test-1": "Test 1 is the example: KTX with `fast = 2` and `slow = 4`. KTX is first held after the 5 September close; on 6 September its two averages are equal, so it is out again. Group every window, shift and return by `ticker`, and treat equal averages as out.",
           "test-2": "Test 2 is LMN. Its first row has no earlier close of its own. It is NaN, not a return from KTX's last close.",
           "test-3": "Test 3 shuffles the rows. Sort by date before any window, shift or return.",
-          "test-4": "Test 4 sorts the rows by date, so KTX and LMN alternate. Without grouping by `ticker`, a window or a shift mixes the two shares.",
+          "test-4": "Test 4 sorts the rows by date, so KTX and LMN alternate. Each share's answer is the same as in tests 1 and 2.",
           "test-5": "Test 5 triples every close after 6 September. No value up to 6 September may change, so nothing on a row may use a later close.",
-          "test-6": "Test 6 is a share whose closes are flat, so its two averages are equal. Equal is not above, so the share stays out.",
+          "test-6": "Test 6 is a share whose closes are flat until the last day. Its two averages are equal, so it stays out.",
           "test-7": "Test 7 drops KTX's row on 5 September. KTX's windows and returns count its own rows, so its next close after 4 September is 6 September.",
           "test-8": "Test 8 uses `fast = 3` and `slow = 5`. Check which window goes with which argument.",
           "test-9": "Test 9 is `panel(4)` with `fast = 5` and `slow = 20`. It checks the count of returns, the count that are not 0, and their sum.",

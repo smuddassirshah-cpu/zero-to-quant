@@ -730,28 +730,101 @@
               "rel": 1e-09,
               "abs": 1e-09
             }
+          },
+          {
+            "setup": "F = [[1, 1, 1.0], [1, 2, 2.01], [1, 3, 2.99], [1, 4, 4.0]]; s = [3, 3, 5, 9]",
+            "call": "project_out(F, s)[2]",
+            "expect": "[1.0, -1.0, -1.0, 1.0]",
+            "compare": "isclose",
+            "tol": {
+              "rel": 1e-09,
+              "abs": 1e-09
+            }
           }
         ],
-        "how": "Check runs 13 hidden tests on eight small factor sets. Arrays are compared entry by entry with math.isclose, within 1e-9. The tests read what your function returns, not how it finds it. The first run loads NumPy, which takes a few seconds."
+        "how": "Check runs 14 hidden tests on nine small factor sets. Arrays are compared entry by entry with math.isclose, within 1e-9. The tests read what your function returns, not how it finds it. The first run loads NumPy, which takes a few seconds.",
+        "mutants": [
+          {
+            "source": "import numpy as np\n\ndef project_out(F, s):\n    F = np.array(F, dtype=float)\n    s = np.array(s, dtype=float)\n    if np.linalg.matrix_rank(F) < F.shape[1]:\n        raise ValueError(\"dependent\")\n    Q, R = np.linalg.qr(F)\n    P = Q @ Q.T\n    fitted = P @ s\n    return P, fitted, fitted - s\n",
+            "test": 1,
+            "symptom": "fitted minus s"
+          },
+          {
+            "source": "import numpy as np\n\ndef project_out(F, s):\n    F = np.array(F, dtype=float)\n    s = np.array(s, dtype=float)\n    if np.linalg.matrix_rank(F) < F.shape[1]:\n        raise ValueError(\"dependent\")\n    Q, R = np.linalg.qr(F)\n    P = Q @ Q.T\n    fitted = sum(((c @ s) / (c @ c)) * c for c in F.T)\n    return P, fitted, s - fitted\n",
+            "test": 1,
+            "symptom": "projections onto each column added separately"
+          },
+          {
+            "source": "import numpy as np\n\ndef project_out(F, s):\n    F = np.array(F, dtype=float)\n    s = np.array(s, dtype=float)\n    if np.linalg.matrix_rank(F) < F.shape[1]:\n        raise ValueError(\"dependent\")\n    P = F @ F.T\n    fitted = P @ s\n    return P, fitted, s - fitted\n",
+            "test": 1,
+            "symptom": "no inverse of F^T F in the middle"
+          },
+          {
+            "source": "import numpy as np\n\ndef project_out(F, s):\n    F = np.array(F, dtype=float)\n    s = np.array(s, dtype=float)\n    if np.linalg.matrix_rank(F) < F.shape[1]:\n        raise ValueError(\"dependent\")\n    x = np.linalg.solve(F.T @ F, F.T @ s)\n    P = F @ np.linalg.inv(F.T @ F) @ F.T\n    return P, x, s - F @ x\n",
+            "test": 2,
+            "symptom": "factor weights returned as fitted"
+          },
+          {
+            "source": "import numpy as np\n\ndef project_out(F, s):\n    F = np.array(F, dtype=float)\n    s = np.array(s, dtype=float)\n    if np.linalg.matrix_rank(F) < F.shape[1]:\n        raise ValueError(\"dependent\")\n    Q, R = np.linalg.qr(F)\n    P = Q.T @ Q\n    x = np.linalg.lstsq(F, s, rcond=None)[0]\n    return P, F @ x, s - F @ x\n",
+            "test": 3,
+            "symptom": "Q.T @ Q for Q @ Q.T"
+          },
+          {
+            "source": "import numpy as np\n\ndef project_out(F, s):\n    F = np.array(F, dtype=float)\n    s = np.array(s, dtype=float)\n    if np.linalg.matrix_rank(F) < F.shape[1]:\n        raise ValueError(\"dependent\")\n    k = F.shape[1]\n    for i in range(k):\n        for j in range(i + 1, k):\n            if F[:, i].std() > 0 and F[:, j].std() > 0 and abs(np.corrcoef(F[:, i], F[:, j])[0, 1]) > 0.99:\n                raise ValueError(\"too correlated\")\n    Q, R = np.linalg.qr(F)\n    P = Q @ Q.T\n    return P, P @ s, s - P @ s\n",
+            "test": 14,
+            "symptom": "refuses highly correlated but independent factors"
+          },
+          {
+            "source": "import numpy as np\n\ndef project_out(F, s):\n    k = len(F[0])\n    if np.linalg.matrix_rank(F) < k:\n        raise ValueError(\"dependent\")\n    P = F @ np.linalg.inv(F.T @ F) @ F.T\n    fitted = P @ s\n    return P, fitted, s - fitted\n",
+            "test": 1,
+            "symptom": "F left a list, so F.T fails"
+          },
+          {
+            "source": "import numpy as np\n\ndef project_out(F, s):\n    F = np.array(F, dtype=float)\n    s = np.array(s, dtype=float)\n    if np.linalg.matrix_rank(F) < F.shape[1]:\n        raise ValueError(\"dependent\")\n    Q, R = np.linalg.qr(F)\n    P = Q @ Q.T\n    fitted = P @ s\n    return P, s - fitted\n",
+            "test": 1,
+            "symptom": "returns two items, not three"
+          },
+          {
+            "source": "import numpy as np\n\ndef project_out(F, s):\n    F = np.array(F, dtype=float)\n    s = np.array(s, dtype=float)\n    if np.linalg.matrix_rank(F) < F.shape[1]:\n        raise ValueError(\"dependent\")\n    qs = []\n    for j in range(F.shape[1]):\n        v = F[:, j].copy()\n        for i in range(j):\n            a = F[:, i]\n            v = v - (a @ F[:, j]) / (a @ a) * a\n        qs.append(v / np.linalg.norm(v))\n    Q = np.column_stack(qs)\n    P = Q @ Q.T\n    fitted = F @ np.linalg.solve(F.T @ F, F.T @ s)\n    return P, fitted, s - fitted\n",
+            "test": 7,
+            "symptom": "hand Gram-Schmidt subtracts parts along earlier columns of F, not earlier q vectors"
+          },
+          {
+            "source": "import numpy as np\n\ndef project_out(F, s):\n    F = np.array(F, dtype=float)\n    s = np.array(s, dtype=float)\n    if np.linalg.matrix_rank(F) < F.shape[1]:\n        raise ValueError(\"dependent\")\n    qs = []\n    for j in range(F.shape[1]):\n        v = F[:, j].copy()\n        for i in range(j):\n            a = F[:, i]\n            v = v - (a @ F[:, j]) / (a @ a) * a\n        qs.append(v / np.linalg.norm(v))\n    Q = np.column_stack(qs)\n    P = Q @ Q.T\n    fitted = P @ s\n    return P, fitted, s - fitted\n",
+            "test": 4,
+            "symptom": "hand Gram-Schmidt along earlier columns of F, fitted from P"
+          },
+          {
+            "source": "import numpy as np\n\ndef project_out(F, s):\n    F = np.array(F, dtype=float)\n    s = np.array(s, dtype=float)\n    if np.linalg.matrix_rank(F) < F.shape[1]:\n        raise ValueError(\"dependent\")\n    F2 = F[:, :2]\n    P = F2 @ np.linalg.inv(F2.T @ F2) @ F2.T\n    fitted = F @ np.linalg.solve(F.T @ F, F.T @ s)\n    return P, fitted, s - fitted\n",
+            "test": 8,
+            "symptom": "P built from the first two columns only"
+          },
+          {
+            "source": "import numpy as np\n\ndef project_out(F, s):\n    F = np.array(F, dtype=float)\n    s = np.array(s, dtype=float)\n    if np.linalg.matrix_rank(F) < F.shape[1] or F.shape[0] <= F.shape[1]:\n        raise ValueError(\"dependent\")\n    Q, R = np.linalg.qr(F)\n    P = Q @ Q.T\n    fitted = P @ s\n    return P, fitted, s - fitted\n",
+            "test": 8,
+            "symptom": "refuses as many factors as stocks"
+          }
+        ]
       },
       "feedback": {
         "correct": "Right on every factor set, including the three that must be refused.",
         "generic": "Not quite right. On the example, the neutral signal is each score minus its own sector's mean.",
         "byKey": {
-          "test-1": "The neutral signal is off. With a ones column and one sector flag, it is each score minus its own sector's mean: $(1, -1, 2, -2)$, not `fitted` minus `s`.",
-          "test-2": "`fitted` is off. Here it is each stock's sector mean, $(2, 2, 3, 3)$. Adding the projections onto each column separately works only when the columns are perpendicular.",
-          "test-3": "`P` is off. It should be $\\tfrac12$ in each 2 by 2 sector block and 0 elsewhere. Check that it is $n \\times n$ and that the inverse of $\\mathbf{F}^T\\mathbf{F}$ sits in the middle.",
-          "test-4": "The neutral signal is off for three factors. Every factor counts at once, through $(\\mathbf{F}^T\\mathbf{F})^{-1}$ or the $\\mathbf{Q}$ of a QR factorisation.",
+          "test-1": "The neutral signal should be each score minus its own sector's mean, $(1, -1, 2, -2)$. Turn `F` and `s` into float arrays, and return `(P, fitted, neutral)` with `neutral` equal to `s` minus `fitted`. Project onto all the columns together, with $(\\mathbf{F}^T\\mathbf{F})^{-1}$ in the middle of $\\mathbf{P}$.",
+          "test-2": "`fitted` is off although the neutral signal is right. Here it is each stock's sector mean, $(2, 2, 3, 3)$: return $\\mathbf{P}\\mathbf{s}$, a vector of length $n$, not the factor weights.",
+          "test-3": "`P` is off although `fitted` and the neutral signal are right. It should be $\\tfrac12$ in each 2 by 2 sector block and 0 elsewhere, an $n \\times n$ matrix. With $\\mathbf{Q}$ from QR, that is `Q @ Q.T`, not `Q.T @ Q`.",
+          "test-4": "The neutral signal is off for three factors. Every factor counts at once, through $(\\mathbf{F}^T\\mathbf{F})^{-1}$ or the $\\mathbf{Q}$ of a QR factorisation. If you built $\\mathbf{Q}$ by hand, subtract the parts along the earlier $\\mathbf{q}$ vectors, not along the earlier columns of `F`.",
           "test-5": "`fitted` is off for three factors. It should be $(4, 3, 3.5, 1.5, 0.5, 2.5)$.",
           "test-6": "$\\mathbf{F}^T$ times your neutral signal is not $\\mathbf{0}$, so some factor exposure is left in it.",
-          "test-7": "`P` should be 6 by 6, with $\\mathbf{P}^2 = \\mathbf{P}$ and $\\mathbf{P}^T = \\mathbf{P}$. With $\\mathbf{Q}$ from QR, that is `Q @ Q.T`, not `Q.T @ Q`.",
-          "test-8": "Three independent factors on three stocks span every direction, so `P` is $\\mathbf{I}$ and the neutral signal is $\\mathbf{0}$. A transpose may be missing.",
+          "test-7": "`P` should be 6 by 6, with $\\mathbf{P}^2 = \\mathbf{P}$ and $\\mathbf{P}^T = \\mathbf{P}$. If you built $\\mathbf{Q}$ by hand, its columns must be orthonormal. Subtract the parts along the earlier $\\mathbf{q}$ vectors, not along the earlier columns of `F`.",
+          "test-8": "Three independent factors on three stocks span every direction, so `P` is $\\mathbf{I}$ and the neutral signal is $\\mathbf{0}$. Build `P` from every column of `F`, not only the first two. Raise `ValueError` only when the rank is below the number of columns.",
           "test-9": "A ones column beside one flag per sector is dependent: the two flags add up to the ones. Raise `ValueError` when the rank of `F` is below its number of columns.",
           "test-10": "The third factor is the second given as a decimal, so the columns are dependent up to rounding. A test for a determinant of exactly 0 misses this; `np.linalg.matrix_rank` does not.",
           "test-11": "Three factors on two stocks cannot be independent. Raise `ValueError`.",
           "test-12": "With the ones column alone, the neutral signal is the score minus the average score, $0.1$.",
-          "test-13": "These two factors are highly correlated but independent, so they must not be refused. The neutral signal is $(1, -1, -1, 1)$.",
-          "error": "Your code stopped with an error. Check that `F` and `s` become float arrays and that you return a tuple of three."
+          "test-13": "These two columns are nearly parallel but independent, so they must not be refused. The neutral signal is $(1, -1, -1, 1)$.",
+          "test-14": "Two factors with a correlation above 0.9999 are still independent, so they must not be refused. The neutral signal is $(1, -1, -1, 1)$.",
+          "error": "Your code did not load, so no test ran. Look for a syntax slip, such as an unclosed bracket or a missing colon."
         }
       },
       "explain": {

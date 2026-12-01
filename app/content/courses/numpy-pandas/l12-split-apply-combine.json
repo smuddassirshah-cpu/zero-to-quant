@@ -1181,6 +1181,13 @@
         "language": "python",
         "starter": "import pandas as pd\n\ndef mean_by_ticker(df):\n    df = df.sort_values(\"date\")\n    ret = ...\n    means = ...\n    return means.round(6).to_dict()\n",
         "solution": "import pandas as pd\n\ndef mean_by_ticker(df):\n    df = df.sort_values(\"date\")\n    ret = df.groupby(\"ticker\")[\"close\"].pct_change()\n    means = ret.groupby(df[\"ticker\"]).mean()\n    return means.round(6).to_dict()\n",
+        "mutants": [
+          {
+            "source": "import pandas as pd\n\ndef mean_by_ticker(df):\n    df = df.sort_values(\"date\")\n    ret = df.groupby(\"ticker\")[\"close\"].pct_change()\n    means = ret.groupby(\"ticker\").mean()\n    return means.round(6).to_dict()\n",
+            "test": 1,
+            "symptom": "`ret` grouped by the name `ticker`: a KeyError"
+          }
+        ],
         "tests": [
           {
             "setup": "df = pd.DataFrame({\"date\": pd.to_datetime([\"2024-03-04\", \"2024-03-05\", \"2024-03-06\"] * 3), \"ticker\": [\"AZN\"] * 3 + [\"BARC\"] * 3 + [\"VOD\"] * 3, \"close\": [118.40, 119.35, 118.87, 2.15, 2.18, 2.16, 0.72, 0.71, 0.73]})",
@@ -1244,9 +1251,9 @@
         "correct": "Returns per ticker, then a mean per ticker.",
         "generic": "Some tests failed. Check that no return crosses from one ticker to another.",
         "byKey": {
-          "test-1": "Test 1 expects `{'AZN': 0.002001, 'BARC': 0.00239, 'VOD': 0.00714}`. A large negative mean means a return crossed between tickers.",
+          "test-1": "Test 1 expects `{'AZN': 0.002001, 'BARC': 0.00239, 'VOD': 0.00714}`. A large negative mean means a return crossed between tickers. A `KeyError` for `ticker` means you grouped `ret` by name; it is a Series, so group it by `df[\"ticker\"]`.",
           "test-2": "Test 2 is shuffled. Keep the `sort_values(\"date\")` line so each ticker's days are in order.",
-          "error": "Your code stopped with an error. `ret` is a Series as long as `df`; group it by `df[\"ticker\"]`."
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
@@ -1330,6 +1337,13 @@
         "language": "python",
         "starter": "import pandas as pd\n\ndef ticker_summary(df):\n    s = df.groupby(\"ticker\")[\"ret\"].agg(\n        mean=..., vol=..., days=...)\n    return s.round(6).to_dict(\"index\")\n",
         "solution": "import pandas as pd\n\ndef ticker_summary(df):\n    s = df.groupby(\"ticker\")[\"ret\"].agg(\n        mean=\"mean\", vol=\"std\", days=\"count\")\n    return s.round(6).to_dict(\"index\")\n",
+        "mutants": [
+          {
+            "source": "import pandas as pd\n\ndef ticker_summary(df):\n    s = df.groupby(\"ticker\")[\"ret\"].agg(\n        mean=mean, vol=std, days=count)\n    return s.round(6).to_dict(\"index\")\n",
+            "test": 1,
+            "symptom": "function names without quotes"
+          }
+        ],
         "tests": [
           {
             "setup": "df = pd.DataFrame({\"ticker\": [\"BARC\", \"VOD\", \"AZN\"] * 3, \"ret\": [-0.012, 0.005, 0.008, 0.015, 0.001, -0.004, 0.006, -0.009, 0.011]})",
@@ -1388,8 +1402,8 @@
         "generic": "Some tests failed. Check each named function.",
         "byKey": {
           "test-3": "Test 3 has a missing VOD return. `days` counts returns, so use `\"count\"`, which skips NaN, not `\"size\"`.",
-          "test-1": "Test 1 expects BARC's vol to be 0.013748. A smaller value such as 0.011225 is the population standard deviation; use `\"std\"`.",
-          "error": "Your code stopped with an error. Each function name is a string in quotes."
+          "test-1": "Test 1 expects BARC's vol to be 0.013748. A smaller value such as 0.011225 is the population standard deviation; use `\"std\"`. A `NameError` means a function name lost its quotes: `\"mean\"`, not `mean`.",
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
@@ -1507,7 +1521,7 @@
         "byKey": {
           "test-4": "Test 4 is newest first. Sort the index before `pct_change`.",
           "test-2": "Test 2 checks the order Monday to Friday. Keep the `reindex(DAYS)` line: `groupby` alone sorts the names alphabetically.",
-          "error": "Your code stopped with an error. Group `r` by `r.index.day_name()`."
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
