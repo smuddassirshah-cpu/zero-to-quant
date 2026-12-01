@@ -724,15 +724,14 @@ E('problems', pw(0, 3) + '.wrong[1].value', round(float(PZ['H1'] / (PZ['H1'] + P
 E('problems', pw(0, 3) + '.wrong[2].value', round(float(ZER['H1'] / sum(ZER.values())), 3))
 lv.claim(len({round(float(v), 3) for v in (SHH1, PZ['H1'] / (PZ['H1'] + PZ['H3'] - PZ['H2']), PZ['H1'] / (PZ['H1'] + PZ['H3']), ZER['H1'] / sum(ZER.values()))}) == 4,
          'problem 1 part 4 key and its three slips are four different values at three places', covers=[])
-# part 5: the patch share minus the ablation share (chain: part 4)
+# part 5: the patch share alone (chain: it names part 4's ablations; audit fix pass: a patch share and part 4's share have different denominators, so their gap is not asked)
 SP1 = two('problem 1 share recovered by H1', I4.share_recovered(3.2, -1.8, 2.05), float((q(2.05) - q(-1.8)) / (q(3.2) - q(-1.8))))
 lv.claim(q(2.05) + q(1.8) == Fp('3.85') and q(3.2) + q(1.8) == 5 and abs(SP1 - 0.77) < 1e-12, 'problem 1 patch working 3.85 / 5 = 0.77', covers=[3.85, 5, 0.77])
-DIF = two('problem 1 patch share minus ablation share', SP1 - float(SHH1), float((q(2.05) - q(-1.8)) / (q(3.2) - q(-1.8)) - SHH1))
-E('problems', pw(0, 4) + '.answer', round(DIF, 3))
-lv.shown_route('problems', pw(0, 4), lambda a, b: a - b, (0.77, 0.599), exact_inputs=(SP1, float(SHH1)))
-E('problems', pw(0, 4) + '.wrong[0].value', round(2.05 / 3.2 - 0.599, 3)); E('problems', pw(0, 4) + '.wrong[1].value', round(float((q(3.2) - q(2.05)) / 5) - 0.599, 3))
-E('problems', pw(0, 4) + '.wrong[2].value', round(SP1, 2)); E('problems', pw(0, 4) + '.wrong[3].value', round(0.599 - SP1, 3))
-lv.claim(round(SP1 - 0.599, 3) == 0.171 and round(SP1 - float(SHH1), 3) == 0.171 and 0.77 > 0.599, 'problem 1 patch share 0.77 exceeds ablation share 0.599 by 0.171 from the printed or the exact figures', covers=[0.171, 0.599])
+E('problems', pw(0, 4) + '.answer', round(SP1, 2))
+E('problems', pw(0, 4) + '.wrong[0].value', round(float(q(2.05) / q(3.2)), 2)); E('problems', pw(0, 4) + '.wrong[1].value', round(float((q(3.2) - q(2.05)) / (q(3.2) - q(-1.8))), 2))
+E('problems', pw(0, 4) + '.wrong[2].value', round(float((q(2.05) + q(-1.8)) / (q(3.2) + q(-1.8))), 2))
+lv.claim(len({round(v, 2) for v in (SP1, 2.05 / 3.2, (3.2 - 2.05) / 5, 0.25 / 1.4)}) == 4, 'problem 1 part 5 key and its three slips are four different values at two places', covers=[])
+lv.claim(round(float(SHH1), 3) == 0.599, 'problem 1 part 5 explain cites part 4 share 0.599', covers=[0.599])
 
 # problem 2: a residual sweep on 24-character messages
 NPOS, CHG, NBLK = 24, 17, 3
