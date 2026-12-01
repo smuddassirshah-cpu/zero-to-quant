@@ -68,14 +68,25 @@
             "compare": "equal"
           }
         ],
+        "mutants": [
+          {
+            "source": "def run_loop_with_portfolio(bars, decide, cash0, fee=0.0):\n    \"\"\"Equity at each close. Each bar: decide on bars 0..t, trade to the target\n    at this bar's close (for now), pay fee on any non-zero order, mark at the close.\"\"\"\n    p = Portfolio(cash0)\n    equity = []\n    for t in range(len(bars)):\n        target = decide(bars.iloc[: t + 1])\n        price = bars[\"close\"].iloc[t]\n        order = target - p.shares\n        p.cash -= order * price + fee\n        p.shares += order\n        equity.append(p.equity(price))\n    return equity\n",
+            "test": 2,
+            "symptom": "fee charged on days with no order"
+          },
+          {
+            "source": "def run_loop_with_portfolio(bars, decide, cash0, fee=0.0):\n    \"\"\"Equity at each close. Each bar: decide on bars 0..t, trade to the target\n    at this bar's close (for now), pay fee on any non-zero order, mark at the close.\"\"\"\n    p = Portfolio(cash0)\n    equity = []\n    for t in range(len(bars)):\n        target = decide(bars.iloc[: t + 1])\n        price = bars[\"close\"].iloc[t]\n        order = target - p.shares\n        equity.append(p.equity(price))\n        p.fill(order, price, fee if order != 0 else 0.0)\n    return equity\n",
+            "test": 2,
+            "symptom": "marks before the fill"
+          }
+        ],
         "how": "Check runs 8 hidden tests. `hand_bars()` runs with the up-day rule, with and without a fee, and with a rule that never trades. A spy fails if any call sees a bar after `t`. The 3-day momentum rule at 100 shares on `make_bars(60)` is checked by its final equity, with and without a £1 fee. `identity_holds` checks every bar: its change in equity must equal the shares held into it times the price change, less any fee. All helpers are already defined. The first run loads NumPy and pandas, which takes about 15 seconds."
       },
       "feedback": {
         "correct": "The level's engine: 14 trades on `make_bars(60)`, each £1 dearer with the fee.",
         "generic": "Not quite right. Each bar: target from `decide(bars.iloc[: t + 1])`, order = target − shares, fill at the close with the fee only when the order is not 0, then mark.",
         "byKey": {
-          "test-2": "With a fee, only bars that trade pay it. Days with an order of 0 must not be charged.",
-          "test-7": "Some bar's equity change does not match the holding times the price move, less the fee. Check that you mark at this bar's close after the fill."
+          "test-2": "With a fee, only bars that trade pay it, and each bar is marked after its fill. Days with an order of 0 must not be charged."
         }
       },
       "explain": {
@@ -88,7 +99,7 @@
       "skills": [
         "bt-design"
       ],
-      "prose": "Some problems `validate_bars` finds can be repaired safely. Sort by date with a stable sort, and drop repeated dates, keeping the last row, the later print. Fill a missing close from the day before, but only when it is a lone gap between two known closes. A run of two or more stays missing. Return the repaired copy and the list of actions taken, in that order, without changing the input.",
+      "prose": "Some problems `validate_bars` finds can be repaired safely. Sort by date with a stable sort, and drop repeated dates, keeping the last row, the later print. Fill a missing close from the day before, but only when it is a lone gap between two known closes. A run of two or more stays missing. Run it once on the stored file, before the event loop: the lone-gap test reads the next close. Return the repaired copy and the list of actions taken, in that order, without changing the input.",
       "question": "Complete `validate_and_repair(df)`.",
       "widget": {
         "kind": "code",
@@ -593,6 +604,48 @@
             "compare": "equal"
           }
         ],
+        "mutants": [
+          {
+            "source": "import numpy as np\nimport pandas as pd\n\n\ndef breakout_loop(close, n):\n    \"\"\"Strategy return at each bar, from an event loop.\"\"\"\n    out, target = [], 0\n    for t in range(len(close)):\n        seen = close[: t + 1]                 # all the loop may read at bar t\n        ret = seen[t] / seen[t - 1] - 1 if t > 0 else 0.0\n        out.append(target * ret)              # the target set at t - 1 earns it\n        if t >= n:\n            window = close[t - n + 1 : t + 2]\n            if seen[t] > max(window):\n                target = 1\n            elif seen[t] < min(window):\n                target = -1                   # inside the channel: keep it\n    return out\n\n\ndef breakout_vector(close, n):\n    \"\"\"The same returns with pandas or NumPy, no Python loop.\"\"\"\n    c = pd.Series(close, dtype=float)\n    hi = c.rolling(n).max().shift(1)          # the n closes before bar t\n    lo = c.rolling(n).min().shift(1)\n    step = np.where(c > hi, 1.0, np.where(c < lo, -1.0, np.nan))\n    target = pd.Series(step).ffill().fillna(0.0)\n    ret = c.pct_change().fillna(0.0)\n    return (target.shift(1).fillna(0.0) * ret).tolist()\n\n\ndef agree(loop_fn, vector_fn, close, n):\n    \"\"\"True when the two functions give the same returns at every bar.\"\"\"\n    a = np.asarray(loop_fn(close, n), dtype=float)\n    b = np.asarray(vector_fn(close, n), dtype=float)\n    return a.shape == b.shape and bool(np.allclose(a, b, rtol=0, atol=1e-9))\n",
+            "test": 1,
+            "symptom": "the loop reads the next close"
+          },
+          {
+            "source": "import numpy as np\nimport pandas as pd\n\n\ndef breakout_loop(close, n):\n    \"\"\"Strategy return at each bar, from an event loop.\"\"\"\n    out, target = [], 0\n    for t in range(len(close)):\n        seen = close[: t + 1]                 # all the loop may read at bar t\n        ret = seen[t] / seen[t - 1] - 1 if t > 0 else 0.0\n        out.append(target * ret)              # the target set at t - 1 earns it\n        if t >= n:\n            window = seen[t - n : t]          # the n closes before this one\n            if seen[t] > max(window):\n                target = 1\n            elif seen[t] < min(window):\n                target = -1                   # inside the channel: keep it\n    return out\n\n\ndef breakout_vector(close, n):\n    \"\"\"The same returns with pandas or NumPy, no Python loop.\"\"\"\n    c = pd.Series(close, dtype=float)\n    hi = c.rolling(n).max().shift(-1)          # the n closes before bar t\n    lo = c.rolling(n).min().shift(-1)\n    step = np.where(c > hi, 1.0, np.where(c < lo, -1.0, np.nan))\n    target = pd.Series(step).ffill().fillna(0.0)\n    ret = c.pct_change().fillna(0.0)\n    return (target.shift(1).fillna(0.0) * ret).tolist()\n\n\ndef agree(loop_fn, vector_fn, close, n):\n    \"\"\"True when the two functions give the same returns at every bar.\"\"\"\n    a = np.asarray(loop_fn(close, n), dtype=float)\n    b = np.asarray(vector_fn(close, n), dtype=float)\n    return a.shape == b.shape and bool(np.allclose(a, b, rtol=0, atol=1e-9))\n",
+            "test": 2,
+            "symptom": "the channel is shifted forward"
+          },
+          {
+            "source": "import numpy as np\nimport pandas as pd\n\n\ndef breakout_loop(close, n):\n    \"\"\"Strategy return at each bar, from an event loop.\"\"\"\n    out, target = [], 0\n    for t in range(len(close)):\n        seen = close[: t + 1]                 # all the loop may read at bar t\n        ret = seen[t] / seen[t - 1] - 1 if t > 0 else 0.0\n        out.append(target * ret)              # the target set at t - 1 earns it\n        if t >= n:\n            window = seen[t - n : t]          # the n closes before this one\n            if seen[t] >= max(window):\n                target = 1\n            elif seen[t] <= min(window):\n                target = -1                   # inside the channel: keep it\n    return out\n\n\ndef breakout_vector(close, n):\n    \"\"\"The same returns with pandas or NumPy, no Python loop.\"\"\"\n    c = pd.Series(close, dtype=float)\n    hi = c.rolling(n).max().shift(1)          # the n closes before bar t\n    lo = c.rolling(n).min().shift(1)\n    step = np.where(c >= hi, 1.0, np.where(c <= lo, -1.0, np.nan))\n    target = pd.Series(step).ffill().fillna(0.0)\n    ret = c.pct_change().fillna(0.0)\n    return (target.shift(1).fillna(0.0) * ret).tolist()\n\n\ndef agree(loop_fn, vector_fn, close, n):\n    \"\"\"True when the two functions give the same returns at every bar.\"\"\"\n    a = np.asarray(loop_fn(close, n), dtype=float)\n    b = np.asarray(vector_fn(close, n), dtype=float)\n    return a.shape == b.shape and bool(np.allclose(a, b, rtol=0, atol=1e-9))\n",
+            "test": 3,
+            "symptom": "equal counts as a breakout"
+          },
+          {
+            "source": "import numpy as np\nimport pandas as pd\n\n\ndef breakout_loop(close, n):\n    \"\"\"Strategy return at each bar, from an event loop.\"\"\"\n    out, target = [], 0\n    for t in range(len(close)):\n        seen = close[: t + 1]                 # all the loop may read at bar t\n        ret = seen[t] / seen[t - 1] - 1 if t > 0 else 0.0\n        out.append(target * ret)              # the target set at t - 1 earns it\n        if t >= n:\n            window = seen[t - n : t]          # the n closes before this one\n            if seen[t] > max(window):\n                target = 1\n            elif seen[t] < min(window):\n                target = -1                   # inside the channel: keep it\n    return out\n\n\ndef breakout_vector(close, n):\n    \"\"\"The same returns with pandas or NumPy, no Python loop.\"\"\"\n    return [x for x in breakout_loop(close, n)]\n\n\ndef agree(loop_fn, vector_fn, close, n):\n    \"\"\"True when the two functions give the same returns at every bar.\"\"\"\n    a = np.asarray(loop_fn(close, n), dtype=float)\n    b = np.asarray(vector_fn(close, n), dtype=float)\n    return a.shape == b.shape and bool(np.allclose(a, b, rtol=0, atol=1e-9))\n",
+            "test": 9,
+            "symptom": "a Python loop in breakout_vector"
+          },
+          {
+            "source": "import numpy as np\nimport pandas as pd\n\n\ndef breakout_loop(close, n):\n    \"\"\"Strategy return at each bar, from an event loop.\"\"\"\n    out, target = [], 0\n    for t in range(len(close)):\n        seen = close[: t + 1]                 # all the loop may read at bar t\n        ret = seen[t] / seen[t - 1] - 1 if t > 0 else 0.0\n        out.append(target * ret)              # the target set at t - 1 earns it\n        if t >= n:\n            window = seen[t - n : t]          # the n closes before this one\n            if seen[t] > max(window):\n                target = 1\n            elif seen[t] < min(window):\n                target = -1                   # inside the channel: keep it\n    return out\n\n\ndef breakout_vector(close, n):\n    \"\"\"The same returns with pandas or NumPy, no Python loop.\"\"\"\n    c = pd.Series(close, dtype=float)\n    hi = c.rolling(n).max().shift(1)          # the n closes before bar t\n    lo = c.rolling(n).min().shift(1)\n    step = np.where(c > hi, 1.0, np.where(c < lo, -1.0, np.nan))\n    target = pd.Series(step).ffill().fillna(0.0)\n    ret = c.pct_change().fillna(0.0)\n    return (target.shift(1).fillna(0.0) * ret).tolist()\n\n\ndef agree(loop_fn, vector_fn, close, n):\n    \"\"\"True when the two functions give the same returns at every bar.\"\"\"\n    return all(abs(x - y) <= 1e-9 for x, y in zip(loop_fn(close, n), vector_fn(close, n)))\n",
+            "test": 12,
+            "symptom": "zip without a length check"
+          },
+          {
+            "source": "import numpy as np\nimport pandas as pd\n\n\ndef breakout_loop(close, n):\n    \"\"\"Strategy return at each bar, from an event loop.\"\"\"\n    out, target = [], 0\n    for t in range(len(close)):\n        seen = close[: t + 1]                 # all the loop may read at bar t\n        ret = seen[t] / seen[t - 1] - 1 if t > 0 else 0.0\n        out.append(target * ret)              # the target set at t - 1 earns it\n        if t >= n:\n            window = seen[t - n : t]          # the n closes before this one\n            if seen[t] > max(window):\n                target = 1\n            elif seen[t] < min(window):\n                target = -1                   # inside the channel: keep it\n    return out\n\n\ndef breakout_vector(close, n):\n    \"\"\"The same returns with pandas or NumPy, no Python loop.\"\"\"\n    c = pd.Series(close, dtype=float)\n    hi = c.rolling(n).max().shift(1)          # the n closes before bar t\n    lo = c.rolling(n).min().shift(1)\n    step = np.where(c > hi, 1.0, np.where(c < lo, -1.0, np.nan))\n    target = pd.Series(step).ffill().fillna(0.0)\n    ret = c.pct_change().fillna(0.0)\n    return (target.shift(1).fillna(0.0) * ret).tolist()\n\n\ndef agree(loop_fn, vector_fn, close, n):\n    \"\"\"True when the two functions give the same returns at every bar.\"\"\"\n    a = np.asarray(loop_fn(close, n), dtype=float)\n    b = np.asarray(vector_fn(close, n), dtype=float)\n    return a.shape == b.shape and bool((a == b).all())\n",
+            "test": 13,
+            "symptom": "exact equality"
+          },
+          {
+            "source": "import numpy as np\nimport pandas as pd\n\n\ndef breakout_loop(close, n):\n    \"\"\"Strategy return at each bar, from an event loop.\"\"\"\n    out, target = [], 0\n    for t in range(len(close)):\n        seen = close[: t + 1]                 # all the loop may read at bar t\n        ret = seen[t] / seen[t - 1] - 1 if t > 0 else 0.0\n        out.append(target * ret)              # the target set at t - 1 earns it\n        if t >= n:\n            window = seen[t - n : t]          # the n closes before this one\n            if seen[t] > max(window):\n                target = 1\n            elif seen[t] < min(window):\n                target = -1                   # inside the channel: keep it\n    return out\n\n\ndef breakout_vector(close, n):\n    \"\"\"The same returns with pandas or NumPy, no Python loop.\"\"\"\n    c = pd.Series(close, dtype=float)\n    hi = c.rolling(n).max().shift(1)          # the n closes before bar t\n    lo = c.rolling(n).min().shift(1)\n    step = np.where(c > hi, 1.0, np.where(c < lo, -1.0, np.nan))\n    target = pd.Series(step).ffill().fillna(0.0)\n    ret = c.pct_change().fillna(0.0)\n    return (target.shift(1).fillna(0.0) * ret).tolist()\n\n\ndef agree(loop_fn, vector_fn, close, n):\n    \"\"\"True when the two functions give the same returns at every bar.\"\"\"\n    a = np.asarray(loop_fn(close, n), dtype=float)\n    b = np.asarray(vector_fn(close, n), dtype=float)\n    return a.shape == b.shape and bool(np.allclose(a, b))\n",
+            "test": 14,
+            "symptom": "default allclose tolerance"
+          },
+          {
+            "source": "import numpy as np\nimport pandas as pd\n\n\ndef breakout_loop(close, n):\n    return _ref(close, n)\n\ndef _unused(close, n):\n    \"\"\"Strategy return at each bar, from an event loop.\"\"\"\n    out, target = [], 0\n    for t in range(len(close)):\n        seen = close[: t + 1]                 # all the loop may read at bar t\n        ret = seen[t] / seen[t - 1] - 1 if t > 0 else 0.0\n        out.append(target * ret)              # the target set at t - 1 earns it\n        if t >= n:\n            window = seen[t - n : t]          # the n closes before this one\n            if seen[t] > max(window):\n                target = 1\n            elif seen[t] < min(window):\n                target = -1                   # inside the channel: keep it\n    return out\n\n\ndef breakout_vector(close, n):\n    \"\"\"The same returns with pandas or NumPy, no Python loop.\"\"\"\n    c = pd.Series(close, dtype=float)\n    hi = c.rolling(n).max().shift(1)          # the n closes before bar t\n    lo = c.rolling(n).min().shift(1)\n    step = np.where(c > hi, 1.0, np.where(c < lo, -1.0, np.nan))\n    target = pd.Series(step).ffill().fillna(0.0)\n    ret = c.pct_change().fillna(0.0)\n    return (target.shift(1).fillna(0.0) * ret).tolist()\n\n\ndef agree(loop_fn, vector_fn, close, n):\n    \"\"\"True when the two functions give the same returns at every bar.\"\"\"\n    a = np.asarray(loop_fn(close, n), dtype=float)\n    b = np.asarray(vector_fn(close, n), dtype=float)\n    return a.shape == b.shape and bool(np.allclose(a, b, rtol=0, atol=1e-9))\n",
+            "test": 15,
+            "symptom": "calls the checker's helper"
+          }
+        ],
         "how": "Check runs 15 hidden tests on all three functions, including `agree` on pairs of functions that should and should not match. Returns are compared within 1e-9. NumPy and pandas load on the first run.",
         "budget": 30000
       },
@@ -600,9 +653,9 @@
         "correct": "Both engines agree, neither reads ahead, and `agree` catches the ones that drift.",
         "generic": "Not quite right. Check the first failing test.",
         "byKey": {
+          "test-1": "Test 1 is the hand series through the loop. Each bar may read only closes up to itself. A target earns the next bar's return, not its own.",
+          "test-2": "Test 2 is the hand series through the vector version. Look for a window that reaches forward, such as `shift(-1)`, or a target that earns its own bar.",
           "test-3": "Test 3 has closes equal to the channel's edge. Equal is not above or below, so the target is kept.",
-          "test-7": "Test 7 found a past return that changed when later closes were added. The loop read a bar after the current one.",
-          "test-8": "Test 8 found a past return that changed when later closes were added. Look for a window that reaches forward, such as `shift(-1)`.",
           "test-9": "Test 9 found a Python loop in `breakout_vector`, or a call to a function that has one.",
           "test-12": "Test 12 gave `agree` lists of different lengths. `zip` stops at the shorter one, so compare the lengths first.",
           "test-13": "Test 13 gave `agree` lists that differ by $10^{-12}$. Compare within 1e-9, not with `==`.",

@@ -835,6 +835,23 @@
             "compare": "equal"
           }
         ],
+        "mutants": [
+          {
+            "source": "class Portfolio:\n    def __init__(self, cash):\n        self.cash = float(cash)\n        self.shares = 0\n\n    def fill(self, qty, price, cost=0.0):\n        \"\"\"Buy qty shares (sell if negative) at price, paying cost.\"\"\"\n        if qty == 0:\n            return                          # no trade, no cost\n        self.cash -= abs(qty) * price + cost     # a sale (qty < 0) raises cash\n        self.shares += qty\n\n    def equity(self, price):\n        \"\"\"Cash plus the shares marked at price.\"\"\"\n        return self.cash + self.shares * price\n",
+            "test": 1,
+            "symptom": "a sale lowers cash"
+          },
+          {
+            "source": "class Portfolio:\n    def __init__(self, cash):\n        self.cash = float(cash)\n        self.shares = 0\n\n    def fill(self, qty, price, cost=0.0):\n        \"\"\"Buy qty shares (sell if negative) at price, paying cost.\"\"\"\n        if qty == 0:\n            return                          # no trade, no cost\n        self.cash -= qty * price - cost     # a sale (qty < 0) raises cash\n        self.shares += qty\n\n    def equity(self, price):\n        \"\"\"Cash plus the shares marked at price.\"\"\"\n        return self.cash + self.shares * price\n",
+            "test": 1,
+            "symptom": "cost added to cash"
+          },
+          {
+            "source": "class Portfolio:\n    def __init__(self, cash):\n        self.cash = float(cash)\n        self.shares = 0\n\n    def fill(self, qty, price, cost=0.0):\n        \"\"\"Buy qty shares (sell if negative) at price, paying cost.\"\"\"\n        self.cash -= qty * price + cost     # a sale (qty < 0) raises cash\n        self.shares += qty\n\n    def equity(self, price):\n        \"\"\"Cash plus the shares marked at price.\"\"\"\n        return self.cash + self.shares * price\n",
+            "test": 5,
+            "symptom": "a zero fill pays the cost"
+          }
+        ],
         "how": "Check runs 7 hidden tests: the lesson's five-day ledger (`run_ledger`, equities to 2 places), a new account, a short and its cover, a zero-quantity fill and the default cost of 0. The last, `conservation`, makes 200 random fills from `random.Random(7)`: equity at the fill price must fall by exactly the cost, to 1e-9. Both helpers are already defined. Pure Python: nothing to load."
       },
       "hints": [
@@ -858,8 +875,8 @@
         "correct": "The ledger matches, and 200 random fills each cost exactly their fee.",
         "generic": "Some tests failed. One line moves cash by `qty * price + cost`; one moves shares by `qty`.",
         "byKey": {
-          "test-5": "A zero-quantity fill changed the account. No trade means no fee.",
-          "test-7": "Some fill changed equity by more or less than its cost. Check the sign: a sale adds `-qty * price` to cash."
+          "test-1": "The five-day ledger differs. Check the signs in `cash -= qty * price + cost`: a sale has negative `qty`, so it raises cash, and the cost always lowers it.",
+          "test-5": "A zero-quantity fill changed the account. No trade means no fee."
         }
       },
       "explain": {

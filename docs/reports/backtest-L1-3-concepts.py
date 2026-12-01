@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Concept checks for backtest L1 to L3 (lessons l1 to l12, review-1..3, homework-1..3), blind audit round 1.
+Fix pass: the conditional checks now also test the corrected sentences; mutant targets moved to the lines that now name them.
 
 Every check reads the content JSON (the value or sentence at its path) and tests it against an independent
 recomputation, a simulation on the course's own engine (the widget preludes and solutions are exec'd from the JSON),
@@ -158,8 +159,9 @@ for row, scale in zip(rows, (0.01, 0.03, 0.1, 0.3, 1, 10)):
     check(f'l7-slippage|screens[10].canvas.params.rows|{row[0]}', row[2].replace('−', '-') == f'{v:.2f}' and row[1] == f'{fee:.2f}', f'{row} against impact {v:.2f}, fees {fee:.2f}')
 od10 = np.diff(np.asarray(tg1) * 10, prepend=0)[:-1]; v10 = bars['volume'].to_numpy()[:-1]; m10 = od10 != 0
 capped = float((np.abs(od10[m10]) > 0.1 * v10[m10]).mean())
-if 'barely bite' in get('l7-slippage', 'screens[8].prose'):
-    check('l7-slippage|screens[8].prose|cap', capped < 0.2, f'a 10% cap would cut {capped:.0%} of the £10m book\'s orders, so it does bite')
+p8 = get('l7-slippage', 'screens[8].prose')
+check('l7-slippage|screens[8].prose|cap', 'barely bite' not in p8 and ('about half' not in p8 or 0.4 < capped < 0.6) and ('10% of a typical day' not in p8 or 0.09 < np.median(np.abs(od10[m10])) / np.median(v10) < 0.11),
+      f'a 10% cap would cut {capped:.0%} of the £10m book\'s orders; a flip is {np.median(np.abs(od10[m10])) / np.median(v10):.1%} of median volume')
 # l8
 for nm, path in (('scaled_engine', 'screens[0].prose'), ('peek_engine', 'screens[2].widget.options[1].why')):
     has('l8-catching-look-ahead', path, f'{sh(g8[nm](bars)["equity"].diff().dropna() / 1e6):.2f}')
@@ -168,8 +170,10 @@ check('l8-catching-look-ahead|screens[1].prose|date', bars.index[599].strftime('
 check('review-2|items[3]', [g8['lookahead_check'](g8['late_engine'], mb(400), k) for k in (100, 200)] == [True, True], 'a leak from row 300 passes cuts 100 and 200')
 try: cut0 = g8['lookahead_check'](g8['honest_engine'], mb(500), 0)
 except Exception as e: cut0 = type(e).__name__
-if 'always passes' in get('l8-catching-look-ahead', 'quiz[2].explain.text'):
-    check('l8-catching-look-ahead|quiz[2].explain.text', cut0 is True, f'lookahead_check(honest_engine, bars, 0) gives {cut0}, not a pass')
+q2, s5x = get('l8-catching-look-ahead', 'quiz[2].explain.text'), get('l8-catching-look-ahead', 'screens[5].explain.text')
+check('l8-catching-look-ahead|quiz[2].explain.text', ('always passes' not in q2 or cut0 is True) and ('error' not in q2 or cut0 is not True), f'lookahead_check(honest_engine, bars, 0) gives {cut0}')
+check('l8-catching-look-ahead|screens[5].explain.text', 'trivially' not in s5x or cut0 is True, f'at cut 0 the check gives {cut0}, not a pass')
+check('l8-catching-look-ahead|screens[5]|last row', g8['lookahead_check'](g8['centred_engine'], mb(500), 500) is True, 'at the last row even engine C passes')
 # l9 to l12: rule A, rule B, buy and hold
 A = bt(bars, tg1, costs=tc); ea = A['equity']; eb = bt(bars, tp(ms(c, 2), 6000), costs=tc)['equity']
 dd = g['drawdown'](ea); ra, rb_ = ea.pct_change(), eb.pct_change()
@@ -202,7 +206,7 @@ for i, (a, b) in enumerate(zip(fmt(mA), fmt(mB))):
 has('l12-benchmark', 'screens[9].explain.text', f'{mA["sharpe"]}', f'{mA["turnover"]}', f'{mA["max_drawdown"]}'.replace('-', '−'))
 g_pct = sh(gross['equity'].pct_change()); has('l12-benchmark', 'screens[11].widget.options[3].text', f'{g_pct:.2f}')
 # the same rule's gross Sharpe is printed under two return conventions (l6: equity change over £1m; l12: pct_change)
-l12_all = json.dumps(load('l12-benchmark')) + json.dumps(load('l9-sharpe'))
+l12_all = json.dumps(load('l12-benchmark'), ensure_ascii=False) + json.dumps(load('l9-sharpe'), ensure_ascii=False)   # fix pass: keep £ unescaped
 check('l12-benchmark|screens[11].widget.options[3]|convention', f'{sh(gross["equity"].diff().dropna() / 1e6):.2f}' == f'{g_pct:.2f}' or 'starting £1m' in l12_all or 'over the fixed' in l12_all,
       f'gross Sharpe is {sh(gross["equity"].diff().dropna() / 1e6):.2f} in l6 (change over £1m) and {g_pct:.2f} here (pct_change); neither l9 nor l12 says the convention changed')
 # calmar of a rule that never trades, against l9's convention for sharpe
@@ -211,7 +215,7 @@ check('l10-drawdown-calmar|screens[9].widget.solution|flat', ns_from('l10-drawdo
 # homework-1 item 1: the repair rule reads the next close
 gr = ns_from('homework-1', 1, 'items'); df = gr['messy']('lone-nan'); full_fix = gr['validate_and_repair'](df)[0]; cut_fix = gr['validate_and_repair'](df.iloc[:5])[0]
 causal = bool(np.isnan(full_fix['close'].iloc[4]) == np.isnan(cut_fix['close'].iloc[4]))
-check('homework-1|items[1].explain.text|causal', causal or 'next' in get('homework-1', 'items[1].explain.text'), 'the lone-gap fill at row 4 happens only when row 5 exists: the repaired past changes with the future, and the item does not say to repair before the loop')
+check('homework-1|items[1].explain.text|causal', causal or 'next close' in get('homework-1', 'items[1].prose') + get('homework-1', 'items[1].explain.text'), 'the lone-gap fill at row 4 happens only when row 5 exists: the repaired past changes with the future, and the item does not say to repair before the loop')
 
 # homework-3 item 6: rule A with impact at c = 1 goes below zero equity; at c = 0.25 its Sharpe is the printed one
 g6 = ns_from('homework-3', 6, 'items')
@@ -252,8 +256,9 @@ for SR in (0.5, 1.0, 1.5):
         else: a_ = vol
     m_ = mdd(SR * vol / 252, vol / R252, 1260, 20000); ps.append(float((m_ <= -0.15).mean()))
     check(f'l10-drawdown-calmar|screens[11]|deeper|SR{SR}', 0.4 < (m_ < -0.12).mean() < 0.6, 'about half of fresh five-year paths fall further than a typical -12%')
-if 'likely to trigger' in get('l10-drawdown-calmar', 'screens[11].explain.text'):
-    check('l10-drawdown-calmar|screens[11].explain.text', min(ps) > 0.5, f'P(next five years reach -15%) is {min(ps):.2f} to {max(ps):.2f} when -12% is the typical worst: not "likely"')
+x11 = get('l10-drawdown-calmar', 'screens[11].explain.text')
+check('l10-drawdown-calmar|screens[11].explain.text', ('likely to trigger' not in x11 or min(ps) > 0.5) and ('one in four' not in x11 or 0.18 < min(ps) <= max(ps) < 0.32),
+      f'P(next five years reach -15%) is {min(ps):.2f} to {max(ps):.2f} when -12% is the typical worst')
 res = []
 for seed in range(1, 41):
     b = mb(seed=seed); cc_, oo_ = b['close'], b['open']; r_ = np.log(cc_).diff(); s_ = np.sign(r_)
@@ -270,6 +275,10 @@ check('fresh|l12 long-or-flat beta near a half', a[:, 5].min() > 0.4 and a[:, 5]
 check('fresh|l8 a constant scale leaves the Sharpe', a[:, 6].max() < 0.01, f'largest gap {a[:, 6].max():.4f}')
 check('fresh|l6 lookback 1 trades about 1.4 to 1.6 times lookback 2', 1.3 < a[:, 7].min() and a[:, 7].max() < 1.8, f'{a[:, 7].min():.2f} to {a[:, 7].max():.2f}')
 small_pos = float((a[:, 3] > 0).mean())
+x11t = get('l11-turnover', 'screens[11].explain.text'); fm = lambda v: f'{v:.2f}'.replace('-', '−')
+if 'fresh seeds' in x11t:
+    check('l11-turnover|screens[11].explain.text|seeds', f'{int((a[:, 4] < 0).sum())} of 40' in x11t and fm(a[:, 3].min()) in x11t and fm(a[:, 3].max()) in x11t,
+          f'£1m loss on {int((a[:, 4] < 0).sum())} of 40 seeds; £10,000 range {a[:, 3].min():.2f} to {a[:, 3].max():.2f}')
 if 'fresh seeds' not in get('l11-turnover', 'screens[11].explain.text') + get('l7-slippage', 'screens[10].explain.text'):
     check('l11-turnover|screens[11].explain.text|fresh', small_pos > 0.9, f'"the edge survives at toy sizes": at £10,000 the net Sharpe is positive on only {small_pos:.0%} of 40 fresh seeds (range {a[:, 3].min():.2f} to {a[:, 3].max():.2f}); the lesson\'s 0.28 is one draw')
 

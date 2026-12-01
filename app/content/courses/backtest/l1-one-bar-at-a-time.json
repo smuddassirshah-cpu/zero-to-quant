@@ -382,6 +382,28 @@
             "compare": "equal"
           }
         ],
+        "mutants": [
+          {
+            "source": "def run_loop(bars, decide):\n    \"\"\"One target per bar. decide(history) sees bars 0..t only.\"\"\"\n    targets = []\n    for t in range(len(bars)):\n        history = bars.iloc[: t + 2]      # bars 0 to t, today's bar included\n        targets.append(decide(history))\n    return targets\n",
+            "test": 1,
+            "symptom": "history reaches bar t + 1"
+          },
+          {
+            "source": "def run_loop(bars, decide):\n    \"\"\"One target per bar. decide(history) sees bars 0..t only.\"\"\"\n    targets = []\n    for t in range(len(bars)):\n        history = bars      # bars 0 to t, today's bar included\n        targets.append(decide(history))\n    return targets\n",
+            "test": 1,
+            "symptom": "the whole frame handed over"
+          },
+          {
+            "source": "def run_loop(bars, decide):\n    \"\"\"One target per bar. decide(history) sees bars 0..t only.\"\"\"\n    targets = []\n    for t in range(len(bars)):\n        history = bars.iloc[:t]      # bars 0 to t, today's bar included\n        targets.append(decide(history))\n    return targets\n",
+            "test": 1,
+            "symptom": "history one row short"
+          },
+          {
+            "source": "def run_loop(bars, decide):\n    \"\"\"One target per bar. decide(history) sees bars 0..t only.\"\"\"\n    targets = []\n    for t in range(len(bars)):\n        history = bars.iloc[max(0, t - 1): t + 1]      # bars 0 to t, today's bar included\n        targets.append(decide(history))\n    return targets\n",
+            "test": 3,
+            "symptom": "only the last two rows handed over"
+          }
+        ],
         "how": "Check runs 7 hidden tests on `hand_bars()` and `make_bars(n)`, both already defined, with `up_day`, a 3-day momentum rule and a spy. The spy records how many rows each call saw and the last date in them: it fails if any call sees a bar after `t`. Lists are compared with ==. The first run loads NumPy and pandas, which takes about 15 seconds."
       },
       "hints": [
@@ -405,8 +427,8 @@
         "correct": "The loop passes, and the spy saw 1, 2, 3, 4 and 5 rows: never a bar ahead.",
         "generic": "Some tests failed. Slice `bars.iloc[: t + 1]` at each step and append what `decide` returns.",
         "byKey": {
-          "test-3": "The spy saw the wrong number of rows. At bar `t` the history holds `t + 1` rows: use `iloc[: t + 1]`.",
-          "test-5": "A call saw a bar after `t`. That is look-ahead: the slice must stop at bar `t`."
+          "test-1": "Your targets differ on the hand frame. Hand `decide` bars 0 to `t` and no more: `bars.iloc[: t + 1]`. A longer slice is look-ahead; a shorter one hides today's bar.",
+          "test-3": "The spy saw the wrong number of rows. At bar `t` the history holds `t + 1` rows: use `iloc[: t + 1]`."
         }
       },
       "explain": {
@@ -589,6 +611,23 @@
             "compare": "equal"
           }
         ],
+        "mutants": [
+          {
+            "source": "import numpy as np\n\ndef vector_targets(close, lookback):\n    \"\"\"The sign of the lookback-day return at every bar, 0 where it is undefined.\"\"\"\n    ret = close.pct_change(lookback)          # one pandas call on the whole column\n    return np.sign(ret)\n",
+            "test": 1,
+            "symptom": "NaN targets left in"
+          },
+          {
+            "source": "import numpy as np\n\ndef vector_targets(close, lookback):\n    \"\"\"The sign of the lookback-day return at every bar, 0 where it is undefined.\"\"\"\n    ret = close.pct_change(lookback).shift(-1)          # one pandas call on the whole column\n    return np.sign(ret).fillna(0)\n",
+            "test": 1,
+            "symptom": "shift(-1): reads the next bar"
+          },
+          {
+            "source": "import numpy as np\n\ndef vector_targets(close, lookback):\n    \"\"\"The sign of the lookback-day return at every bar, 0 where it is undefined.\"\"\"\n    ret = close.pct_change(lookback).shift(1)          # one pandas call on the whole column\n    return np.sign(ret).fillna(0)\n",
+            "test": 1,
+            "symptom": "shift(1): lags a bar"
+          }
+        ],
         "how": "Check runs 7 hidden tests: a five-bar hand series at lookbacks 1, 2 and 5 (longer than the data), then three comparisons with `run_loop`. Those use the matching `decide_mom(history, lookback)` on the hand series and on `make_bars(60)`, which are already defined. The last test checks that no target is NaN. The first run loads NumPy and pandas, which takes about 15 seconds."
       },
       "hints": [
@@ -612,8 +651,7 @@
         "correct": "The fast version agrees with the loop, bar for bar.",
         "generic": "Some tests failed. Take `np.sign(close.pct_change(lookback))` and replace the NaNs with 0.",
         "byKey": {
-          "test-7": "Some targets are NaN. A bar with no signal yet must hold nothing: `fillna(0)`.",
-          "test-5": "Your targets differ from the loop's on `make_bars(60)`. Check that you used `pct_change(lookback)` on `close`, with no shift."
+          "test-1": "Your targets differ on the hand series. Take `np.sign(close.pct_change(lookback))` with no shift, then `fillna(0)` so no target is NaN."
         }
       },
       "explain": {
@@ -1136,7 +1174,7 @@
           {
             "id": "nan",
             "text": "The first three bars are NaN",
-            "why": "That explains at most three bars, not 412."
+            "why": "That explains at most three bars, not 337."
           },
           {
             "id": "slow",
