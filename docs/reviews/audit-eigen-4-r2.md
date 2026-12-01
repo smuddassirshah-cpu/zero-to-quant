@@ -93,3 +93,36 @@ Noted, not findings:
 - l14 screen 8: a solution without `np.real` passes, because complex entries with a zero imaginary part compare equal. That is not a wrong program.
 - homework item 10, `byKey.test-6` names no mistake and none of the 18 programs tried reached test 6 first. It is a true description of the test.
 - l15 screen 8, `hints[0]` says "lesson 15's recipe" on a screen of lesson 15 itself. The number and title are right.
+
+## Overlap with earlier reads
+
+Read after the blind commit 59e73b6: `docs/reviews/audit-eigen-4.md` (round 1, with its fix pass), its ledger `docs/reports/audit-eigen-4-ledger.md` at the sites of this round's findings, and the findings list of `docs/reviews/review-problems-eigen-4.md`. The round 1 audit records the older reads (delta reviews, band triage, percent keys); none touches a site below.
+
+| | count | which |
+|---|---|---|
+| found by this audit only | 8 | findings 1 to 7 and 9 (5 wrong, 3 imprecise) |
+| found by earlier reads only | 20 | the 16 findings of round 1 and the 4 older ones it lists. All were fixed before this read; the 16 are the rows of the fix-pass read above and read correct here |
+| found by both | 1 | finding 8: round 1 named the pivot expression of l15 `screens[4].hints[1]` in its notes as clumsy, without counting it |
+
+New `wrong` (no earlier read named the defect at the site): 5, all minor (findings 1 to 5). The round 1 ledger passed each of the seven rows as `correct`. For finding 3 its basis even records "with the printed 1.299 the quotient is -1.9246, inside the cell tolerance 0.003": the same fact under a different reading, so it counts as new under the strict count. Findings 1 and 2 were passed there on "one wrong program per test line"; the programs used were not the mistakes the two lines name.
+
+Round 1 notes that this round also made, as notes: "lesson 15's recipe" inside lesson 15, and the solution without `np.real` that passes.
+
+## Gates
+
+At a8b6f97 plus this audit's three files; no content was edited. Commands run from `app/`.
+
+| gate | result |
+|---|---|
+| `node tools/validate.mjs` | 0 errors (6,501 warnings, none new); `content/manifest.json` restored |
+| `run-number-scripts.mjs --only eigen` | 4 of 514 scripts, 4 passed, exit 0 |
+| `docs/reports/eigen-L4-concepts-r2.py` (this round) | 660 checks, 10 failed, exit 1: the 10 are findings 1 to 9 (finding 4 has two checks); 68 programs through the page grader |
+| `docs/reports/eigen-L4-concepts.py` (round 1) | 351 checks, exit 0 |
+| `eigen-L1-3-concepts.py`, `-r2`, `-r3`, `-r4` | exit 0 each (446, 881, 800, 502 checks) |
+| `grade-all.mjs --code --file` l14, l15, l16, l17 | 2 Python widgets each, 0 failures, exit 0 |
+| `grade-all.mjs --code --file` homework-4 | 3 Python widgets, 0 failures, exit 0 |
+| `grade-all.mjs --file` l13, review-4, problems-4 (keys and slips) | 0 failures, exit 0 |
+
+No playthrough was run: this audit changed no content file.
+
+Inbox: 2 bullets appended to `docs/BACKLOG-INBOX.md` under "Raised later (audit eigen 4-r2)".
