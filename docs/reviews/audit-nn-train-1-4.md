@@ -177,3 +177,13 @@ The reworded question is unambiguous: "Suppose the error shrank by exactly the r
 ### Gates run
 
 Validator 0 errors. `run-number-scripts --only nn-train-L` with `ZQ_NUMBERS_STRICT=1`: 4 of 4 pass. `nn-train-concepts.py`: exit 0, 0 failing. `grade-all --file <path> --code --strict-feedback`: 0 failures on each of the eight changed files. No browser run (unchanged since the fixer's playthrough).
+
+### Status (fixer, session AO, job 1)
+
+Each basis is my own venv run (`scratchpad/ao-fb/j1/real.py`: the correlation-0.9 Hessian itself, not its diagonal form, 5,000 starts uniform on the circle and 5,000 normal starts; `scratchpad/ao-fb/mut.py` for the mutants). Fixed 3, disputed 0 (one band widened, below), deferred 0. Graded keys unchanged; one slip added; hidden tests unchanged.
+
+1. Fixed, with a wider band than proposed. l2 `screens[8].widget.wrong` gains `{"id": "real", "value": 22, "tol": {"abs": 2}}` and `feedback.byKey.real` the proposed line, naming `run_momentum`. Basis: at $s = 1.3929$, $\beta = 0.3929$ the iterates first reach a thousandth of the start distance after 20 (15%), 21 (16%), 22 (25%) or 23 (44%) steps, the same counts when the error must stay below; 22 ± 1 would miss the 15% who need 20, so the band is 20 to 24, which also takes a count that includes the start. It is 5 clear of the key 15 (tolerance 0) and far from 14 and 66. `nn-train-L1-numbers.py` now runs `lv.slip` on it (median 22, fewest 20, most 23 inside the band and outside the key's) and checks the 20 to 23 range.
+2. Fixed. l2 `screens[7].feedback.byKey["test-1"]` now reads "first set $v \leftarrow \beta v - s g$, subtracting the gradient step, then move $x$ by the new $v$, not the old one", so it names both mutants that land there. Basis: the sign mutant returns `[[11, 2], [1, 1]]`, the order mutant `[[10, 1], [-1, -1]]`, against `[[9, 0], [-1, -1]]`.
+3. Fixed as proposed. l9 `screens[6].feedback.byKey["test-3"]` now says "Adam with an L2 penalty adds $\lambda w$ to the gradient". Basis: the model solution's `l2` is `_adam(w, g + lam * w, ...)` and its `adamw` is `_adam(w, g, ...) - lr * lam * w`; the two mutants return 0.99 for both (penalty in the gradient) and 0.89 (decay by `lam`) against 0.990 and 0.989.
+
+Gates: `grade-all --code --strict-feedback` 0 failures on l2 and l9; `run-number-scripts --only nn-train-L1` and `-L3` strict pass; voice scan at 35: 0 and 0; validator 0 errors.

@@ -406,6 +406,9 @@ HB19_MED = int(np.median(HB19))
 print(f'l2 s[8] heavy-ball iterates at kappa 19: {min(HB19)} to {max(HB19)} steps, median {HB19_MED}')
 cov(HB19_MED)
 lv.claim(min(HB19) > n2 and HB19_MED == 22, f'l2 s[8]: the real iterates need more than the rate\'s {n2} steps, about 22 (range {min(HB19)} to {max(HB19)})')
+# the slip "real": a learner who measures the iterates with run_momentum lands in 20 to 23 from any start; the band 22 +- 2 holds them all and stays clear of 15
+lv.slip(L2, 'screens[8]', 'real', ('median of 200 starts', HB19_MED), ('fewest', min(HB19)), ('most', max(HB19)))
+lv.claim(min(HB19) >= 20 and max(HB19) <= 23, f'l2 s[8] slip "real": every start needs 20 to 23 steps (got {min(HB19)} to {max(HB19)})')
 xg = np.array([1.0, 1.0])
 for _ in range(66):
     xg = xg - 2 / 2.0 * lam19 * xg
