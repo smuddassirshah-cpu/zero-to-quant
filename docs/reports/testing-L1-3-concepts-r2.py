@@ -360,8 +360,8 @@ fig('l7.s5 p', S[5]['explain']['text'], r'p \\approx ([0-9.]+)', sf(z5))
 ck('l7.s5 stock-days are said to be treated as independent', 'independent' in S[5]['prose'] + S[5]['explain']['text'], 'the z of 3.16 needs 100,000 independent observations')
 # what pooling correlated stock-days does: 100 days x 1,000 stocks with a common daily factor (cross-sectional rho 0.1)
 days, stocks, rho = 100, 1000, 0.1
-f = RNG.normal(0, 1, (4000, days, 1)); e = RNG.normal(0, 1, (4000, days, 40))   # 40 stocks stand in for the cross-section mean
-m = (math.sqrt(rho) * f[:, :, 0] + math.sqrt(1 - rho) * RNG.normal(0, 1, (4000, days)) / math.sqrt(stocks)).mean(axis=1)
+# daily cross-section mean = sqrt(rho) x common factor + sqrt(1 - rho) x (mean of 1,000 idiosyncratic terms)
+m = (math.sqrt(rho) * RNG.normal(0, 1, (4000, days)) + math.sqrt(1 - rho) * RNG.normal(0, 1, (4000, days)) / math.sqrt(stocks)).mean(axis=1)
 zn = m / (1 / math.sqrt(days * stocks)); r = np.mean(np.abs(zn) > 1.96)
 ck('MC l7.s5 naive z on pooled correlated stock-days rejects far above 5% under H0', r > 0.5, f'{r:.3f}')
 w = S[7]['widget']; key('l7.s7', w, ppv(0.2, power=0.5)); slip('l7.s7', w, 'one-minus-alpha', 0.95); slip('l7.s7', w, 'power', 0.5); slip('l7.s7', w, 'no-prior', 10 / 11)
@@ -604,7 +604,7 @@ ck('MC l12.s3 and s4 300 noise factors: about 13.65 clear |t| > 2 and 0.81 clear
 # ------------------------------------------------------------------------------------------------ review-1
 I = J('review-1')['items']
 w = I[1]['widget']; key('r1.1', w, 40 / (300 / 15)); slip('r1.1', w, 'sigma', 40 / 300); slip('r1.1', w, 'over-n', 40 / (300 / 225))
-w = I[2]['widget']; key('r1.2', w, 2 * (1 - 0.9772), exact=2 * sf(2.0)); slip('r1.2', w, 'one-tail', sf(2)); slip('r1.2', w, 'phi', Phi(2))
+w = I[2]['widget']; key('r1.2', w, 2 * sf(2.0)); slip('r1.2', w, 'one-tail', sf(2)); slip('r1.2', w, 'phi', Phi(2))
 # a printed figure must be true at its printed precision: the two-sided p for z = 2.0 is 0.0455 (and l12 prints 0.0455)
 ck('r1.2 printed two-sided p-value for z = 2.0 is true at 4 decimal places', f'{w["answer"]:.4f}' == f'{2 * sf(2.0):.4f}', f'printed {w["answer"]}, exact {2 * sf(2.0):.5f}; l12 prints P(|Z| > 2) = 0.0455')
 t4 = 2.0 / (2.5 / math.sqrt(6)); txt = T(I[4])
@@ -740,7 +740,7 @@ ck('MC p2.fert either-rule power 0.926 and single 72-plot power 0.938', abs(np.m
 P = I[1]['parts']; seT = math.sqrt(0.81 / 50 + 0.36 / 40)
 w = P[0]['widget']; key('p2.tyre se', w, seT); slip('p2.tyre se', w, 'sum-se', 0.9 / math.sqrt(50) + 0.6 / math.sqrt(40)); slip('p2.tyre se', w, 'variance', seT ** 2); slip('p2.tyre se', w, 'same-n', math.sqrt(0.81 / 50 + 0.36 / 50))
 w = P[1]['widget']; key('p2.tyre t', w, 0.4 / seT); slip('p2.tyre t', w, 'carried', 0.4 / 0.2221); slip('p2.tyre t', w, 'over-variance', 0.4 / 0.0252)
-w = P[2]['widget']; key('p2.tyre p', w, 2 * (1 - 0.9941), exact=2 * sf(2.52)); slip('p2.tyre p', w, 'one-sided', sf(2.52)); slip('p2.tyre p', w, 'inside', 1 - 2 * sf(2.52))
+w = P[2]['widget']; key('p2.tyre p', w, 2 * sf(2.52)); slip('p2.tyre p', w, 'one-sided', sf(2.52)); slip('p2.tyre p', w, 'inside', 1 - 2 * sf(2.52))
 ck('p2.tyre printed two-sided p-value is true at 4 decimal places', f'{w["answer"]:.4f}' == f'{2 * sf(2.52):.4f}', f'printed {w["answer"]}, exact {2 * sf(2.52):.5f} (and {2 * sf(0.4 / seT):.5f} from the unrounded t)')
 dsh = np.array([-7, -3, -9, -1, -4, -5, 1, -3, -5.0]); P = I[2]['parts']
 w = P[0]['widget']; key('p2.shoe mean', w, dsh.mean()); slip('p2.shoe mean', w, 'n-minus-one', dsh.sum() / 8)

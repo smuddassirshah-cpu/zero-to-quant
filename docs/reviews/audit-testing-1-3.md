@@ -123,3 +123,52 @@ Fixer: Opus, branch `fix14-testing-1-3` from `8178444`. Keys unchanged. One slip
 Concepts script: check `F3.h2.i2` searched for the substring `2.487^2 = 6.18`, which the corrected text `2.487^2 = 6.185` still contains; it now searches for `2.487^2 = 6.18$` (the closing dollar of the old span). Script exits 0 (391 checks, 0 failed).
 
 Gates: validator 0 errors (no `[shown-arithmetic]` or `[float-example]` left on these files); `run-number-scripts --only testing` 4 of 4 passed; voice scan 35 on the 13 files 0 and 0; `grade-all --file --code` 0 failures on all 13 changed files; playthrough desktop and `--mobile` all passed on the 13 changed files (`problems-1` via `--problems`).
+
+## Fix-pass read (round 1 fix)
+
+Reader: the round 2 auditor, after the blind round 2 findings were committed (`96abd11`). Read: `git diff 8178444..4ddfec4 -- app/content/courses/testing/` (13 files, 63 insertions, 45 deletions). Each new or changed content string is one row, with the verdicts and basis of the auditor brief. Figures were recomputed in `docs/reports/testing-L1-3-concepts-r2.py`; the code rows were run under the page grader.
+
+| file | JSON path | new text (short) | verdict | basis |
+|---|---|---|---|---|
+| `homework-1` | `items[5].widget.examples[0].compare` | `isclose` on the float example | correct | Example and solution agree to 1e-9; `grade-all --code` 0 failures |
+| `homework-1` | `items[7].model` (part 1) | "The null fixes one value ...; a null written as $\mu \le 0$ is tested at its edge, $\mu = 0$. A test can only reject its null" | correct | Casella and Berger 8.3.2: the size of a one-sided test of a composite null is attained at the boundary |
+| `homework-1` | `items[7].rubric[0]`, `rubric[1]` | "(or $\mu \le 0$)", "(or is tested at its edge)" | correct | Same |
+| `homework-2` | `items[2].explain.text` | "$2.487^2 = 6.185$, or 6.18 with unrounded $z$ values" | correct | $2.487^2 = 6.1852$; $(1.64485 + 0.84162)^2 = 6.1826$ |
+| `homework-3` | `items[3].widget.accept` | "$(3.29 / 1.0)^2 = 10.82$" | correct | $3.29^2 = 10.824$ |
+| `homework-3` | `items[5].widget.how` | "shuffled input, ties and large $p$-values" | correct | Tests 2, 5 and 7 are those cases |
+| `homework-3` | `items[5].explain.text` | "The cap at 1 is only a safeguard: the largest rank gives $p_{(n)}$ itself, so the running minimum never exceeds 1" | correct | Derivation; a program with no cap passes all 10 hidden tests under the page grader |
+| `homework-3` | `items[6].question`, `label`, `feedback.correct` | "The 10% bound is on the average false share of the rejections. What count of the 40 does a 10% share come to?" | correct | Benjamini and Hochberg (1995), Theorem 1; $0.10 \times 40 = 4$ |
+| `homework-3` | `items[6].explain.text` | "bounds the average share ... at 10%, taken over many such screens. ... It is no promise about this one screen" | correct | Same theorem. The independence condition is stated once, in `l10` screen 6 and in `problems-3`; the bound also holds under positive dependence (Benjamini and Yekutieli 2001), so it is not repeated here |
+| `l1` | `screens[4].widget.accept`, `screens[4].explain.text` | "$0.05766 + 0.05766 = 0.1153$" | correct | $2 \times 0.057659 = 0.115318$ |
+| `l1` | `screens[6].widget.options[0].text`, `screens[6].hints[2].text` | "$H_0$ should be the dull story, $p = 0.5$, which gives one chart to measure surprise against" | correct | Casella and Berger 8.1; no claim that a null must be a point |
+| `l1` | `screens[7].prose` | "Some books write a one-sided null as a range, $p \le p_0$; it is still tested at its edge, $p = p_0$" | correct | Casella and Berger 8.3.2 (the binomial family has a monotone likelihood ratio) |
+| `l1` | `screens[7].widget.options[1].why` | "That is her claim, and the claim goes in $H_1$. The null gives the one chart we measure surprise against" | correct | True for the lesson's trader. The option no longer says a range cannot be a null |
+| `l1` | `screens[7].feedback.generic` | "Here a null names one value of the true parameter" | correct | "Here" marks the course convention |
+| `l10` | `screens[8].explain.text` | "Held at 10%, FDR means the false share of rejections averages at most 10% over many such screens" | correct | Benjamini and Hochberg (1995); Monte Carlo `MC l10.s5` (FDR 0.035 against the bound 0.035 with 28 of 40 nulls true) |
+| `l10` | `quiz[3].widget.wrong[pow]` | value 0.401263 for "You raised 0.95 to the power 10" | correct | $1 - 0.95^{10} = 0.401263$ |
+| `l10` | `quiz[3].widget.wrong[pow-only]`, `feedback.byKey.pow-only` | value 0.598737, "That is $0.95^{10}$. Use the power $1/10$, then subtract from 1" | correct | $0.95^{10} = 0.598737$; the two bands do not meet |
+| `l11` | `screens[0].explain.text` | "So 1.5 sits $1.5\sqrt 2 = 2.12$ spreads above 0" | correct | 2.1213 |
+| `l11` | `screens[2].prose` | "The $1/\sqrt T$ assumes returns that are independent from one period to the next" | correct | Lo (2002); Monte Carlo `MC l11` (sd 0.707 over 2 years of daily returns) |
+| `l11` | `screens[10].widget.accept` | "$(2.94 / 1.2)^2 = 6.00$" | correct | 6.0025 |
+| `l11` | `summary.formula.note` | "holds for independent returns and modest Sharpe ratios" | correct | Lo (2002): $\sqrt{(1 + \mathrm{SR}^2/2)/T}$ |
+| `l12` | `screens[3].prose` | "By 2012, researchers had reported over 300 return factors" | correct | Harvey, Liu and Zhu (2016): 316 factors, working papers included |
+| `l3` | `screens[4].explain.text` | "$0.02643 + 0.02643 = 0.0529$" | correct | $2(1 - \Phi(1.936)) = 0.05287$ |
+| `l3` | `screens[8].widget.examples[0].compare` | `isclose` | correct | As for `homework-1` |
+| `l3` | `screens[8].widget.mutants[0]` | no-`abs` program, test 4, "1.947 at $z = -1.936$" | correct | Page grader: first failing key `test-4`; $2(1 - \Phi(-1.936)) = 1.947$ |
+| `l3` | `screens[8].feedback.generic` | "a two-sided p-value must be the same for $z$ and $-z$" | correct | Symmetry of $2(1 - \Phi(\lvert z\rvert))$ |
+| `l4` | `screens[0].prose` | "three funds with no skill and normal returns" | correct | Casella and Berger, Theorem 5.3.1; Monte Carlo 9.1% |
+| `l4` | `screens[0].widget.options[3].why` | "With normal returns the answer then depends only on $n$" | correct | The $t_{n-1}$ law is free of $\mu$ and $\sigma$ |
+| `l4` | `screens[1].prose`, `screens[2].prose` | "for independent normal returns" | correct | Same theorem |
+| `l4` | `screens[7].prose` | "With $\sigma$ estimated by $s$ and normal data, ... $\sim t_{n-1}$" | correct | Same theorem. The unchanged sentence before it, "With $\sigma$ known, $z$ ... is $N(0, 1)$", now reads as needing no condition: round 2 finding 6 (imprecise, minor), counted there |
+| `l4` | `screens[8].widget.examples[0].compare` | `isclose` | correct | As above |
+| `l4` | `screens[9].prose` | "You met this in Distributions and Limit Theorems, in *How many trades until skill shows?*" | correct | `limits-thm/course.json` and `l12-skill-or-luck.json` carry those names; the lesson derives $t = \mathrm{SR}\sqrt T$ |
+| `l4` | `summary.ideas[0]` | "Under $H_0$, with independent normal data, it follows the $t$ distribution" | correct | Same theorem |
+| `l4` | `summary.formula.note` | "exact for independent normal data; with skewed returns and a small $n$ it can be well off" | correct | Monte Carlo `MC l4`: 6 skewed observations reject 11.3% at a nominal 5%, normal 5.0% |
+| `l7` | `screens[5].feedback.correct`, `screens[5].explain.text` | "the one-sided $p \approx 0.0008$" | correct | $1 - \Phi(3.162) = 0.00078$ |
+| `problems-1` | `items[0].parts[0].explain.text` | "Here the null fixes one value, the label's 750 g" | correct | Course convention, marked by "Here" |
+| `review-2` | `items[3].widget.options[0].text` | "The gain is statistically significant but too small to matter" | correct | Wasserstein and Lazar (2016), principle 5 |
+| `review-2` | `items[3].explain.text` | "Significance says a gain this large would be very rare if the true gain were zero" | correct | Definition of the p-value (Casella and Berger 8.3.4) |
+| `review-3` | `items[7].widget.options[2].why` | "$400 \times 0.0093 = 3.7$, capped at 1" | correct | $2(1 - \Phi(2.6)) = 0.00932$; 3.73 |
+
+Rows: 39. Verdicts: correct 39, wrong 0, imprecise 0, misleading 0, unverified 0. No `wrong` to add to round 2's count. One note for the round 2 fixer: the edit to `l4` `screens[7]` is right in itself, and round 2 finding 6 gives the matching sentence for $z$.
+
