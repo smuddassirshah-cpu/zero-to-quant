@@ -245,6 +245,12 @@ def part_a():
         peak = max(range(1, 400), key=ich)
         check("rev3 r-half-life: IC by horizon flattens after a few weeks", ich(252) / ich(peak) > 0.9,
               "peak at h=%d; by 252 days the IC is %.0f%% of its peak (it falls like 1/sqrt(h), as l10 s8 says)" % (peak, 100 * ich(252) / ich(peak)))
+    s = has("review-3", "items[2].explain.text", r"for about two months, then fall slowly")       # fix pass r2: the rewritten sentence
+    if s:
+        ich = lambda h: (1 - 0.97 ** h) / (1 - 0.97) / math.sqrt(h)
+        peak = max(range(1, 400), key=ich)
+        check("rev3 r-half-life: IC by horizon peaks near two months (about 42 trading days), then falls", 30 <= peak <= 55 and ich(252) < 0.8 * ich(peak),
+              "peak at h=%d; %.0f%% of the peak at 252 days" % (peak, 100 * ich(252) / ich(peak)))
 
 
 # ------------------------------------------------------------------ part B: Monte Carlo on fresh seeds
@@ -317,6 +323,9 @@ def one_seed(seed):
     for w in (0.0, 0.5, 1.0):
         o["mixw_%.1f" % w] = ric(g["combine"]([mom.iloc[wk], rev.iloc[wk]], [w, 1 - w]), fwd[5].iloc[wk]).mean()
     o["rev47"] = ric(rev.iloc[t47], fwd[21].iloc[t47]).mean()
+    bef = rev.iloc[t47].index < pd.Timestamp("2022-01-03")          # l12 s9: research months and the months after
+    o["rev47_b"] = ric(rev.iloc[t47][bef], fwd[21].iloc[t47][bef]).mean()
+    o["rev47_a"] = ric(rev.iloc[t47][~bef], fwd[21].iloc[t47][~bef]).mean()
     for w in [i / 10 for i in range(11)]:
         o["mixm_%.1f" % w] = ric(g["combine"]([mom.iloc[t47], rev.iloc[t47]], [w, 1 - w]), fwd[21].iloc[t47]).mean()
     # l4 s8: a forward return that includes day t
@@ -404,6 +413,41 @@ def part_b():
         if has(L[10], path, pat):
             check("l10 %s: at monthly dates reversal has almost nothing left (under a fifth of its weekly information a year)" % path,
                   info_m < 0.2 * info_w, "fresh seeds: 21-day IC %.4f (se %.4f), information a year %.2f monthly against %.2f weekly" % (r21, se("rev_h21"), info_m, info_w))
+    # fix pass r2: the rewritten l10 s9 and l12 s7 quote fresh-seed figures (the fixer pooled seeds 1 to 120 and 1001 to 1100)
+    for f_, path, pat in [(L[10], "screens[9].widget.options[1].why", r"about 0\.018 on fresh seeds"), (L[10], "screens[9].feedback.byKey.monthly", r"about 0\.018 on fresh seeds"),
+                          (L[12], "screens[7].prose", r"On fresh seeds it averages about 0\.018, against 0\.028 at 5 days"),
+                          (L[12], "screens[7].hints[2].text", r"about 0\.018 on fresh seeds")]:
+        if has(f_, path, pat):
+            check("%s %s: reversal's 21-day IC is about 0.018 on fresh seeds (and about 0.028 at 5 days)" % (f_, path),
+                  abs(r21 - 0.018) < 0.003 and abs(mean("rev47") - 0.018) < 0.003 and abs(r5 - 0.028) < 0.002,
+                  "dates 21 apart %.4f, the 47 monthly dates %.4f, 5 days %.4f" % (r21, mean("rev47"), r5))
+    for f_, path, pat in [(L[10], "screens[9].explain.text", r"about 0\.30, 0\.20 and 0\.06 on fresh seeds"), (L[10], "screens[9].hints[2].text", r"about 0\.06 on fresh seeds"),
+                          (L[12], "screens[7].explain.text", r"falls from about 0\.20 to 0\.06")]:
+        if has(f_, path, pat):
+            check("%s %s: information a year about 0.30 daily, 0.20 weekly, 0.06 monthly on fresh seeds" % (f_, path),
+                  abs(mean("rev_h1") * math.sqrt(252) - 0.30) < 0.015 and abs(info_w - 0.20) < 0.015 and abs(info_m - 0.06) < 0.012,
+                  "daily %.3f, weekly %.3f, monthly %.3f" % (mean("rev_h1") * math.sqrt(252), info_w, info_m))
+    if has(L[12], "screens[7].widget.options[0].text", r"most of its information a year is lost"):
+        im47 = A("rev47") * math.sqrt(12)
+        iw5 = A("rev_h5") * math.sqrt(252 / 5)
+        check("l12 s7 key: at monthly dates reversal keeps under half its weekly information a year on fresh seeds", im47.mean() < 0.5 * iw5.mean(),
+              "monthly %.3f against weekly %.3f; under half on %.0f%% of seeds" % (im47.mean(), iw5.mean(), 100 * frac(im47 < 0.5 * iw5)))
+    if has(L[12], "screens[7].widget.options[3].text", r"losing signal"):
+        check("l12 s7 wrong option: a monthly date does not turn reversal into a losing signal", mean("rev47") > 2 * se("rev47") and frac(A("rev47") < 0) < 0.1,
+              "mean %.4f (se %.4f), negative on %.0f%% of seeds" % (mean("rev47"), se("rev47"), 100 * frac(A("rev47") < 0)))
+    if has(L[12], "screens[7].widget.options[2].why", r"from about 0\.028 to 0\.018 on fresh seeds"):
+        check("l12 s7 wrong option: the monthly date does not make reversal stronger", mean("rev47") + 2 * se("rev47") < r5, "%.4f against %.4f" % (mean("rev47"), r5))
+    if has(L[12], "screens[7].explain.text", r"lifts momentum's IC from about 0\.021 to 0\.028"):
+        mm_ = [mean("mixm_%.1f" % (i / 10)) for i in range(11)]
+        b_ = mm_.index(max(mm_))
+        g_ = A("mixm_%.1f" % (b_ / 10)) - A("mixm_1.0")
+        check("l12 s7: at monthly dates the best fixed mix lifts momentum's IC from about 0.021 to 0.028 on fresh seeds",
+              abs(mm_[10] - 0.021) < 0.002 and abs(max(mm_) - 0.028) < 0.0015 and g_.mean() > 3 * g_.std(ddof=1) / math.sqrt(n),
+              "momentum %.4f, best weight %.1f gives %.4f (gain %.4f, se %.4f)" % (mm_[10], b_ / 10, max(mm_), g_.mean(), g_.std(ddof=1) / math.sqrt(n)))
+    if has(L[12], "screens[9].explain.text", r"from a typical 0\.022 to an unusually poor −0\.014 \(fresh seeds average 0\.018\)"):
+        pb, pa = frac(A("rev47_b") >= 0.022), frac(A("rev47_a") <= -0.014)
+        check("l12 s9: on fresh seeds 0.022 in the research months is typical and -0.014 after is unusual", 0.2 <= pb <= 0.8 and pa < 0.1 and abs(mean("rev47") - 0.018) < 0.003,
+              "research months at or above 0.022 on %.0f%% of seeds, months after at or below -0.014 on %.0f%%; full-sample mean %.4f" % (100 * pb, 100 * pa, mean("rev47")))
     lucky = frac(A("rev47") >= 0.022)
     for path, pat in [("screens[9].prose", r"scored 0\.022 at 21 days, by luck"), ("screens[9].explain.text", r"rewarded reversal by luck")]:
         if has(L[12], path, pat):
@@ -445,6 +489,10 @@ def part_b():
     info("l4 leak: honest %.4f, with day t %.4f; momentum honest %.4f, one day early %.4f (diff se %.4f)" % (
         mean("leak_a"), mean("leak_b"), mean("mom47"), mean("momleak_b"), (A("momleak_b") - A("mom47")).std(ddof=1) / math.sqrt(n)))
     check("l4 s8 key: a forward return that includes day t fakes a large IC", mean("leak_b") > 0.1 and mean("leak_a") < 0)
+    if has(L[4], "screens[8].explain.text", r"is noise, not a leak"):
+        dm = A("momleak_b") - A("mom47")
+        check("l4 s8: an early 21-day window leaves momentum's IC unchanged on fresh seeds (no shared day, so no leak)",
+              abs(dm.mean()) < 3 * dm.std(ddof=1) / math.sqrt(n), "mean change %+.4f (se %.4f)" % (dm.mean(), dm.std(ddof=1) / math.sqrt(n)))
     if has(L[4], "screens[8].explain.text", r"Momentum leaks less this way"):
         dm = A("momleak_b") - A("mom47")
         check("l4 s8: momentum's IC is inflated (a smaller leak) by a forward window that includes day t",
@@ -470,10 +518,10 @@ EXTRA = [
     (L[3], "screens[6]", 1, "every cell pooled, not a mean across shares each day", [("ret.mean(axis=1).mean() * 252", "ret.stack().mean() * 252"), ("ret.loc[:, alive].mean(axis=1).mean() * 252", "ret.loc[:, alive].stack().mean() * 252")]),
     (L[3], "screens[6]", 5, "NumPy floats returned", [("round(float(everyone), 4), round(float(survivors), 4)", "round(everyone, 4), round(survivors, 4)")]),
     (L[4], "screens[7]", 1, "rows not sorted by date then name", [('long.sort_values(["date", "name"]).reset_index(drop=True)', "long.reset_index(drop=True)")]),
-    (L[4], "screens[7]", 1, "rows sorted by name then date", [('sort_values(["date", "name"])', 'sort_values(["name", "date"])')]),
+    (L[4], "screens[7]", 6, "rows sorted by name then date", [('sort_values(["date", "name"])', 'sort_values(["name", "date"])')]),
     (L[4], "screens[7]", 3, "the index not renumbered", [(".reset_index(drop=True)", "")]),
     ("homework-1", "items[1]", 1, "only names entering counted", [("(b & ~a).sum() + (a & ~b).sum()", "(b & ~a).sum()")]),
-    ("homework-1", "items[1]", 1, "divided by the later month's size", [("/ a.sum())", "/ b.sum())")]),
+    ("homework-1", "items[1]", 4, "divided by the later month's size", [("/ a.sum())", "/ b.sum())")]),
     ("homework-1", "items[1]", 3, "an empty month not skipped", [("        if a.sum() == 0:\n            continue\n", "")]),
     ("homework-2", "items[7]", 1, "the weakest ranked highest", [("rank(axis=1, pct=True)", "rank(axis=1, pct=True, ascending=False)")]),
     ("homework-2", "items[7]", 1, "ranked down each column, not across shares", [("rank(axis=1, pct=True)", "rank(axis=0, pct=True)")]),
@@ -489,6 +537,9 @@ def part_c():
             t = re.match(r"test-(\d+)$", k)
             if t:
                 check("%s %s byKey %s names a test that exists" % (f, path, k), 1 <= int(t.group(1)) <= len(w["tests"]))
+    for f, path, test, what, edits in EXTRA:                          # every named mistake has its own byKey line in the JSON
+        bk = get(f, path + ".feedback").get("byKey") or {}
+        check("%s %s has a byKey test-%d line for: %s" % (f, path, test, what), "test-%d" % test in bk)
     if not PYODIDE:
         print("SKIP the replay of %d extra wrong programs through the page grader (give --pyodide <pkgs> or set ZQ_LOCAL_CDN)" % len(EXTRA))
         return
