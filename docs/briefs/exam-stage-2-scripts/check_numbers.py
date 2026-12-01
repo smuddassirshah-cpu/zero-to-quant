@@ -719,7 +719,7 @@ key('d-sortino', round(so, 5))
 wrong('d-sortino', 'sharpe', round(r1.mean() / r1.std() * math.sqrt(12), 5))
 wrong('d-sortino', 'losing-months-only', round(r1.mean() / math.sqrt((r1[r1 < 0] ** 2).mean()) * math.sqrt(12), 5))
 wrong('d-sortino', 'monthly', round(r1.mean() / ddv, 5))
-allow('d-sortino', *r1, 0.000144, 0.000625, r1.mean(), ddv, so)
+allow('d-sortino', *r1, 0.000144, 0.000625, r1.mean(), ddv, so, 12)   # 12 months a year, the annualising factor sqrt(12) of the question
 
 left, cost, got = 60000, F(0), []
 for vol, px in [(120000, F('50.10')), (80000, F('50.20')), (200000, F('50.05')), (150000, F('50.30')), (90000, F('50.40'))]:
@@ -746,7 +746,7 @@ key('d-sharpe-interval', round((0.35 - 1.96 * se5) * math.sqrt(12), 5))
 rec(abs(N01.inv_cdf(0.975) - 1.96) < 5e-5, 'd-sharpe-interval: 1.96 is the 97.5% normal point')
 wrong('d-sharpe-interval', 'monthly', round(0.35 - 1.96 * se5, 5))
 wrong('d-sharpe-interval', 'point', round(0.35 * math.sqrt(12), 5))
-allow('d-sharpe-interval', 0.35, 60, 1.06125, se5, 0.35 - 1.96 * se5, 0.35 * math.sqrt(12), 1.96, 95)
+allow('d-sharpe-interval', 0.35, 60, 1.06125, se5, 0.35 - 1.96 * se5, 0.35 * math.sqrt(12), 1.96, 95, 12)   # 12 months a year, the annualising factor sqrt(12) of the question
 
 correct_ids('d-universe-date', ['a'])
 allow('d-universe-date', 300, 31, 2024, 2015)

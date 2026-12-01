@@ -923,4 +923,7 @@ skills_used = {s for it in items for s in it['skills']}
 ex._rec(skills_used == set(doc['skills']) and all(sum(s in it['skills'] for it in items) >= 2 for s in doc['skills']),
         'every one of the 13 skills is tested by two items or more', '')
 ex.check_wrongs()
+# engine pass AM (1311): the radicands 90 and 36.884 are read now
+ex.claim(abs((20 ** 2 - 4 * 10) / 4 - 90) < 1e-12 and abs(10 + math.sqrt(90) - lo_ / dl) < 1e-6 and abs((10 + math.sqrt(90)) * dl - 0.01949) < 5e-6, 'e-huber-tenfold: r = (10 + sqrt(90)) delta = 19.49 x 10^-3 (discriminant 400 - 40 over 4)', covers=[90])
+ex.claim(abs((only_s + only_p) - (only_s - only_p) ** 2 / n_t - 36.884) < 1e-9 and abs(math.sqrt(36.884) / 250 - round(gap_se, 5)) < 5e-6, 'e-eval-report: sqrt(39 - 23^2/250) / 250 = sqrt(36.884) / 250 is the paired standard error', covers=[36.884])
 ex.report()

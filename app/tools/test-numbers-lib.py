@@ -288,4 +288,13 @@ print(f"{'PASS' if ok_s else 'FAIL'} numbers after \\sqrt{{ are read (1311)")
 if not ok_s:
     sys.exit(1)
 
+# ENGINE-BACKLOG 1311 fixes: a radicand never glues to the group after it, a root is not a fraction with the next number, `\sqrt[n]{}` is left alone, `x^2/n` is no fraction 2/n
+_g = _nl._numbers(r'$\tfrac{-4 \pm i\sqrt{48}}{2}$')
+_f = [round(v, 6) for v, *_ in _nl._stated(r'$\sqrt{34}/200 = 0.0292$ and $\sqrt{106 - 26^2/1200}/1200$')]
+_c = _nl._numbers(r'$\sqrt[3]{8}$')
+ok_g = 482.0 not in _g and 48.0 in _g and 2.0 in _g and 0.17 not in _f and round(2 / 1200, 6) not in _f and 34.0 in _f and 106.0 in _f and 8.0 in _c
+print(f"{'PASS' if ok_g else 'FAIL'} radicands are closed off, no root/fraction or exponent/fraction misreads (1311 fixes)")
+if not ok_g:
+    sys.exit(1)
+
 sys.exit(0 if ok and ok_f else 1)

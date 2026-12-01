@@ -372,7 +372,7 @@ check_choice(it, 3, 'collinear')
 ok(k > 1, 'power line: C beyond B')
 cable = 100 * hypot(*AC); agree(cable, 100 * float(k) * sqrt(52), 'cable')
 check_numeric(it, 4, cable, {'ab-only': 100 * hypot(*AB), 'added': 100 * (AC[0] + AC[1]), 'units': cable / 100},
-              [sqrt(52), 7.211, 18.03, 325, 100], rounded=round(cable))
+              [sqrt(52), AB[0] ** 2 + AB[1] ** 2, 7.211, 18.03, 325, 100], rounded=round(cable))
 ok(abs(1803 - 100 * 2.5 * 7.21) <= 1 + 1e-9, 'power line: 2.5 x 7.21 x 100 accepted')
 
 # p-grain-merchant

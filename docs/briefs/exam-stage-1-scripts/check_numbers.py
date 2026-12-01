@@ -678,7 +678,8 @@ order_check('d-spectral-proof', 6, 2)
 
 ip = lambda f, g: simpson(lambda x: f(x) * g(x), 0, 1)
 key('d-poly-angle', round(ip(lambda x: x, lambda x: x * x) / math.sqrt(ip(lambda x: x, lambda x: x) * ip(lambda x: x * x, lambda x: x * x)), 6))
-allow('d-poly-angle', 0.9682)
+allow('d-poly-angle', 0.9682, 15)
+rec(abs(1 / (ip(lambda x: x, lambda x: x) * ip(lambda x: x * x, lambda x: x * x)) - 15) < 1e-9, 'd-poly-angle: the product of the squared norms is 1/15, so the cosine has sqrt(15) in it')
 wrong('d-poly-angle', 'coefficient-dot', float(np.dot([1, 0], [0, 1])))
 
 Dm = np.zeros((5, 5))

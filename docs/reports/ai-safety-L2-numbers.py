@@ -586,4 +586,6 @@ lv.claim(n_pool == sum((250, 400)) and A.rule_of_three(250) == 0.012, f'Q4: pool
 
 lv.check_wrongs()
 lv.check_slips()
+# engine pass AM (1311): the radicand 36 of the paired z is read now (l8 quiz 3: 30 only by strong elicitation, 6 only by the plain prompt)
+lv.claim(abs((30 - 6) / math.sqrt(30 + 6) - 4.0) < 1e-12, 'l8-when-evaluations-fail quiz 3: paired z = (30 - 6) / sqrt(30 + 6) = 4.0', covers=[36])
 lv.report()

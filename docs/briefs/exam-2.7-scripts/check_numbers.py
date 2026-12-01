@@ -939,4 +939,6 @@ ex._rec(ramp == {2: 6, 3: 17, 4: 7, 5: 3} and len(items) == 33, f'ramp {ramp} fo
 pace = sum(it['pace'] for it in items)
 ex._rec(pace / 60 <= doc['minutes'] - 5, f'paces add to {pace / 60:.1f} min, inside the {doc["minutes"]} minutes with slack', '')
 ex.check_wrongs()
+# engine pass AM (1311): the radicand 1/144 of the LeCun scale is read now
+ex.claim(fan == 144 and abs(float(sqrt(F(1, fan))) - 1 / 12) < 1e-12, 'e-he-for-a-conv: the LeCun scale sqrt(1/144) = 1/12 (fan-in 16 x 3 x 3)', covers=[1 / 144])
 ex.report()

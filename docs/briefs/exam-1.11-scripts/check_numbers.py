@@ -763,4 +763,6 @@ for it in items:
     ex._rec(not bad, f'{iid}: every stated number matches route B', f'unmatched {sorted(set(bad))}' if bad else '')
 
 ex.check_wrongs()
+# engine pass AM (1311): the radicand 12 of $|z| = \sqrt{12 + 4}$ is read now
+ex.claim(abs(zq.real ** 2 - 12) < 1e-9 and abs(zq.imag ** 2 - 4) < 1e-9 and abs(math.hypot(zq.real, zq.imag) - 4) < 1e-9, 'e-arg-quadrant: |z| = sqrt(12 + 4) = 4 for z = -2 sqrt(3) - 2i', covers=[12])
 ex.report()

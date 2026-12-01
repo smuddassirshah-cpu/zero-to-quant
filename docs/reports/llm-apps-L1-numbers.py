@@ -678,4 +678,7 @@ lv.claim(30 - 3 == 27, 'the whole paragraph has 27 words besides the three match
 lv.literal('12, 8, 4', why='window size, step and overlap the homework task specifies; the tests run them')
 lv.literal('$10^{-9}$, $10^{-12}$, $2 \\times 10^{-6}$, 6 places', why='tolerances named in how lines are settings of the hidden tests, which this script runs')
 lv.check_wrongs()
+# engine pass AM (1311): the radicand 45 of the long note's cosine is read now (review-1 item 6: notes (2, 0) and (6, 3), query (1, 0))
+_dot, _ln = 6 * 1 + 3 * 0, 6 * 6 + 3 * 3
+lv.claim(_ln == 45 and abs(_dot / math.sqrt(_ln) - 0.8944) < 5e-5 and 2 * 1 / (2 * 1) == 1, 'review-1 item 6: the long note has cosine 6 / sqrt(45) = 0.8944, the short note 1', covers=[45])
 lv.report()
