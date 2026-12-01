@@ -152,6 +152,6 @@ I scanned every learner-facing string of all 24 backtest files (all levels, not 
 
 - Validator: 0 errors, 6,505 warnings. Voice scan 35: 0 and 0.
 - Concepts scripts: round 1 exit 0 (506 checks), round 2 exit 0 (282), round 3 exit 0 (1,127 checks, 0 failed).
-- Number scripts `--only backtest`: 7 of 7 passed.
+- Number scripts `--only backtest`: 7 of 7 passed; `--changed ba1540a` after the fix commit: 21 of 21 passed, 0 new failures.
 - `grade-all --code --strict-feedback --file`: l3-signal-to-position and homework-1, 3 widgets each, 0 failures.
 - Playthrough desktop and `--mobile`: l2, l3, l7, l9, l11, l12 and homework-1, all passed.
