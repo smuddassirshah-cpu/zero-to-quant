@@ -109,3 +109,30 @@ Range `5b9f3c2..818eee2`, course folder, content strings. One row per changed cl
 8. l14-up-or-down | `screens[5].prose` (the same rule is keyed in `screens[10]`, review-3 `items[8]`, homework-3 `items[0]` and `items[7]`, problems-3 `items[2].parts[2]`) | imprecise, minor | The $t$ statistic treats the base rate as a known chance $p_0$ and the hits as independent draws at that chance. Here 0.54 is the up share of the same 250 days, and the model differs from "always up" only on its down calls. The keyed numbers are right for the stated formula; the formula is a rough rule and the lesson does not say so. | The exact comparison with "always up" counts the disagreements (McNemar 1947): the model is right on 55 of its 105 down calls and wrong on 50, so $(55 - 50)/\sqrt{105} = 0.49$, against the keyed 0.63. In problems-3 the paired figure is $(66 - 44)/\sqrt{110} = 2.10$ against the keyed 2.75 (script notes `l14.s5.paired`, `pr3.i2.paired`). No conclusion in the course changes. Pesaran and Timmermann (1992) is the standard test. | Add one sentence at the end of the prose: "This is a rough rule: it treats 0.54 as a known chance, though both rates come from the same 250 days." A fuller fix would teach the paired count on one new screen after `screens[5]`; it is not needed for the level.
 
 9. homework-2 | `items[4].explain.text` | imprecise, minor | "The fall is 0.0244, here from the noise feature's estimate shrinking towards its true 0" credits one coefficient with the whole gain. | The fall is 0.0100 from the real feature (0.5 lands exactly on its true 0.4) and 0.0144 from the noise feature (script note `hw2.i4.explain`). | "Ridge gives 0.4 and 0.16, errors 0 and 0.16: $0.0256$. OLS errors 0.1 and 0.2 give $0.05$. The fall is 0.0244: 0.0100 from the first estimate landing on its true 0.4 and 0.0144 from the noise estimate shrinking towards 0."
+
+## Overlap with earlier reads
+
+Read after commit `8c8641e`, which holds the ledger, the script and the findings above: `audit-stat-learning-1-3.md` (round 1, its 29 findings and its fix pass) and its ledger header, and by search for the phrases and sites of each finding: `review-2.1.md`, `review-problems-stat-learning-1-3.md`, `answers-2026-11-03.md`, `review-delta-ac-3.md`, `critical-review-fable-5-2.md` and the author reports `stat-learning-1.md` to `stat-learning-3.md`. Round 1 counted 15 conceptual findings in the reads before it, so the earlier reads hold 44 on these 23 files, all fixed before this base commit. The round 1 script still passes at this commit, so those fixes hold.
+
+| conceptual findings | count |
+|---|---|
+| found by this audit only | 8 |
+| found by an earlier read only | 43 |
+| found by both | 1 |
+
+- **Both (1).** Finding 3 is round 1's finding 6 at the same site (`l3` `screens[4].prose`, the 200-set variances at high degree). The fix named the rare training set and said "estimated"; it gave no range, which is what remains.
+- **This audit only (8).** Findings 1, 2, 4, 5, 6, 7, 8 and 9. Finding 2 is at the site of round 1's finding 5 but is a different defect: round 1 found the picture (fits 0 to 19) at odds with the caption; the fixer redrew fits 60 to 79 on purpose ("which hold fit 65") and the prose does not say so. It is text of the fix pass, counted in the fix-pass read.
+- **New `wrong`: 1.** Finding 1, the 10-dimension radius. `review-2.1.md` lists "the 10-dimension radius 0.72" among the numbers it checked and passed, by the ball-volume reading. Under the strict count of session 14 it is new. Round 1 did not report it.
+- **Fix-pass read.** No `wrong` in the round 1 fix text; two `imprecise` (findings 2 and 3).
+
+So this round has one new `wrong` on three levels, and none from the fix-pass read.
+
+## Gates
+
+- `node tools/validate.mjs`: 0 errors, 6,491 warnings repository-wide (`content/manifest.json` restored afterwards).
+- `node tools/run-number-scripts.mjs --only stat-learning`: 8 of 514 scripts, 8 passed, 0 new failures, exit 0.
+- `docs/reports/stat-learning-L1-3-concepts-r2.py`: 317 checks, 316 pass, 1 fails (`hw1.i4.explain-10d-radius`, finding 1), 10 notes, exit 1. It passes once finding 1 is fixed.
+- `docs/reports/stat-learning-L1-3-concepts.py` (round 1): 1,322 checks, 1,322 pass, exit 0.
+- `node tools/grade-all.mjs --local-cdn <pkgs> --code --file <path>` on each of the 23 files: 0 failures on every file.
+- No playthrough and no voice scan: content is unchanged. The fix texts above were written to the voice rules (British English, no em-dashes, no exclamation marks, sentences under 35 words, three-sentence explains).
+- Inbox: one bullet appended to `docs/BACKLOG-INBOX.md` under "Raised later (audit stat-learning r2)": a fresh-seed helper for single-panel claims, a class now seen three times in this course's audits.
