@@ -111,3 +111,27 @@ At 9e29f82 plus this audit's three files; no content edited.
 | `grade-all.mjs --code --file` on l4, l6, l7, l8, l9, l10, l11, l12, homework-1, homework-2, homework-3 | exit 0 and 0 failures for each of the 11 files |
 
 Playthrough not run: no content file changed. Commit attribution uses the session's own lines (Claude Fable 5.2), as CLAUDE.md asks.
+
+## Fix pass
+
+Opus fixer, branch `fix-s15-regression-r4` from d3b5b15. Each basis below was recomputed independently from the item's printed inputs and its own data (statsmodels 0.15, SciPy 1.18).
+
+1. fixed | l8 `screens[6].explain.text` | true as stated: $2.03 \times 0.84 = 1.7052$ gives $-1.4552$ and $1.9552$, which are $-1.46$ and $1.96$. The 36 points give $\hat\alpha = 0.25002$, SE 0.83867, cut-off 2.03224, ends $-1.4544$ and $1.9544$. New sentence: "With the error to four places, 0.8387, the 95% interval is $0.25 \pm 2.032 \times 0.8387$, from $-1.45$ to $1.95$% a month." Basis: $2.032 \times 0.8387 = 1.70424$, ends $-1.4542$, $1.9542$. "To four places" in place of "unrounded", since 0.8387 is itself rounded. Same screen rechecked: $t = 0.2976$ (0.30), $p = 0.768$ (0.77), $\pm 12$ months gives $-17.4$% and $23.4$% ("$-17$% to $+23$%"); the hedged option and step hint stand.
+2. fixed | l12 `screens[3].hints[2].text` | true as stated: $4.2889 \times 0.03435 = 0.1473237$, so 0.14732; $\sqrt{0.14732} = 0.38382$. Same screen rechecked: accept 0.38383, explain $\sqrt{4.2889 \times 0.034351} = 0.38383$, other diagonals $\sqrt{4.2889 \times 0.08561} = 0.60595$ and $\sqrt{4.2889 \times 0.00781} = 0.18302$, slips 0.1473, 0.3433 ($s^2 = 51.467/15 = 3.4311$), 0.1853.
+3. fixed | l12 `screens[6].widget.accept`, `hints[2].text` | true as stated: $4.836^2 = 23.3869$ (23.39). Refit of the 15 months, market only: $t = 4.83574$, $F = 23.38439 = t^2$, $p = 0.000325$. Accept: "23.38: $t^2 = 4.8357^2$, with $t$ to four places. Squaring 4.836 gives 23.39, also accepted." Hint: "$F = 4.8357^2$, using $t$ to four places." Basis: $4.8357^2 = 23.3840$; 23.387 lies inside the key's tolerance $23.38 \pm 0.03$. Feedback and explain ($F = t^2 = 23.38$, $p = 0.000325$) unchanged and true.
+4. fixed | l9 `screens[3].explain.text` | true as stated: $\sum x_1x_2 = 34$, but centred it is $34 - 42 = -8$; centred squares 17.5 and 4; $r = -8/\sqrt{70} = -0.956$ (Wooldridge 3.4: collinearity is measured on centred $R_j^2$). Auditor's text, plus the centred squares named so the comparison can be made: "Measured from the means, the cross term is $34 - 6 \times 3.5 \times 2 = -8$: busy days were calm days. When that centred term is large against the centred squares, 17.5 and 4, the next lesson's trouble starts." Trades rise 1 to 6 while volatility falls 3 to 1, so "busy days were calm days" holds.
+5. fixed differently | review-1 `items[6].widget.options[0].text` | true as stated: residuals $+1.23$ at size 1 and $+1.07$ at size 9, negative at sizes 3 to 7, so costs are above the line at both ends; a convex curve rises more slowly than the line at the small end. Auditor's wording (103 characters) raised the validator's `[key-length]` giveaway warning, so shortened to "The model is missing a curve: costs sit above the line at both ends, below it in between" (88 characters, under 1.5 times the longest distractor, 62).
+
+Keys or slips changed: none. Tests added: none (no code finding).
+
+Gates at the fix commit:
+
+| gate | result |
+|---|---|
+| `regression-L1-3-concepts.py`, `-r2.py`, `-r3.py`, `-r4.py` | exit 0, 0, 0, 0 (r4: 808 checks, 0 failed) |
+| `run-number-scripts.mjs --only regression` | 4 of 514, 4 passed, 0 new failures |
+| `run-number-scripts.mjs --changed d3b5b15` | 26 of 514, 26 passed, 0 new failures |
+| `node tools/validate.mjs` | 0 errors, 6,491 warnings (as at base) |
+| voice scan 35 | 0 over 35 words, 0 explanations over three sentences |
+| `grade-all.mjs --code --file` l8, l9, l12 | 0 failures each |
+| playthrough l8, l9, l12 (`--lesson`), review-1 (`--set`), desktop and `--mobile` | all passed |
