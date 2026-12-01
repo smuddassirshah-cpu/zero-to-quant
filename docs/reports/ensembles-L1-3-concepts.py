@@ -584,7 +584,7 @@ chk("l5.one_bootstrap_tree (worse than the full-sample tree on average)", np.mea
 es, bgs = bag_curve(1); st1 = 1 - DT(max_depth=1).fit(X, y).score(Xn, yn)
 chk("l5.stump_vs_deep", round(st1, 4) == .266 and round(es[99], 4) == .2585 and {int(e.tree_.feature[0]) for e in bgs.estimators_} == {0})
 chk("l5.stumps_flat [fix pass: from 10 to 100 trees the bagged stumps 'wobble between 0.24 and 0.26, with no trend']", (round(es[9:].min(), 2), round(es[9:].max(), 2)) == (.24, .26) and abs(np.polyfit(np.arange(91), es[9:], 1)[0]) * 90 < .02
-    and "wobble between 0.24 and 0.26" in D(F5)["screens"][7]["widget"]["options"][3]["why"] and "only a wobble" in D("homework-2")["items"][6]["widget"]["options"][1]["why"],
+    and "between about 0.24 and 0.26" in D(F5)["screens"][7]["widget"]["options"][3]["why"] and "do not improve after about 10 trees" in D("homework-2")["items"][6]["widget"]["options"][1]["why"],
     f"bagged-stump test error is {es[9]:.4f} at 10 trees and {es[99]:.4f} at 100; from 10 on it ranges {es[9:].min():.4f} to {es[9:].max():.4f}, wider than the 0.0075 gain the screen shows")
 rng = np.random.default_rng(1); q = Xn[:200]; vv = {}
 for dep in (1, None):
