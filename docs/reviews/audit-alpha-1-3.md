@@ -91,3 +91,35 @@ Round 1: there is no previous fix. Skipped as instructed.
 18. `l5-momentum-signal.json` `screens[4].widget.tests`; `l9-information-coefficient.json` `screens[3].widget.tests`, `screens[5].widget.tests`; `l11-quintiles.json` `screens[3].widget.tests`, `screens[6].widget.tests` | imprecise, minor | Five rules the lessons state and later key on are not tested, so a wrong program passes: a dead share keeps its momentum; a date with exactly `min_shares` shares is skipped; an IC of 0 counts as a hit; a date with exactly q shares is skipped; a flat step counts as a rise. | Concepts part C: the five mutants pass every hidden test. Each proposed test was run: the model solution passes and the wrong program fails; the starters already fail. | Add one hidden test to each widget, at the end (existing tests unchanged). l5 s4: setup `r = pd.DataFrame({'A': [0.01] * 260, 'B': [0.01] * 250 + [np.nan] * 10}, index=pd.bdate_range('2020-01-01', periods=260))`, call `bool(np.isnan(momentum_12_1(r)['B'].iloc[-1]))`, expect `True`. l9 s3: call `len(rank_ic(sig2, fwd2, 6))`, expect `2`. l9 s5: call `ic_summary(pd.Series([0.02, 0.0, -0.01, 0.03]), 12)['hit']`, expect `0.5`. l11 s3: call `len(quantile_returns(qsig.iloc[:, :5], qfwd.iloc[:, :5]))`, expect `1`. l11 s6: setup `qf = pd.DataFrame([[0.0, 0.01, 0.01, 0.02, 0.03], [0.0, 0.01, 0.01, 0.02, 0.04]], columns=[1, 2, 3, 4, 5])`, call `spread_stats(qf)['monotone']`, expect `False`. Update each `how` count by one.
 
 Note for the fixer on findings 5 to 12: existing tests cannot be reordered, so the fix moves each line to the test its mistake first fails. Where a deleted line's wording is still wanted, it is folded into the new line.
+
+## Overlap with earlier reads
+
+Read only after the blind commit `42a5407`: `docs/reviews/review-alpha-1-2.md` (second reader, levels 1 and 2, 25 findings, fix pass applied) and `docs/reviews/review-alpha-3-4.md` (second reader, levels 3 and 4, 36 findings, fix pass applied). No earlier audit, ledger or delta audit covers alpha. Conceptual findings only (wrong, imprecise, misleading) in the level 1 to 3 files:
+
+| found by | count | which |
+|---|---|---|
+| this audit only | 18 | findings 1 to 18 |
+| earlier reads only | 26 | review-alpha-1-2 findings 1 to 16 (12 wrong, 4 misleading); review-alpha-3-4 findings 1, 2, 12 (wrong) and 14 to 20 (misleading). All were fixed before the base commit, so a blind read of the base could not see them. |
+| both | 0 | |
+
+Strict count: all 12 `wrong` findings are new, 2 serious and 10 minor. No earlier read named the same defect at the same site.
+
+Three sites were touched by an earlier read for a different defect:
+
+- Finding 3 (`l1 screens[2]` table, 87 days): review-alpha-1-2 finding 13 corrected `byKey.r2` on the same screen and wrote "3 May is row 87", but passed the 87 in the table.
+- Finding 4 (`review-3 items[5]`): written by an earlier fix. Review-alpha-3-4 finding 25 turned the item into a decile study and changed the prose and one option; the explanation and option 1 kept "a fifth" and "quintiles".
+- Finding 14 (`l11 screens[7].explain.text`): review-alpha-3-4 finding 15 removed "market-timing bet" there, and its fix wrote that whole-sample cuts "dilute the spread" from the one seed.
+
+Finding 2 was also relied on by an earlier fix: review-alpha-3-4 fix 19 cites "l10 shows reversal halves in two days" as its basis.
+
+## Gates
+
+| gate | command | result |
+|---|---|---|
+| validator | `node tools/validate.mjs` | 0 errors, 6,503 warnings |
+| number scripts | `node tools/run-number-scripts.mjs --python <venv> --only alpha` | 8 of 8 passed, exit 0 |
+| concepts script, this round | `python docs/reports/alpha-L1-3-concepts.py --local-cdn <pkgs>` | 122 checks, 44 fail (A 11, B 8, C 25), exit 1; every failure is a finding above |
+| earlier concepts scripts | none exist for alpha | not applicable |
+| code widgets | `node tools/grade-all.mjs --local-cdn <pkgs> --code --file <each of the 18 files>` | 175 widgets and 32 Python code widgets, 0 failures, exit 0 |
+
+No content was edited, so no voice scan or playthrough was due. Inbox: 2 bullets appended blind under "Raised later (audit alpha 1-3 r1)".
