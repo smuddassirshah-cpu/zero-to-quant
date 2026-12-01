@@ -1,0 +1,115 @@
+# Concept audit: alpha (Alpha Signal Research), levels 1 to 3, round 2 (blind)
+
+Blind commit: `b37a2a6` (base `claude/concept-audit-session-15-bo9h7d`). Branch `audit-s15-alpha-r2`. Stage 2, code course.
+Auditor: a Fable reader who had not opened any earlier review, audit, ledger, author report or the inbox of this course before the first commit of this file.
+
+## Files read
+
+All 18 files of levels 1 to 3 in `app/content/courses/alpha/`, every string of every screen, quiz item and set item, with each code widget's starter, solution, tests, prelude and mutants:
+`l1-choosing-a-universe`, `l2-splits-and-dividends`, `l3-including-the-dead`, `l4-returns-panel`, `review-1`, `homework-1`;
+`l5-momentum-signal`, `l6-reversal-signal`, `l7-ranks-and-z`, `l8-neutralising`, `review-2`, `homework-2`;
+`l9-information-coefficient`, `l10-decay`, `l11-quintiles`, `l12-combining`, `review-3`, `homework-3`.
+The course has no problem sets or fluency files for these levels. `course.json` and `curriculum.json` were read for the level map and the stage. Pointers to other courses were checked against `fin-ml/l7-ranking-across-stocks.json` (percentile rank) and `validation/l11-dead-companies.json` (survivorship).
+
+## Sources
+
+- Campbell, Lo and MacKinlay, *The Econometrics of Financial Markets*: ch. 1.4 (simple and log returns), ch. 3.2 (bid-ask bounce).
+- Grinold and Kahn, *Active Portfolio Management*, 2nd ed.: ch. 6 (fundamental law, breadth), ch. 10 and 11 (IC, standardising and combining signals), ch. 13 (information horizon), ch. 16 (transactions costs and turnover).
+- Bali, Engle and Murray, *Empirical Asset Pricing*: ch. 5 (portfolio sorts, breakpoints from each period's cross-section).
+- Jegadeesh and Titman (1993), *J. Finance* 48; Jegadeesh (1990), *J. Finance* 45; Lehmann (1990), *QJE* 105; Daniel and Moskowitz (2016), *J. Financial Economics* 122; Moskowitz, Ooi and Pedersen (2012).
+- Shumway (1997), "The Delisting Bias in CRSP Data", *J. Finance* 52. Roll (1984), *J. Finance* 39.
+- Fama and French (1992, 1993) for sorts. Lo (2002) for annualising a Sharpe ratio.
+- Hansen and Hodrick (1980) and Newey and West (1987), *Econometrica* 55, for overlapping observations; statsmodels 0.15 HAC as the reference implementation.
+- Greene, *Econometric Analysis*, ch. 3 (normal equations, residual orthogonality). Kendall and Gibbons, *Rank Correlation Methods*, ch. 1 (Spearman's formula). Casella and Berger, *Statistical Inference*, ch. 5.3 and 8.3.
+- Hastie, Tibshirani and Friedman, *The Elements of Statistical Learning*, ch. 7.10 (selection on the scoring data).
+- pandas 2.2 and yfinance documentation for the code-behaviour claims; every code claim was also replayed under Pyodide 0.27.7.
+
+## Ledger and script
+
+- Ledger `docs/reports/audit-alpha-1-3-r2-ledger.md`: 3,067 rows. Verdicts: correct 3,050, wrong 4, imprecise 13, misleading 0, unverified 0. A finding can cover several rows (finding 1 has six, finding 2 two, finding 3 four), so 17 rows that are not `correct` make 8 findings.
+- Script `docs/reports/alpha-L1-3-concepts-r2.py`: 201 checks with the Pyodide replay (`--pyodide <pkgs>`; 188 without it), 10 failing, each of them one of the 8 findings below. It exits 1 until they are fixed. Every check reads the JSON at its path.
+  - Part A, 101 checks (1 failing): keys, slips and printed figures recomputed from the item's own inputs, the Newey-West tests against statsmodels, the Bartlett-weight shortfall, the IC by horizon of an AR(1) component.
+  - Part C, 74 checks (2 failing): the count in each `how` against its tests (32 code widgets, all agree), every `byKey.test-N` against an existing test, and 12 extra wrong programs replayed through the page grader, one per mistake a line names that no recorded mutant covers.
+  - Part B, 26 checks (7 failing): Monte Carlo on 120 fresh seeds (1 to 120) of the lessons' own `make_panel()`, run with the lessons' own solutions pulled from the JSON. The whole script takes about two minutes. The pipeline reproduces the printed figures of seed 2310 (0.0061, 0.0348, Sharpe 1.69 and 1.10, 14 to 83 shares, 0.0356), so the fresh-seed figures measure the same quantities.
+- The page grader (`grade-all --code`) ran on all 18 files: 32 Python widgets, 42 recorded mutants, 0 failures.
+
+## Verdict
+
+| severity | serious | minor | total |
+|---|---|---|---|
+| wrong | 1 | 2 | 3 |
+| imprecise | 0 | 5 | 5 |
+| misleading | 0 | 0 | 0 |
+| total | 1 | 7 | 8 |
+
+Levels 1 and 2 are sound: every definition, convention, key and slip holds, and the round 1 rewrite of the neutralisation screens holds on fresh seeds. The serious finding is in level 3. The panel of seed 2310 flatters momentum (monthly IC 0.033 against a fresh-seed mean of 0.021) and starves reversal at 21 days (0.006 against 0.019). Lesson 12 keys a rule on that accident: that a monthly date leaves reversal with almost nothing to add. On fresh seeds the monthly mix gains a third over momentum alone.
+
+## What was checked
+
+- Definitions and conventions: point-in-time universe, split adjustment and total return, delisting return, forward return (starts the day after, compounds simple returns, carries a death), 12-minus-1 momentum as a sum of logs, five-day reversal with its sign, rank score and clipped z-score (`ddof=1`), sector demeaning and the neutralising regression, rank IC as Spearman, IC information ratio and t (sample sd, annualised by the periods in a year), half-life, quantile buckets by $\lceil qr/n \rceil$, the mix formula, Newey-West with Bartlett weights and $\gamma_k$ over $n$. Each is stated where it first matters and matches practitioner usage. The third-decimal gap between 0.0325 and 0.0334 (summed logs against compounded returns) is explained at l5 s6 and l9 s5; l6 quotes reversal's 0.0243 (t 4.52) under the first convention without saying so, which was judged below a finding.
+- Hypotheses a learner could drop: independence behind the t statistic (stated, with the overlap correction), persistence behind $IC_h \approx IC_1\sqrt h$ (stated), the fundamental law as an upper bound (stated), the condition for an equal mix to beat both signals (not stated: finding 8).
+- Every graded key, slip and accept line was recomputed from the mistake its line names (part A). No slip is a correct answer under a valid alternative method. No key depends on an unstated convention.
+- Every keyed or quoted claim about a signal was run on fresh seeds (part B): the skip month, the best look-back, neutralisation, the overlap inflation of t, the IC by horizon of both signals, the lagged IC and its half-life, quintile and decile spreads, whole-sample cut points, the correlation of the two signals, weekly and monthly mixes, and the leak of a forward return that includes day $t$.
+- Code: no solution teaches a wrong method. Signals end on or before their row, forward returns start the day after, betas are trailing, cut points are per date, weights are chosen before they are scored. Each of the 29 `byKey.test-N` lines is reached by a wrong program that makes the mistake it names; two lines miss a sibling mistake (findings 6 and 7).
+- Course pointers: fin-ml's percentile rank $(r - 1)/(n - 1)$ on 0 to 1 (l7), the validation course's survivorship lesson (l3) and tuning (l12), the homework pointers of l8 s6 and l9 s7, and the level 4 pointers all name the right place.
+
+Fresh-seed figures used below (120 seeds, mean with its standard error where it matters):
+
+| quantity | seed 2310 | fresh seeds |
+|---|---|---|
+| momentum IC, 47 monthly dates | 0.0334 | 0.0209 |
+| momentum IC, 12-minus-0 | 0.0296 (summed logs) | 0.0181, lower on 77% of seeds |
+| neutral momentum IC | 0.0255 | 0.0215; change +0.0006 (se 0.0007), up on 57% of seeds |
+| reversal IC at 1, 5, 21, 63 days | 0.0202, 0.0242, 0.0069, −0.0135 | 0.0190, 0.0282, 0.0192 (se 0.0009), 0.0073 |
+| reversal IC, 47 monthly dates | 0.0061 | 0.0189 (se 0.0009); at or below 0.0061 on 12% of seeds |
+| momentum IC at 1, 5, 21, 63 days | 0.0081, 0.0200, 0.0341, 0.0672 | 0.0045, 0.0100, 0.0207, 0.0310 |
+| lagged reversal IC falls below half | between lags 1 and 2 | at lag 2.7; by lag 2 on 15% of seeds |
+| monthly mix, best fixed weight | 0.0348 at 0.8 (momentum 0.0334) | 0.0283 at 0.5 (momentum 0.0209) |
+| weekly equal mix | 0.0309 (0.0200 and 0.0242 alone) | 0.0272 (0.0100 and 0.0282 alone); beats both on 36% of seeds |
+| quintile spread Sharpe, per-date and whole-sample cuts | 1.69 and 1.10 | 0.81 and 0.73; lower on 58% of seeds |
+| mean daily t over mean monthly t | 12.62 / 2.76 = 4.6 | 8.0 / 1.76 = 4.5 |
+
+## Fix-pass read (round 1 fix)
+
+Range `45832e0..246dcee`, content strings of `app/content/courses/alpha/` only. No `wrong` in the fix text.
+
+| site | claim | verdict | basis |
+|---|---|---|---|
+| l8 `screens[7]` title, question, `options[0]` | The IC moves a little, up or down by luck, and the signal keeps most of its order | correct | fresh seeds: change +0.0006 (se 0.0007), up on 57% of 120 seeds; the neutral signal correlates 0.933 with the raw one |
+| l8 `screens[7].options[2]` text and why | "It rises on any panel" is wrong: it rises only about as often as it falls; the removed tilts carry no edge | correct | same run; sector and market returns are drawn independently each day in `make_panel()`, so the tilts have no expected IC |
+| l8 `screens[7].options[3]`, `[4]` | "Falls by about a fifth on any panel" is wrong, here it fell by a fifth by luck; "stays exactly 0.0325" is wrong | correct | 0.0255/0.0325 = 0.785; neutralising reorders shares, so the rank IC moves |
+| l8 `screens[7]` hint 3, `feedback.correct`, explain | Those parts carry no planted edge; on fresh seeds the IC falls about as often as it rises | correct | up on 57% and down on 43% of 120 seeds |
+| l8 `screens[9]` `options[0]`, `options[1].why`, hint 3, `feedback.correct`, explain | Exposures near zero; the IC may go either way; the fifth lost here was luck | correct | same run; residuals are orthogonal to beta and the dummies (Greene ch. 3) |
+| l10 `screens[1].explain` | On this panel a reversal signal two days old has lost over half its information | correct | 0.0111 < 0.0264/2; now labelled as this panel |
+| l10 `screens[2].explain` | On this seed the IC halved within two days, but on fresh seeds it halves at about lag 3, as planted | correct | mean lagged IC over 120 seeds crosses half at lag 2.7; derivation: the lagged covariance is $\sigma_u^2\phi^k(1 - \phi^5)^2$ less a small drift term |
+| l10 `screens[5]` question, accept, `feedback.correct`, explain | A 1,260-row panel holds 20 dates 63 rows apart; the last has no 63-day return, so 19 carry an IC; momentum gets 15 | correct | `len(range(0, 1260, 63)) = 20`; rows 252 to 1134 give 15 |
+| l10 `screens[9].prose` | On this panel it halves within two days | correct | as l10 `screens[1]`; the unlabelled 21-day figures of this screen are finding 3, not fix text |
+| l11 `screens[7].explain` | Here the Sharpe fell to 1.10, but on fresh seeds it falls only about half the time: the fault is the look-ahead | correct | lower on 58% of 120 seeds and 48% of the first 60 (mean 0.73 against 0.81) |
+| l12 `screens[7].hints[1]` | Reversal's edge halves in about three days | correct | $\ln 0.5/\ln 0.8 = 3.1$; fresh-seed crossing at lag 2.7 |
+| l9 `quiz[0].feedback.byKey.half` | 0.9 comes from 3 in place of 6 | correct | $1 - 3 \times 4/120 = 0.9$ |
+| l1 `screens[2]` table | A, B, D and E have traded 88 days on 3 May 2019 | correct | 3 May is row 87 of the toy panel, so 88 rows |
+| l2 `screens[9]` console | `yf.download(..., auto_adjust=False, actions=True)` | correct | yfinance returns the Dividends column of `download` only with `actions=True` |
+| review-3 `items[5]` explain and `options[1]` | Deciles: every bucket holds a tenth; "the whole sample's median instead of its deciles" | correct | the item is a decile study |
+| homework-3 `items[1].explain` | The Newey-West t makes most of the same correction from the data | correct | with $L = h - 1$ lags the Bartlett weights recover two thirds of the overlap variance |
+| homework-3 `items[5].explain` | 20 lags leave the standard error about a fifth too small; with 0 lags the t is 1.98, not 1.77 | correct | $[1 + 2\sum_{k=1}^{20}(1 - k/21)^2]/21 = 0.667$, and $\sqrt{0.667} = 0.82$; $1.7728\sqrt{5/4} = 1.98$; tests match statsmodels HAC |
+| homework-3 `items[7].widget.model` | Twenty lags still leave that t about a fifth too high | correct | $1/0.82 = 1.22$ |
+| 20 rerouted `byKey.test-N` lines (l1 s6, s7; l2 s6; l4 s6; homework-1 `items[0]`, `items[7]`; homework-2 `items[7]`) with 42 mutants | Each line names the mistake that first fails its test | correct | `grade-all --code`: every recorded mutant first fails the test it names; each line's wording matches its mutants' symptoms |
+| five new hidden tests (l5 s4 test 9, l9 s3 test 9, l9 s5 test 7, l11 s3 test 8, l11 s6 test 6) and their `how` lines | Counts 9, 9, 7, 8 and 6; each catches the named boundary mistake | correct | solution passes, starter fails, the recorded mutant first fails the new test; `how` counts agree with the tests |
+
+## Findings
+
+1. `l12-combining.json` | `screens[7].widget.options[0].text` (key), with `prose`, `options[2].why`, `hints[2].text`, `feedback.correct`, `explain.text` | wrong, serious | The key says a monthly date holds reversal after its edge is spent, "so it adds almost nothing". That is true of seed 2310 only. A learner carries away that reversal is worthless at a monthly rebalance and that the faster signal does not survive the slower clock. | On 120 fresh seeds reversal's IC on the 47 monthly dates averages 0.0189 (se 0.0009) against 0.0282 at 5 days; it is at or below this panel's 0.0061 on 12% of seeds. The best fixed monthly weight, 0.5, lifts the mean IC from 0.0209 for momentum alone to 0.0283. Derivation: the covariance of the signal with the next $h$ days is $\sigma_u^2(1 - \phi^5)(1 - \phi^h)$, which is complete after about a week, while the noise grows like $\sqrt h$; so the 21-day IC is about two thirds of the 5-day one, not zero. What a monthly date costs is bets: information a year $IC_h\sqrt{252/h}$ falls from 0.20 weekly to 0.07 monthly. | This needs more than a sentence: rewrite screen 7 as follows, keeping its chart and its other options. `prose`: "Momentum is a monthly signal and reversal a weekly one. Combine them only on the 47 monthly dates against the next 21 days, and on this panel reversal's IC falls to 0.0061. On fresh seeds it averages about 0.019, against 0.028 at 5 days. The best monthly mix here scores 0.0348, against momentum's 0.0334 alone." Key `options[0].text`: "It gives reversal one bet a month where a weekly book has four, after the unwinding is over, so most of its yearly information is lost". `options[2].why`: "That is momentum's square-root pattern. Reversal's IC falls: from 0.024 to 0.006 here, and from about 0.028 to 0.019 on fresh seeds." `hints[2].text`: "At monthly dates reversal brings 0.006 here and about 0.019 on fresh seeds, once a month where a weekly book collects it four times." `feedback.correct`: "The slower signal sets the clock, and reversal gets one bet a month where it could have four." `explain.text`: "Reversal unwinds within a week, so a monthly date collects one unwinding where a weekly book collects four. On fresh seeds its 21-day IC averages about 0.019, so its information a year falls from about 0.20 to 0.07. The 0.006 here is this panel's bad luck; desks run a fast signal in its own, faster book."
+
+2. `l12-combining.json` | `screens[9].prose` and `screens[9].explain.text` | wrong, minor | "In that period reversal scored 0.022 at 21 days, by luck" and "The research period had rewarded reversal by luck, and the weight followed the luck." The luck is the other way round. The moral of the screen (a weight scored on the data that chose it is optimistic) is unaffected. | On fresh seeds the 21-day reversal IC averages 0.0189 with an sd of 0.0102 across panels, and is 0.022 or more on 37% of seeds. So 0.022 is typical, and the −0.014 after the split is the unusual figure. | `prose`, last two sentences: "In that period reversal scored 0.022 at 21 days. After the split it scored −0.014." `explain.text`: "After the split the chosen mix scored 0.0063, while momentum alone scored 0.0352. Reversal's 21-day IC swung from 0.022 to −0.014 between the periods (fresh seeds average 0.019), and the weight had followed the first. Choose weights on a research period, as the validation course tunes models, and report what happens after."
+
+3. `l10-decay.json` | `screens[9].hints[2].text`, `screens[9].widget.options[1].why`, `screens[9].feedback.byKey.monthly`, `screens[9].explain.text` | imprecise, minor | "Monthly has almost nothing left", "its 21-day IC is 0.007" and "0.02 monthly" give seed 2310's figure as the rule, with no seed named. The key (test daily and weekly, compared after costs) holds on fresh seeds. | Fresh seeds: IC 0.0190 at 1 day, 0.0282 at 5 and 0.0192 at 21, so information a year is about 0.30 daily, 0.20 weekly and 0.07 monthly. Monthly gathers a third of weekly, not an eighth. Ruling: a reliability claim names its seeds or states the fresh-seed range. | `hints[2].text`: "Costs decide between daily and weekly; monthly gathers far less, 0.02 here and about 0.07 on fresh seeds." `options[1].why` and `feedback.byKey.monthly`: "Monthly makes one bet where weekly makes four, after the unwinding is over. Its 21-day IC is 0.007 here and about 0.019 on fresh seeds." `explain.text`: "Information a year is about $IC_h\sqrt{252/h}$: 0.32 daily, 0.17 weekly and 0.02 monthly here, and about 0.30, 0.20 and 0.07 on fresh seeds. Daily trades five times as often as weekly, so costs decide between them. Level 4 measures that turnover and charges for it."
+
+4. `l4-returns-panel.json` | `screens[8].explain.text` | wrong, minor | "Momentum leaks less this way, 0.0334 against 0.0356, because it skips the last month." Momentum does not leak at all through that window. Its signal ends at $t - 21$, so it shares no day with a forward window that starts on $t$ or on $t + 1$. The 0.0022 is the noise of moving the window by one day, read as a small leak. | On 120 fresh seeds the early window changes momentum's IC by −0.0001 (se 0.0002). For the five-day signal the same shift takes the IC from −0.028 to +0.166. | Replace the third sentence with: "Momentum skips the last month, so it shares no day with either window: its 0.0334 against 0.0356 is noise, not a leak."
+
+5. `review-3.json` | `items[2].explain.text` | imprecise, minor | "Its IC should rise with the horizon up to a few weeks, then flatten." For a component that keeps 0.97 a day the IC by horizon peaks and then falls, as l10 `screens[8]` says of a decaying edge ("its $IC_h$ peaks, then falls"). It is the cumulative edge that flattens. | $IC_h \propto (1 - \phi^h)/((1 - \phi)\sqrt h)$ with $\phi = 0.97$ peaks at $h = 41$ trading days and is 57% of its peak at 252 days. | Replace the last sentence with: "Its IC should rise with the horizon for about two months, then fall slowly, like $1/\sqrt h$."
+
+6. `l4-returns-panel.json` | `screens[7].feedback.byKey.test-1` | imprecise, minor | "Sort by date, then name: S000 comes before S001 on 2 January." The line is reached by a program that does not sort. A program that sorts by name and then date, the other mistake the line names, passes tests 1 to 5 and first fails test 6, so it sees only the generic line. | Replay under Pyodide: `long.reset_index(drop=True)` first fails test 1; `sort_values(["name", "date"])` first fails test 6. On the hand frame `wl` the two sort orders give the same rows. | Add `feedback.byKey.test-6`: "On `small` the first three rows are 2 January for S000, S001 and S002. Sort by date first, then by name." Add the mutant `return long.sort_values(["name", "date"]).reset_index(drop=True)` with `"test": 6`.
+
+7. `homework-1.json` | `items[1].feedback.byKey.test-1` | imprecise, minor | "January to February: C enters, so 1 of 3. February to March: B leaves, so 1 of 4." The line teaches the divisor, but test 1 cannot see a wrong one: dividing by the later month's size gives 1 of 4 and 1 of 3, the same mean of 0.2917. That program first fails test 4 and gets the generic line, which does not mention the divisor. | Replay under Pyodide: counting only entries first fails test 1; `/ b.sum()` first fails test 4 (0.1667 against 0.125). | Add `feedback.byKey.test-4`: "With C always in, only B leaves, in March: 1 of the 4 names at the end of February, so the mean is 0.125. Divide by the earlier month end's size, not the later one's." Add the mutant with `/ b.sum())` in place of `/ a.sum())` and `"test": 4`.
+
+8. `l12-combining.json` | `screens[2].explain.text` (with `screens[2].prose`) | imprecise, minor | "That is the whole gain, and it vanishes when the signals are perfectly correlated." The screen says an equal mix beats both signals and names one condition. The other is dropped: the weaker IC must be large enough. On this panel momentum's 5-day IC of 0.0200 is twice its fresh-seed mean, which is why the equal mix wins here. | $(IC_1 + IC_2)/\sqrt2 > IC_1$ needs $IC_2 > (\sqrt2 - 1)IC_1 = 0.41\,IC_1$. On 120 fresh seeds the weekly ICs average 0.0100 and 0.0282, a ratio of 0.35; the equal mix averages 0.0272 and beats both on 36% of seeds. The formula itself holds (it predicts 0.0271). | Replace the third sentence with: "That is the whole gain: it vanishes when the signals are perfectly correlated, and an equal mix beats both only if the weaker IC is above 0.41 of the stronger."
