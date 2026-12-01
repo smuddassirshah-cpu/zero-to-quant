@@ -627,9 +627,9 @@
    ],
    "feedback": {
     "correct": "Both checks pass, including the vertical line, whose support vectors are $(2, 0)$, $(3, 3)$ and $(3, 5)$.",
-    "generic": "Some tests failed. `support_points(X6, y6, [0.5, 0.5], -2)` should be `[0, 2, 3]`.",
+    "generic": "Some tests failed. `support_points(X6, y6, [0.5, 0.5], -2)` should be `[0, 2, 3]`. Check that both functions end in a `return`.",
     "byKey": {
-     "error": "Your code stopped with an error. Both functions need a `return`."
+     "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
     }
    },
    "explain": {
@@ -1404,9 +1404,9 @@
    ],
    "feedback": {
     "correct": "The three $C$ rows and the rings match: the RBF kernel lifts the rings from 0.65 to 0.98.",
-    "generic": "Some tests failed. `svm_report(Xs_tr, ys_tr, Xs_te, ys_te, 1)` should give `(24, 0.965, 0.965)`.",
+    "generic": "Some tests failed. `svm_report(Xs_tr, ys_tr, Xs_te, ys_te, 1)` should give `(24, 0.965, 0.965)`. Check the kernel names and the `return`.",
     "byKey": {
-     "error": "Your code stopped with an error. Check the kernel names and the `return`."
+     "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
     }
    },
    "explain": {
@@ -1530,7 +1530,7 @@
   {
    "type": "ladder",
    "difficulty": 3,
-   "prose": "Choose $\\gamma$ on a validation split carved from the training rows, as we chose $k$ for nearest neighbours. Fit on all but the last 100 training rows and score on those 100. Several values tie at the top, so the rule for ties matters.",
+   "prose": "Choose $\\gamma$ on a validation split carved from the training rows, as we chose $\\lambda$ for ridge. Fit on all but the last 100 training rows and score on those 100. Several values tie at the top, so the rule for ties matters.",
    "canvas": {
     "kind": "console",
     "params": {
@@ -1583,9 +1583,21 @@
       "call": "list(pick_gamma(Xr_tr, yr_tr, 100, gammas=(10, 1, 0.1, 0.01)))",
       "expect": "[0.01, 1.0]",
       "compare": "isclose"
+     },
+     {
+      "call": "list(pick_gamma(Xr_tr, yr_tr, 0.1, n_val=30))",
+      "expect": "[0.1, 0.9667]",
+      "compare": "isclose"
      }
     ],
-    "how": "Check runs 5 hidden tests on the rings' 300 training rows: four costs, and one list of $\\gamma$ values given largest first. Accuracies are rounded to 4 places. The test rows are never used."
+    "how": "Check runs 6 hidden tests on the rings' 300 training rows: four costs, one list of $\\gamma$ values given largest first, and one with 30 validation rows. Accuracies are rounded to 4 places. The test rows are never used.",
+    "mutants": [
+     {
+      "source": "from sklearn.svm import SVC\n\ndef pick_gamma(X, y, C, gammas=(0.01, 0.1, 1, 10), n_val=100):\n    # fit SVC(kernel=\"rbf\", C=C, gamma=g) on all but the last n_val rows\n    # and score it on the last n_val rows\n    # return (best gamma, its validation accuracy rounded to 4 places);\n    # a tie goes to the smaller gamma\n    n_val = 100\n    Xf, yf, Xv, yv = X[:-n_val], y[:-n_val], X[-n_val:], y[-n_val:]\n    best, best_acc = None, -1.0\n    for g in sorted(gammas):\n        m = SVC(kernel=\"rbf\", C=C, gamma=g).fit(Xf, yf)\n        acc = round(m.score(Xv, yv), 4)\n        if acc > best_acc:\n            best, best_acc = g, acc\n    return (best, best_acc)\n",
+      "test": 6,
+      "symptom": "ignores n_val and always validates on 100 rows"
+     }
+    ]
    },
    "hints": [
     {
@@ -1607,9 +1619,10 @@
    ],
    "feedback": {
     "correct": "At $C = 100$ the values 0.01 and 0.1 both validate at 1.0, and the smaller one wins.",
-    "generic": "Some tests failed. `pick_gamma(Xr_tr, yr_tr, 100)` should be `(0.01, 1.0)`.",
+    "generic": "Some tests failed. `pick_gamma(Xr_tr, yr_tr, 100)` should be `(0.01, 1.0)`. Check the slices and the `return`.",
     "byKey": {
-     "error": "Your code stopped with an error. Check the slices and the `return`."
+     "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line.",
+     "test-6": "Your split ignores `n_val`. Slice with `X[:-n_val]` and `X[-n_val:]`, not a fixed 100."
     }
    },
    "explain": {

@@ -767,9 +767,9 @@
    ],
    "feedback": {
     "correct": "The corners come out at 0.1192 and 0.8808, and the counts are 9, 33 and 465.",
-    "generic": "Some tests failed. The four corners should give `[0.1192, 0.8808, 0.8808, 0.1192]`.",
+    "generic": "Some tests failed. The four corners should give `[0.1192, 0.8808, 0.8808, 0.1192]`. `X @ W1.T` needs `W1` with one row per hidden unit.",
     "byKey": {
-     "error": "Your code stopped with an error. Check the shapes: `X @ W1.T` needs `W1` with one row per hidden unit."
+     "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
     }
    },
    "explain": {
@@ -1045,9 +1045,21 @@
       "call": "list(gd_step(1, 1, 1, 0.5, 0.1))",
       "expect": "[0.95, 0.95, 0.081]",
       "compare": "isclose"
+     },
+     {
+      "call": "list(gd_step(-0.5, 2, -2, 3, 0.1))",
+      "expect": "[-0.9, 2.1, 0.3042]",
+      "compare": "isclose"
      }
     ],
-    "how": "Check runs 5 hidden tests: the two steps above, a step of size 0, a dead unit with $w_1 x < 0$, and a fresh case. Values are rounded to 4 places. Pure Python: nothing to load."
+    "how": "Check runs 6 hidden tests: the two steps above, a step of size 0, a dead unit with $w_1 x < 0$, a fresh case, and a negative input. Values are rounded to 4 places. Pure Python: nothing to load.",
+    "mutants": [
+     {
+      "source": "def gd_step(w1, w2, x, y, lr):\n    # slopes at the current weights (ReLU slope is 0 when w1 * x <= 0),\n    # step both weights, then return (new w1, new w2, loss after),\n    # each rounded to 4 places\n    h = (w1 * x if w1 > 0 else 0.0)\n    err = w2 * h - y\n    g2 = err * h\n    g1 = err * w2 * (x if w1 > 0 else 0.0)\n    w1, w2 = w1 - lr * g1, w2 - lr * g2\n    loss = 0.5 * (w2 * (w1 * x if w1 > 0 else 0.0) - y) ** 2\n    return (round(w1, 4), round(w2, 4), round(loss, 4))\n",
+      "test": 6,
+      "symptom": "tests the sign of w1, not of w1 * x"
+     }
+    ]
    },
    "hints": [
     {
@@ -1065,9 +1077,10 @@
    ],
    "feedback": {
     "correct": "Both steps match, and the dead unit does not move at all.",
-    "generic": "Some tests failed. `gd_step(0.5, 2, 2, 3, 0.1)` should give `(0.9, 2.1, 0.3042)`.",
+    "generic": "Some tests failed. `gd_step(0.5, 2, 2, 3, 0.1)` should give `(0.9, 2.1, 0.3042)`. Use `max(0.0, w1 * x)` for the ReLU.",
     "byKey": {
-     "error": "Your code stopped with an error. Use `max(0.0, w1 * x)` for the ReLU."
+     "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line.",
+     "test-6": "With $x = -2$ and $w_1 = -0.5$, $w_1 x = 1 > 0$, so the unit is live. Test the sign of $w_1 x$, not of $w_1$."
     }
    },
    "explain": {
@@ -1077,7 +1090,7 @@
   {
    "type": "ladder",
    "difficulty": 3,
-   "prose": "Now scikit-learn on the rings, `make_rings(300, 7)`, tested on seed 8, with one hidden layer of $h$ units: `MLPClassifier(hidden_layer_sizes=(h,), solver=\"lbfgs\", alpha=0.01, random_state=seed, max_iter=500)`. The bars show test accuracy as this app's Python computes it. Both features are already on one scale, so we skip the scaler here.",
+   "prose": "Now scikit-learn on the rings, `make_rings(300, 7)`, tested on seed 8, with one hidden layer of $h$ units: `MLPClassifier(hidden_layer_sizes=(h,), solver=\"lbfgs\", alpha=0.01, random_state=seed, max_iter=500)`. The bars show test accuracy at seed 0, as this app's Python computes it. Both features are already on one scale, so we skip the scaler here.",
    "canvas": {
     "kind": "bars",
     "params": {
@@ -1180,16 +1193,16 @@
     }
    ],
    "feedback": {
-    "correct": "One or two units stay near 0.65; three jump to 0.82; eight reach 0.97.",
+    "correct": "With seed 0, one or two units score near 0.65, three 0.82 and eight 0.97. Over seeds 0 to 19, two units score 0.51 to 0.84, three 0.77 to 0.97 and eight 0.95 to 0.97. The seed matters as well as the width.",
     "generic": "Some tests failed. Width 8 should score between 0.93 and 0.99 on the test rows.",
     "byKey": {
-     "error": "Your code stopped with an error. Check that `hidden_layer_sizes` is a tuple: `(h,)`.",
+     "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line.",
      "test-6": "Seed 1 should reach 0.93 with three units. Pass `random_state=seed`.",
      "test-7": "Seed 5 should stay under 0.85 with three units. Pass `alpha=0.01`."
     }
    },
    "explain": {
-    "text": "A ReLU unit draws one bend line. Three lines can fence the centre in a triangle; one or two cannot close a region. Seeds 0, 1 and 2 at 8 units gave 0.97, 0.9667 and 0.96: a spread, so report it.",
+    "text": "A ReLU unit draws one bend line: three can fence the centre in a triangle, and one or two cannot close a region. Three units find that triangle on only some seeds: seed 0 stops at 0.82 and seed 1 reaches 0.97. Eight units gave 0.97, 0.9667 and 0.96 on seeds 0, 1 and 2, so report the spread.",
     "canvas": {
      "highlight": [
       "x3"

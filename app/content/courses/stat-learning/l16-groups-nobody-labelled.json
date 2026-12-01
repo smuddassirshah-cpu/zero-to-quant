@@ -651,9 +651,21 @@
       "call": "kmeans_step([[0, 0], [0, 6], [4, 3]], [[0, 5], [3, 3]])[0].tolist()",
       "expect": "[1, 0, 1]",
       "compare": "equal"
+     },
+     {
+      "call": "inertia(S, [1, 1, 1, 0, 0, 0], [[12], [34]])",
+      "expect": "2968.0",
+      "compare": "isclose"
      }
     ],
-    "how": "Check runs 10 hidden tests: two rounds on the six shares, two inertias, a centre that wins nothing, a tie at 11 between centres 10 and 12, and a 2-D case of four points. The last has three 2-D points where squared distance and summed absolute gaps disagree. Centres are rounded to 4 places."
+    "how": "Check runs 11 hidden tests: two rounds on the six shares, two inertias, a centre that wins nothing, a tie at 11 between centres 10 and 12, and a 2-D case of four points. The tenth has three 2-D points where squared distance and summed absolute gaps disagree. The last scores labels that are not the nearest centres. Centres are rounded to 4 places.",
+    "mutants": [
+     {
+      "source": "import numpy as np\n\ndef kmeans_step(X, centres):\n    # assign each row to its nearest centre (ties: lower index),\n    # then move each centre to the mean of its rows;\n    # a centre with no rows stays where it was\n    # return (labels, new_centres) as NumPy arrays\n    X = np.asarray(X, float)\n    C = np.asarray(centres, float)\n    d = ((X[:, None, :] - C[None, :, :]) ** 2).sum(axis=2)\n    labels = d.argmin(axis=1)\n    new = C.copy()\n    for j in range(len(C)):\n        if (labels == j).any():\n            new[j] = X[labels == j].mean(axis=0)\n    return labels, new\n\ndef inertia(X, labels, centres):\n    # sum of squared distances from each row to its own centre\n    X = np.asarray(X, float)\n    C = np.asarray(centres, float)\n    return float(((X[:, None, :] - C[None, :, :]) ** 2).sum(axis=2).min(axis=1).sum())\n",
+      "test": 11,
+      "symptom": "inertia ignores the labels and scores each point against its nearest centre"
+     }
+    ]
    },
    "hints": [
     {
@@ -675,10 +687,11 @@
    ],
    "feedback": {
     "correct": "Both steps and the empty centre behave: 100 wins nothing and stays at 100.",
-    "generic": "Some tests failed. From centres 10 and 12 the new centres should be 10 and 25.6.",
+    "generic": "Some tests failed. From centres 10 and 12 the new centres should be 10 and 25.6. An empty group's mean is `nan`: guard it with `if (labels == j).any()`.",
     "byKey": {
-     "error": "Your code stopped with an error. An empty group's mean is `nan` with a warning: guard it with `if (labels == j).any()`.",
-     "test-10": "Use squared distance, summed over the columns, not summed absolute gaps."
+     "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line.",
+     "test-10": "Use squared distance, summed over the columns, not summed absolute gaps.",
+     "test-11": "Score each point against the centre its label names, `C[labels]`, not the nearest centre."
     }
    },
    "explain": {
@@ -1871,9 +1884,9 @@
    ],
    "feedback": {
     "correct": "The scaled inertias reproduce 120, 62.39, 14.16 and 11.24, and the trees match the hand merges.",
-    "generic": "Some tests failed. `cluster_report(X_stocks, 3)` should be `(14.16, [20, 20, 20])`.",
+    "generic": "Some tests failed. `cluster_report(X_stocks, 3)` should be `(14.16, [20, 20, 20])`. `linkage` needs `squareform(D)`, not the square matrix.",
     "byKey": {
-     "error": "Your code stopped with an error. `linkage` needs `squareform(D)`, not the square matrix."
+     "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
     }
    },
    "explain": {
@@ -1962,7 +1975,7 @@
     "correct": "Each step lowers the inertia or leaves it, and it cannot fall for ever.",
     "generic": "Start with the sum of squares, and finish with why the loop stops.",
     "byKey": {
-     "x1": "You swapped in the median. It minimises the sum of absolute distances; squares give the mean, 12 for 10, 12, 14."
+     "x1": "You swapped in the median. It minimises the sum of absolute distances; squares give the mean, 34 for 30, 32, 40, whose median is 32."
     }
    },
    "explain": {
