@@ -203,7 +203,7 @@ def always_whole(n, size, overlap, L):
 ok = all(always_whole(n, sz, ov, L) == (L <= ov + 1 or n <= sz)
          for n in range(12, 60) for sz in range(4, 12) for ov in range(0, sz) for L in range(1, sz + 1))
 check("l3 a phrase of L words is whole in some chunk wherever it falls exactly when L <= overlap + 1", ok)
-# l3 quiz[1] option / s[4].explain, fixed (Finding 10): overlap keeps whole a phrase at most one word longer than itself
+# l3 quiz[1] option / s[4].explain, fixed (Finding 10; wording fix-pass read 4): overlap keeps whole any phrase up to one word longer than the overlap
 check("l3 quiz[1], s[4] FIXED: overlap 2 always keeps a 3-word phrase whole but not a 4-word one",
       always_whole(40, 6, 2, 3) and not always_whole(40, 6, 2, 4), "a 4-word phrase at words 3 to 6 with size 6, overlap 2 is whole in no chunk")
 # l3 s[5]: dilution with plain counts

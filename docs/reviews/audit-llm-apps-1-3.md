@@ -173,3 +173,15 @@ Carlini et al. 2021 and 2023 (prefix prompting, context length, exclusion of com
 ### Checks
 
 Read only: no content changed, so validator, number scripts and playthrough were not rerun. `chk.py` reproduces rows 7, 10, 22, 23 and 26.
+
+### Status (fix pass on the read)
+
+Fixer: Opus, 1 Dec 2026, session AO, worktree branch `ao-audit-llm-apps`. Each basis is the fixer's own. No graded key, tolerance, hidden test or lesson id changed.
+
+1. fixed. l7 `screens[1]` node `stamp` label "Revisions,\nfirst stamp", hint `point` "revised text carries its first version's stamp", `feedback.correct` "revised text under first-version stamps". Basis: q7-stamp's key is revised text back-dated to the first version's time; a revision under its own time cannot reach an earlier decision through a backward join, so the old "the stamps come from revisions" described the rule, not the leak. Label shortened from the reader's "Revised text" so its longest line (11 characters) is no longer than the existing "Scores with" on a phone.
+2. fixed. l5 `screens[8]` option `all` why: "a buffer takes the start of a fifth". Basis: 2016 to 2019 is four years; the course's buffers are a few months (`screens[5]`), 90 and 91 days (`screens[9]`) and 63 trading days (homework-2), so a buffer cuts into 2020, not all of it.
+3. fixed. l5 summary third idea: "updates and fine-tunes can add later text, so add a buffer". Basis: thin text before a cut-off moves the effective boundary earlier, which cannot leak; only later text argues for a buffer after the stated date.
+4. fixed. l3 `screens[4].explain`: "keeps whole any phrase up to one word longer than the overlap". Basis: windows step s − v; a phrase starting one word before a window start lies in the earlier window iff L ≤ v + 1; `llm-apps-concepts.py` brute-forces this and passes.
+5. fixed. review-2 item 2 explain: "0.6875. Unless the opening is stock wording shared by many filings, that is strong evidence the model has read this one." Basis: 20 − 5 + 1 = 16 and 15 − 5 + 1 = 11, 11/16 = 0.6875; boilerplate shared across filings can be reproduced from the title without reading that filing.
+
+Disputed: none. Deferred: none.
