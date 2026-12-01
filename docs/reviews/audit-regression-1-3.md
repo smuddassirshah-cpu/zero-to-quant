@@ -188,3 +188,32 @@ Concepts script: six checks (findings 2, 5, 6, 8, 9, 10) were written as stateme
 For the orchestrator: in l12 s9 the mutant "F $p$-value with $n - k$" first fails test 13, which has no line, so it shows the generic line (outside this audit's findings).
 
 Gates: validator 0 errors (6,442 warnings, no new regression warning); voice scan 35 clean; concepts script 943 passed, 0 failed, exit 0; `run-number-scripts --only regression` 4 of 4 passed; mutants script exit 0; `grade-all --code` on the 13 changed files 0 failures (12 code widgets, every new mutant first fails its named test); playthrough of the 9 lessons and 4 sets green on desktop and `--mobile`.
+
+## Fix-pass read (round 1 fix)
+
+Reader: the round 2 auditor, after its own blind findings were committed (`90b75b2`). Read: `git diff 1ee5f56..3a1fc50 -- app/content/courses/regression/`, 13 files, every new or changed content string as a ledger row with the verdicts and basis of the auditor brief. The new text had also been read blind, in place, as part of round 2.
+
+Result: 69 rows, correct 69, wrong 0, imprecise 0, misleading 0, unverified 0. No `wrong` to count with round 2.
+
+| Fix | New or changed strings | Verdict | Basis |
+|---|---|---|---|
+| 1 | `l8` s9 slips `by-n` 4.5 and `annual-se` 2.598 with their two lines | correct | $0.25/(2/36) = 4.5$; $3/(0.333\sqrt{12}) = 2.598$; bands clear of the key 0.75 and of 9.0, 0.333 (round 2 script "l8 s9 ...") |
+| 2 | homework 2 `lin` | correct | $25/0.1 = 250$, $(5/0.1)^2 = 2{,}500$ |
+| 3 | `l5` quiz accept "within 0.005" | correct | `tol.abs` 0.005; round 2 scan of all 27 accept lines with a stated tolerance finds no mismatch |
+| 4 | `l8` s10 `feedback.correct` | correct | `least-squares/l12-beta-by-hand.json` holds 0.128826 and 1.275483; least squares lesson 12 is that lesson |
+| 5 | `l11` s7 prose | correct | Wooldridge 3.3, MLR.4 and theorem 3.1; a left-out predictor with a non-zero effect that moves with the included ones breaks it (round 2 script MC6: short slope 1.4 against 0.8) |
+| 6 | `l4` s3 explain, `l11` s3 explain, `l11` quiz explain | correct | usual slope error about right with an independent predictor (ratio 1.0), too small with a persistent one (round 2 script MC5) |
+| 7 | `l6` quiz feedback and explain, `l6` s9 explain | correct | $2P(T_{34} > 1.5) = 0.143$, "this far from zero, above or below" |
+| 8 | `l9` summary idea 3, `review-3` item 5 `why` | correct | nested least squares cannot raise SSE (round 2 script MC12: 3,000 of 3,000) |
+| 9 | `l10` s4 prose, new last sentence | correct | statsmodels `condition_number` is `np.linalg.cond(exog)`; reproduced as 1.30 for the `l7` data |
+| 10 | `l11` s3 question | correct | the eight values sum to 0.2, so they cannot be a whole residual vector; "taken from a longer record" removes the clash |
+| 11 | `l11` quiz 4 explain, `review-3` item 7 explain | correct | variance tied to the size of the market's move with independent days is heteroscedasticity, White (1980); HAC valid and noisier (round 2 script MC11) |
+| 12 | `l9` s6 explain | correct | $1 - 0.0204 \times 5/2 = 0.949$; adjusted $R^2$ rises exactly when $|t| > 1$ (MC12) |
+| 13 | `l3` s8 prose | correct | $R^2 = 0.01$ is $r = 0.1$, Grinold and Kahn ch. 6 |
+| 14 | nine `error` lines; `test-1` lines of `l4` s8, `l9` s4, `l10` s10, `l11` s4, `l12` s2, homework 3; `generic` of `l12` s9, homework 1, homework 2 item 9; six `mutants` | correct | under the page grader a run-time error keys as `test-N` and only a load failure keys as `error` (83 own programs); each quoted value recomputed (3.4312, 3.6762, the residuals $-0.5, 1, -0.5$, the VIFs, the three standard errors); every mutant first fails its named test (`grade-all --code`) |
+| 15 | homework 2 item 9: `how`, `test-1` line, twelve `mutants` | correct | the nine mistakes the `test-1` line names each first fail test 1; `test-2`, `test-11`, `test-12` are reached by their mutants; a program with no equal-$x$ check first fails test 11 |
+| 16 | `l12` s9 test 14, `how`, `test-14` line, three `mutants` | correct | statsmodels gives $p$-values 0.0000 and 0.0030 for the new data; no `abs` first fails test 14, the normal tail test 5, swapped $F$ degrees of freedom test 9 |
+
+Two notes for the fixer of round 2, neither a fault of the fix text:
+- Fix 7 corrected the one-sided reading of a two-sided $p$-value in `l6` s9. The same reading stands in `l8` s6 `feedback.byKey.skill` ("would look this good three times in four"), which the fix pass did not touch. It is round 2's finding 1.
+- Fix 9 rewrote the end of `l10` s4 prose and kept the sentence before it, "The eigenvalues course used it to measure how close a matrix is to singular." That sentence was in the text round 1 read; no `eigen` file names the condition number. It is round 2's finding 6.

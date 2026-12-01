@@ -7,6 +7,7 @@ Sources: Wooldridge, *Introductory Econometrics* (ch. 2 to 4, 6, 8, 12); Greene,
 - Ledger: `docs/reports/audit-regression-1-3-r2-ledger.md`, 3,351 rows: correct 3,335, wrong 6, imprecise 10, misleading 0, unverified 0. (Finding 12 covers four rows.)
 - Concepts script: `docs/reports/regression-L1-3-concepts-r2.py`, 499 checks, 15 Monte Carlo blocks. Exit 1: 0 unexpected failures, 11 checks that fail because the content is as the findings say (findings 10 and 11 are wording and have no check). Each of the 11 reads the content string, so it passes once its fix is in.
 - Own wrong programs and correct alternatives: `docs/reports/audit-regression-1-3-r2-mutants.mjs`, 83 programs over the 13 code widgets, run under the page grader (Pyodide 0.27.7). All 83 behaved as predicted.
+- Fix-pass read of round 1's fix (`git diff 1ee5f56..3a1fc50`, course folder): appended to `docs/reviews/audit-regression-1-3.md` as `## Fix-pass read (round 1 fix)`. 69 rows, all correct; no `wrong` to add to this round.
 
 ## Verdict
 
@@ -99,7 +100,23 @@ Pattern: `N. file | JSON path | severity | problem | evidence and basis | exact 
 
 ## Overlap with earlier reads
 
-To be filled in after this file, the ledger and the script are committed once. Disclosure: while looking up the inbox format, the last five lines of `docs/BACKLOG-INBOX.md` were printed. Four are round 1 bullets for this course (they name its findings 3, 14, 15 and 16 by topic). The 13 findings above were final before that, and none was added or changed afterwards.
+Filled in after commit `90b75b2` (ledger, script and the 13 findings above). Opened then: `docs/reviews/audit-regression-1-3.md` (round 1: its sixteen findings, watch list, overlap section and fix pass), and, by search for the thirteen topics and their quoted strings, `review-1.6.md`, `review-problems-1.6-a.md`, `review-problems-1.6-b.md`, `review-holes-1.6-2.1.md`, `review-exam-second-item-1.6-1.11.md` and every other file of `docs/reviews` that names the course. Disclosure: while looking up the inbox format before that commit, the last five lines of `docs/BACKLOG-INBOX.md` were printed. Four are round 1 bullets for this course (they name its findings 3, 14, 15 and 16 by topic). The 13 findings were final before that, and none was added or changed afterwards.
+
+| | count |
+|---|---|
+| conceptual findings by this audit only | 13 |
+| conceptual findings by the earlier reads only | 29 (round 1 audit 16, earlier reviews 13; all fixed before this round) |
+| conceptual findings by both | 0 |
+
+New `wrong` findings that no earlier read found: 6 (findings 1 to 6), all minor. The fix-pass read of round 1's fix (appended to `audit-regression-1-3.md`) adds none: 69 rows, all correct. Under the convergence rule (at most one new `wrong` per three levels) the course does not close on this round.
+
+What the six are, so the count can be weighed: three printed quotients false at their printed precision, each already a validator `[shown-arithmetic]` warning (findings 3 to 5); one `why` naming a mistake that gives another value (finding 2); one pointer to a course that never uses the term (finding 6); one two-sided tail read as one-sided (finding 1). No graded key, slip value, definition or method is among them.
+
+- Finding 1 is in a class round 1 met elsewhere: its finding 7(b) corrected "would look this good" for a two-sided $p$ in `l6` s9. The `l8` s6 line has the same reading and was not raised or touched.
+- Finding 6 sits in the sentence before the one round 1's finding 9 added to (`l10` s4 prose). Round 1 checked the cross-course pointers of the form `*Title* (Course)` and one bare "lesson 12"; this one names a course without a lesson.
+- Finding 8 is in a class `review-problems-1.6-a.md` met in problems 3 (its finding 15: the overlap factor needs the predictor to overlap too). The fix there states the condition; the homework 3 model answer applies the factor to a 12-month signal.
+- Findings 3 to 5 were on the validator's warning list at round 1 and were not raised. Round 1 recomputed keys, slips and summary figures; these are intermediate quotients inside an `explain`.
+- Round 1's sixteen fixes hold: each changed string was read blind here as a ledger row and again in the fix-pass read. Its finding 6 (the usual error is too small only with a persistent predictor) reproduces in script MC5.
 
 ## Inbox
 
