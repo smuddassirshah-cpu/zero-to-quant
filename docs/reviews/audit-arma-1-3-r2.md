@@ -20,7 +20,7 @@ All 21 content files of `app/content/courses/arma/` (Stage 2, full ledger): less
 
 ## Ledger and script
 
-- Ledger: `docs/reports/audit-arma-1-3-r2-ledger.md`, 1,293 rows: 1,277 correct, 4 wrong, 11 imprecise, 1 misleading, 0 unverified. One row per claim group of every screen, quiz item, review item, homework item and problem part (prose and question; widget with key, accept, every wrong option, slip and hidden test; hints; feedback lines; explain; model and rubric).
+- Ledger: `docs/reports/audit-arma-1-3-r2-ledger.md`, 1,293 rows: 1,277 correct, 4 wrong, 11 imprecise (finding 6 spans two rows), 1 misleading, 0 unverified. One row per claim group of every screen, quiz item, review item, homework item and problem part (prose and question; widget with key, accept, every wrong option, slip and hidden test; hints; feedback lines; explain; model and rubric).
 - Script: `docs/reports/arma-L1-3-concepts-r2.py`, 538 checks, 14 failing (each a finding below; finding 7 is a source claim with no script check). Every check reads the JSON. It recomputes printed figures at their printed precision from the items' own inputs (seeded generators exec'd from the widgets' preludes; embedded canvas data), runs 24 Monte Carlo checks on fresh fixed seeds, checks 17 course pointers against the named lessons, and runs 52 named wrong programs through the hidden tests with the page's compare rules.
 
 ## Verdict
@@ -51,7 +51,7 @@ Range `cf02e50..4771ae7`, content strings of `app/content/courses/arma/` only. E
 |---|---|---|---|
 | l1 s8 explain | A spread that jumps and stays high is not stationary; clustering around one fixed long-run variance (GARCH) is still weakly stationary | correct | Bollerslev (1986), Theorem 1: finite constant unconditional variance when α + β < 1 |
 | l1 quiz q-regime explain | A lasting tripled spread breaks stationarity; a GARCH process is weakly stationary though its conditional variance changes daily | correct | same |
-| l2 s10 option and explain | "Daily independent noise with mean 2 and sd 1"; "This noise keeps all three promises" | correct | Brockwell and Davis, Example 1.4.1 |
+| l2 s10 option and explain | "Daily independent noise with mean 2 and sd 1"; "This noise keeps all three promises" | correct | Brockwell and Davis, section 1.4 |
 | l2 s11 feedback | sd jumps from 0.60% to 1.96%, "a factor of more than 3" | correct | plotted halves 0.603 and 1.955, ratio 3.24 (script) |
 | l2 s11 explain | Rolling sd triples "and stays there"; GARCH long-run variance fixed, so weakly stationary | correct | Bollerslev (1986) |
 | l2 quiz q-white-noise prose | "independent draws from one distribution" | correct | makes the series iid, so strictly and weakly stationary |
@@ -98,7 +98,7 @@ Fix-pass count for this round: 0 wrong, 0 imprecise, 1 misleading (finding 14).
 
 5. `l2-what-stays-the-same.json` | `screens[10].feedback.byKey.fit` | imprecise, minor | "That is how the calm-year model reached 2020 unchanged." The item names no year; 2020 belongs to lesson 1's quiz. | The prose says only "a calm year" and "a stormy one" (script check on the two strings). | "You fitted before checking. That is how the calm-year model reached the stormy year unchanged."
 
-6. `l4-differencing.json` | `screens[9].widget.options[0].text` and `screens[9].explain.text` | imprecise, minor | "Differencing a stationary series adds a negative lag-1 correlation" is stated as a rule. It holds for an AR(1), white noise or an MA(1), not for every stationary series. | For stationary x the differences have ρ₁ = (2ρ₁ˣ − 1 − ρ₂ˣ)/(2(1 − ρ₁ˣ)). The stationary AR(2) x = 1.5x₋₁ − 0.6x₋₂ + ε gives +0.550 (simulated +0.556, script). What is general is that the autocorrelations of the differences sum to −½ (Hamilton, section 15.3). | Option text: "Differencing this stationary AR(1) adds a negative lag-1 correlation and throws away its level, which was already modellable". Explain, first sentence: "For a series that is already I(0), the right $d$ is 0: differencing this AR(1) adds a spurious negative correlation, and any stationary series loses its level."
+6. `l4-differencing.json` | `screens[9].widget.options[0].text` and `screens[9].explain.text` | imprecise, minor | "Differencing a stationary series adds a negative lag-1 correlation" is stated as a rule. It holds for an AR(1), white noise or an MA(1), not for every stationary series. | For stationary x the differences have ρ₁ = (2ρ₁ˣ − 1 − ρ₂ˣ)/(2(1 − ρ₁ˣ)). The stationary AR(2) x = 1.5x₋₁ − 0.6x₋₂ + ε gives +0.550 (simulated +0.556, script). What is general is that the autocorrelations of the differences sum to −½, because their long-run variance is zero (Hamilton, section 15.3, on over-differencing). | Option text: "Differencing this stationary AR(1) adds a negative lag-1 correlation and throws away its level, which was already modellable". Explain, first sentence: "For a series that is already I(0), the right $d$ is 0: differencing this AR(1) adds a spurious negative correlation, and any stationary series loses its level."
 
 7. `l5-own-past.json` | `screens[10].prose` | imprecise, minor | "A stylised fact (Tsay, chapter 2): the daily returns of a broad index have lag-1 autocorrelation close to 0." The source named does not say this. | Tsay, chapter 2, Example 2.1 reports significant serial correlation in a value-weighted index's returns and discusses why index returns show it (section 2.2). The stylised fact of no linear autocorrelation is Cont (2001), fact 1. Basis is my recollection of both texts; the fixer must confirm against the books. No script check. | "A stylised fact (Cont, 2001): the daily returns of a liquid index show almost no linear autocorrelation." The rest of the prose is unchanged.
 
@@ -112,8 +112,43 @@ Fix-pass count for this round: 0 wrong, 0 imprecise, 1 misleading (finding 14).
 
 12. `l11-forecast-intervals.json` | `screens[2].explain.text` | wrong, minor | "The gap … 0.1315 shrinks to $0.2822$ of itself in 5 days." From the printed φ-hat it is 0.2821. | 0.7764⁵ = 0.282116 (script). 0.2822 comes from the unrounded 0.776423. The same screen's feedback gives 0.28 and its key −0.0560; both stand. | "The gap $x_n - \hat\mu = 0.1315$ shrinks to $0.2821$ of itself in 5 days, so the forecast is −0.0560."
 
-13. `l12-half-life.json` | `quiz[0].explain.text` | imprecise, minor | "$|x_t| \approx 0.6|x_{t-1}|$ on average." For a stationary series the average size does not shrink at all; only the expected value given today does. | Simulation of the stationary AR(1) with φ = −0.6: E|x_t|/E|x_{t−1}| = 1.00 (script). The half-life times E[x_{t+h} | x_t] = φʰxₜ (Hamilton, eq. 4.2.19). | "The expected value a day later is $-0.6$ times today's gap, so its size halves in $\ln 0.5/\ln 0.6 = 1.357$ days, while the sign alternates."
+13. `l12-half-life.json` | `quiz[0].explain.text` | imprecise, minor | "$|x_t| \approx 0.6|x_{t-1}|$ on average." For a stationary series the average size does not shrink at all; only the expected value given today does. | Simulation of the stationary AR(1) with φ = −0.6: E|x_t|/E|x_{t−1}| = 1.00 (script). The half-life times E[x_{t+h} | x_t] = φʰxₜ (Hamilton, section 4.2). | "The expected value a day later is $-0.6$ times today's gap, so its size halves in $\ln 0.5/\ln 0.6 = 1.357$ days, while the sign alternates."
 
 14. `homework-3.json` | `items[6].widget.tests` | misleading, minor | The round 1 fix made the solution test for a unit root on the training days only, but no hidden test tells that from the old whole-series test. A learner who writes `adfuller(x)`, a look-ahead, passes all 8 tests and is told the pipeline is right. | Script mutant "ADF on the whole series": passes every hidden test. With statsmodels 0.15, `make_ar1(0.95, 500, 14)` has ADF p = 0.166 on its first 300 days and 0.001 on all 500: the model solution raises `ValueError`, the look-ahead program returns order (1, 0), the starter returns a dict and fails. | Add the hidden test `{"call": "fit_and_forecast(make_ar1(0.95, 500, 14), 1, 1, 10, 300)", "expect": "ValueError", "compare": "raises"}` and, in `how`, change "8 hidden tests" to "9 hidden tests" and add: "One slow AR(1) rejects a unit root on all 500 days but not on its first 300, so it must raise `ValueError`." The fixer confirms the test under Pyodide (model passes, starter fails, look-ahead program fails) and inside the 60 s budget.
 
 15. `homework-3.json` | `items[5].explain.text` | imprecise, minor | `half_life_report` reads `adfuller`'s ordinary p-value, and its first test feeds it the residual of a fitted regression. On such a residual that p-value is too small. The item does not say so; item 8's model answer does, in a bracket. | On the residual of one unrelated walk regressed on another (1,000 days, 20,000 pairs), the ordinary 5% Dickey-Fuller point rejects 14.9% of the time (script). Engle and Granger (1987); Hamilton, section 19.2; MacKinnon (2010), N = 2. The verdict on the lesson's pair is unaffected (t = −5.13, beyond the Engle-Granger 1% point). | Add a third sentence to the explain: "For a spread built with an estimated hedge ratio, as here, the ordinary ADF p-value is too small: use the Engle-Granger test of the Cointegration course."
+
+## Overlap with earlier reads
+
+Read after the blind commit `d7dcd54`: `docs/reviews/review-arma.md` (35 findings), `docs/reviews/review-problems-arma-1-3.md` (16), `docs/reviews/review-delta-af-arma.md` (3) and the round 1 audit `docs/reviews/audit-arma-1-3.md` (21 findings, 9 wrong, with its fix pass). Every earlier finding is marked fixed before `997c7b9`, so none could recur as such.
+
+| | Count |
+|---|---|
+| Conceptual findings by this audit only | 15 (4 wrong, 10 imprecise, 1 misleading) |
+| Conceptual findings by earlier reads only | 45 (review-arma 1 to 20 and 35; review-problems 1 and 2; delta 3; round 1 audit 1 to 21) |
+| By both (same defect at the same site) | 0 |
+
+All 15 findings are new on the strict count, so all 4 `wrong` are new. Three of them touch ground an earlier read covered:
+
+- Finding 6 (`l4` `screens[9]`) is in the sentence that review-arma's finding 1 supplied as its fix ("Differencing a stationary series adds a negative lag-1 correlation"). That fix removed a false variance claim and put a rule in its place that holds for the screen's AR(1) only. A defect written by an earlier fix.
+- Finding 14 (`homework-3` `items[6]`) is at the site of the round 1 audit's finding 20. Round 1 found the look-ahead in the solution; its fix corrected the solution and added no test. The fix pass's own script records the old program "as passing the tests", but no read raised that as a defect.
+- Findings 2, 3, 9 and 12 are the class of the round 1 audit's findings 6, 7, 8, 12 and 15 to 17 (a printed figure false at its printed precision) at four other sites. Round 1 did not flag these four: two hints, one option `why` and one explain line.
+
+Miss rate of the earlier reads on what this round found: 15 of 15. The four `wrong` are all small printed figures, which supports the inbox ask for a report of figures that no number script asserts.
+
+## Gates
+
+No content was edited. All commands ran at `d7dcd54` (content identical to `997c7b9`).
+
+| Gate | Result |
+|---|---|
+| `node tools/validate.mjs` | 0 errors, 6,501 warnings (`content/manifest.json` restored, not committed) |
+| `node tools/run-number-scripts.mjs --only arma` | 8 of 516 scripts, 8 passed, 0 new failures |
+| `docs/reports/arma-L1-3-concepts-r2.py` (this round) | exit 1: 538 checks, 14 failed, one per scripted finding (1 to 6, 8 to 15); about 2 minutes |
+| `docs/reports/arma-L1-3-concepts.py` (round 1), default | exit 0: 248 checks, 0 failed |
+| `docs/reports/arma-L1-3-concepts.py` (round 1), `--full` | exit 0: 272 checks, 0 failed |
+| `node tools/grade-all.mjs --code --file …` on the 15 files with code widgets (l1 to l12, homework-1 to homework-3), Pyodide 0.27.7 | exit 0: 45 Python code widgets run, 0 failures; 140 other widgets checked, 0 failures |
+| voice scan, 35 words, course folder | 0 over 35 words, 0 explanations over three sentences |
+| playthrough | not run: no content file changed |
+
+Inbox: 2 bullets appended blind under "Raised later (audit arma r2):".

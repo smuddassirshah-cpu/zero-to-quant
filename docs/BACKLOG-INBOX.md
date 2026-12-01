@@ -564,3 +564,7 @@ Raised later (audit backtest r2):
 
 Raised later (audit alpha 1-3-fix):
 - `grade-all --code` checks byKey reachability against `mutants` (1269) only in the `ai` strand. The alpha concept audit found 20 `byKey.test-N` lines in eight code widgets that no named mistake reaches first; the fix recorded 42 `mutants` there. Extend the `feedback-unreachable` and `feedback-missing` warnings to every course whose widget has `mutants`, so a stage 2 code course gets the same check.
+
+Raised later (audit arma r2):
+- Four figures false at their printed precision in arma r2 (l1 `screens[0].hints[2]`, l1 `screens[7].hints[2]`, l8 `screens[4].widget.options[2].why`, l11 `screens[2].explain.text`) were asserted by no number script: all eight arma scripts pass with them in place. Ask: a validator or `numbers_lib` report that lists every figure in a file's hints, `why`, byKey and explain lines that no number script asserts, so the author sees the uncovered ones (class seen in arma r1 seven times and r2 four times: SESSION PROTOCOL 6).
+- A "sample sd" or "sample variance" printed from `np.std`/`np.var` defaults (ddof = 0) cannot be told from the ddof = 1 figure by any gate (arma l1 `screens[0]`, l9 `screens[2]`). Ask: a `numbers_lib` helper `sample_sd(x)` fixed at ddof = 1, and a lint that flags `.std()`/`.var()` without `ddof` in number scripts.
