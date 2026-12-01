@@ -1,4 +1,4 @@
-# AI strand capstone (`ml-research`): brief (session AP, 1 Dec; PLAN 8 A12; engine 1414)
+# AI strand capstone (`ml-research`): brief (session AP, 1 Dec; PLAN 8 A12; engine 1437)
 
 The AI strand's one capstone. It is optional, outside role readiness, and never counted: no quant role, readiness row or Today figure reads it. The app shows the record on the You screen's Capstone card only while the AI strand is shown.
 
