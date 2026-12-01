@@ -224,6 +224,7 @@ Path shorthand: `s[n]` is `screens[n]`, `q[n]` is `quiz[n]`, `i[n]` is `items[n]
 | l12-auditing-with-interpretability | s[10] prose | Interpretability finds what you can name or search for; on large models it scales only with automation | correct | a judgement the lesson marks as such; consistent with s[8] |
 | l12-auditing-with-interpretability | s[10] prose | Marks et al. 2025 report a game of this kind on a language model | unverified | paper not reachable |
 | l12-auditing-with-interpretability | s[11] | Code 17 worsens fills via the routing module (9.8 bp to 1.2 bp when switched off); other triggers were not searched | correct | the ablation shows cause; scope of the search |
+| l12-auditing-with-interpretability | s[11] explain | BlueDot Impact's Technical AI Safety course covers oversight and interpretability in more depth | unverified | course page not reachable (row added after unblinding; the blind commit has 238 rows) |
 | l12-auditing-with-interpretability | q[0], q[1] | Rise 5.5165 nats; the head whose removal restores the ordinary level carries the behaviour | correct | arithmetic; s[4] |
 | l12-auditing-with-interpretability | q[2] o[1].why | For the induction head of interp level 4, mean ablation changed the loss more than zeroing | correct | sim (2.3548 against 2.3353 on the clean model) |
 | review-3 | i[0] | 2 x 0.65 - 1 = 0.3 | correct | arithmetic |
