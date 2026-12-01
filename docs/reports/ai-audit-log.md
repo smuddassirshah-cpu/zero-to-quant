@@ -10,3 +10,4 @@
 | llm-apps | L1 to L3 | 1 | 1 | 12 | 0 | 12 | 21 (all fixed before the audit) | 1 | pending fix pass and fix-pass read (1 new wrong in 3 levels: rule met) | 2 | 11 |  |
 | interp | L1 to L4 | 1 | 1 | 6 | 2 | 9 | 47 (all fixed before the audit) | 0 | pending fix pass and fix-pass read (1 new wrong in 4 levels: rule met; 24 rows unverified, paper not reachable) | 1 | 8 |  |
 | ml-int | L1 to L3 | 3 | 1 | 2 | 0 | 3 | 54 (all fixed before the audit) | 0 | pending fix pass and fix-pass read (1 new wrong in 3 levels: rule met) | 1 | 2 |  |
+| backprop | L1 to L4 | 1 | 2 | 4 | 1 | 6 | 19 (all fixed before the audit) | 1 | no (2 new wrong in 4 levels; fix pass then round 2) | 2 | 5 |  |
