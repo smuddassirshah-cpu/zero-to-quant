@@ -89,3 +89,57 @@ Opus fixer, branch `fix14-elimination-1-3` from `0adada1`. No key, slip or toler
 9. fixed | Partial pivoting takes the row of largest absolute value at or below the pivot row (LAPACK `getf2` uses `idamax` on the subcolumn). Texts as proposed except `q-why-pivot` prose, split into two sentences to stay under 20 words.
 
 Gates: validator 0 errors (6,441 warnings, unchanged); concepts script 408 checks, 0 failed, 0 findings, exit 0 (not edited); `run-number-scripts --only elimination` 2 of 2 passed; voice scan 35 clean; `grade-all --file` 0 failures on all 8 changed content files, with `--code` on lessons 8 and 12 (solution, starter and mutants); playthrough desktop and `--mobile` green for l4, l5, l8, l10, l11, l12, homework-1 and problems-3.
+
+## Fix-pass read
+
+Round 1, fixer range `0adada1..e72e3dd`, read at `e72e3dd` blind to the findings and fix pass above. Only the diff of `app/content/courses/elimination/` was read. Numbers recomputed with the venv Python (NumPy, SciPy `linprog`, `scipy.linalg.lu_factor`); code widgets run with `grade-all.mjs --file <path> --code --local-cdn <pkgs>` (l8, l12, problems-3: 0 failures each) and `docs/reports/problems-elimination-numbers.py` (1265 checks, 0 failures).
+
+| # | File, path | Claim (new or changed) | Verdict | Basis |
+|---|---|---|---|---|
+| 1 | homework-1, 3-figure pivot item, `explain` | "This is why solvers pivot on the entry largest in size." | imprecise | Partial pivoting takes the largest in size in the pivot column, at or below the pivot place (LAPACK `dgetrf`; Trefethen and Bau, Lecture 21). Unscoped, the line reads as complete pivoting. l4 now carries the scope; this line does not. Minor. |
+| 2 | l4, 3-figure screen, `explain` | "NumPy's solver always brings the entry largest in size, from the pivot place down, into the pivot place: partial pivoting." | correct | `numpy.linalg.solve` calls LAPACK `gesv` (LU with partial pivoting and row interchanges). `lu_factor([[1e-4,1],[-5,1]])` pivots on $-5$, so "in size" is right. |
+| 3 | l4, `q-why-pivot`, `prose` | "swaps up the entry largest in size at or below the pivot place. It does so even when the pivot is not zero." | correct | Same source as row 2. |
+| 4 | l5, summary idea 2 | Column space is "the origin alone for the zero matrix, otherwise a line, a plane or more through the origin". | correct | $C(\mathbf{A}) = \{\mathbf{0}\}$ exactly when every column is zero; otherwise dimension at least 1 (Strang, Introduction to Linear Algebra, 3.1). |
+| 5 | l5, final check item, `explain` | "It is closed under scaling, so it is the origin alone or a line, plane or more through it." | correct | Closed under adding and scaling gives a subspace; same derivation as row 4. |
+| 6 | l8, code widget, hidden test 10 | `can_hedge([[1,0],[0,1]],[3,4])` is `True`. | correct | rank $\mathbf{S} = 2 =$ rank $[\mathbf{S}\ \mathbf{e}]$. Solution passes; starter fails at test 1 (`TypeError`). |
+| 7 | l8, hidden test 11 | `can_hedge([[1],[0],[0]],[0,1,0])` is `False`. | correct | rank 1 against rank 2. A program that passes tests 1 to 10 and fails here exists (`rank([S e]) < factors or S has full row rank`), so the test adds cover. |
+| 8 | l8, `mutants[0]`, `test: 10` | The "rank of $[\mathbf{S}\ \mathbf{e}]$ below the number of factors" program first fails test 10. | correct | Run by `grade-all --code` and by hand: tests 6 to 9 give T, F, T, F as expected, test 10 gives $2 < 2$, `False`. |
+| 9 | l8, `how` | "Check runs 11 hidden tests". | correct | 11 entries in `tests`. |
+| 10 | l8, hint `nudge` | "`np.linalg.matrix_rank(np.array(S))` returns the rank, so you need no elimination." | correct | NumPy reference, `numpy.linalg.matrix_rank`. |
+| 11 | l8, `byKey.error` | "Your code did not load. Look for a typing slip, such as a missing colon or bracket." | correct | `code.js` line 695: key `error` is set only for a run-level error (load failure, time limit, crash); an exception inside one test is keyed `test-N`. A time limit also lands here, but the engine's own line names it, and this exercise needs no loop. |
+| 12 | l8, `byKey.test-1` | "If a `...` is still in place, replace it. Then return the rank as a whole number." | correct | The starter returns `None`, so `int(None)` fails test 1 with key `test-1`. Wrong `independent_risks` returning the row count also first fails test 1. |
+| 13 | l8, `byKey.test-10` | "Here $\mathbf{S}$ has full rank, so every exposure is reachable. Compare ... against the rank of $\mathbf{S}$, not against the number of risk factors." | correct | $\mathbf{S} = \mathbf{I}_2$ has full row rank, so $C(\mathbf{S}) = \mathbb{R}^2$. My other program that first fails test 10 (`rank([S e]) < max(S.shape)`) is the same mistake here. |
+| 14 | l8, code `explain` | "`matrix_rank` returns the rank ... NumPy does not count pivots: it allows for rounding, so columns within rounding error of dependent count as dependent." | correct | NumPy reference: rank is the count of singular values above `S.max() * max(M, N) * eps`. `matrix_rank([[1,1],[1,1+4e-16]])` is 1; with `1e-10` it is 2. |
+| 15 | l8, code `explain` | "If $\mathbf{e}$ is in $C(\mathbf{S})$, adding it as a column leaves the rank unchanged; if the rank jumps, some risk cannot be hedged exactly." | correct | Rouché-Capelli: solvable exactly when rank $[\mathbf{S}\ \mathbf{e}] =$ rank $\mathbf{S}$. |
+| 16 | l10, generalise `prose` | "If some column has no pivot, $\det \mathbf{A} = 0$." | correct | A square matrix with a pivot-free column is singular (Strang 5.1, property 8). |
+| 17 | l10, summary idea 2 | "with a pivot in every column, the determinant is the product of the pivots, flipped once per row swap. A missing pivot makes it 0." | correct | $\mathbf{PA} = \mathbf{LU}$, $\det \mathbf{L} = 1$, $\det \mathbf{P} = \pm 1$ (Strang 5.1 to 5.2). |
+| 18 | l11, final item `explain` | "it sees a riskless trade and, unless that trade's expected return is exactly zero, scales it without limit." | correct | $\boldsymbol{\Sigma}\mathbf{w} = \mathbf{0}$ checked for $\mathbf{w} = (3000, -2000)$ with vols 0.2, 0.3 and correlation 1. Utility $t\,\boldsymbol{\mu}^{\mathsf T}\mathbf{w}$ is unbounded in $t$ unless $\boldsymbol{\mu}^{\mathsf T}\mathbf{w} = 0$; the sign of $t$ takes either direction. |
+| 19 | l12, rank screen `explain` | "Three assets with rank 2 mean one can be dropped with no payoff lost." | correct | Columns bond $(100,100,100)$, stock $(80,100,130)$, fund $(90,100,115)$: dropping any one leaves rank 2. |
+| 20 | l12, code widget `mutants[0]`, `test: 3` | The rows-for-assets program first fails test 3. | correct | `grade-all --code` and by hand: tests 1 and 2 give $3-2$ and $3-3$, test 3 gives $2 - 2 = 0$ against 1. |
+| 21 | l12, `byKey.error` | "Your code did not load. Look for a typing slip, such as a missing bracket or an unfinished line." | correct | As row 11. |
+| 22 | l12, `byKey.test-1` | "If a `...` is still in place, replace it. Then check that `rank` uses `np.linalg.matrix_rank(P)`." | correct | Starter fails test 1 (`Ellipsis - Ellipsis`, `TypeError`, key `test-1`). `rank = P.shape[0]` and `rank = min(P.shape)` also first fail test 1. |
+| 23 | l12, `byKey.test-3` | "You counted rows. `P.shape[0]` is the number of states; the assets are the columns, `P.shape[1]`." | correct | Test 3 is the first non-square matrix (2 by 3). `len(P)` and the transposed version also first fail test 3. |
+| 24 | l12, generalise `prose` | "It counts the assets you can drop together and lose no payoff." | correct | A spanning set of $n$ columns with rank $r$ contains a basis of $r$ columns, so $n - r$ can go together and no more. |
+| 25 | l12, generalise `prose` | "In $\mathbf{P}$ any one can go: the bond is also twice the fund minus the stock." | correct | $2(90,100,115) - (80,100,130) = (100,100,100)$; each pair of columns has rank 2. |
+| 26 | l12, generalise `prose` | "Each dropped asset is priced by its copy." | correct | Law of one price, as the lesson already states. |
+| 27 | l12, summary idea 2 | "Assets minus rank counts how many can be dropped with no payoff lost." | correct | As row 24. |
+| 28 | problems-3 `p-draw-bet`, `prose` | Prices £4.50, £7.00 and £5.50 for H, Y, X. | correct | State prices from $\mathbf{P}^{\mathsf T}\mathbf{q} = \mathbf{c}$: home 0.45, draw 0.30, away 0.25, all positive, sum 1.00. So H plus X pays £10 for sure and costs £10.00. LP over H, Y, X and cash (payoff $\ge 0$, positions in $[-1, 1]$): least cost 0, no arbitrage. The old £5.80 gave sum 1.03 and least cost $-0.30$. |
+| 29 | `p-draw-bet` part 4, `answer` 3 | D must cost £3.00. | correct | Copy $(1,-1,1)$ solves $\mathbf{P}\mathbf{w} = (0,10,0)$; cost $4.50 - 7.00 + 5.50 = 3.00$. Second route: $10 \times q_{\text{draw}} = 3.00$. Also Y plus D costs £10.00. Tolerance 0.005 fits a price in pence. |
+| 30 | part 4, slip `all-plus` 17 | $4.50 + 7.00 + 5.50 = 17$. | correct | Sum recomputed; feedback "take off £7.00" matches. |
+| 31 | part 4, slip `sign` $-3$ | $-(4.50 - 7.00 + 5.50) = -3$; "Buying the copy costs £3.00." | correct | Recomputed. Slips 17, $-3$ and key 3 are more than 0.01 apart. |
+| 32 | part 4, `feedback.correct` and `explain` | "$4.50 - 7.00 + 5.50 = 3.00$"; "$4.50 + 5.50 - 7.00 = 3.00$ pounds, so D must cost £3.00." | correct | Both orders give 3.00. |
+| 33 | part 5, `question` | "Bet D trades at £2.70, below its copy at £3.00 from part 4 ... nothing owed after the match". | correct | Buy D, sell H and X, buy Y: payoff $(0,0,0)$, cash in $3.00 - 2.70 = 0.30$. LP with D at £2.70: least cost $-0.30$, so this is the one intended arbitrage. |
+| 34 | part 5, key 15, `feedback.correct`, `explain` | "$3.00 - 2.70 = 0.30$ ... $50 \times 0.30 = 15$". | correct | Recomputed. Unchanged slips 0.3 (one pair) and $-15$ (reversed) still follow from the new prices. Parts 1 to 3 do not use prices: $\det \mathbf{P} = -1000$, rank of the four bets 3, copy $(1,-1,1)$ all recomputed. |
+
+Outside the diff, seen next to it:
+
+- No old price survives: `grep` for 5.80, 3.30 and 17.3 across the course folder is empty.
+- l8 hidden tests: a `can_hedge` that returns `rank([S e]) < max(S.shape)` first fails test 10 and gets the `test-10` line, which fits. No hole found.
+- l12 `byKey.test-3` is also reached by `n_assets = len(P)`, the same mistake.
+
+**Verdict: 0 wrong, 1 imprecise, 0 misleading** (34 rows). The fix pass's numbers, keys, slips, tests and mutants all hold, and `p-draw-bet` has no arbitrage left among H, Y, X and cash.
+
+Paste-ready fix for row 1, `homework-1.json`, the 3-figure pivot item's `explain.text`, last sentence:
+
+- Replace `This is why solvers pivot on the entry largest in size.`
+- With `This is why solvers pivot on the entry largest in size in its column, at or below the pivot place.`
