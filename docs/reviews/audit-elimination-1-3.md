@@ -51,7 +51,21 @@ Fix text is shown as it should read on the page. In the JSON every backslash is 
 
 ## Overlap with earlier reads
 
-Filled after the first commit of this file; see the section at the end.
+Read after the first commit (`1bb3bcf`): `docs/reviews/review-1.4.md` (elimination section and its fix pass), `docs/reviews/review-problems-1.4-b.md` (part A), `docs/reports/problems-elimination.md`, `docs/reports/fluency-elimination.md`. There is no earlier audit of this course and no row for it in `docs/reports/concept-audit-log.md`. `review-problems-1.4-a.md` and `-c.md` cover other courses.
+
+Conceptual findings of the earlier reads (style, freshness, rendering, ids and numbering findings are not counted): `review-1.4.md` has five. They are the lesson 1 wording "only the pivot row has zeros to the left"; the lesson 2 `noDiv` slip with the same value as `perrow`; the lesson 4 overclaim that rounding errors are never magnified; the lesson 4 Black-Scholes claim without "one volatility"; and the `homework-3` `h-arb` slip value -97.6. All five were fixed before commit `7f49692`, and this read found the fixed text correct. `review-problems-1.4-b.md` part A has five findings on the elimination sets, none conceptual (freshness, unused results, accept forms).
+
+| conceptual findings | count |
+|---|---|
+| found by this audit only | 9 |
+| found by the earlier reads only (all fixed before this read) | 5 |
+| found by both | 0 |
+
+`wrong` findings new to every earlier read: 0 (this audit has no `wrong`).
+
+Two notes on the overlap.
+- Finding 6 sits partly in fix-pass text. The sentence "it is always a line, a plane or more through the origin" in lesson 5 `q-sum-reachable` is the merged sentence that `review-1.4.md` proposed to meet the three-sentence limit. The summary idea with the same gap is the author's.
+- Finding 8 was known to the author and left unstated. `docs/reports/problems-elimination.md` line 34 records that the prices of `p-draw-bet` "imply state prices 0.45, 0.33 and 0.25, which sum to 1.03, a bookmaker's margin (checked in the script, not stated to the learner)". A margin is a fair reading for a backer, but the item also sells at the same prices, and then the 1.03 is a riskless 0.30 per £10. The fix in finding 8 removes it; stating the margin and barring sales would not work, because parts 3 and 5 sell.
 
 ## Gates
 
