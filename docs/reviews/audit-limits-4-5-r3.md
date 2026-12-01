@@ -122,3 +122,32 @@ Opus fixer, branch `fix14-limits-4-5-r3` from `fc4b832`. Each basis is my own re
 10. Fixed. $h(x) = x/(1+x^2)$ satisfies $h(-x) = -h(x)$ (a half-turn about the origin) and $h' = 0$ only at $\pm1$, so one trough. Sentence: "The left half is the right half rotated half a turn about the origin, with a trough at $(-1, -0.5)$."
 
 Concepts script unchanged: exit 0 (7 FINDING lines still print their evidence; the precision scan now lists none). Gates: validator 0 errors, 6,441 warnings (as before); voice scan 35 on the seven files 0 and 0; number scripts limits 9 of 9 passed; playthrough green desktop and `--mobile` for l13, l17, l18, homework-4, homework-5, review-5 and `--problems limits/problems-4`. No code widget changed, so no `grade-all`. Keys and slips unchanged; two tolerances changed (l17 `screens[0]` 0.12 to 0.06, `screens[2]` 0.06 to 0.03); no tests added.
+
+## Fix-pass read
+
+Reader: Fable, blind to the findings above. Range `fc4b832..ca5ff0f`, `app/content/courses/limits/` only. Numbers recomputed with the venv Python and node. `grade-all.mjs --file` gives 0 failures on all seven files. Playthrough of l17 is green with and without `--mobile`, and `--problems limits/problems-4` is green.
+
+| # | File, path | Claim | Verdict | Basis |
+|---|---|---|---|---|
+| 1 | homework-4 `h-long-kelly` model (c) | Over 1,000 bets the typical (median) bankroll grows by about $e^{5.0} \approx 150$, though single runs vary widely | correct | $G(0.1) = 0.0050084$, so $e^{1000G} = 149.7$. The median of the log bankroll is $1000G$ (median wins 550). Its standard deviation is $\sqrt{1000 \times 0.55 \times 0.45} \times \ln(1.1/0.9) = 3.16$, a factor of about 24 either way. |
+| 2 | homework-4 `h-long-kelly` model (d) | Half the Kelly stake keeps about three quarters of the growth, twice the stake keeps none | correct | $G(0.05)/G(0.1) = 0.7493$. $G(0.2) = -0.000138$, which is $-2.8\%$ of $G(0.1)$. |
+| 3 | homework-5 sketch explain | The left half is the right half rotated half a turn about the origin, with a trough at $(-1, -0.5)$ | correct | $h(x) = x/(1+x^2)$ is odd, so $h(-x) = -h(x)$ is a half turn about the origin. $h(-1) = -0.5$. The unchanged bend claim also holds: $h'' = 2x(x^2-3)/(1+x^2)^3$ is $-0.5$ at 1 and $+0.032$ at 2. |
+| 4 | l13 byKey `inverse-vol` | For uncorrelated stocks, minimum variance weights by inverse variance | correct | $V = 0.04w^2 + 0.09(1-w)^2$ has no cross term, and $w = 0.09/0.13 = 0.6923$. Inverse volatility gives 0.6. The qualifier is needed: with correlation the weights change. |
+| 5 | l17 item 1 drag `tol` 0.12 to 0.06 | Only a tangent reading 2 is accepted | correct | Expression target $\cos(2\pi x/3) = 0$. `snapX` 0.05 (`plane.js` `movePoint`, `snapTo`) puts P on multiples of 0.05. At 0.75 and 2.25 the value is 0. At 0.70, 0.80, 2.20, 2.30 it is $\pm 0.1045$, slope label 2.18 or 1.83: accepted at 0.12, refused at 0.06. `drag-point.js` `near` compares $|\text{expr} - \text{value}| \le$ tol. Pointer: `move` snaps a continuous x, so both targets are reachable; one snap cell is about 8 viewBox units of 540, near 5 px on a 320 px phone. |
+| 6 | l17 item 1 hint `point` | Its label should read 2 | correct | `K.fmt` drops trailing zeros (`fmtNum` uses `+v.toFixed(dp)`), so the label is "slope 2", never "2.00". |
+| 7 | l17 item 2 drag `tol` 0.06 to 0.03 | Only $x = 1.15$ is accepted | correct | `on` target, so `near` checks $|x - 1.1547| \le$ tol. Snapped positions: 1.10 (0.0547, slope 0.63), 1.15 (0.0047, slope 0.9675, label 0.97), 1.20 (0.0453, slope 1.32). At 0.06 all three passed; at 0.03 only 1.15. The hint's "reads 0.97 at $x = 1.15$" matches. The `flat` region 0.8 to 1.0 does not overlap. Pointer reachable: one cell is about 9 viewBox units. |
+| 8 | l17 numeric question | Give 3 decimal places | correct | Answer 1.1547, tol 0.002. 1.155 is 0.0003 away and passes; 1.15 is 0.0047 away and fails. The instruction now matches the tolerance. |
+| 9 | l18 ladder question | As a fraction or to 3 decimal places | correct | $y' = -5 \times 1/12 = -0.41667$, tol 0.003. $-0.417$ passes (0.0003); $-0.42$ fails (0.0033). `numeric.js` accepts fractions, so $-5/12$ passes. |
+| 10 | review-5 `r-inv-quintic` question | Give a fraction or 3 decimal places | correct | $f'(1) = 6$, answer $1/6 = 0.16667$, tol 0.002. 0.167 passes; 0.17 fails (0.0033). |
+| 11 | problems-4 `p-spread-quote` byKey `product-of-derivatives` | You wrote $R$ as $900s \times (2+s)^{-2}$ and multiplied the two derivatives | correct | $900 \times (-2)(2+s)^{-3} = -1800/(2+s)^3$, the keyed wrong answer. |
+| 12 | problems-4 `p-spread-quote` part 2 explain | Past 2 pence, a wider quote earns more a trade but scares off more trades than it gains | correct | $R' < 0$ for $s > 2$ since the sign is that of $2 - s$. The new "Past 2 pence" is needed: below 2 the wider quote gains. The tail compares trades with pence loosely; an optional rewording is below. |
+| 13 | problems-4 bond book, last explain | The book gains from any equal shift in all three yields; a twist, which this model leaves out, can still lose | correct | $V(u) = 50e^{-2u} + 50e^{-8u} - 100e^{-5u} > 0$ for every $u \ne 0$, since the mean of $e^{-2u}$ and $e^{-8u}$ exceeds $e^{-5u}$ (convexity); the minimum over $u = \pm 0.001$ to $\pm 0.5$ is 0.00045. $V(0.01) = 42.81$, $V(-0.01) = 47.31$. A twist example: 2-year down 1 point, 8-year up 1 point, 5-year flat gives $-2.83$ thousand. |
+
+Verdict: 0 `wrong`, 0 `imprecise`, 0 `misleading` in 13 rows.
+
+Optional polish, row 12 (not required): `"Past 2 pence, a wider quote earns more a trade, but the trades it scares off cost more than that."`
+
+Outside the diff:
+
+- l17 drag items, keyboard. `plane.js` `drag.key` steps by `pt.snap` or half a tick (0.25 here) and ignores `snapX`. In item 2, P starts at 0.3 and the arrow keys reach only 0.05, 0.30, 0.55, 0.80, 1.05, 1.30 and the 0.25 lattice from either end, never 1.15. This was also so at tol 0.06. In item 1 the keys reached 0.70 directly before the change; 0.75 is now reached only after bouncing off an end (left once to 0, then right three times). Engine item: let `drag.key` step by `snapX` when it is set. Pointer play is unaffected.
+- l17 item 2 numeric `accept` says "Any form equal to it" while the question now asks for 3 decimal places. Not checked whether the field parses `2/sqrt(3)`.
