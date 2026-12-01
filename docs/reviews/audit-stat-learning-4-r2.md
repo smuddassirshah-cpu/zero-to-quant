@@ -105,3 +105,29 @@ Read after commit `49b06f3`: `docs/reviews/audit-stat-learning-4.md` (round 1: 1
 - `grade-all.mjs --code --file` on l15 to l19, review-4, homework-4, problems-4 and the four fluency files, one run: 254 widgets and 14 Python code widgets, 0 failures; exit 0.
 - No content was edited, so no voice scan or playthrough was due.
 - Inbox: 1 bullet appended blind to `docs/BACKLOG-INBOX.md` under "Raised later (audit stat-learning 4 r2)".
+
+## Fix pass
+
+Fixer branch `fix-s15-stat-learning-4-r2`, base `7b0b941`, first fix commit `7e27a79`. Content strings changed in `l16`, `l17` and `l19` only.
+
+1. fixed. l19 `screens[6].canvas.params.rows[3][1]` now reads "width, penalty (run several seeds)", the auditor's text. Basis: l17 `quiz[2]` ("Report the range") and l17 s8, where three units score 0.7667 to 0.9733 over seeds 0 to 19 in Pyodide; picking the seed that validates best selects on noise (ISLP 5.1, 10.7). Auditor's severity true as stated.
+2. fixed differently. Per the orchestrator ruling, the test-6 line and the generic line stay, and tests 2 and 3 get `byKey` lines: "With seed 0, one and two units should both score under 0.75." and "With seed 0, three units should score within 0.03 of 0.82.", each followed by "If you left out `random_state`, each run starts from new weights: pass `random_state=seed`." Basis: the solution with `random_state` left out, replayed 30 times in the page grader (`tools/code-runner.mjs`, Pyodide 0.27.7), first failed test 2 in 27 runs and test 3 in 3, so none now sees the generic line. scikit-learn's `random_state=None` draws the starting weights from NumPy's global generator, so each fit differs. Two `mutants` pin that program with `np.random.seed(0)` (first fails test 2) and `np.random.seed(2)` (first fails test 3); each gave the same key on two replays and in `grade-all --code`. The first sentence of each line restates its test (test 2: both scores under 0.75 at seed 0; test 3: `isclose` to 0.82 with `abs` 0.03), so it is true for any program shown it.
+3. fixed differently (wording only). l19 `screens[1].explain.text` ends "Two more seed pairs, 9 with 10 and 11 with 12, give the flexible learners 0.96 to 0.98; 30 fresh pairs give 0.94 to 0.99." (one sentence, so the explanation stays at three). `quiz[0].prose` begins "You re-run the rings row twice more: train on 9 and test on 10, then 11 and 12." Basis: in Pyodide, seeds 9 and 10 give 0.98, 0.98, 0.9733, 0.9833 and seeds 11 and 12 give 0.9633, 0.9667, 0.9567, 0.9567 (k-NN, SVM, network, additive), the quiz's eight scores exactly; seeds 500 to 529 tested on 1500 to 1529 give 0.9433 to 0.9933 over the four flexible learners in Pyodide and natively, which is 0.94 to 0.99.
+4. fixed. l16 `quiz[0].widget.options[0].text` now reads "There is none: each drop is a little smaller than the last, with no sharp bend", the auditor's text. Basis: the explain's drops 198, 125, 62, 37, 30 and 20 each shrink (script check on the bars), while the scaled shares drop 57.6, 48.2 and 2.9, so "falls smoothly ... for any data" was false as stated. The key stays option a.
+
+Counts: fixed 2, fixed differently 2, disputed 0.
+
+- Keys and slips changed: none.
+- Hidden tests added: none. Mutants added: 2 (l17 `screens[8]`, tests 2 and 3).
+- Scripts: `docs/reports/stat-learning-L4-concepts.py` (round 1) reads the new quiz prose and replays the two mutants; `docs/reports/stat-learning-L4-concepts-r2.py` now reads the new lines (Finding 1 reads the tuned settings before the bracket; Finding 2 reads `byKey.test-2` and `test-3`; Finding 3 checks the named pairs and the printed fresh range against the refit; the quiz prose names its pairs) and replays the widget's authored mutants in Pyodide, so every `byKey.test-N` line is reached.
+
+### Gates
+
+- Validator: 0 errors, 6,503 warnings (6,503 at the base in this tree; one `O2-long-sentence` count moved within l19 `quiz[0].prose` and was then cut to 18 words).
+- Voice scan: 0 over 35 words, 0 explanations over three sentences.
+- `stat-learning-L4-concepts-r2.py --pyodide <pkgs>`: 927 checks, 0 failed, 7 notes; exit 0.
+- `stat-learning-L4-concepts.py` (round 1): 606 checks, 0 failed, 5 notes; exit 0. Its first run on the fixed content failed 4 checks, all from reading the old text: the quiz prose's seed numbers were taken as scores, and the new test-2 and test-3 lines had no mutant. The script now keeps only the decimals of `quiz[0].prose` and adds the widget's two authored mutants (natively they also first fail tests 2 and 3). Its new note: the solver left at its default (`adam`) also first fails test 3 natively and sees the test-3 line, whose first sentence restates the test and whose second is conditional, so it is true for that program too.
+- `stat-learning-L1-3-concepts.py`: 1322 checks, 0 failed. `stat-learning-L1-3-concepts-r2.py`: 317 checks, 0 failed.
+- `run-number-scripts --changed 7b0b941`: 14 scripts, 14 passed, 0 new failures.
+- `grade-all --code --file` on l16, l17 and l19: 0 failures (l17's two new mutants first fail tests 2 and 3).
+- Playthrough of l16, l17 and l19, desktop and `--mobile`: all passed.
