@@ -82,3 +82,27 @@ Fixer: Opus, branch `fix14-quadratics-4` from `f420a2b`. No key, slip value, tol
 8. fixed differently | $y^2 = 25 - x^2$ has two roots iff $x^2 < 25$; prose now says each vertical line $x = c$ with $-5 < c < 5$ meets it twice.
 
 Gates: validator 0 errors (6441 warnings, as before); concepts script 950 passed, 0 failed, 0 notes, exit 0; `run-number-scripts --only quadratics` 7 of 7 passed; voice scan 35: 0 over; playthrough l14, l15, l17, l18, l19 green desktop and `--mobile`; grade-all not run (no code widgets).
+
+## Fix-pass read
+
+Round 1, range `f420a2b..4546d44`, read blind to the findings above. Numbers recomputed with the venv Python (sympy).
+
+| # | File, path | Claim (new or changed text) | Verdict | Basis |
+|---|---|---|---|---|
+| 1 | l14, transfer prose | With each day's move independent, risk grows with the square root of time; daily volatility 1% then gives $\sqrt{t}\%$ over $t$ days | correct | Variances of independent moves add, so $\sigma_t^2 = t\sigma^2$ (Hull, *Options, Futures and Other Derivatives*, ch. 15, volatility over $T$). Equal daily volatility is stated by "a daily volatility of 1%". Uncorrelated would suffice; independence is the stronger, safe hypothesis. |
+| 2 | l14, transfer prose (unchanged numbers in the edited sentence) | $252 = 2^2 \times 3^2 \times 7$; yearly figure just under 16% | correct | `factorint(252)` gives $2^2 3^2 7$; $\sqrt{252} = 6\sqrt{7} = 15.87$. |
+| 3 | l15, line 456 prose | Dividing by a fraction as multiplying by it upside down is from number-sense l5 | correct | `number-sense/l5-how-many-halves.json` states "dividing by a fraction is multiplying by it upside down"; l2 (`l2-same-amount`) does not mention it. |
+| 4 | l15, line 525 explain | Result $x(x + 2)$; $x \ne 2$ and $x \ne -2$ make a bottom zero | correct | sympy simplifies the quotient to $x(x+2)$. $x - 2 = 0$ at 2; $x^2 - 4 = 0$ at $\pm 2$. |
+| 5 | l15, line 525 explain | $x \ne -1$ makes the fraction you divide by zero | correct | Divisor $\tfrac{x + 1}{x^2 - 4}$ has top 0 at $x = -1$ with bottom $-3$; division by zero is undefined. |
+| 6 | l15, line 720 prose | At $x = -2$ the bottom is $4 - 6 + 2 = 0$ and the top is $4 - 10 + 6 = 0$ too, so there is a hole; the reduced form gives $-1$ | correct | Both evaluate to 0; $(x+2)$ is a simple factor of each, so the limit exists and equals $\tfrac{1}{-1} = -1$. Sound here; a zero top and bottom alone would not prove a hole in general (compare $x / x^2$), but the sentence does not claim that. |
+| 7 | l15, `q15-not-allowed` option `top` why | $x = 0, 1$ make the top zero; at 0 the bottom is $-1$, so the value is 0 and allowed; at 1 the bottom is 0 too; $x = -1$ missed | correct | $x^2 - x = 0$ at 0, 1; $x^2 - 1 = 0$ at $\pm 1$; at 0 the fraction is $0 / (-1) = 0$. Key "1 and $-1$" agrees. |
+| 8 | l17, feedback `sign-2` | Size right, sign wrong: $f(2) = 8 - 8 - 10 + 6 = -4$, so the dot sits below the axis | correct | $f(x) = x^3 - 2x^2 - 5x + 6$ gives $f(2) = -4$; key is $-4$ with tolerance 0; a negative value plots below the $x$-axis. |
+| 9 | l18, `q18-two-graphs` prose | Each vertical line $x = c$ with $-5 < c < 5$ meets $x^2 + y^2 = 25$ twice | correct | $y = \pm\sqrt{25 - c^2}$, two distinct values exactly when $|c| < 5$. |
+| 10 | l19, line 227 prose | Substituting a line $y = mx + c$ into a parabola or circle gives a quadratic; discriminant positive two, zero one and a tangent, negative none; for $y = x + k$ it is $200 - 4k^2$ | correct | Circle: leading coefficient $1 + m^2 > 0$; parabola $y = ax^2 + bx + c$: leading coefficient $a \ne 0$. A repeated root of a non-vertical line is tangency. sympy: discriminant of $x^2 + (x + k)^2 - 25$ is $200 - 4k^2$; at $k = 8$ it is $-56$, matching $2x^2 + 16x + 39$. The lesson has no sideways parabola, so the condition is complete. |
+| 11 | l19, line 782 prose | A vertical line has no form $y = mx + c$, so there is no $y$ to substitute; put its $x$ into the curve | correct | $x = 3$ has undefined gradient; in $x^2 + y^2 = 25$ it gives $y = \pm 4$. |
+| 12 | l19, line 782 prose | On $y = x^2$ a vertical line meets it once and crosses there, so one meeting point does not always mean a tangent | correct | $x = c$ meets at $(c, c^2)$ only; the curve lies on both sides of the line near that point, and the tangent there has gradient $2c$, which is finite. |
+| 13 | l19, line 1181 summary | Substitute $y = mx + c$, solve the quadratic, take each $y$ from the line; for a vertical line put its $x$ into the curve | correct | Restates rows 10 and 11; taking $y$ from the line avoids the spurious second circle point. |
+
+Verdict: 13 rows; 0 wrong, 0 imprecise, 0 misleading, 0 unverified. No follow-up fixes proposed.
+
+Outside the diff: none seen next to the changed lines.
