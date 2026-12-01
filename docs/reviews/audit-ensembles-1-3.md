@@ -102,7 +102,30 @@ Pattern: file | JSON path | severity, tag | problem | evidence and basis | exact
 
 ## Overlap with earlier reads
 
-Filled after the first commit of this file; see the section at the end.
+Read after commit `8d0f2c7` (findings, ledger and script committed blind): `review-2.1.md` (Trees and Ensembles section and its fix pass), `review-problems-ensembles-1-3.md`, and the ensembles lines of `review-holes-1.6-2.1.md`, `review-delta-ae-2.md`, `review-delta-ae-4.md`, `review-perf-retrofit-6.md`, `review-pass8-hits.md`, `answers-2026-11-03.md` and `fix-pct-keys.md`. No earlier `audit-ensembles*` file exists.
+
+Earlier conceptual findings on these 21 files, all fixed before `e38c306`:
+
+| Earlier read | Finding | State at `e38c306` |
+|---|---|---|
+| review-2.1 | `l12` screen 4: `gap=1` justified as purging an overlap that a one-day label does not have | fixed; the new sentence is in my ledger as correct |
+| review-2.1 | `l3` screen 2: 71% given for the unlimited tree without saying it is the 120-loan tree | fixed; refit in `l3.first120` |
+| review-2.1 | `l6` summary: "$p/3$ for regression" against sklearn's regressor default | fixed; correct |
+| review-2.1 | `l11` screen 7: "default" validation fraction against 0.2 in the console | fixed; correct |
+| review-problems | `problems-2` importance part: sign of a permutation importance flipped | part re-authored |
+| review-problems | `problems-3` futures study: "labels overlap" said of a one-day label | fixed |
+| review-problems | `problems-3` surprise drift: explanation described a tree that leaves half the residuals | fixed; correct |
+| review-problems | `problems-3` surprise drift: MSE "per week" without the hypothesis that weeks earn the cell mean | fixed; the hypothesis is stated |
+
+The other earlier findings on this course are reuse, continuity, tolerance bands, per cent keys, layout and voice, which are not conceptual.
+
+| Conceptual findings | Count |
+|---|---|
+| Found by this audit only | 20 |
+| Found by an earlier read only (all already fixed, so not findable at `e38c306`) | 8 |
+| Found by both | 0 |
+
+All six `wrong` findings (1, 2, 5, 6, 8, 20) are new to every earlier read. Two of them sit in text an earlier pass touched without catching: finding 20's `review-1` chain, and finding 1, on a screen whose neighbour (screen 4) the second reader corrected for the opposite fault (claiming an overlap that is not there). None of my findings contradicts an earlier fix.
 
 ## Gates
 
