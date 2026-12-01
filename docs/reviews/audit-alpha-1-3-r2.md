@@ -113,3 +113,35 @@ Range `45832e0..246dcee`, content strings of `app/content/courses/alpha/` only. 
 7. `homework-1.json` | `items[1].feedback.byKey.test-1` | imprecise, minor | "January to February: C enters, so 1 of 3. February to March: B leaves, so 1 of 4." The line teaches the divisor, but test 1 cannot see a wrong one: dividing by the later month's size gives 1 of 4 and 1 of 3, the same mean of 0.2917. That program first fails test 4 and gets the generic line, which does not mention the divisor. | Replay under Pyodide: counting only entries first fails test 1; `/ b.sum()` first fails test 4 (0.1667 against 0.125). | Add `feedback.byKey.test-4`: "With C always in, only B leaves, in March: 1 of the 4 names at the end of February, so the mean is 0.125. Divide by the earlier month end's size, not the later one's." Add the mutant with `/ b.sum())` in place of `/ a.sum())` and `"test": 4`.
 
 8. `l12-combining.json` | `screens[2].explain.text` (with `screens[2].prose`) | imprecise, minor | "That is the whole gain, and it vanishes when the signals are perfectly correlated." The screen says an equal mix beats both signals and names one condition. The other is dropped: the weaker IC must be large enough. On this panel momentum's 5-day IC of 0.0200 is twice its fresh-seed mean, which is why the equal mix wins here. | $(IC_1 + IC_2)/\sqrt2 > IC_1$ needs $IC_2 > (\sqrt2 - 1)IC_1 = 0.41\,IC_1$. On 120 fresh seeds the weekly ICs average 0.0100 and 0.0282, a ratio of 0.35; the equal mix averages 0.0272 and beats both on 36% of seeds. The formula itself holds (it predicts 0.0271). | Replace the third sentence with: "That is the whole gain: it vanishes when the signals are perfectly correlated, and an equal mix beats both only if the weaker IC is above 0.41 of the stronger."
+
+## Overlap with earlier reads
+
+Read only after the blind commit `5b5a4f1`: `docs/reviews/audit-alpha-1-3.md` (round 1 audit, 18 findings, fix pass applied), `docs/reviews/review-alpha-1-2.md` and `docs/reviews/review-alpha-3-4.md` (second readers, fix passes applied). Conceptual findings (wrong, imprecise, misleading) in the level 1 to 3 files:
+
+| found by | count | which |
+|---|---|---|
+| this audit only | 8 | findings 1 to 8 |
+| earlier reads only | 44 | round 1 audit findings 1 to 18; review-alpha-1-2 findings 1 to 16; review-alpha-3-4 findings 1, 2, 12 and 14 to 20 (the round 1 audit's count of 26 for the two reviews). All were fixed before the base commit, so a blind read of the base could not see them. |
+| both | 0 | |
+
+Strict count: all 3 `wrong` findings are new, 1 serious (finding 1) and 2 minor (findings 2 and 4). No earlier read named the same defect at the same site. No `wrong` came from the fix-pass read.
+
+Sites an earlier read touched for a different defect:
+
+- Findings 1 and 2 (l12 `screens[7]`, `screens[9]`): review-alpha-3-4 finding 14 reworded "month-ends" there, and finding 23 wrote option 3 of screen 7 with "an IC of 0.006, the weakest on the chart". The round 1 audit's finding 2 corrected the hint of screen 7 (halving in two days). Each took the 21-day figure of seed 2310 as the rule; none ran reversal at 21 days on fresh seeds.
+- Finding 3 (l10 `screens[9]`): the round 1 audit's finding 2 labelled the halving in its prose as this panel's. The 21-day figures stayed unlabelled.
+- Finding 4 (l4 `screens[8].explain.text`): review-alpha-1-2 finding 10 recomputed the screen's ICs, and its fix wrote "momentum leak 0.0356". The reading of that difference as a leak comes from that fix.
+- Findings 6 and 7: the round 1 audit rerouted `byKey.test-N` lines on eight other widgets (its findings 5 to 12). The widgets with no recorded mutants (l2 s5, l3 s6, l4 s7, homework-1 `items[1]`) were not replayed there; here their eight lines were, and two miss a sibling mistake.
+
+Under the convergence rule (at most one new `wrong` per three levels) this round does not close the course: three new `wrong`, one of them serious.
+
+## Gates
+
+No content was edited, so no voice scan or playthrough was due.
+
+- Validator (`node tools/validate.mjs`): 0 errors; `content/manifest.json` restored.
+- Number scripts (`run-number-scripts.mjs --only alpha`): 8 scripts, 8 passed, exit 0.
+- `docs/reports/alpha-L1-3-concepts-r2.py --pyodide <pkgs>`: exit 1, 201 checks, 10 failed (part A 1 of 101, part C 2 of 74, part B 7 of 26). The 10 are findings 1 to 8 (finding 2 and finding 3 fail two checks each). It stays failing until the fix pass.
+- Round 1 concepts script `docs/reports/alpha-L1-3-concepts.py`: exit 0.
+- `grade-all.mjs --code --file` on all 18 files (15 with code widgets, 3 review sets): 32 Python code widgets and 175 other widgets, 0 failures, exit 0.
+- Inbox: two bullets under "Raised later (audit alpha r2)".
