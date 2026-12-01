@@ -405,7 +405,19 @@
             "compare": "isclose"
           }
         ],
-        "how": "Check runs 6 hidden tests. Each returns [alpha, beta] rounded to 6 decimal places and is compared with math.isclose. The first run loads NumPy, which takes a few seconds."
+        "how": "Check runs 6 hidden tests. Each returns [alpha, beta] rounded to 6 decimal places and is compared with math.isclose. The first run loads NumPy, which takes a few seconds.",
+        "mutants": [
+          {
+            "source": "import numpy as np\n\ndef fit(rm, rs):\n    rm = np.array(rm, dtype=float)\n    y = np.array(rs, dtype=float)\n    A = np.column_stack([np.ones(len(rm)), rm])\n    xhat = np.linalg.solve(A.T * A, A.T * y)\n    return xhat\n",
+            "test": 1,
+            "symptom": "* where @ was needed"
+          },
+          {
+            "source": "import numpy as np\n\ndef fit(rm, rs):\n    rm = np.array(rm, dtype=float)\n    y = np.array(rs, dtype=float)\n    A = np.column_stack([np.ones(len(rm)), rm])\n    xhat = np.linalg.solve(A @ A.T, A.T @ y)\n    return xhat\n",
+            "test": 1,
+            "symptom": "A @ A.T for A.T @ A"
+          }
+        ]
       },
       "hints": [
         {
@@ -430,11 +442,11 @@
         "generic": "Some tests failed. For the points (0, 1), (1, 3), (2, 2) the answer is `[1.5, 0.5]`.",
         "byKey": {
           "test-1": "For our ten days the answer is about `[0.128826, 1.275483]`. Check you used `@`, not `*`, and `A.T @ A`, not `A @ A.T`.",
-          "error": "Your code stopped with an error. A shape error often means `*` where `@` was needed, or `A @ A.T` instead of `A.T @ A`."
+          "error": "Your code did not load, so no test ran. Look for a syntax slip, such as an unclosed bracket, in the line you filled in."
         }
       },
       "explain": {
-        "text": "`A.T @ A` is the 2 by 2 matrix of sums, and `A.T @ y` is the 2-vector. Solving gives $\\hat\\alpha = 0.1288$ (% a day) and $\\hat\\beta = 1.2755$.\n\n```python\nxhat = np.linalg.solve(A.T @ A, A.T @ y)\n```",
+        "text": "`A.T @ A` is the 2 by 2 matrix of sums, and `A.T @ y` is the 2-vector. Solving gives $\\hat\\alpha = 0.1288$ (% a day) and $\\hat\\beta = 1.2755$. Strictly, alpha is this intercept for returns in excess of the risk-free rate; on raw daily returns the gap is tiny.\n\n```python\nxhat = np.linalg.solve(A.T @ A, A.T @ y)\n```",
         "canvas": {
           "values": {
             "X-0-0": 0.1288,

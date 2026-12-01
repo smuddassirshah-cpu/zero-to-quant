@@ -88,3 +88,25 @@ All three `wrong` findings (1, 2 and 3) are new to every earlier read. Two notes
 - `node tools/grade-all.mjs --file <path> --local-cdn <pkgs> --code` on `l8-qr.json`, `l12-beta-by-hand.json`, `homework-2.json`, `homework-3.json`: 0 failures each (1, 5, 1 and 1 Python widgets run). The same tool over all 22 item files: 274 widgets checked, 0 failures.
 - `docs/reports/least-squares-L1-3-concepts.py`: exit 1 (881 pass, 16 fail, one or more per finding). Exit 0 with the fixes above applied to a scratch copy, where the validator still gives 0 errors (two more O2 warnings, for the fixer's voice pass).
 - No playthrough: content is unchanged.
+
+## Fix pass
+
+Fixer: Opus, branch `fix14-least-squares-1-3` from `29a4b26`. Each basis below is my own check, not the auditor's text.
+
+1. fixed | With $\mathbf{A} = (1\ 2)$, $(-1) + 2(2) = 3$ but $(-2) + 2(1) = 0$ and $2 + 2(-1) = 0$. The line now names $(-2, 1)$ and $(2, -1)$, matching points Q and P.
+2. fixed differently | The $y$ deviations $(-2.5, -3, -1.5, 0.5, 2, 2.5, 2)$ sum to 0, so no reading gives 0.5. Replaced `no-multiply` with `uncentred` at 196 $= \sum x_i y_i$ on raw values ($196 - 7 \cdot 4 \cdot 6 = 28$), the forgot-to-centre mistake, with its own line. Slip changed: `no-multiply` 0.5 removed, `uncentred` 196 added; key and tolerance unchanged.
+3. fixed differently | My own simulation (seed 2026, 20,000 additive walks at n = 50, 252, 1000): mean $R^2$ 0.43 to 0.44, median 0.44, share above 0.8 from 0.145 to 0.149, in line with Nelson and Kang (1981). Wrote "near 0.44 on average, above 0.8 about one time in seven" (0.44, not the proposed 0.45, which is the drift case), in a sentence under 20 words.
+4. fixed | $\mathbf{I} - 2\mathbf{q}\mathbf{q}^T$ has $\mathbf{H}^T\mathbf{H} = \mathbf{I}$ and determinant $-1$, so it is neither a rotation nor a permutation (Strang 4.4 lists all three).
+5. fixed | $0.01^2 = 0.0001$; the corner of $\mathbf{A}^T\mathbf{A}$ is $1 + 1.0201 + 0.9801 = 3.0002$, so the excess $0.0002 = 0.01^2 + (-0.01)^2$.
+6. fixed | $\mathbf{b} - \mathbf{p} = (-4, -2, 2) = 2(\mathbf{a}_1 \times \mathbf{a}_2)$, so (2, 3) is the foot of the perpendicular; the vertical foot is $(-2, 1)$, the `straight-down` slip. The question now says "the perpendicular from the prism"; key unchanged.
+7. fixed | `vectors.js` `setHead` clamps the head to `params.y`; at $y_1 = -2$ the column line has $y_2 = -4$, below $-2$. The y range is now $[-5, 7]$; c1, c2, y and the target stay in view.
+8. fixed | Snap 0.5 on a range holding 0 lets $\mathbf{v} = \mathbf{0}$, where the dot product is 0 and no angle exists. The line now says "every non-zero $\mathbf{v}$".
+9. fixed differently | `code.js` sets key `error` only from a load error, timeout or crash; a shape error inside test 1 gives `test-1`. New line: the code did not load, so look for a syntax slip. Added `mutants` for `*` and `A @ A.T` (both first fail test 1 under Pyodide).
+10. fixed differently | Rechecked with my own programs: column-by-column sums give neutral $(-1.5, -3.5, 2.5, -1.5)$ and $\mathbf{F}\mathbf{F}^T$ gives fitted $(14, 14, 10, 10)$, both failing test 1; `Q.T @ Q` with an lstsq `fitted` first fails test 3. test-1 now names all three; test-2 names the mistake that does reach it (factor weights returned as `fitted`); test-3 carries `Q @ Q.T`; test-7 no longer names a mistake that stops earlier. `mutants` added for test 1 (three), test 2 and test 3.
+11. fixed | (a) A ones column has variance 0, so its correlation is undefined; test-13 now says "nearly parallel but independent". (b) Test 14 added: columns 2 and 3 correlate at 0.99998, rank 3 (singular values 7.96, 0.794, 0.0095), and $\mathbf{s} = 2(1, 2, 3, 4) + (1, -1, -1, 1)$ with $(1, -1, -1, 1)$ orthogonal to all three columns. Under `grade-all --code` (Pyodide) the model passes, the starter fails and the correlation refuser first fails test 14 (recorded as a mutant); `how` now says 14 tests on nine sets. No existing test changed.
+12. fixed | From $r_s - r_f = \alpha + \beta(r_m - r_f)$ the raw intercept is $\alpha + r_f(1 - \beta)$; at $r_f \approx 0.02\%$ a day and $\beta = 1.2755$ the gap is about $-0.005\%$ a day against 0.1288. One sentence added to l12 screens[2] explain.
+13. fixed differently | $\mathbf{q}_1 \cdot (2, 1) = 2.0 < \sqrt5$, so dot products do shrink. New reason: $c_1\mathbf{q}_1$ and $c_2\mathbf{q}_2$ are the perpendicular sides of the dashed box, whose diagonal is $\mathbf{v}$.
+
+Course number script `docs/reports/least-squares-2-perf-numbers.py`: test, factor-set and `how` counts moved from 13 and eight to 14 and nine, plus three checks on test 14 (exact neutral, rank and correlation, byKey text). The concepts script is unchanged.
+
+Gates (from `app/`): validator 0 errors, 6442 warnings (as before); voice scan 35 on the eight changed files 0 and 0; concepts script exit 0 (896 pass, 0 fail); `run-number-scripts --only least-squares` 4 of 4 pass; `grade-all --code --file` on `homework-2.json` and `l12-beta-by-hand.json` 0 failures, mutants included; playthrough desktop and `--mobile` green for l1, l2, l3, l8, l11, l12, `--set homework-2` and `--problems problems-2`.
