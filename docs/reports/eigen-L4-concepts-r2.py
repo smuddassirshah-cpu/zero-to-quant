@@ -147,7 +147,7 @@ ck('l14.s0.ode-solution', np.allclose(rk4(A14, [1, 0], 1.0), u14(1.0), atol=1e-9
 ck('l14.s0.canvas-exprs', G(L14, 'screens[0].canvas.params.functions[0].expr') == '0.5*(exp(-x) + exp(-3*x))' and G(L14, 'screens[0].canvas.params.functions[1].expr') == '0.5*(exp(-x) - exp(-3*x))')
 tpk = math.log(3) / 2
 has('l14.s0.peak', L14, 'screens[0].feedback.correct', f'{u14(tpk)[1]:.2f}', f'{tpk:.2f}')
-has('l14.s3.e', L14, 'screens[3].prose', f'{E(-1):.4f}', f'{E(-3):.4f}')
+has('l14.s3.e', L14, 'screens[3].prose', f'{E(-1):.5f}', f'{E(-3):.5f}')
 key('l14.s3.key', L14, 'screens[3].widget', u14(1)[0])
 slip('l14.s3.diag', L14, 'screens[3].widget', 'diag', E(-2)); slip('l14.s3.nohalf', L14, 'screens[3].widget', 'nohalf', E(-1) + E(-3)); slip('l14.s3.slow', L14, 'screens[3].widget', 'slow', E(-1))
 has('l14.s3.u2', L14, 'screens[3].feedback.correct', f'{u14(1)[0]:.4f}', f'{u14(1)[1]:.4f}')

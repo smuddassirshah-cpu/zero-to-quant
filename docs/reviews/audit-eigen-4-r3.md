@@ -115,3 +115,36 @@ At b103234 plus this audit's three files; no content was edited. Commands run fr
 No playthrough was run: this audit changed no content file.
 
 Inbox: 1 bullet appended to `docs/BACKLOG-INBOX.md` under "Raised later (audit eigen 4-r3)".
+
+## Fix pass
+
+Opus fixer, branch `fix-s15-eigen-4-r3`, base 24a4017, content commit 6b7741a. Course folder edits only in `l13`, `l14`, `l16`, `l17`.
+
+1. fixed differently. Basis: $\mathbf{P}$ is 2 by 2 with characteristic polynomial $\lambda^2 - 5\lambda + 6$, so its eigenvalues 2 and 3 are distinct and $\mathbf{P} = \mathbf{X}\,\mathrm{diag}(2, 3)\,\mathbf{X}^{-1}$ (Strang 6.2); option d is $\mathrm{diag}(2, 3)$ itself. True as stated that the old line inferred similarity from trace and determinant alone. New line: "Its eigenvalues are 2 and 3, distinct, as for $\mathbf{P}$. So $\mathbf{P}$ diagonalises to exactly this matrix, and the two are similar."
+2. fixed. Basis: $\mathbf{M} = \mathbf{X}^{-1}\mathbf{Y}$ has $\mathbf{M}^{-1} = \mathbf{Y}^{-1}\mathbf{X}$, so $\mathbf{M}^{-1}\mathbf{A}\mathbf{M} = \mathbf{Y}^{-1}\mathbf{X}\,\mathbf{A}\,\mathbf{X}^{-1}\mathbf{Y}$ (derivation; 100 random triples in the script); the displayed line is $\mathbf{Y}\mathbf{X}^{-1}\,\mathbf{A}\,\mathbf{X}\mathbf{Y}^{-1}$. Text as the auditor's, with $\mathbf{M}^{-1}\mathbf{A}\mathbf{M} =$ added so "That gives" has a subject.
+3. fixed (one more digit, per the session 15 ruling). Basis: $e^{-1} = 0.3678794$, $e^{-3} = 0.0497871$, printed as 0.36788 and 0.04979; $\tfrac12(0.36788 + 0.04979) = 0.208835$ and $\tfrac12(0.36788 - 0.04979) = 0.159045$, neither a tie, and both round to the printed 0.2088 and 0.1590, as do the exact 0.208833 and 0.159046. True as stated before the fix (ruling). Sites: `screens[3].prose`, `widget.accept`, `hints[2].text`, `explain.text`, and `screens[6].hints[2].text`. The option texts "$e^{-1} \approx 0.3679$" and the slip values are unchanged and remain correct roundings.
+4. fixed differently. Basis: $P(\text{opposite signs}) = \arccos(0.6)/\pi = 0.2952$ (Sheppard), so the old line was false as read; $P(|X|, |Y| \ge 1.2$, opposite signs$) = 0.00088$ (SciPy bivariate normal cdf; same-direction moves of that size, 0.094). New line: "B is at $(1.2, -1.2)$: each stock moved 1.2 sd, in opposite directions, against a correlation of 0.6. Very few days have moves that large in opposite directions."
+5. fixed differently. Basis: every solution of $\mathbf{X}^T\mathbf{X}\boldsymbol{\beta} = \mathbf{X}^T\mathbf{y}$ has $\mathbf{X}\boldsymbol{\beta} = \mathbf{X}\mathbf{X}^+\mathbf{y}$, here $\tfrac{11}{14}(1, 2, 3)$ (Strang 7.3; Golub and Van Loan 5.5.1; 21 solutions in the script). Only the second sentence changed, kept at three sentences: "Every least-squares solution $\boldsymbol{\beta}$ gives this same fitted vector, not only the shortest." ("Least-squares solution" is the lesson's own term.)
+
+Counts: fixed 2, fixed differently 3, disputed 0.
+
+Keys and slips changed: none (every numeric answer, tolerance, slip value and correct option is as before; the l14 key 0.2088 recomputed twice, from the exact exponentials and from the printed five-place inputs).
+
+Tests added: none (no code finding).
+
+Checks updated to read the JSON: `eigen-L4-concepts-r2.py` line 150 now expects the five-place inputs in l14 `screens[3].prose`; `eigen-L4-concepts-r3.py` reads the printed inputs from the prose, checks that the half-sum and half-difference are not half-unit ties and round to the printed figures, and that the accept, hints and explain print them; 30 new checks cover findings 1, 2, 4 and 5 (the old strings are checked absent).
+
+Gates (from `app/` unless stated):
+
+| gate | result |
+|---|---|
+| `validate.mjs` | 0 errors, 6,501 warnings; manifest not committed |
+| voice scan 35 (repo root) | 0 over 35 words, 0 explanations over three sentences |
+| `run-number-scripts --changed 24a4017` | 13 of 514, 13 passed, 0 new failures |
+| `run-number-scripts --only eigen` | 4 of 514, 4 passed |
+| `eigen-L4-concepts-r3.py` | native 428 checks, 0 failed; `--local-cdn` 503 checks, 0 failed, 74 programs through the page grader; exit 0 |
+| `eigen-L4-concepts-r2.py --local-cdn` | 670 checks, 0 failed, exit 0 |
+| `eigen-L4-concepts.py` | 350 checks, 0 fail, exit 0 |
+| `eigen-L1-3-concepts.py`, `-r2`, `-r3`, `-r4` | 446, 881, 800, 502 checks, 0 failed each, exit 0 |
+| `grade-all --file` l13, l14, l16, l17 | 0 failures each; `--code` on l14, l16, l17, 0 failures |
+| playthrough l13, l14, l16, l17 | all passed, desktop and `--mobile` |
