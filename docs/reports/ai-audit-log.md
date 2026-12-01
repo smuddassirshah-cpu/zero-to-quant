@@ -3,3 +3,4 @@
 | Course | Levels | Round | Wrong | Imprecise | Misleading | Audit only | Review only | Both | Closed | Serious | Minor | Fix-pass read |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | ml-int | L1 to L3 | 1 | 2 | 11 | 3 | 16 | 22 (all fixed before the audit) | 0 | no (2 new wrong in 3 levels; fix pass 16 fixed, 0 disputed; round 2 due) | 3 | 13 | 49 rows, 0 wrong, 1 imprecise (fixed) |
+| nn-train | L1 to L4 | 1 | 0 | 9 | 1 | 8 | 17 (all fixed before the audit) | 2 | pending fix pass and fix-pass read (0 new wrong: rule met) | 3 | 7 |  |
