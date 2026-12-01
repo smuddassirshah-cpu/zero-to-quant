@@ -389,3 +389,4 @@ Raised later (fluency gpt and rl, wave AO agent B):
 - (session AO, audit-ml-int-1-3-r2) A hint naming a chart series by position or colour ("the lower curve") is not checked against the series values.
 - (session AO, audit-post-train-1-4-r2) Validator rule: a `how` or prose line "Submit runs N hidden tests" must equal the widget's `tests.length` (post-train l4 and l8 said 4 and 6 where 5 and 7 run).
 - (session AO, audit-post-train-1-4-r2) Lint: a stated score as a share of a question count (for example "0.85 on 40 questions") must give a whole number of questions.
+- (session AO, review-ai-backlog-1.12) `numbers_lib` typed-operand list misses a claim that compares a typed number with itself through an assignment expression (`round(x := 2.4702, 4) == 2.4702`, makemore-L2): such a claim cannot fail yet covers its figure. Refuse or list any claim whose compared values are all literals, including walrus targets.
