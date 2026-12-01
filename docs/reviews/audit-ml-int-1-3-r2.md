@@ -55,3 +55,30 @@ No claim rests on a paper's exact figure. These attributions were judged from wh
 - `node tools/planted-check.mjs --drill <id> --local-cdn <pkgs>` on the six drills: 19 planted solutions, 0 failures.
 - `docs/reports/ml-int-concepts-r2.py` (venv, one BLAS thread, about 30 seconds): 4 expected failures (S4, S17, S30, S32: findings 2, 3, 1 and 11), 0 unexpected, exit 1 by design until the fix pass.
 - Playthrough: not run. No content file changed, and the session protocol has readers work without a browser.
+
+## Overlap with earlier reads
+
+Read after the commit of the findings and ledger (cb83eb9): `docs/reviews/review-ml-int.md` (second read and its fix pass), `docs/reviews/audit-ml-int-1-3.md` (round 1 audit, its fix pass and fix-pass read), `docs/reports/audit-ml-int-1-3-ledger.md`, and the author reports. Conceptual findings only.
+
+| | count |
+|---|---|
+| Found by this audit only | 11 |
+| Found by earlier reads only | 39 (second read 22, round 1 audit 16, fix-pass read 1; all fixed before this read) |
+| Found by both | 0 |
+
+New `wrong` findings that no earlier read found: 3 in three levels (finding 1 serious; findings 2 and 3 minor). By the convergence rule the course is not closed: it needs the Opus fix pass, a fix-pass read and another blind audit.
+
+Notes on the table.
+
+- Finding 1 (l11 s9, `depth`) was read and passed by round 1: its ledger row 263 marks "more depth or rounds with early stopping, a linear base" correct on ESL 10.7 and 9.2.4. That basis says what a tree can represent, not what helps on a panel with 4% of signal. Nobody had run it. Finding 11 (`lin`) sits in the same passed row.
+- Finding 8 (l11 s0, "two thresholds") was passed by round 1 under a different reading: its row 300 notes "one interaction step at x2 > 0.5" and still marks the sentence correct.
+- Findings 2, 3, 4 and 7 are on author text from the first commits that no read gave a row to: a hint, a line of working in an explain, a table row and a quiz explain. Round 1's rows cover those screens by their keys only.
+- Findings 5 and 6 sit on sentences the first fix pass wrote (commit 49fd1c8). Finding 5: the second read asked for "the decomposition always holds; what fails is the idea that variance rises with parameter count", and the fix pass's hint turned that into "the trade-off still holds". Finding 6: the reason I dispute ("avoids exponentiating scores that will be thrown away") is the second read's own suggested sentence, and round 1's row 158 passed it. The fix-pass read came after round 1's fix pass only, so the first fix pass's text was read once, by round 1.
+- Findings 9 and 10 sit beside earlier findings that stopped short. On "about 150 independent pieces" the second read objected that the panel has no day factor, and the fix added that caveat; the count itself stayed. On $k \ge (2s/\bar{g})^2$ the second read raised the small-sample bar and round 1 passed the rule twice (its rows 268 and 306); neither asked how often that $k$ clears the bar.
+- I found nothing to add to the earlier reads' fixed items. The rows where I rechecked their corrections by simulation (l2 s8 `t1`, l4 s9, l5 s8, l10 quiz 3, homework-3 item 2, problems-3 item 1) all hold.
+
+## Inbox bullets (for `docs/BACKLOG-INBOX.md`; not written there, the auditor edits three files only)
+
+- Number scripts: a keyed `multi` or `choice` option that claims an effect on the case's own panel ("this makes the trees catch up") needs a simulated check in the level's script. l11 s9 had none, and two of its three keys do not hold (findings 1 and 11).
+- Strict number coverage does not recompute working written as a fraction: l7 s2's "(20/4, 17/4) = (4, 4.25)" passed strict. Parse `a/b` beside a stated decimal and check it.
+- A hint that names a chart series by position ("the lower curve") can be checked against the series values at the marked index; l2 s1's hint points at the wrong one (finding 2).
