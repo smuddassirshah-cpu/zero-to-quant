@@ -298,7 +298,7 @@ check('l16 s0 implicit form is x^T Sigma^-1 x', abs(fx(cv[0]['implicit'], x=0.7,
 check('l16 s0 B is the rarer day though A is farther', d2(pb, S6) > d2(pa, S6) and math.hypot(pa['x'], pa['y']) > math.hypot(pb['x'], pb['y']) and get('l16', 'screens[0].widget.answer') == ['B'])
 dots = np.array([[p['x'], p['y']] for p in pts if p['id'] not in ('A', 'B')])
 check('l16 s0 plotted cloud has correlation near 0.6', abs(np.corrcoef(dots.T)[0, 1] - 0.6) < 0.1)
-NOTES.append(f'l16 s0 hint: a day at or beyond B has chance exp(-3.6) = {math.exp(-d2(pb, S6) / 2):.4f}, one day in {1 / math.exp(-d2(pb, S6) / 2):.0f} ("almost never" in the hint)')
+NOTES.append(f'l16 s0 hint: a day at or beyond B has chance exp(-3.6) = {math.exp(-d2(pb, S6) / 2):.4f}, one day in {1 / math.exp(-d2(pb, S6) / 2):.0f} (the contour measure; the hint now speaks of moves that large in opposite directions)')
 _q = stats.multivariate_normal([0, 0], [[1, -0.6], [-0.6, 1]]).cdf([-1.2, -1.2])
 NOTES.append(f'l16 s0 hint: opposite-sign days at correlation 0.6 have chance arccos(0.6)/pi = {math.acos(0.6) / math.pi:.3f}; a day at least 1.2 sd each way in opposite directions has chance {2 * _q:.5f}')
 check('l16 s0 hint: a day like B, 1.2 sd or more each in opposite directions, is rare (under 1 in 500)', 2 * _q < 0.002)

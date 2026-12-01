@@ -185,3 +185,7 @@ Observations outside the range (not counted towards convergence; offered as past
 
 1. docs/reports/eigen-L4-concepts-r3.py | line 301 | minor (script note, not content) | The note still ends `("almost never" in the hint)`, yet the hint no longer says that and line 307 asserts its absence. | Stale after the fix. | Replace the tail of the f-string, `, one day in {...:.0f} ("almost never" in the hint)`, with `, one day in {1 / math.exp(-d2(pb, S6) / 2):.0f} (the contour measure; the hint now speaks of moves that large in opposite directions)`.
 2. l13-same-map-new-basis.json | `quiz[1].widget.options[2].why` (c) | imprecise, minor | "Its eigenvalues are 3 and 2: trace 5, determinant 6. It is similar to $\mathbf{P}$." The conclusion is true, but the line does not say why equal eigenvalues suffice here, which is the reasoning option d now gives. | Equal eigenvalues give similarity only with diagonalisability (Horn and Johnson 1.3; the lesson's own screen 9 explain says so). | `"Its eigenvalues are 3 and 2, distinct, as for $\\mathbf{P}$. So both diagonalise to the same matrix, and they are similar."`
+
+## Orchestrator follow-ups (fix-pass read observations)
+
+Applied by the orchestrator under the session 14 rule: l13 `quiz[1].widget.options[2].why` now reads the reader's text (eigenvalues 3 and 2, distinct, so both diagonalise to the same matrix); `eigen-L4-concepts-r3.py` stale "almost never" note replaced. Gates: validator 0 errors, voice 0 and 0, L4 concepts r1 350, r2 670, r3 428 checks with 0 failures, playthrough of l13 green desktop and `--mobile`.
