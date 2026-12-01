@@ -3141,3 +3141,4 @@ Status block (engine pass AO part 2):
 - 1406: done (also closes 941 for Fluency). `js/engine/gen.js` (`SPEC`, `groupDigits`, `render` modes 'tex' and 'math'), `tools/test-fluency.mjs`. AUTHORING section 16.
 - 1407: done. `tools/same-course-reuse.mjs` (`fluencyDoc`). AUTHORING section 16. `fresh-check.mjs` has no fluency mode: it compares against exams, the bank and drills, which a templated set does not draw from.
 - 1408 to 1410: open.
+1324. [Should] `run-number-scripts.mjs --only <course>` matches script paths only, so older scripts that check a course's files under another name (`delta-ae-3-numbers.py`, `delta-ae-4-numbers.py` for `validation/problems-3`) are skipped; a fixer's gate passed while two scripts failed. Wanted: `--only` also selects scripts that name the course token, as `--changed` does. [audit session 14, validation fix pass]
