@@ -119,6 +119,10 @@ def acc(w, pairs):
 A_TR, A_TE, A_TRUE = acc(W_FIT, TR), acc(W_FIT, TE), acc(W_TRUE, TE)
 lv.claim(A_TR == Q.reward_accuracy(W_FIT, TR) == 0.82 and A_TE == Q.reward_accuracy(W_FIT, TE) == 0.73 and A_TRUE == Q.reward_accuracy(W_TRUE, TE) == 0.74,
          'accuracies 0.82 (training), 0.73 (held out), 0.74 (true weights)', covers=[0.82, 0.73, 0.74, 300, 100, 0.7])
+# l6 s6 ex (audit post-train-1-4 finding 7): the true weights score 0.80 on the training pairs; the fit's edge over them is 0.02
+A_TRUE_TR = acc(W_TRUE, TR)
+lv.claim(A_TRUE_TR == Q.reward_accuracy(W_TRUE, TR) and round(A_TRUE_TR, 2) == 0.8 and round(A_TR - A_TRUE_TR, 2) == 0.02,
+         f'true weights on the training pairs {A_TRUE_TR:.4f}; fitted edge {A_TR - A_TRUE_TR:.4f}', covers=[0.8, 0.80, 0.02])
 for st in (5, 20, 100):
     w = Q.fit_reward(TR, 0.5, st)
     fr = F('l6-a-reward-model')['screens'][1]['canvas']['controls'][0]['frames']

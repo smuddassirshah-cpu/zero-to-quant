@@ -1,7 +1,7 @@
 """Concept checks for the blind audit of `post-train` levels 1 to 4 (audit post-train-1-4, round 1).
 
 Each check names the ledger rows it backs (docs/reports/audit-post-train-1-4-ledger.md). The script exits 0 only
-when every check passes. A check that fails because the content is wrong stays failing: see the audit findings
+when every check passes. The fix pass rewrote the three checks that failed on wrong content as the corrected claims: see the audit findings
 (docs/reviews/audit-post-train-1-4.md). NOTE lines record content that is imprecise or misleading but not false as
 stated; they print the measured figure and do not fail the run.
 
@@ -62,15 +62,15 @@ def run_mask(seq):
 ids = [65, 32, 46, 63, 1, 52, 39, 51, 43, 12, 67, 66, 22, 59, 50, 47, 43, 58, 8, 67]
 good = run_mask(ids[1:])
 check("L1:mask correct mask is the reply and its END", [ids[k + 1] for k, m in enumerate(good) if m] == ids[12:])
-# l3 s4 ex, l3 s5 mutant 0 symptom, review-1 i7 (key, whys, fb, ex), homework-1 i0 mutant 0 symptom:
-# "a mask built over the inputs ids[:-1] trains on ASST and misses the final END; every 1 moves back a place".
+# l3 s4 ex, l3 s5 mutant 0 symptom, review-1 i7 (key, whys, fb, ex), homework-1 i0 mutant 0 symptom, as corrected by
+# the fix pass: "a mask built over the inputs ids[:-1] puts every 1 one place late: the first reply token is never
+# trained"; review-1 i7 key "the reply from its second token to its END, but not the first reply token" (one turn).
 bad = run_mask(ids[:-1])  # the mutant's own code
 bad2 = [1 if 12 <= k <= 19 else 0 for k in range(20)][:-1]  # per-id membership, cut to the inputs
 trained = [ids[k + 1] for k, m in enumerate(bad) if m]
-claim = (A in trained) and (trained[-1] != E)
-check("L1:mask built over the inputs trains on ASST and drops the END (content's claim; finding 1)", claim,
-      "it trains on %s: the reply from its SECOND token to END; the marker is never a target, the END is kept, "
-      "the first reply token is lost; every 1 sits one place LATE" % trained)
+check("L1:mask built over the inputs: every 1 one place late, the first reply token lost, END kept, ASST never a target "
+      "(finding 1, corrected)", bad == [0] + good[:-1] and trained == ids[13:] and A not in trained and trained[-1] == E,
+      "it trains on %s" % trained)
 check("L1:mask both codings of the input-mask bug agree", bad == bad2)
 
 # l4 s2: Adam's first step is eta * g / (|g| + eps)
@@ -301,10 +301,9 @@ def revise(a, ps, cap=10):
 t9 = "Source: the desk. Rates rose by 4%."
 before = chk(t9, "source")
 after = chk(fix(t9, "hedge"), "source")
-# l9 s5 ex: "These three fixes do not disturb one another; the next screen adds one that does."
-check("L3:revise the three fixes do not disturb one another (content's claim; finding 3)", not (before and not after),
-      "the hedge fix lower-cases a leading 'Source:' and breaks source: %r -> %r; the screen's own test 9 and its "
-      "feedback line say so" % (t9, fix(t9, "hedge")))
+# l9 s5 ex, as corrected: "Fixes can disturb one another: in test 9 the hedge fix lower-cases a leading "Source:"."
+check("L3:revise the hedge fix lower-cases a leading 'Source:' and breaks source (finding 3, corrected)", before and not after,
+      "%r -> %r" % (t9, fix(t9, "hedge")))
 txt, k = revise("The fund likely gained by 4% last week, as the desk expected.", ["source", "short"])
 check("L3:revise source against short cycles to the 10-round cap and ends breaking source", k == 10 and not chk(txt, "source"))
 check("L3:revise independence product 0.1671", round(0.595 * 0.48 * 0.585, 4) == 0.1671)
@@ -466,9 +465,9 @@ Q2 = "the board approved a buyback in the period"
 T2 = ["in the period", "the board approved the plan", "a share buyback"]
 sh = {k: share(Q2, T2, k) for k in (1, 2, 3, 4, 5)}
 check("L4:ngram the unseen question scores 1.00, 0.57, 0.33 at n = 1, 2, 3", round(sh[1], 2) == 1.0 and round(sh[2], 2) == 0.57 and round(sh[3], 2) == 0.33)
-# l15 s4 ex: "this one is clean only at n = 5"
-check("L4:ngram the unseen question is clean only at n = 5 (content's claim; finding 5)", sh[4] > 0 and sh[5] == 0,
-      "its share is already %.2f at n = 4: no 4-gram of it is in the training text" % sh[4])
+# l15 s4 ex, as corrected: "this one is clean only from n = 4 up"
+check("L4:ngram the unseen question is clean only from n = 4 up (finding 5, corrected)", sh[3] > 0 and sh[4] == 0 and sh[5] == 0,
+      "shares %s at n = 1 to 5" % [round(sh[k], 2) for k in (1, 2, 3, 4, 5)])
 check("L4:sample 0.99^50 = 0.6050 and 0.95^20 = 0.3585", round(0.99 ** 50, 4) == 0.605 and round(0.95 ** 20, 4) == 0.3585)
 
 # l16

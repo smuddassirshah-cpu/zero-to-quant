@@ -303,34 +303,34 @@
    "skills": [
     "post-sft"
    ],
-   "question": "A bug builds the mask over the inputs `ids[:-1]` instead of the targets `ids[1:]`. What does the model then train on?",
+   "question": "A bug builds the mask over the inputs `ids[:-1]` instead of the targets `ids[1:]`. On a conversation of one question and one reply, what does the model then train on?",
    "widget": {
     "kind": "choice",
     "layout": "stack",
     "options": [
      {
       "id": "shift",
-      "text": "The assistant marker and the reply, but not the reply's final END",
+      "text": "The reply from its second token to its END, but not the first reply token",
       "correct": true
      },
      {
       "id": "same",
       "text": "Exactly the same targets as the correct mask",
-      "why": "Every 1 moves back one place."
+      "why": "Every 1 moves on one place, so the first reply token drops out."
      },
      {
-      "id": "user",
-      "text": "Only the user's question and its end id",
-      "why": "Only the first 1 moves onto a non-reply target: the marker."
+      "id": "back",
+      "text": "The assistant marker and the reply, but not the reply's final END",
+      "why": "That is a shift the other way. Over the inputs the marker is not reply text, so it gets a 0."
      }
     ]
    },
    "feedback": {
-    "correct": "Every 1 slides back a place: it gains the marker and loses the END.",
-    "generic": "Not quite. Shift each 1 back by one."
+    "correct": "Every 1 slides on a place: the mask loses the first reply token and keeps the END.",
+    "generic": "Not quite. Entry $k$ is about `ids[k + 1]`. Where does the first 1 land?"
    },
    "explain": {
-    "text": "Input ASST predicts the first reply letter; mask entries refer to targets. Masking inputs trains on the marker and drops the stop."
+    "text": "Input ASST predicts the first reply letter, so the correct mask has a 1 at ASST's place. Built over the inputs, the mask has a 0 there, and its first 1 weights the second reply token."
    }
   },
   {
