@@ -55,13 +55,26 @@
         ],
         "how": "Check runs 4 hidden tests on loans from `make_loans` and `make_noise`. Each compares all three values with math.isclose and takes up to a few seconds. The first run loads scikit-learn and NumPy, which takes 10 to 30 seconds; later runs are quick.",
         "prelude": "import numpy as np\n\ndef make_loans(n, p, seed):\n    \"\"\"Loans: spread over base rate (percentage points). x0 leverage +0.6, x1 interest cover -0.4,\n    x2 sector risk +0.3, the rest pure noise; noise sd 0.45.\"\"\"\n    rng = np.random.default_rng(seed)\n    X = rng.normal(0, 1, (n, p)).round(3)\n    beta = np.zeros(p)\n    beta[:3] = [0.6, -0.4, 0.3][:p]\n    y = (2.5 + X @ beta + rng.normal(0, 0.45, n)).round(3)\n    return X, y\n\ndef make_noise(n, p, seed):\n    \"\"\"Loans whose p signals are all pure noise: spread = 2.5 + noise sd 0.45, unrelated to X.\"\"\"\n    rng = np.random.default_rng(seed)\n    X = rng.normal(0, 1, (n, p)).round(3)\n    y = (2.5 + rng.normal(0, 0.45, n)).round(3)\n    return X, y\n",
-        "budget": 40000
+        "budget": 40000,
+        "mutants": [
+          {
+            "source": "import numpy as np\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.linear_model import Ridge\nfrom sklearn.model_selection import (GridSearchCV, KFold, cross_val_score,\n                                     train_test_split)\n\ndef honest_procedure(X, y, alphas, seed):\n    X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.25, random_state=seed)\n    pipe = Pipeline([('scale', StandardScaler()), ('ridge', Ridge())])\n    folds = KFold(n_splits=5, shuffle=True, random_state=seed)\n    search = GridSearchCV(pipe, {'ridge__alpha': alphas}, cv=folds,\n                          scoring='neg_mean_squared_error')\n    alpha = search.best_params_['ridge__alpha']\n    test_mse = np.mean((search.predict(X_te) - y_te) ** 2)\n    nested = -cross_val_score(search, X_tr, y_tr, cv=folds,\n                              scoring='neg_mean_squared_error').mean()\n    return alpha, round(float(test_mse), 4), round(float(nested), 4)\n",
+            "test": 1,
+            "symptom": "search never fitted: predict raises"
+          },
+          {
+            "source": "import numpy as np\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.linear_model import Ridge\nfrom sklearn.model_selection import (GridSearchCV, KFold, cross_val_score,\n                                     train_test_split)\n\ndef honest_procedure(X, y, alphas, seed):\n    X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.25, random_state=seed)\n    pipe = Pipeline([('scale', StandardScaler()), ('ridge', Ridge())])\n    folds = KFold(n_splits=5, shuffle=True, random_state=seed)\n    search = GridSearchCV(pipe, {'ridge__alpha': alphas}, cv=folds,\n                          scoring='neg_mean_squared_error')\n    search.fit(X, y)\n    alpha = search.best_params_['ridge__alpha']\n    test_mse = np.mean((search.predict(X_te) - y_te) ** 2)\n    nested = -cross_val_score(search, X_tr, y_tr, cv=folds,\n                              scoring='neg_mean_squared_error').mean()\n    return alpha, round(float(test_mse), 4), round(float(nested), 4)\n",
+            "test": 1,
+            "symptom": "search fitted on all rows"
+          }
+        ]
       },
       "feedback": {
         "correct": "All three numbers match: tuned on train, tested once, nested on train.",
         "generic": "Some tests failed. For `make_loans(400, 12, 81)`, alphas 0.1 to 1000 and seed 0 the answer is (1, 0.2253, 0.2165).",
         "byKey": {
-          "error": "Your code stopped with an error. Fit the search on `X_tr, y_tr` before predicting."
+          "error": "Your code did not load, so no test ran. Look for a syntax slip, such as a missing bracket, colon or indent, in the error under the editor.",
+          "test-1": "If test 1 stopped with an error, fit the search on `X_tr, y_tr` before predicting. If its numbers are off, check that only the final score uses `X_te`."
         }
       },
       "explain": {
@@ -124,7 +137,7 @@
         "generic": "Some tests failed. For `make_loans(200, 15, 52)`, $\\alpha$ 1 against 30, 5 folds, seed 0, the answer is (−0.0104, 0.027)."
       },
       "explain": {
-        "text": "Pairing on identical folds cancels the fold-to-fold noise both models share. The differences therefore vary far less than the raw scores. A model compared with itself gives exactly (0, 0), a useful sanity check."
+        "text": "Pairing on identical folds cancels only the fold-to-fold noise the two models share. For close settings that is nearly all of it ($\\alpha = 1$ against 3: differences with sd 0.002, raw scores about 0.03), but 1 against 30 keeps 0.027. A model compared with itself gives exactly (0, 0), a useful sanity check."
       }
     },
     {

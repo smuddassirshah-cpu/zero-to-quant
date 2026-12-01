@@ -16,7 +16,7 @@
     {
       "type": "explore",
       "difficulty": 1,
-      "prose": "1,000 days cut into six blocks. Each fold trains on blocks before its test block, never after. Slide the fold forward. Then switch the window from expanding (0) to rolling (1), which keeps only the two latest blocks.",
+      "prose": "1,000 days cut into six blocks. Each fold trains on blocks before its test block, never after. Slide the fold forward. Then switch the window from expanding (0) to rolling (1), which keeps only the latest 332 days, about two blocks.",
       "canvas": {
         "kind": "grid",
         "params": {
@@ -496,7 +496,14 @@
             "compare": "equal"
           }
         ],
-        "how": "Check runs 6 hidden tests. Each summarises every fold as first, last and count of the train and test rows. The summary is compared exactly with what `TimeSeriesSplit` produced for the same arguments. Pure Python: nothing to load."
+        "how": "Check runs 6 hidden tests. Each summarises every fold as first, last and count of the train and test rows. The summary is compared exactly with what `TimeSeriesSplit` produced for the same arguments. Pure Python: nothing to load.",
+        "mutants": [
+          {
+            "source": "def walk_forward_indices(n, n_splits, test_size=None, gap=0):\n    \"\"\"Return a list of (train, test) lists of row indices,\n    exactly as TimeSeriesSplit makes them.\"\"\"\n    if test_size is None:\n        test_size = n // (n_splits + 1)\n    folds = []\n    for start in range(n - n_splits * test_size, n, test_size):\n        train = list(range(0, start - gap))\n        test = list(range(start, start + test_size))\n        folds.append(train)\n    return folds\n",
+            "test": 1,
+            "symptom": "fold is not a pair"
+          }
+        ]
       },
       "hints": [
         {
@@ -520,7 +527,8 @@
         "correct": "Your folds match scikit-learn's for every case.",
         "generic": "Some tests failed. For `(1000, 5)` fold 1 trains on 0 to 169 and tests on 170 to 335.",
         "byKey": {
-          "error": "Your code stopped with an error. Make sure every fold is a pair of lists."
+          "error": "Your code did not load, so no test ran. Look for a syntax slip, such as a missing bracket, colon or indent, in the error under the editor.",
+          "test-1": "If test 1 stopped with an error, make sure every fold is a pair `(train, test)` of lists."
         }
       },
       "explain": {
@@ -903,7 +911,7 @@
       "widget": {
         "kind": "code",
         "language": "python",
-        "prelude": "import numpy as np\n\ndef make_signals(seed=0, n=1500, p=20, brk=1000):\n    \"\"\"Tomorrow's volume surprise for a share from 20 standardised signals.\n    At day brk an index rule changes and half the signals flip their effect.\"\"\"\n    rng = np.random.default_rng(seed)\n    X = rng.normal(0, 1, (n, p))\n    bA = rng.normal(0, 1, p)\n    bA /= np.linalg.norm(bA)\n    bB = bA.copy()\n    bB[: p // 2] *= -1\n    y = np.empty(n)\n    y[:brk] = X[:brk] @ bA\n    y[brk:] = X[brk:] @ bB\n    y += rng.normal(0, 1, n)\n    return X, y\n",
+        "prelude": "import numpy as np\n\ndef make_signals(seed=0, n=1500, p=20, brk=1000):\n    \"\"\"Tomorrow's volume surprise for a share from 20 standardised signals.\n    At day brk an index rule changes and half the signals flip their effect.\"\"\"\n    rng = np.random.default_rng(seed)\n    X = rng.normal(0, 1, (n, p))\n    bA = rng.normal(0, 1, p)\n    bA /= np.linalg.norm(bA)\n    bB = bA.copy()\n    bB[: p // 2] *= -1\n    y = np.empty(n)\n    y[:brk] = X[:brk] @ bA\n    y[brk:] = X[brk:] @ bB\n    y += rng.normal(0, 1, n)\n    return X, y\n\ndef short_last_block(split_class, keep):\n    \"\"\"The same splitter, except that the last test block keeps only its first `keep` rows.\"\"\"\n    class ShortLast(split_class):\n        def split(self, X, y=None, groups=None):\n            folds = list(split_class.split(self, X, y, groups))\n            train, test = folds[-1]\n            return folds[:-1] + [(train, test[:keep])]\n    return ShortLast\n",
         "starter": "import numpy as np\nfrom sklearn.model_selection import TimeSeriesSplit\nfrom sklearn.linear_model import Ridge\n\ndef walk_forward_mse(X, y, n_splits, rolling=None):\n    \"\"\"Ridge(alpha=1.0), refitted on every fold. rolling=None is an\n    expanding window; a number keeps only that many latest rows.\"\"\"\n    cv = TimeSeriesSplit(n_splits=n_splits, max_train_size=rolling)\n    preds, actual = [], []\n    for train, test in cv.split(X):\n        ...\n    # join the out-of-sample blocks, then score once\n    ...\n    return round(float(mse), 4)\n",
         "solution": "import numpy as np\nfrom sklearn.model_selection import TimeSeriesSplit\nfrom sklearn.linear_model import Ridge\n\ndef walk_forward_mse(X, y, n_splits, rolling=None):\n    \"\"\"Ridge(alpha=1.0), refitted on every fold. rolling=None is an\n    expanding window; a number keeps only that many latest rows.\"\"\"\n    cv = TimeSeriesSplit(n_splits=n_splits, max_train_size=rolling)\n    preds, actual = [], []\n    for train, test in cv.split(X):\n        model = Ridge(alpha=1.0).fit(X[train], y[train])\n        preds.append(model.predict(X[test]))\n        actual.append(y[test])\n    p, a = np.concatenate(preds), np.concatenate(actual)\n    mse = ((p - a) ** 2).mean()\n    return round(float(mse), 4)\n",
         "examples": [
@@ -944,9 +952,32 @@
             "call": "walk_forward_mse(X, y, 6, 400)",
             "expect": "1.7907",
             "compare": "isclose"
+          },
+          {
+            "setup": "X, y = make_signals(0); TimeSeriesSplit = short_last_block(TimeSeriesSplit, 40)",
+            "call": "walk_forward_mse(X, y, 10)",
+            "expect": "1.6775",
+            "compare": "isclose"
           }
         ],
-        "how": "Check runs 5 hidden tests on `make_signals(seed)`, already defined, which returns `(X, y)`. Each MSE is compared with math.isclose against the solution run in this browser's scikit-learn 1.6.1. The first run loads scikit-learn, NumPy and SciPy, which takes 10 to 30 seconds; later runs are quick."
+        "how": "Check runs 6 hidden tests on `make_signals(seed)`, already defined, which returns `(X, y)`. Each MSE is compared with math.isclose against the solution run in this browser's scikit-learn 1.6.1. The first run loads scikit-learn, NumPy and SciPy, which takes 10 to 30 seconds; later runs are quick.",
+        "mutants": [
+          {
+            "source": "import numpy as np\nfrom sklearn.model_selection import TimeSeriesSplit\nfrom sklearn.linear_model import Ridge\n\ndef walk_forward_mse(X, y, n_splits, rolling=None):\n    \"\"\"Ridge(alpha=1.0), refitted on every fold. rolling=None is an\n    expanding window; a number keeps only that many latest rows.\"\"\"\n    cv = TimeSeriesSplit(n_splits=n_splits, max_train_size=rolling)\n    preds, actual = [], []\n    for train, test in cv.split(X):\n        model = Ridge(alpha=1.0).fit(X[train], y[train])\n        preds.append(model.predict(X[test]))\n        actual.append(y[test])\n    ...\n    return round(float(mse), 4)\n",
+            "test": 1,
+            "symptom": "join left as a placeholder"
+          },
+          {
+            "source": "import numpy as np\nfrom sklearn.model_selection import TimeSeriesSplit\nfrom sklearn.linear_model import Ridge\n\ndef walk_forward_mse(X, y, n_splits, rolling=None):\n    \"\"\"Ridge(alpha=1.0), refitted on every fold. rolling=None is an\n    expanding window; a number keeps only that many latest rows.\"\"\"\n    cv = TimeSeriesSplit(n_splits=n_splits, max_train_size=rolling)\n    preds, actual = [], []\n    for train, test in cv.split(X):\n        model = Ridge(alpha=1.0).fit(X, y)\n        preds.append(model.predict(X[test]))\n        actual.append(y[test])\n    p, a = np.concatenate(preds), np.concatenate(actual)\n    mse = ((p - a) ** 2).mean()\n    return round(float(mse), 4)\n",
+            "test": 1,
+            "symptom": "one fit on all rows (look-ahead)"
+          },
+          {
+            "source": "import numpy as np\nfrom sklearn.model_selection import TimeSeriesSplit\nfrom sklearn.linear_model import Ridge\n\ndef walk_forward_mse(X, y, n_splits, rolling=None):\n    \"\"\"Ridge(alpha=1.0), refitted on every fold. rolling=None is an\n    expanding window; a number keeps only that many latest rows.\"\"\"\n    cv = TimeSeriesSplit(n_splits=n_splits, max_train_size=rolling)\n    preds, actual = [], []\n    for train, test in cv.split(X):\n        model = Ridge(alpha=1.0).fit(X[train], y[train])\n        preds.append(model.predict(X[test]))\n        actual.append(y[test])\n    mse = np.mean([((q - b) ** 2).mean() for q, b in zip(preds, actual)])\n    return round(float(mse), 4)\n",
+            "test": 6,
+            "symptom": "mean of fold MSEs, not the joined series"
+          }
+        ]
       },
       "hints": [
         {
@@ -969,7 +1000,9 @@
         "correct": "Expanding gives 1.7351 and rolling 250 gives 1.3935.",
         "generic": "Some tests failed. For `make_signals(0)` with 10 splits the expanding MSE is 1.7351.",
         "byKey": {
-          "error": "Your code stopped with an error. Check that every `...` is replaced."
+          "error": "Your code did not load, so no test ran. Look for a syntax slip, such as a missing bracket, colon or indent, in the error under the editor.",
+          "test-1": "If test 1 stopped with an error, check that every `...` is replaced. If its number is off, refit on `X[train]` in every fold and predict `X[test]`.",
+          "test-6": "Test 6 cuts the last test block to 40 days, as a calendar fold can. A mean of fold MSEs then weights that short block like the others: join the predictions and score once."
         }
       },
       "explain": {
@@ -1076,7 +1109,14 @@
             "compare": "isclose"
           }
         ],
-        "how": "Check runs 5 hidden tests on `make_signals`, already defined (one with no rule change, `brk=1500`). Each triple is compared with math.isclose against the solution run in this browser's scikit-learn 1.6.1. The first run loads scikit-learn, NumPy and SciPy, which takes 10 to 30 seconds; later runs are quick."
+        "how": "Check runs 5 hidden tests on `make_signals`, already defined (one with no rule change, `brk=1500`). Each triple is compared with math.isclose against the solution run in this browser's scikit-learn 1.6.1. The first run loads scikit-learn, NumPy and SciPy, which takes 10 to 30 seconds; later runs are quick.",
+        "mutants": [
+          {
+            "source": "import numpy as np\nfrom sklearn.model_selection import TimeSeriesSplit\nfrom sklearn.linear_model import Ridge\n\ndef rolling_vs_expanding(X, y, window):\n    \"\"\"Walk forward with TimeSeriesSplit(n_splits=10) twice: a rolling\n    window of `window` rows and an expanding window. Return\n    (rolling_mse, expanding_mse, folds_rolling_wins), the two MSEs\n    of the joined predictions rounded to 4 places, and the number of\n    folds where the rolling fold MSE is strictly lower.\"\"\"\n    def run(max_rows):\n        cv = TimeSeriesSplit(n_splits=10, max_train_size=max_rows)\n        errs = []\n        for train, test in cv.split(X):\n            m = Ridge(alpha=1.0).fit(X[train], y[train])\n            errs.append(((m.predict(X[test]) - y[test]) ** 2).mean())\n        return errs\n    roll, expd = run(window), run(None)\n    wins = sum(1 for r, e in zip(roll, expd) if r.mean() < e.mean())\n    pooled = lambda errs: round(float(np.concatenate(errs).mean()), 4)\n    return pooled(roll), pooled(expd), wins\n",
+            "test": 1,
+            "symptom": "helper returns fold means, not arrays"
+          }
+        ]
       },
       "hints": [
         {
@@ -1099,7 +1139,8 @@
         "correct": "Rolling 250 wins 3 of 10 folds and still wins overall: 1.3935 against 1.7351.",
         "generic": "Some tests failed. For `make_signals(0)` and a window of 250 the answer is [1.3935, 1.7351, 3].",
         "byKey": {
-          "error": "Your code stopped with an error. Check the helper returns a list of arrays."
+          "error": "Your code did not load, so no test ran. Look for a syntax slip, such as a missing bracket, colon or indent, in the error under the editor.",
+          "test-1": "If test 1 stopped with an error, check the helper returns a list of arrays, one array of squared errors per fold, so `np.concatenate` can join them."
         }
       },
       "explain": {
