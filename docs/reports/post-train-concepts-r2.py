@@ -80,6 +80,15 @@ def c2(W):
     a, b = G3.eval_loss(W, ids), G3.eval_loss(W2, ids)
     check("C2 resizing raises plain-text loss by under 0.005 nats", 0 < b - a < 0.005, "%.4f -> %.4f" % (a, b))
     check("C2 the stated 1.6898 and 1.6922", abs(a - 1.6898) < 6e-4 and abs(b - 1.6922) < 6e-4, "%.4f %.4f" % (a, b))
+    # l3: the masked loss of one reply after three different questions (finding 10)
+    from post_ops_l1 import apply_template, loss_mask, masked_loss
+    S = G.read_weights(os.path.join(DATA, "post-train-w-sft-embed.json"), os.path.join(DATA, "post-train-w-sft-block0.json"))
+    vals = []
+    for qn in ["Who is Romeo?", "Who is Pistol?", "Speak."]:
+        ids = apply_template([{"role": "user", "content": qn}, {"role": "assistant", "content": "I know Romeo."}])
+        vals.append(masked_loss(S, ids, loss_mask(ids)))
+    check("C2 the first is homework-1's 0.9070", abs(vals[0] - 0.9070) < 5e-5)
+    note("C2 finding 10", "masked loss of the reply 'I know Romeo.' after three questions: %s (same 14 marked targets each time)" % np.round(vals, 4))
 
 
 # ---------------------------------------------------------------- C3: l4 Adam's first step

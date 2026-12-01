@@ -4,7 +4,7 @@ Auditor: session AO, round 2, branch `ao-audit-post-train-r2`. Binding brief: `d
 
 Scope: all 16 lessons, `review-1` to `review-4`, `homework-1` to `homework-4`, `problems-1` to `problems-4`, and the modules `post_ops_l1.py` to `post_ops_l4.py` with the two data files the widgets load. Stage 2 course (topic 2.9).
 
-Outputs: this file, the ledger `docs/reports/audit-post-train-1-4-r2-ledger.md` (267 rows) and the simulation script `docs/reports/post-train-concepts-r2.py` (148 checks, 5 notes).
+Outputs: this file, the ledger `docs/reports/audit-post-train-1-4-r2-ledger.md` (267 rows) and the simulation script `docs/reports/post-train-concepts-r2.py` (149 checks, 6 notes).
 
 ## Result
 
@@ -20,7 +20,7 @@ Outputs: this file, the ledger `docs/reports/audit-post-train-1-4-r2-ledger.md` 
 | `node tools/validate.mjs` | 0 errors (manifest restored afterwards) |
 | number scripts `post-train-L1` to `L4`, `ZQ_NUMBERS_STRICT=1`, through `run-number-scripts.mjs` with the venv | 4 of 4 passed |
 | `node tools/grade-all.mjs --file <path> --code --local-cdn <pkgs>` on all 28 content files | exit 0 on every file: each solution passes, each starter fails, each mutant fails |
-| `docs/reports/post-train-concepts-r2.py` (venv, one BLAS thread, 45 s) | exit 1: 145 checks pass, 3 fail, all three being finding 1 (one line per prompt). It exits 0 once finding 1 is fixed |
+| `docs/reports/post-train-concepts-r2.py` (venv, one BLAS thread, 45 s) | exit 1: 146 checks pass, 3 fail, all three being finding 1 (one line per prompt). It exits 0 once finding 1 is fixed |
 | playthrough | not run: SESSION PROTOCOL 5 gives the second read `grade-all.mjs --file` with no browser, and no content file was changed |
 
 ## Findings
@@ -45,7 +45,7 @@ Pattern: `N. file | JSON path | severity, tag | problem | evidence and basis | e
 
 9. `l1-base-or-assistant.json` | `screens[8].widget.options[2].why` | imprecise, minor | "Only three embedding rows are added" leaves out the head. | Lesson 2 `screens[3]` adds, per new id, a row of `wte`, a column of `head_w` and an entry of `head_b`: 195 numbers, of which 96 are embedding rows. The option's point (no layer is added) is right. | Replace with: `No layer is added: only three embedding rows and three head outputs, for the special markers of the next lesson.`
 
-10. `l3-loss-masking.json` | `screens[6].explain.text`, `screens[8].explain.text`, `summary.ideas[1]` | imprecise, minor | "With 8 it is 2.05 whatever the question", "only the reply decides the loss", "a longer question never changes a reply's score". The reply's token losses are conditional on the question, so the masked loss does change with the question's content. Only its length drops out of the denominator. | $\ell_i = -\ln p_\theta(y_i \mid x, y_{<i})$ depends on $x$. The lesson's own `screens[7]` table shows it: the same reply frame scores 1.64 after one question and 0.91 after another (homework-1 tests 1 and 2). | `screens[6].explain.text`: `With 19 in the denominator the same reply losses score 0.86, and a longer question would push it lower still. With 8 they give 2.05 however long the question is.` `screens[8].explain.text`: `The denominator counts the ones in the mask, so the question's length cannot change the average.` `summary.ideas[1]`: `The masked loss divides by the mask's sum, so the question's length never enters the average: 2.05, not 0.86.`
+10. `l3-loss-masking.json` | `screens[6].explain.text`, `screens[8].explain.text`, `summary.ideas[1]` | imprecise, minor | "With 8 it is 2.05 whatever the question", "only the reply decides the loss", "a longer question never changes a reply's score". The reply's token losses are conditional on the question, so the masked loss does change with the question's content. Only its length drops out of the denominator. | $\ell_i = -\ln p_\theta(y_i \mid x, y_{<i})$ depends on $x$. Concepts script C2 (note): on the shipped fine-tuned weights the reply "I know Romeo." has masked loss 0.907 after "Who is Romeo?", 0.959 after "Who is Pistol?" and 1.165 after "Speak.", with the same 14 marked targets each time. | `screens[6].explain.text`: `With 19 in the denominator the same reply losses score 0.86, and a longer question would push it lower still. With 8 they give 2.05 however long the question is.` `screens[8].explain.text`: `The denominator counts the ones in the mask, so the question's length cannot change the average.` `summary.ideas[1]`: `The masked loss divides by the mask's sum, so the question's length never enters the average: 2.05, not 0.86.`
 
 ## Checked and passed (points an auditor would expect to fail)
 
@@ -74,4 +74,24 @@ These rest on a paper's exact figure or wording. I recall each as stated in the 
 
 ## Overlap with earlier reads
 
-Filled after the commit of the sections above: see the end of this file.
+Read after the blind part was committed (1ada12a): `docs/reviews/review-post-train-12.md`, `review-post-train-3.md`, `review-post-train-4.md`, `docs/reviews/audit-post-train-1-4.md` (round 1, with its fix pass and fix-pass read), its ledger, `docs/reports/post-train-concepts.py` and the author reports. Earlier counts are taken from round 1's own overlap table (27 review-only, 15 audit-only, 1 both) plus the 2 findings of its fix-pass read: 45 distinct conceptual findings. "Both" needs the same defect, not only the same sentence.
+
+| Level | This audit only | Earlier reads only | Both |
+|---|---|---|---|
+| 1 | 4 (findings 1, 2, 9, 10) | 13 | 0 |
+| 2 | 3 (3, 4, 6) | 7 | 0 |
+| 3 | 0 | 10 | 0 |
+| 4 | 3 (5, 7, 8) | 15 | 0 |
+| Total | 10 | 45 | 0 |
+
+New `wrong` that no earlier read found: 3 (findings 1, 2 and 3), all `minor`. None was passed by an earlier read under a different reading: no earlier read has a row for the capitals sentence, and none counted the tests in a `how` line.
+
+Against the convergence rule (at most one new `wrong` per three levels): by the letter this round is over the limit, three on four levels. The main session should weigh what the three are. Finding 1 is a false number in the feedback of a wrong option. Findings 2 and 3 are a miscounted test total in a `how` line, which round 1's overlap table would have left out as hygiene, not concept. Counting only finding 1, the round is within the rule. Serious findings this round: 0, against 3 in round 1.
+
+Notes on the overlap:
+
+- Every sentence an earlier read corrected was read here in its fixed form and is `correct` in this ledger: the direction of the input-mask shift (l3, review-1, homework-1), the tokeniser default (l2 quiz), the Elo "expected score" wording, "fixes can disturb one another" (l9), the gold-label caveat (l10), the swap-and-average condition (l11), the 83% reading of an interval (l13), "clean only from $n = 4$ up" (l15), Benjamini-Hochberg's dependence condition and the bound-against-average wording (l16), and the clustering caveat in homework-4.
+- Finding 4 sits beside round 1's finding 7 (same screen pair, l6 `screens[5]` and `screens[6]`). Round 1 corrected how the 0.82 against 0.73 gap is explained. It left the 0.74 standing as "the ceiling", which is the defect here. Different defect, so not "both".
+- Finding 7 is on text the round 1 fix pass wrote: its `screens[11]` sentences added the 1.37 average and "one time in nine", both of which need independence. Fix-pass text again, as the brief's fix-pass read warns.
+- Round 1's ledger has rows that pass four of the sentences raised here as `correct`: l1 s8 o2 (finding 9, with the remark "rows is loose"), l3 s6 (finding 10, read as arithmetic on the denominator), l6 s5 (finding 4, "the labels set the ceiling") and l13 s7 (finding 8, read as arithmetic). All four are `imprecise` here, none `wrong`, so the rule's clause on a `wrong` passed under a different reading does not come into play. Its row for the DPO trap (finding 6) passes the key, which is right, and gives the explanation's wording no row. Its l1 s1 row covers the 0.76 to 0.80 figure, not the capitals sentence of finding 1.
+- Round 1 and this round agree on the five `unverified` paper figures; none has been checked by a networked session yet.
