@@ -117,3 +117,34 @@ Diff `fc5c394..942d5d8 -- app/content/courses/fin-ml/`, content strings only. Ev
 13. `l12-end-to-end.json` | `screens[1].question`, `screens[1].feedback.correct`, `screens[1].explain.text` | imprecise, minor (ledger: unverified) | "The stage where look-ahead most often hides" and "Most leaks live in the features" are frequency claims with no source, and the key rests on them. | AFML 7.2 lists leak sources without ranking them; survivorship in the data and overlap at the split are as well documented. The advice to check features and the split first is sound. | question: "Tap the stage to check first for look-ahead when live results fall short." feedback.correct: "Features are the first place to look for a leak." explain: "Many leaks live in the features: a window reaching past today, a scaler fitted on all data, a restated fundamental. The split leaks through overlapping labels, which purging fixes. Check these two stages first when live results fall short." The same softening is needed in `feedback.byKey.split` ("Most leaks enter earlier" to "Check the features before the split") and `feedback.byKey.data` ("The commonest leak, though, is" to "Check first for").
 
 14. `homework-3.json` | `items[5].explain.text` | imprecise, minor | "Sizing changes turnover; only slower signals change the edge per trade." On this very market sizing changed the edge per unit traded: it fell by 40%. | Gross per day over turnover (script): threshold 7.89 bp, AFML 4.73 bp, AFML stepped 4.77 bp, half Kelly 4.89 bp. The intended point, that sizing does not raise it, is true; an EMA of the signal does (19 bp at span 10). | "On this market every rule earns gross and loses at 10 bp: the forecast is too fast. Half Kelly trades least (0.30 a day), yet its edge per unit traded is 4.9 bp against the threshold rule's 7.9 bp. Sizing cuts turnover but does not raise the edge per trade; a slower signal does."
+
+## Overlap with earlier reads
+
+Read after the blind commit `dfe1f95`: `docs/reviews/audit-fin-ml-1-3.md` (round 1, 37 findings, with its fix pass), `docs/reviews/review-2.1.md` (10 fin-ml findings), `docs/reviews/review-problems-fin-ml-1-3.md` (7 findings on the problem sets), and the author reports `docs/reports/fin-ml-1.md` to `fin-ml-3.md` and `problems-fin-ml.md`. `review-holes-1.6-2.1.md` does not cover fin-ml.
+
+Conceptual and number findings on fin-ml files:
+
+| | count |
+|---|---|
+| found by this audit only | 12 (findings 1 to 7, 9, 11 to 14) |
+| found by earlier reads only | 54 (37 in the round 1 audit, 10 in `review-2.1`, 7 in `review-problems-fin-ml-1-3`) |
+| found by both | 2 (findings 8 and 10) |
+
+- Findings 8 and 10 were named by the round 1 audit at the same sites, under "Checked and left alone": the uniqueness effective n ("not in AFML ... Left as correct") and the "about 1% high" line ("at N = 10 the formula is 2.4% high"). Round 1 passed both; this round rates both `imprecise`, on a wider simulation (four barrier settings; N = 2, where the formula is 8% low). They are not new.
+- All 54 earlier findings were fixed before the commit read here, and each fix holds: the fix-pass read above covers the 37 of round 1, and the lines of the other 17 were recomputed in this round's ledger (l9 `q-round`, l11 `q-short` and `signflip`, l8 "27 weekdays", l10's turnover note, l12 "−1.76499…", homework-2 "9 future days", the problem-set slips and bands).
+- New `wrong`: 2 (findings 1 and 2). Neither site was named by any earlier read. Round 1 recorded "Printed figures false at their precision: findings 8, 11, 12, 14" and "170 key checks, all right", and missed the 0.0630 of homework-3 item 4; no earlier read checked a test ordinal against `widget.tests`.
+- Of the three wrong programs that pass here, none is among the four round 1 found (l3 `>=`, l6 `<=`, l12 entry cost, l1 inclusive bar), which now carry hidden tests and `mutants` entries that hold.
+
+## Changes after the blind commit
+
+None to the ledger or the findings. In the script, one count check was made exact ("46 Python code widgets found"); results are unchanged (305 checks, 11 failing). This section, the overlap table, the gates and two inbox bullets were added.
+
+## Gates
+
+- `node tools/validate.mjs`: 0 errors, 6,491 warnings (repo-wide); `content/manifest.json` restored.
+- `node tools/run-number-scripts.mjs --only fin-ml` with the venv Python: 3 of 514 scripts, 3 passed, exit 0.
+- `docs/reports/fin-ml-L1-3-concepts-r2.py` (this round): 305 checks, 11 failed, exit 1. The failures are findings 1 to 8, 10, 11 and 14.
+- `docs/reports/fin-ml-L1-3-concepts.py` (round 1): 364 checks, 0 failed, exit 0.
+- `node tools/grade-all.mjs --local-cdn <pkgs> --code --file <path>` on all 21 files: 214 widgets and 46 Python code widgets, 0 failures, exit 0 (solutions pass, starters fail, the 16 authored mutants first fail their named tests under Pyodide).
+- No playthrough: content unchanged.
+- Inbox: 2 bullets appended under "Raised later (audit fin-ml r2)".
