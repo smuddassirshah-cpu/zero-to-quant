@@ -69,11 +69,14 @@ tr = p[:750]
 lv.expect('l1', 'screens[0].explain.text', r(tr.min(), 2))                 # 98.82
 lv.expect('l1', 'screens[0].explain.text', r(tr.max(), 2))                 # 161.42
 lv.expect('l1', 'screens[0].explain.text', r(p[yrs == 2023].min(), 2))     # 217.58
-lv.expect('l1', 'screens[0].hints[2].text', round(tr.min()))               # 99
+# hint 3 prints bounds, so whole pounds outside the range (audit r2 fix pass: was £99, £161 and £218)
+lv.expect('l1', 'screens[0].hints[2].text', math.floor(tr.min()))          # 98
+lv.expect('l1', 'screens[0].hints[2].text', math.ceil(tr.max()))           # 162
+lv.expect('l1', 'screens[0].hints[2].text', math.floor(p[yrs == 2023].min()))   # 217
 claim(abs(p[yrs == 2023].max() - 255.95) < 0.005, '2023 closes end below £256 (screens[0].options[1].why)')
 lr = np.diff(np.log(p))
 lv.expect('l1', 'screens[0].explain.text', r(100 * lr[:749].std(ddof=1), 2))        # 1.19
-lv.expect('l1', 'screens[0].explain.text', r(100 * lr[yrs[1:] == 2023].std(), 2))   # 1.29 (ddof 0; ddof 1 gives 1.30)
+lv.expect('l1', 'screens[0].explain.text', r(100 * lr[yrs[1:] == 2023].std(ddof=1), 2))   # 1.30, the sample sd (audit r2 fix pass; ddof 0 gave 1.29)
 lv.expect('l1', 'screens[1].explain.text', round(1.2 * math.sqrt(1000)))            # 38
 lv.expect('l1', 'screens[1].explain.text', round(1.2 * math.sqrt(2000)))            # 54
 lv.expect('l1', 'screens[1].hints[2].text', round(2 * 1.2 * math.sqrt(1000)))       # 76
