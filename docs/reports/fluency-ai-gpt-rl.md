@@ -55,9 +55,9 @@ Checks: validator 0 errors, no warning on the file; voice scan (gpt, 35) 0 and 0
 exhaustive pass); `same-course-reuse.mjs --all` 0 errors; playthrough `--fluency` green with and without `--mobile`;
 screenshots at 440 px read, no layout fault.
 
-`train-compute` asks for the mantissa in a stated unit of $10^k$ FLOPs: a fluency widget has no `scale` (its fields
-are templates and `scale` is a number), so a learner who types the full value, such as `3.15e23`, is marked wrong;
-the placeholder says "a number such as 3.15" (a template `scale` makes the family undrawable). Raised in the inbox.
+`train-compute` asks for the mantissa in a stated unit of $10^k$ FLOPs with $k$ drawn. A fixed `scale` cannot follow
+$k$ and a template `scale` (`"1e{ce}"`) makes the family undrawable, so a learner who types the full value, such as
+`3.15e23`, is marked wrong; the placeholder says "a number such as 3.15". Raised in the inbox.
 
 ## Set 3: `rl/fluency-l7-value-iteration`
 
