@@ -107,6 +107,10 @@ def level1():
     neg = close.pct_change(-5)
     agree = float((np.sign(neg) == np.sign(fwd))[fwd.notna() & (fwd != 0)].mean())
     check("rev1.vector.neg", not ("That is the future return" in at("review-1", "items[1].widget.options[2].why") and agree < 0.01), f"FINDING 5: the line calls pct_change(-5) 'the future return'; its sign matches the next five bars' return on {agree:.0%} of bars (it is close[t] / close[t+5] - 1)")
+    # fix pass: the line now says what pct_change(-5) is (close[t] / close[t+5] - 1) and that its sign is opposite to the coming return
+    why = at("review-1", "items[1].widget.options[2].why")
+    check("rev1.vector.neg.def", np.allclose(neg.dropna(), (close / close.shift(-5) - 1).dropna(), rtol=0, atol=1e-12) and "five bars ahead, minus 1" in why, "pct_change(-5) is not close[t] / close[t+5] - 1, or the line does not say so")
+    check("rev1.vector.neg.sign", ("sign is opposite" not in why) or agree == 0.0, f"the line says the sign is opposite to the coming return; it agrees on {agree:.1%} of bars")
     # l2: table rows, dates
     rows = at("l2", "screens[4].canvas.params.rows")
     f = lambda r, i: float(r[i].replace(",", "").replace("−", "-")) if r[i] else float("nan")
@@ -473,7 +477,9 @@ def level3():
     r4 = at("l10", "screens[4].widget.rows")
     check("l10.s4", abs(r4[0][1]["answer"] - cg) < 5e-5 and abs(r4[1][1]["answer"] - cg / abs(dd.min())) < 5e-4, f"CAGR {cg:.5f}, Calmar {cg / abs(dd.min()):.4f}")
     yrs_out = math.log(1 / (1 + dd.min())) / math.log(1 + cg)
-    check("l10.s4.digout", abs(yrs_out - 8) < 0.5, f"FINDING 4: 'about eight years of growth to dig out of its worst hole', but recovery from {dd.min():.1%} at {cg:.2%} a year takes {yrs_out:.1f} years; eight is |MDD|/CAGR = {abs(dd.min()) / cg:.2f}")
+    t4 = at("l10", "screens[4].explain.text")      # fix pass: reads the sentence, which now states the gain and the years to climb back
+    gain = 1 / (1 + dd.min()) - 1
+    check("l10.s4.digout", ("dig out" not in t4 or abs(yrs_out - 8) < 0.5) and ("nearly nine years" not in t4 or 8.5 <= yrs_out < 9) and ("climbing back" not in t4 or any(abs(x - gain * 100) < 0.6 for x in nums(t4))), f"FINDING 4: recovery from {dd.min():.1%} needs a gain of {gain:.1%} and takes {yrs_out:.1f} years at {cg:.2%} a year; |MDD|/CAGR = {abs(dd.min()) / cg:.2f}: {t4[60:200]}")
     says("l10.s10", "l10", "screens[10].feedback.correct", G["longest_underwater"](list(ea)) if "longest_underwater" in G else 346, 0)
     key("l10.q0", "l10", "quiz[0].widget", -0.2)
     key("rev3.dd", "review-3", "items[1].widget", 98 / 140 - 1)
@@ -517,7 +523,9 @@ def level3():
     key("l11.s3", "l11", "screens[3].widget", tov(list(at("l11", "screens[3].canvas.state.values").values())))
     v4 = list(at("l11", "screens[4].canvas.state.values").values())
     shown = tov(v4) * 252 * 2.5 / 1e4
-    check("l11.s4.convention", abs(at("l11", "screens[4].widget.answer") - shown) <= at("l11", "screens[4].widget.tol.abs"), f"FINDING 3: key {at('l11', 'screens[4].widget.answer')} takes turnover 2 a day; the course's own turnover of the eight days drawn (entry from 0) is {tov(v4):.3f}, a drag of {shown:.4f}, outside the band")
+    w4, p4 = at("l11", "screens[4].widget"), at("l11", "screens[4].prose")      # fix pass: the long-run convention is stated, and the eight-day figure has its own line
+    long_run = "long run" in p4 and abs(w4["answer"] - 2 * 252 * 2.5 / 1e4) <= w4["tol"]["abs"] and any(abs(x["value"] - shown) <= x["tol"]["abs"] and x["id"] in at("l11", "screens[4].feedback.byKey") for x in w4["wrong"])
+    check("l11.s4.convention", long_run or abs(w4["answer"] - shown) <= w4["tol"]["abs"], f"FINDING 3: key {at('l11', 'screens[4].widget.answer')} takes turnover 2 a day; the course's own turnover of the eight days drawn (entry from 0) is {tov(v4):.3f}, a drag of {shown:.4f}, outside the band")
     key("l11.s6", "l11", "screens[6].widget", 1 / 1260 * 252 * 2.5)
     check("l11.s0", abs(1 - 1.0 * 252 * 5e-4 / 0.15 - 0.16) < 0.005 and abs(1 - 0.05 * 252 * 5e-4 / 0.15 - 0.96) < 0.005, "net Sharpes of rules D and M")
     rw = at("l11", "screens[9].canvas.params.rows")
@@ -654,8 +662,8 @@ def mutants():
     a = ("l3", "screens[5].widget", "screens[5].feedback")
     line("mut.l3.s5.t1", *a, 1, lambda s: rep(s, "s.fillna(0).clip(-1, 1)", "s.fillna(0)"), "no clip")
     line("mut.l3.s5.t4.floor", *a, 4, lambda s: rep(s, "np.round(s * max_units).astype(int)", "np.floor(s * max_units).astype(int)"), "rounding down with np.floor")
-    line("mut.l3.s5.t4.astype", *a, 4, lambda s: rep(s, "np.round(s * max_units).astype(int)", "(s * max_units).astype(int)"), "FINDING 1: truncating with astype(int), the mistake byKey.test-4 names ('Round, do not truncate')")
-    line("mut.l3.s5.t4.trunc", *a, 4, lambda s: rep(s, "np.round(s * max_units).astype(int)", "np.trunc(s * max_units).astype(int)"), "FINDING 1: truncating with np.trunc")
+    line("mut.l3.s5.t2.astype", *a, 2, lambda s: rep(s, "np.round(s * max_units).astype(int)", "(s * max_units).astype(int)"), "FINDING 1 (fixed: byKey.test-2 now names it): truncating with astype(int)")
+    line("mut.l3.s5.t2.trunc", *a, 2, lambda s: rep(s, "np.round(s * max_units).astype(int)", "np.trunc(s * max_units).astype(int)"), "FINDING 1 (fixed): truncating with np.trunc")
     a = ("l7", "screens[7].widget", "screens[7].feedback")
     line("mut.l7.s7.t3", *a, 3, lambda s: rep(s, "math.sqrt(abs(qty) / adv_shares)", "math.sqrt(qty / adv_shares)"), "no abs: a sale raises")
     line("mut.l7.s7.t3b", *a, 3, lambda s: rep(s, "c * sigma * math.sqrt(abs(qty) / adv_shares) * 10_000", "np.sign(qty) * c * sigma * math.sqrt(abs(qty) / adv_shares) * 10_000"), "negative impact on a sale")
@@ -691,8 +699,8 @@ def mutants():
         ("mut.l8.s7.t3", 3, H + "def test_engine_does_not_peek():\n    assert sharpe(engine(make_bars()).equity.diff().dropna() / 1e6) < 2\n\n\ndef test_engine_with_costs_does_not_peek():\n    assert sharpe(engine_with_costs(make_bars()).equity.diff().dropna() / 1e6) < 2\n", "a Sharpe threshold in place of lookahead_check"),
         ("mut.l8.s7.t5", 5, H + one + two.format(name="test_engine_with_costs_does_not_peek", eng="engine"), "the second test checks engine again"),
         ("mut.l8.s7.t7.merged", 7, H + one + "        assert lookahead_check(engine_with_costs, bars, cut)\n", "both engines in one test function"),
-        ("mut.l8.s7.t7.missing", 7, H + one, "FINDING 2: only one test function written (byKey.test-7: 'Write both test functions')"),
-        ("mut.l8.s7.t7.misnamed", 7, H + one + two.format(name="check_engine_with_costs", eng="engine_with_costs"), "FINDING 2: the second function not named test_... (byKey.test-7: 'each named test_...')"),
+        ("mut.l8.s7.t5.missing", 5, H + one, "FINDING 2 (fixed: byKey.test-5 now says write it and name it test_...): only one test function written"),
+        ("mut.l8.s7.t5.misnamed", 5, H + one + two.format(name="check_engine_with_costs", eng="engine_with_costs"), "FINDING 2 (fixed): the second function not named test_..."),
     ]
     code = "import json,sys\nsys.path.insert(0, %r)\nimport importlib.util as u\nsp=u.spec_from_file_location('c', %r); m=u.module_from_spec(sp); sp.loader.exec_module(m)\nw=m.at('l8','screens[7].widget')\nprint('FF', m.first_fail(w, open(sys.argv[1]).read()))\n" % (os.path.dirname(os.path.abspath(__file__)), os.path.abspath(__file__))
     def ff(src):
@@ -703,6 +711,9 @@ def mutants():
         mm = re.search(r"FF (\w+)", out)
         return None if not mm or mm.group(1) == "None" else int(mm.group(1))
     check("mut.l8.s7.solution", ff(w["solution"]) is None, "the model solution fails the native pytest replay")
+    check("mut.l8.s7.starter", ff(w["starter"]) is not None, "the starter passes the native pytest replay")
+    fb7 = at("l8", "screens[7].feedback.byKey")
+    check("mut.l8.s7.t5.names", "test_..." in fb7["test-5"] and "engine_with_costs" in fb7["test-5"], "byKey.test-5 does not name both the engine and the test_... name")
     for tag, n, src, why in progs:
         got = ff(src)
         check(tag, got == n, f"{why}: first fails test {got}, the line that names it is byKey.test-{n}")

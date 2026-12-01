@@ -793,6 +793,23 @@
             "compare": "equal"
           }
         ],
+        "mutants": [
+          {
+            "source": "import numpy as np\nimport pandas as pd\n\ndef target_positions(signal, max_units):\n    \"\"\"Whole shares to hold: signal times max_units, NaN as 0, capped at +/- max_units.\"\"\"\n    s = pd.Series(signal, dtype=float)\n    s = s.fillna(0)           # no signal yet: hold nothing\n    return np.round(s * max_units).astype(int)\n",
+            "test": 1,
+            "symptom": "no cap at ±1"
+          },
+          {
+            "source": "import numpy as np\nimport pandas as pd\n\ndef target_positions(signal, max_units):\n    \"\"\"Whole shares to hold: signal times max_units, NaN as 0, capped at +/- max_units.\"\"\"\n    s = pd.Series(signal, dtype=float)\n    s = s.fillna(0).clip(-1, 1)           # no signal yet: hold nothing\n    return (s * max_units).astype(int)\n",
+            "test": 2,
+            "symptom": "truncated towards zero with astype(int)"
+          },
+          {
+            "source": "import numpy as np\nimport pandas as pd\n\ndef target_positions(signal, max_units):\n    \"\"\"Whole shares to hold: signal times max_units, NaN as 0, capped at +/- max_units.\"\"\"\n    s = pd.Series(signal, dtype=float)\n    s = s.fillna(0).clip(-1, 1)           # no signal yet: hold nothing\n    return np.floor(s * max_units).astype(int)\n",
+            "test": 4,
+            "symptom": "rounded down with np.floor"
+          }
+        ],
         "how": "Check runs 6 hidden tests on short signal lists: values inside ±1, beyond it, NaN, and sizes that need rounding. The index of a Series must be kept. Lists of whole numbers are compared with ==. The first run loads NumPy and pandas, which takes about 15 seconds."
       },
       "hints": [
@@ -817,7 +834,8 @@
         "generic": "Some tests failed. Fill NaN with 0, clip to ±1, multiply by `max_units`, round to whole shares.",
         "byKey": {
           "test-1": "Check the NaN (it must become 0) and the 1.7 (it must stop at 10,000).",
-          "test-4": "0.5 × 7 = 3.5 rounds to 4 here and 0.123 × 7 = 0.861 rounds to 1. Round, do not truncate."
+          "test-2": "333.33 should be 333 shares and −666.67 should be −667: round to the nearest share. `astype(int)` alone cuts towards zero, so call `np.round` first.",
+          "test-4": "0.5 × 7 = 3.5 rounds to 4 here and 0.123 × 7 = 0.861 rounds to 1. Round to the nearest share, do not round down."
         }
       },
       "explain": {
