@@ -522,7 +522,7 @@
         "generic": "Some tests failed. Subtract $t$ from a large positive $z$, add $t$ to a large negative one, else return 0."
       },
       "explain": {
-        "text": "Every lasso solver repeats this step, one coefficient at a time, on the partial residuals. With uncorrelated z-scored features one pass is the whole answer."
+        "text": "scikit-learn's lasso solver repeats this step, one coefficient at a time, on the partial residuals. With uncorrelated z-scored features one pass is the whole answer."
       }
     },
     {
@@ -658,7 +658,7 @@
         "correct": "The ellipse touches at the corner A, so $\\beta_1 = 0$ exactly.",
         "generic": "Not quite right. Find where the outermost ellipse meets the diamond.",
         "byKey": {
-          "E1": "B lies on an edge just inside the outer ellipse, so the squared error there is larger. The touch is at the corner.",
+          "E1": "B lies on an edge outside the outer ellipse, so the squared error there is larger. The touch is at the corner.",
           "E2": "C is further from OLS. The touch is at the corner A.",
           "C2": "D is on the far side from OLS. The touch is at A."
         }
@@ -900,6 +900,13 @@
         "prelude": "import numpy as np\n\ndef make_panel(seed, n=400, p=10):\n    \"\"\"n share-months in month order, p features (z-scores), next-month return in %.\n    Only the first three features matter: 0.6, 0.4 and -0.3 per unit.\"\"\"\n    rng = np.random.default_rng(seed)\n    X = rng.standard_normal((n, p))\n    beta = np.zeros(p)\n    beta[:3] = [0.6, 0.4, -0.3]\n    y = 0.5 + X @ beta + 3.0 * rng.standard_normal(n)\n    return X, y\n",
         "starter": "import numpy as np\nfrom sklearn.linear_model import Lasso\n\ndef first_to_zero(X, y, alphas):\n    for a in alphas:\n        coef = Lasso(alpha=a, max_iter=10000).fit(X, y).coef_\n        zeros = ...   # indices where coef is 0\n        if ...:\n            return int(zeros[0])\n    return None\n",
         "solution": "import numpy as np\nfrom sklearn.linear_model import Lasso\n\ndef first_to_zero(X, y, alphas):\n    for a in alphas:\n        coef = Lasso(alpha=a, max_iter=10000).fit(X, y).coef_\n        zeros = np.flatnonzero(coef == 0)\n        if len(zeros) > 0:\n            return int(zeros[0])\n    return None\n",
+        "mutants": [
+          {
+            "source": "import numpy as np\nfrom sklearn.linear_model import Lasso\n\ndef first_to_zero(X, y, alphas):\n    coef = Lasso(alpha=alphas[0], max_iter=10000).fit(X, y).coef_\n    return int(np.argmin(np.abs(coef)))\n",
+            "symptom": "fits once at the first alpha and returns the smallest coefficient",
+            "test": 6
+          }
+        ],
         "examples": [
           {
             "setup": "X, y = make_panel(2); grid = [round(0.005 * k, 3) for k in range(1, 101)]",
@@ -931,9 +938,13 @@
           {
             "call": "first_to_zero([[1, 0], [0, 1], [-1, 0], [0, -1]], [2, 1, -2, -1], [0.1, 0.4, 0.6])",
             "expect": "1"
+          },
+          {
+            "call": "first_to_zero([[10, 0], [0, 1], [-10, 0], [0, -1]], [2, 1, -2, -1], [0.1, 0.4, 0.6])",
+            "expect": "1"
           }
         ],
-        "how": "Check runs 5 hidden tests: four on `make_panel` panels with alphas 0.005 to 0.5, and one tiny case. Each index must match exactly. The first run loads scikit-learn and NumPy, which takes 10 to 30 seconds; later runs are quick."
+        "how": "Check runs 6 hidden tests: four on `make_panel` panels with alphas 0.005 to 0.5, and two tiny cases. Each index must match exactly. The first run loads scikit-learn and NumPy, which takes 10 to 30 seconds; later runs are quick."
       },
       "hints": [
         {
@@ -954,7 +965,10 @@
       ],
       "feedback": {
         "correct": "On panel 2 feature 9 goes first; its OLS coefficient is the smallest, 0.004.",
-        "generic": "Some tests failed. Return the index of the first 0 at the smallest alpha where any coefficient is 0."
+        "generic": "Some tests failed. Return the index of the first 0 at the smallest alpha where any coefficient is 0.",
+        "byKey": {
+          "test-6": "In test 6 feature 0 starts smaller, but feature 1 reaches 0 first, at alpha 0.6. Refit at every alpha and stop at the first exact 0."
+        }
       },
       "explain": {
         "text": "On every panel here a noise feature goes first, because noise coefficients are small. In the tiny case the OLS slopes are 2 and 1, and feature 1 reaches 0 once $\\alpha \\ge 0.5$. The grid catches it at 0.6; with correlated features the order can surprise, as the next screen shows."

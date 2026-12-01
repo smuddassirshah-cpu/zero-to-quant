@@ -1000,7 +1000,7 @@
         "correct": "Calibrated $k$-NN scores Brier 0.1492 on the test loans.",
         "generic": "Some tests failed. The Brier score should come out at 0.1492.",
         "byKey": {
-          "error": "Your code stopped with an error. Set `model`, fit it, then set `probs`."
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
@@ -1028,6 +1028,18 @@
         "language": "python",
         "starter": "def reliability_bins(y, p, n_bins):\n    # bin i holds p in [i/n_bins, (i+1)/n_bins); p = 1 goes in the last bin\n    # return [(mean p, observed frequency, count), ...] for non-empty bins, rounded to 4\n    ...\n",
         "solution": "def reliability_bins(y, p, n_bins):\n    # bin i holds p in [i/n_bins, (i+1)/n_bins); p = 1 goes in the last bin\n    # return [(mean p, observed frequency, count), ...] for non-empty bins, rounded to 4\n    groups = [[] for _ in range(n_bins)]\n    for yi, pi in zip(y, p):\n        i = min(int(pi * n_bins), n_bins - 1)\n        groups[i].append((yi, pi))\n    out = []\n    for g in groups:\n        if g:\n            mean_p = sum(pi for _, pi in g) / len(g)\n            freq = sum(yi for yi, _ in g) / len(g)\n            out.append((round(mean_p, 4), round(freq, 4), len(g)))\n    return out\n",
+        "mutants": [
+          {
+            "source": "def reliability_bins(y, p, n_bins):\n    groups = [[] for _ in range(n_bins)]\n    for yi, pi in zip(y, p):\n        groups[int(pi * n_bins)].append((yi, pi))\n    out = []\n    for g in groups:\n        if g:\n            out.append((round(sum(pi for _, pi in g) / len(g), 4), round(sum(yi for yi, _ in g) / len(g), 4), len(g)))\n    return out\n",
+            "test": 2,
+            "symptom": "no cap on the bin index: p = 1 gives index n_bins, an IndexError"
+          },
+          {
+            "source": "def reliability_bins(y, p, n_bins):\n    groups = {}\n    for yi, pi in zip(y, p):\n        groups.setdefault(int(pi * n_bins), []).append((yi, pi))\n    out = []\n    for i in sorted(groups):\n        g = groups[i]\n        out.append((round(sum(pi for _, pi in g) / len(g), 4), round(sum(yi for yi, _ in g) / len(g), 4), len(g)))\n    return out\n",
+            "test": 2,
+            "symptom": "no cap with a dict of bins: p = 1 gets a bin of its own"
+          }
+        ],
         "prelude": "import numpy as np\nrng = np.random.default_rng(21)\nn = 2000\nlev = np.round(rng.uniform(0.5, 7.5, n), 2)\ncover = np.round(np.clip(rng.gamma(3.0, 1.3, n), 0.2, 12), 2)\nsize = np.round(rng.normal(0, 1, n), 2)\nz = -2.0 + 0.6 * lev - 0.55 * cover\ndefault = (rng.uniform(0, 1, n) < 1 / (1 + np.exp(-z))).astype(int)\nX = np.column_stack([lev, cover])\nX_train, y_train, X_test = X[:1000], default[:1000], X[1000:]\ny_test = [int(v) for v in default[1000:]]\np_logit = [round(float(v), 4) for v in 1 / (1 + np.exp(-(-2.161 + 0.647 * lev[1000:] - 0.605 * cover[1000:])))]\n",
         "examples": [
           {
@@ -1081,7 +1093,8 @@
         "correct": "Five bins reproduce the table you filled: (0.0695, 0.0866, 589) first.",
         "generic": "Some tests failed. The first 5-bin entry on the test loans should be (0.0695, 0.0866, 589).",
         "byKey": {
-          "error": "Your code stopped with an error. Check the bin index for $p = 1$."
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line.",
+          "test-2": "Test 2 has a prediction of exactly 1. It belongs in the last bin: cap the bin index at `n_bins - 1`."
         }
       },
       "explain": {
@@ -1168,7 +1181,7 @@
         "correct": "The logistic model's ECE in 5 bins is 0.023787.",
         "generic": "Some tests failed. `brier([1, 0, 0, 0], [0.9, 0.2, 0.6, 0.1])` should be 0.105.",
         "byKey": {
-          "error": "Your code stopped with an error. Both functions need a `return`."
+          "error": "Your code did not load, so no test ran. Look for a missing bracket, quote, colon or indent, or a line outside the function that fails; the error below the editor names the line."
         }
       },
       "explain": {
