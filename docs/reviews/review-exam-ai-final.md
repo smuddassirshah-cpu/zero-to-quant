@@ -98,3 +98,52 @@ Graded keys I believe are wrong: **none.** All 67 numeric and choice keys, every
 ## Fix order
 
 Errors first (the five, none needs engine work), then the tests of `f-patch-heads` and `f-gap-report` and the feedback of `f-ce-bits`, then the brace in `f-tiny-budget`, then the freshness set: at minimum replace `f-chatbot-sum`, `f-critique-note` and `f-gap-noise` with new figures, and decide whether the declared twins stay in a final at all. The keys and the number script need no change.
+
+## Fix pass
+
+Author: fix agent, branch `fix-exam-ai-final`. All edits go through `make_exam.py` and `code_items.py` (rerun; the diff touches only the items named below, the skills map and `models`), with `check_numbers.py` updated as route B. Counts: 33 fixed, 4 needing no change (N1, N4, N5, N6), 2 engine parts declined (W21, W22). Graded keys changed in kept items: `f-tiny-budget` 479472, 2.357, 1.902, 0.8706 to 747776, 65536, 1.842, 0.8706; `f-five-tries` 0.6723, 0.4611 to 0.19, 0.362 (choice key unchanged); `f-gap-noise` 0.0227, 0.0945, `some` to 0.44, 0.0827, 1315; `f-blend-signals` part 3 `blend` to `test`. Eleven items are new under new ids (below), so their keys are new.
+
+Errors
+- f-chatbot-sum: replaced by `f-chatbot-units`, a bytes-against-bits slip found by an estimate (1.5 GB over 100 Mbit/s is 120 s, not 15). A distractor carries a worked figure too, and the correct option is not the longest.
+- f-dirt-loop feedback: the item is replaced by `f-restore-loop` (a moderation agent that restores and re-removes a post). Part 1 now solves for the charge that matches H (0.71); the feedback says the change reward leaves the loop 0.5263, far below 1.9. No "cancel or worse" and no lowered-discount distractor.
+- f-five-tries floor: the item now gives per-task chances (0.9, 0.5, 0.3, 0.1, 0.1 and five at 0), asks the one-try rate (0.19) and the five-try share (0.3620), then the test. No bound is claimed.
+- f-gap-noise figures: new figures (0.58, 0.69, 0.83 on 500), the share (0.44), its error (0.0827) and a new planning part, the examples for a half-width of 0.1 (1,315).
+- f-critique-note figures and threats: a new paper, *QuickMix*, 63.4% to 64.5% on 760 of 800 questions, with threats the courses do not list: a metric changed between the runs and questions removed after the results. Model answer and rubric rewritten.
+
+Warnings
+- f-move-pairs: replaced by `f-pair-gain`: a unigram and a bigram model counted on buy and sell pairs; the loss drop is the mutual information of neighbours (joins `makemore` and `info`).
+- f-shifted-text: replaced by `f-mixed-model`, the reviewer's mixture: the loss of the average of two models (1.5234), its KL (0.0379) and the convexity bound.
+- f-ce-bits overlaps: replaced by `f-entropy-bonus`: the entropy of a softmax policy in bits and its gradient, stable at logits of 1000 (joins `info`, `rl`, `backprop`, `ml-int`). Names checked against the lessons (fresh-check named `entropy_bits` in `info` l2, so the functions are `entropy_from_logits` and `entropy_from_logits_grad`).
+- f-ce-bits feedback: moot with the new item; its byKey lines name the slip each mutant makes (log of an underflowed chance, the missing $+H$, sign and units), and the question asks for the formula, not a numerical gradient.
+- f-bf16-steps: replaced by `f-bf16-moment`, the reviewer's second option: Adam's running average of $g^2$ frozen in bf16 (288 steps in float32 to pass 1.25; stuck at 1 in bf16; moves only for $g^2 > 4.90625$).
+- f-tiny-budget brace: fixed; every figure with a thousands mark is inside `$...$`.
+- f-tiny-budget positions: the stem says positions are a learned table and the head is untied.
+- f-tiny-budget parts 1 and 2: replaced by a count with shared keys and values and an untied head (747,776) and the cache they shrink (65,536). The fit parts stay.
+- f-ablation-table: replaced by `f-answered-only`: two classifiers scored only on the photos each answers, a reversal by mix (7.9 points one way, 2.6 the other on the test set's mix). Not the interaction setup of `ai-papers` l3.
+- f-memory-horizon: replaced by `f-gate-bias`: the largest gate bias that keeps 1% of the gradient over 100 steps ($-3.0549$) and the gate it gives on a space (0.9500).
+- f-replay-order: replaced by `f-max-bias`: the upward bias of a max over noisy action values, by enumeration (0.25, then 0.35 as a target), and the double-estimate fix; joins the best-of-k idea of `ai-papers`.
+- f-serve-or-train part 3: now says "serves the same $4.2 \times 10^{11}$ tokens as in part 2".
+- f-gap-report reuse: replaced by `f-league-table`, the reviewer's league: `se_cluster` is a helper; the learner writes `z_line(m)` (Bonferroni) and `league(...)` with verdicts for four models.
+- f-gap-report tests: 24 questions in 6 passages of unequal size with ids out of order; a positive gap that clears 1.96 but not the line for four, a negative gap inside its interval, a clear "worse"; every test that a recorded mutant fails first has a byKey line (10 mutants, tests 1 to 8).
+- f-patch-heads share test: moot; `share` is a helper now (its example is the asymmetric `share(1.0, 5.0, -1.0)`).
+- f-patch-heads reuse: replaced by `f-two-paths`: the total, direct and via-`h2` shares of `h1` by freezing `h2`; tests on two more prompt pairs with other good and bad tokens catch globals and hard-coded tokens.
+- f-dirt-loop part 1: gone with the item (see the errors).
+- f-five-tries repeats: the heterogeneity is now the question. It still shares the release line with retries of `topic-3.6`, so it is declared as one of the four shared setups.
+- f-blend-signals: part 3 gives the 60-month standard error (0.0129); the key is now "test the blend out of sample", and the cost claim is gone.
+- Option lengths: the correct option is now the longest in 3 of 15 choice widgets; `check_numbers.py` asserts between an eighth and a third.
+- Mock file and strand: the `models` line now reads as a sentence after "Models". The rest is engine work (strand field, Review filter, census line); declined here, as another agent is adding the strand field and this pass adds no fields.
+- Freshness: content fixed. Four items now share a setup and method with a course item or topic exam (`f-never-stops`, `f-conv-days`, `f-late-noise`, `f-five-tries`), declared in the report with the borderline ones. The engine rule is declined here (engine work).
+
+Notes
+- f-never-stops: kept, as the review allows; declared as a shared setup. Two distractors lengthened.
+- f-ce-bits `how` count: moot; the new `how` counts its seven tests correctly.
+- f-bf16-steps explain: moot with the new item.
+- f-conv-days: no change; declared as a shared setup.
+- f-late-noise: no change; declared as a shared setup.
+- f-serve-or-train advisory: no change (stock phrase).
+- f-tool-router explain: "Only 5 of 8 requests rank the right tool first, so more than one in three starts with the wrong tool".
+- f-before-cutoff key: "Earlier questions leaked into its training data; trust the later half", and the feedback calls 64% the uncontaminated estimate.
+- f-three-in-two: the key says "a 2-dimensional subspace", the `random` why says the subspace is set by the data's variance, and the feedback says any plane minimises the error here.
+- Report census: the report now says "mock 19 (mock versions included)".
+
+Checks after the pass: validator 0 errors; voice scan 0 and 0; `check_numbers.py` exit 0 through the runner and strict (1,315 checks, 0 uncovered); fresh-check 0 hits (1 stock-phrase advisory); `--cross-numbers 3` read, coincidences of common constants only; same-course reuse 0 errors; grade-all `--code --strict-feedback --timing` 0 failures, no case over a third of its limit; playthrough green with and without `--mobile`.

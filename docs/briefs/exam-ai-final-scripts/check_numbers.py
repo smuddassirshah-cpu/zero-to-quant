@@ -127,13 +127,13 @@ def net3(a, b, c):
     return out
 
 
-cands = {'one': (1, -2, F(-1, 2)), 'any': (1, 0, F(-1, 2)), 'two': (0, 1, F(-1, 2)), 'none': (-1, 0, F(1, 2))}
+cands = {'one': (1, -2, F(-1, 2)), 'any': (1, 0, F(-1, 4)), 'two': (0, 1, F(-1, 2)), 'none': (-1, 0, F(1, 2))}
 want = {'one': lambda s_: s_ == 1, 'any': lambda s_: s_ >= 1, 'two': lambda s_: s_ >= 2, 'none': lambda s_: s_ == 0}
 for k_, wts in cands.items():
     ex._rec(all(o == int(want[k_](s_)) for s_, o in net3(*wts)), f'f-one-of-three: weights "{k_}" fire exactly as its line says', '')
 ex._rec(correct_ids(iid) == ['one'], 'f-one-of-three: the key is the exactly-one weights', '')
 ex._rec(1 - 2 - F(1, 2) == F(-3, 2) and 1 - F(1, 2) == F(1, 2), 'f-one-of-three: sums 0.5 with one input on, -1.5 with two or three', '')
-for v in (0.5, 1.5, -2, -0.5, 0, 2, 3):
+for v in (0.5, 1.5, -2, -0.5, -0.25, 0, 2, 3):
     say(iid, None, v)
 
 iid = 'f-calibrate-digits'
@@ -176,55 +176,51 @@ say(iid, 'feedback.generic', 1, 2)
 for v in (1, round(H0, 4), round(H1, 4)):
     say(iid, 'explain.text', v)
 
-iid = 'f-move-pairs'
-alpha = ['U', 'D', '.']
-cnt = {}
-for wd in ('UDD', 'UD', 'DUU'):
-    s = '.' + wd + '.'
-    for k in range(len(s) - 1):
-        cnt[s[k:k + 2]] = cnt.get(s[k:k + 2], 0) + 1
-
-
-def p_sm(x, y):
-    row = sum(cnt.get(x + z, 0) for z in alpha)
-    return F(cnt.get(x + y, 0) + 1, row + 3)
-
-
-ex._rec(sum(cnt.get('D' + z, 0) for z in alpha) == 4 and cnt['DU'] == 1 and cnt['DD'] == 1 and cnt['D.'] == 2,
-        'f-move-pairs: after D come D once, U once and . twice', str(cnt))
-key(iid, p_sm('D', 'U'), 0, 4)
-wrong(iid, 'raw', F(cnt['DU'], 4), 0)
-wrong(iid, 'plusone', F(cnt['DU'] + 1, 4 + 1), 0)
-seq = '.DDU.'
-ch = [p_sm(seq[k], seq[k + 1]) for k in range(4)]
-ex._rec(ch == [F(1, 3), F(2, 7), F(2, 7), F(2, 7)], 'f-move-pairs: the four smoothed chances are 1/3, 2/7, 2/7, 2/7', str(ch))
-bits = [-math.log2(float(c)) for c in ch]
-mb = sum(bits) / 4
-key(iid, mb, 1, 4)
-wrong(iid, 'nats', mb * LN2, 1, 4)
-wrong(iid, 'sum', sum(bits), 1, 4)
-ppl = 2 ** mb
-key(iid, ppl, 2, 3)
-wrong(iid, 'e', math.exp(mb), 2, 3)
-ex._rec(ppl > 3, 'f-move-pairs: the perplexity is above 3, worse than a blind guess among 3 symbols', '')
-shown(iid, lambda b: 2 ** b, (round(mb, 5),), part=2, exact=(mb,))
-say(iid, 'prose', 1)
-say(iid, 'prose', 3)
-for v in (1, 4, 3, round(float(p_sm('D', 'U')), 4)):
-    say(iid, 'feedback.correct', v, 0)
-say(iid, 'feedback.byKey.raw', '1/4', 0)
-say(iid, 'feedback.byKey.plusone', 3, 0)
-say(iid, 'feedback.byKey.plusone', 1, 0)
-say(iid, 'question', 4, 1)
-for v in ('\\tfrac13', '\\tfrac27', round(bits[0], 4), round(bits[1], 4), round(mb, 4)):
-    say(iid, 'feedback.correct', v, 1)
-say(iid, 'feedback.byKey.sum', 4, 1)
-say(iid, 'feedback.correct', round(mb, 5), 2)
-say(iid, 'feedback.correct', round(ppl, 3), 2)
-say(iid, 'feedback.byKey.e', 2, 2)
-say(iid, 'feedback.generic', 2, 2)
-say(iid, 'explain.text', round(ppl, 3))
-say(iid, 'explain.text', 3)
+iid = 'f-pair-gain'
+# a log of 81 trades with exactly the stated pair counts, then both models fit by counting and scored trade by trade
+log = 'B' + 'B' * 36 + 'S' + 'S' * 20 + 'B' + 'SB' * 11
+prs = [log[k:k + 2] for k in range(len(log) - 1)]
+cntp = {k: prs.count(k) for k in ('BB', 'BS', 'SB', 'SS')}
+ex._rec(len(log) == 81 and len(prs) == 80 and cntp == {'BB': 36, 'BS': 12, 'SB': 12, 'SS': 20}, 'f-pair-gain: a log of 81 trades gives the stated 80 pairs', str(cntp))
+uni = {y: F(sum(1 for q in prs if q[1] == y), 80) for y in 'BS'}
+big = {q: F(cntp[q], sum(cntp[q[0] + z] for z in 'BS')) for q in cntp}
+ex._rec(uni == {'B': F(3, 5), 'S': F(2, 5)} and big == {'BB': F(3, 4), 'BS': F(1, 4), 'SB': F(3, 8), 'SS': F(5, 8)}, 'f-pair-gain: the counted chances are 0.6, 0.4 and 0.75, 0.25, 0.375, 0.625', '')
+Lu = sum(-math.log2(float(uni[q[1]])) for q in prs) / 80
+Lb_ = sum(-math.log2(float(big[q])) for q in prs) / 80
+key(iid, Lu, 0, 4)
+wrong(iid, 'nats', Lu * LN2, 0, 4)
+wrong(iid, 'even', 1, 0)
+key(iid, Lb_, 1, 4)
+hB, hS = H2([F(3, 4), F(1, 4)]), H2([F(3, 8), F(5, 8)])
+wrong(iid, 'rowavg', (hB + hS) / 2, 1, 4)
+Hj_ = H2([F(c, 80) for c in cntp.values()])
+wrong(iid, 'joint', Hj_, 1, 4)
+shown(iid, lambda a, b: 0.6 * a + 0.4 * b, (round(hB, 4), round(hS, 4)), part=1, exact=(hB, hS))
+mi_b = sum(float(F(cntp[q], 80)) * math.log2(float(F(cntp[q], 80) / (F(sum(cntp[q[0] + z] for z in 'BS'), 80) * uni[q[1]]))) for q in cntp)
+ex._rec(abs((Lu - Lb_) - mi_b) < 1e-12, 'f-pair-gain: the drop equals I(X_t; X_t+1), summed cell by cell', f'{Lu - Lb_} {mi_b}')
+ex._rec(correct_ids(iid, 2) == ['mi'], 'f-pair-gain: the key is the mutual information', '')
+bias_b = (2 - 1) * (2 - 1) / (2 * 80 * LN2)
+ex._rec(round(bias_b, 3) == 0.009 and bias_b < (Lu - Lb_) / 10, 'f-pair-gain: the plug-in bias, about 0.009 bits, is far below the drop', '')
+for v_ in (81, 80, 36, 12, 20):
+    say(iid, 'prose', v_)
+say(iid, 'question', 80)
+say(iid, 'question', 1, 2)
+say(iid, 'question', 2, 2)
+for v_ in (80, 48, 32, 0.6, 0.4, round(Lu, 4)):
+    say(iid, 'feedback.correct', v_, 0)
+say(iid, 'feedback.byKey.even', 48, 0)
+say(iid, 'feedback.byKey.even', 80, 0)
+for v_ in (0.75, 0.25, 0.375, 0.625, round(hB, 4), round(hS, 4), 48, 32, round(Lb_, 4)):
+    say(iid, 'feedback.correct', v_, 1)
+say(iid, 'feedback.byKey.rowavg', 48, 1)
+say(iid, 'feedback.byKey.rowavg', 32, 1)
+say(iid, 'question', 80, 1)
+say(iid, 'widget.options', round(Hj_, 4), 2)
+say(iid, 'widget.options', 0.009, 2)
+say(iid, 'widget.options', 80, 2)
+say(iid, 'widget.options', 2, 2)
+say(iid, 'feedback.correct', round(Lu - Lb_, 3), 2)
+say(iid, 'feedback.correct', 1, 2)
 
 iid = 'f-two-tanh'
 
@@ -266,46 +262,66 @@ for v in (round(g_bug, 4), round(cd, 4), round(abs(g_bug - cd), 4), round(rel, 4
 say(iid, 'explain.text', round(a_ ** 2, 4))
 say(iid, 'explain.text', 1)
 
-iid = 'f-shifted-text'
-pp, qq = [F(5, 10), F(3, 10), F(2, 10)], [F(1, 4), F(1, 4), F(1, 2)]
-CE = sum(float(a) * -math.log2(float(b)) for a, b in zip(pp, qq))
-ex._rec(abs(CE - 1.8) < 1e-12, 'f-shifted-text: the loss is exactly 1 + 0.6 + 0.2 = 1.8 bits', '')
-Hp = H2(pp)
-KL = sum(float(a) * math.log2(float(a / b)) for a, b in zip(pp, qq))
-ex._rec(abs(CE - Hp - KL) < 1e-12, 'f-shifted-text: loss = entropy + KL', '')
-key(iid, CE, 0, 4)
-wrong(iid, 'entropy', Hp, 0, 4)
-wrong(iid, 'swap', sum(float(b) * -math.log2(float(a)) for a, b in zip(pp, qq)), 0, 4)
-key(iid, KL, 1, 4)
-wrong(iid, 'reverse', sum(float(b) * math.log2(float(b / a)) for a, b in zip(pp, qq)), 1, 4)
-for v in (0.25, 0.5, 0.3, 0.2):
-    say(iid, 'prose', v)
-for v in (0.5, 4, 0.3, 0.2, 2, 1, 0.6, 1.8):
-    say(iid, 'feedback.correct', v, 0)
-for v in (0.5, 0.3, 0.2):
-    say(iid, 'feedback.byKey.swap', v, 0)
-for v in (round(Hp, 4), 1.8, round(KL, 4)):
-    say(iid, 'feedback.correct', v, 1)
-for v in (1.8, round(Hp, 4), round(KL, 4)):
-    say(iid, 'explain.text', v)
+iid = 'f-mixed-model'
+pf = [F(1, 2), F(3, 10), F(1, 5)]
+m1 = [F(1, 4), F(1, 4), F(1, 2)]
+m2 = [F(3, 5), F(3, 10), F(1, 10)]
+mm = [(a + b) / 2 for a, b in zip(m1, m2)]
+ex._rec(mm == [F(17, 40), F(11, 40), F(3, 10)], 'f-mixed-model: the averaged chances are 0.425, 0.275 and 0.3', '')
 
-iid = 'f-chatbot-sum'
-good = F(2400) * F(105, 100) ** 3
-simple = 2400 + 3 * F(5, 100) * 2400
-ex._rec(good == F(277830, 100) and simple == 2760 and good - simple == F(1830, 100), 'f-chatbot-sum: compound £2,778.30, simple £2,760, a gap of £18.30', '')
-ex._rec(correct_ids(iid) == ['check'], 'f-chatbot-sum: the key recomputes the sum', '')
-for v in (2400, 3, 5, 2760):
-    say(iid, 'prose', v)
-for v in (2400, 1.05, 2778.30, 5):
-    say(iid, 'feedback.correct', v)
-say(iid, 'widget.options', 18.30)
-say(iid, 'widget.options', 2778.30)
+
+def ce_loop(p_, q_):
+    s = 0.0
+    for a, b in zip(p_, q_):
+        s += float(a) * -math.log(float(b)) / LN2
+    return s
+
+
+c1_, c2_, cm_ = ce_loop(pf, m1), ce_loop(pf, m2), ce_loop(pf, mm)
+ex._rec(abs(c1_ - 1.8) < 1e-12, 'f-mixed-model: the prose model loses exactly 1.8 bits', '')
+key(iid, cm_, 0, 4)
+wrong(iid, 'avgloss', (c1_ + c2_) / 2, 0, 4)
+wrong(iid, 'nats', cm_ * LN2, 0, 4)
+hp_ = H2(pf)
+key(iid, cm_ - hp_, 1, 4)
+wrong(iid, 'entropy', hp_, 1, 4)
+wrong(iid, 'first', c1_ - hp_, 1, 4)
+shown(iid, lambda a, b: a - b, (round(cm_, 4), round(hp_, 4)), part=1, exact=(cm_, hp_))
+ex._rec(cm_ < min(c1_, c2_) and cm_ <= (c1_ + c2_) / 2, 'f-mixed-model: here the average beats both models', '')
+rng = np.random.default_rng(5)
+worst = -1.0
+for _ in range(20000):
+    a_, b_, c_ = (rng.dirichlet(np.ones(3)) for _ in range(3))
+    worst = max(worst, ce_loop(a_, (b_ + c_) / 2) - (ce_loop(a_, b_) + ce_loop(a_, c_)) / 2)
+ex._rec(worst <= 1e-12, 'f-mixed-model: on 20,000 random feeds and pairs the mixture never loses more than the mean of the two', str(worst))
+ex._rec(ce_loop(pf, [(a + b) / 2 for a, b in zip(pf, m2)]) > hp_, 'f-mixed-model: mixing a wrong model into an exact one adds loss', '')
+ex._rec(correct_ids(iid, 2) == ['mean'], 'f-mixed-model: the key is the bound by the mean of the two losses', '')
+for v_ in (0.5, 0.3, 0.2, 0.25, 0.6, 0.1, 1.8, round(c2_, 4)):
+    say(iid, 'prose', v_)
+for v_ in (0.425, 0.275, 0.3, 0.5, 0.2, round(cm_, 4)):
+    say(iid, 'feedback.correct', v_, 0)
+for v_ in (round(hp_, 4), round(cm_, 4), round(cm_ - hp_, 4)):
+    say(iid, 'feedback.correct', v_, 1)
+for v_ in (round(cm_, 4), round(c2_, 4), round((c1_ + c2_) / 2, 4)):
+    say(iid, 'widget.options', v_, 2)
+
+iid = 'f-chatbot-units'
+mbit = F(15, 10) * 1000 * 8
+ex._rec(mbit == 12000 and mbit / 100 == 120 and F(1500, 100) == 15 and (mbit / 100) / 15 == 8, 'f-chatbot-units: 1.5 GB is 12,000 megabits, 120 s at 100 a second; the chatbot took 15 s, 8 times too little', '')
+ex._rec(correct_ids(iid) == ['check'], 'f-chatbot-units: the key is the estimate', '')
+for v_ in (1.5, 100, 15, 8):
+    say(iid, 'prose', v_)
+for v_ in (1.5, 12000, 120, 1500, 100, 15, 8):
+    say(iid, 'widget.options', v_)
+for v_ in (1.5, 8, 12, 12000, 100, 120):
+    say(iid, 'feedback.correct', v_)
+say(iid, 'explain.text', 8)
 
 iid = 'f-never-stops'
 ex._rec(correct_ids(iid) == ['mask'], 'f-never-stops: the key blames the mask on the end marker', '')
 
 # ======================================================================= Paper B
-iid = 'f-bf16-steps'
+iid = 'f-bf16-moment'
 
 
 def to_bf16(x):
@@ -318,40 +334,69 @@ def to_bf16(x):
     return float(np.array([upper << 16], dtype=np.uint32).view(np.float32)[0])
 
 
-ex._rec(to_bf16(1.5) == 1.5 and to_bf16(1.0 + 2 ** -7) == 1.0 + 2 ** -7 and to_bf16(1.0 + 2 ** -8) == 1.0, 'f-bf16-steps: bf16 numbers in [1, 2) are 2^-7 apart', '')
-wb = F(3, 2)
-for _ in range(10):
-    wb = F(to_bf16(float(wb - F(2, 1000))))
-key(iid, wb, 0)
-wrong(iid, 'exact', F(3, 2) - 10 * F(2, 1000), 0)
-wrong(iid, 'onegrid', F(3, 2) - F(1, 128), 0)
-wm = F(3, 2) - 10 * F(2, 1000)
-used = to_bf16(float(wm))
-key(iid, used, 1)
-ex._rec(used == 1.4765625 and abs(1.48 - 1.4765625) < abs(1.484375 - 1.48), 'f-bf16-steps: 1.48 rounds to 1.4765625, not 1.484375', '')
-wrong(iid, 'stuck', 1.5, 1)
-wrong(iid, 'exact', wm, 1)
-lost = [k for k in range(1, 2000) if to_bf16(1.5 - k * 2 ** -16) == 1.5]
-ex._rec(max(lost) * 2 ** -16 == 2 ** -8, 'f-bf16-steps: the largest lost step is 2^-8 (a tie, rounded to the even 1.5)', '')
-key(iid, 1000 * max(lost) * 2 ** -16, 2, 3)
-wrong(iid, 'gap', 1000 * 2 ** -7, 2, 3)
-for v_ in (0.002, 1.5, 1, 2, 0.0078125):
+ex._rec(to_bf16(1.5) == 1.5 and to_bf16(1.0 + 2 ** -7) == 1.0 + 2 ** -7 and to_bf16(1.0 + 2 ** -8) == 1.0, 'f-bf16-moment: bf16 numbers in [1, 2) are 2^-7 apart, a tie at 1 goes to 1', '')
+vF = F(1)
+for t_ in range(1, 400):
+    vF = F(999, 1000) * vF + F(1, 1000) * 2
+    if t_ in (1, 2, 50):
+        ex._rec(vF == 2 - F(999, 1000) ** t_, f'f-bf16-moment: after {t_} steps v = 2 - 0.999^t exactly', '')
+    if vF > F(5, 4):
+        break
+key(iid, t_, 0)
+wrong(iid, 'floor', t_ - 1, 0)
+wrong(iid, 'linear', F(1, 4) / F(1, 1000), 0)
+shown(iid, lambda r: math.ceil(r), (round(math.log(0.75) / math.log(0.999), 2),), part=0, exact=(math.log(0.75) / math.log(0.999),))
+v287 = 2 - 0.999 ** (t_ - 1)
+ex._rec(v287 < 1.25, 'f-bf16-moment: one step earlier v is still below 1.25', '')
+vb_ = 1.0
+for _ in range(1000):
+    vb_ = to_bf16(0.999 * vb_ + 0.001 * 2.0)
+key(iid, vb_, 1)
+wrong(iid, 'exact', round(2 - float(F(999, 1000) ** 1000), 4), 1)
+wrong(iid, 'onegrid', 1 + 2 ** -7, 1)
+lo_g, hi_g = 1.0, 20.0
+for _ in range(200):
+    mid = (lo_g + hi_g) / 2
+    if to_bf16(0.999 + 0.001 * mid) > 1.0:
+        hi_g = mid
+    else:
+        lo_g = mid
+# to_bf16 rounds to float32 first, which can shift the threshold by one float32 spacing near 1 (1.2e-7), over 0.001
+ex._rec(4.90625 <= hi_g < 4.90625 + 1.2e-4, 'f-bf16-moment: by bisection on the rounding, v first moves for g^2 just above 4.90625', str(hi_g))
+ex._rec(1 + F(1, 1000) * (F(157, 32) - 1) == 1 + F(1, 256), 'f-bf16-moment: at g^2 = 4.90625 the change is exactly half the gap, a tie', '')
+key(iid, 4.90625, 2)
+wrong(iid, 'fullgap', 1 + F(1, 128) / F(1, 1000), 2)
+wrong(iid, 'nominus', F(1, 256) / F(1, 1000), 2)
+ex._rec(correct_ids(iid, 3) == ['stale'], 'f-bf16-moment: the key is the stale running average', '')
+for v_ in (0.999, 0.001, 1, 2, 0.0078125):
     say(iid, 'prose', v_)
-say(iid, 'question', 10, 0)
-for v_ in (1.5, 0.002, 1.498, 1.4921875):
+for v_ in (2, 0.999, 1.25):
+    say(iid, 'question', v_, 0)
+for v_ in (0.999, 0.75, round(math.log(0.75) / math.log(0.999), 2), t_):
     say(iid, 'feedback.correct', v_, 0)
-say(iid, 'feedback.byKey.onegrid', 0.002, 0)
-say(iid, 'question', 10, 1)
-for v_ in (1.5, 10, 0.002, 1.48, 1.4765625, 1.484375):
+say(iid, 'feedback.generic', 2, 0)
+say(iid, 'feedback.generic', 0.999, 0)
+say(iid, 'feedback.generic', 1.25, 0)
+say(iid, 'feedback.byKey.floor', t_ - 1, 0)
+say(iid, 'feedback.byKey.floor', round(v287, 5), 0)
+say(iid, 'feedback.byKey.linear', 0.001, 0)
+say(iid, 'feedback.byKey.linear', 0.999, 0)
+say(iid, 'feedback.byKey.linear', 2, 0)
+say(iid, 'question', 1000, 1)
+for v_ in (0.999, 0.002, 1.001, 1, 1.0078125):
     say(iid, 'feedback.correct', v_, 1)
-say(iid, 'feedback.generic', 10, 1)
-say(iid, 'feedback.byKey.exact', 1.48, 1)
-say(iid, 'question', 1.5, 2)
-say(iid, 'question', '10^{-3}', 2)
-say(iid, 'feedback.correct', 0.00390625, 2)
-say(iid, 'feedback.correct', 1.5, 2)
-say(iid, 'feedback.generic', 1.5, 2)
-say(iid, 'feedback.byKey.gap', 0.0078125, 2)
+say(iid, 'feedback.byKey.onegrid', 0.001, 1)
+say(iid, 'question', 1, 2)
+for v_ in (0.001, 1, 0.00390625, 3.90625, 4.90625):
+    say(iid, 'feedback.correct', v_, 2)
+say(iid, 'feedback.byKey.fullgap', 0.0078125, 2)
+say(iid, 'feedback.byKey.nominus', 0.001, 2)
+say(iid, 'feedback.byKey.nominus', 1, 2)
+say(iid, 'widget.options', 0.999, 3)
+for v_ in (1, 2):
+    say(iid, 'feedback.correct', v_, 3)
+say(iid, 'explain.text', 0.999)
+say(iid, 'explain.text', 1)
 
 iid = 'f-conv-days'
 
@@ -398,21 +443,23 @@ say(iid, 'feedback.byKey.onechan', 3, 2)
 say(iid, 'explain.text', wA)
 
 iid = 'f-tiny-budget'
-V, T, d, Lb = 80, 128, 112, 3
-arrays = {'qkv_w': d * 3 * d, 'qkv_b': 3 * d, 'proj_w': d * d, 'proj_b': d, 'fc_w': d * 4 * d, 'fc_b': 4 * d,
-          'out_w': 4 * d * d, 'out_b': d, 'ln1': 2 * d, 'ln2': 2 * d}
+V, T, d, Lb, hk = 96, 256, 128, 4, 32
+arrays = {'q_w': d * d, 'k_w': d * hk, 'v_w': d * hk, 'o_w': d * d, 'fc_w': d * 4 * d, 'out_w': 4 * d * d, 'ln1': 2 * d, 'ln2': 2 * d}
 blk = sum(arrays.values())
-ex._rec(blk == 12 * d * d + 13 * d == 151984, 'f-tiny-budget: one block holds 151,984 numbers, array by array', str(blk))
-N = Lb * blk + V * d + T * d + 2 * d
+ex._rec(blk == 172544, 'f-tiny-budget: one block holds 172,544 numbers, array by array', str(blk))
+att_ = arrays['q_w'] + arrays['k_w'] + arrays['v_w'] + arrays['o_w']
+mlp_ = arrays['fc_w'] + arrays['out_w']
+N = Lb * blk + V * d + T * d + 2 * d + V * d
 key(iid, N, 0)
-wrong(iid, 'untied', N + V * d, 0)
-wrong(iid, 'rule', 12 * Lb * d * d, 0)
-wrong(iid, 'noemb', Lb * blk + 2 * d, 0)
-D = 2000 * 32 * 128
-Cf = F(6 * N * D, 10 ** 13)
-key(iid, Cf, 1, 3)
-wrong(iid, 'fwd', F(2 * N * D, 10 ** 13), 1, 3)
-wrong(iid, 'nowin', F(6 * N * 2000 * 32, 10 ** 13), 1, 4)
+full_kv = dict(arrays, k_w=d * d, v_w=d * d)
+wrong(iid, 'fullkv', Lb * sum(full_kv.values()) + V * d + T * d + 2 * d + V * d, 0)
+wrong(iid, 'tied', N - V * d, 0)
+wrong(iid, 'noemb', Lb * blk + 2 * d + V * d, 0)
+cache_ = sum(hk + hk for _ in range(Lb) for _ in range(T))
+key(iid, cache_, 1)
+wrong(iid, 'fullheads', sum(d + d for _ in range(Lb) for _ in range(T)), 1)
+wrong(iid, 'keysonly', sum(hk for _ in range(Lb) for _ in range(T)), 1)
+ex._rec(F(cache_, sum(d + d for _ in range(Lb) for _ in range(T))) == F(1, 4), 'f-tiny-budget: the shared cache is a quarter of full heads', '')
 Lpred = 1.2 + 9.6 * math.exp(-0.2 * math.log(N))
 key(iid, Lpred, 2, 3)
 wrong(iid, 'noE', Lpred - 1.2, 2, 3)
@@ -421,76 +468,67 @@ fac = math.exp(-0.2 * LN2)
 key(iid, fac, 3, 4)
 wrong(iid, 'up', 1 / fac, 3, 4)
 wrong(iid, 'half', 0.5, 3)
-for v_ in (80, 128, 112, 3, 4):
+for v_ in (96, 256, 128, 4, 32):
     say(iid, 'prose', v_)
-for v_ in (blk, Lb * blk, (V + T) * d, 80, 128, 112, 224, N, 12, 13):
+for v_ in (2, 32, att_, 8, mlp_, 4, 4 * d, blk, Lb * blk, 96, 256, 128, (V + T) * d, 2 * d, V * d, N):
     say(iid, 'feedback.correct', v_, 0)
-for v_ in (4, 8, 5):
-    say(iid, 'feedback.generic', v_, 0)
-say(iid, 'feedback.byKey.rule', 12, 0)
-for v_ in (80, 128, 112):
+say(iid, 'feedback.generic', 32, 0)
+for v_ in (32, 128):
+    say(iid, 'feedback.byKey.fullkv', v_, 0)
+for v_ in (96, 128):
+    say(iid, 'feedback.byKey.tied', v_, 0)
+for v_ in (96, 256, 128):
     say(iid, 'feedback.byKey.noemb', v_, 0)
-for v_ in (2000, 32, 128, 6, '10^{13}'):
-    say(iid, 'question', v_, 1)
-for v_ in (2000, 32, 128, D, round(float(Cf), 3)):
+say(iid, 'question', 256, 1)
+for v_ in (32, 4, 256, 64, cache_):
     say(iid, 'feedback.correct', v_, 1)
-say(iid, 'feedback.correct', f'{float(Cf) / 1:.3f} \\times 10^{{13}}', 1)
-say(iid, 'feedback.generic', 6, 1)
-say(iid, 'feedback.byKey.fwd', 2, 1)
-say(iid, 'feedback.byKey.nowin', 128, 1)
+say(iid, 'feedback.byKey.fullheads', 32, 1)
+say(iid, 'feedback.byKey.fullheads', 128, 1)
 for v_ in (20, 1.2, 9.6, -0.2):
     say(iid, 'question', v_, 2)
 for v_ in (0.2, round(N ** 0.2, 3), 1.2, 9.6, round(Lpred, 3)):
     say(iid, 'feedback.correct', v_, 2)
 say(iid, 'feedback.byKey.noE', 1.2, 2)
-for v_ in (1.2, 4):
-    say(iid, 'question', v_, 3)
+say(iid, 'question', 1.2, 3)
 for v_ in (-0.2, round(fac, 4), round(100 * (1 - fac))):
     say(iid, 'feedback.correct', v_, 3)
 say(iid, 'feedback.generic', 2, 3)
 say(iid, 'feedback.generic', 9.6, 3)
 say(iid, 'feedback.byKey.half', -1, 3)
 say(iid, 'feedback.byKey.half', -0.2, 3)
-say(iid, 'explain.text', D)
-say(iid, 'explain.text', round(D / N))
-say(iid, 'explain.text', 20)
 say(iid, 'explain.text', round(100 * (1 - fac)))
 
-iid = 'f-ablation-table'
-base, full = F(246, 100), F(162, 100)
-share_n = (F(204, 100) - full) / (base - full)
-ex._rec(share_n == F(1, 2), 'f-ablation-table: layer norm gives back exactly half the gain', '')
-key(iid, share_n, 0, 4)
-wrong(iid, 'overfull', (F(204, 100) - full) / full, 0, 4)
-wrong(iid, 'overbase', (F(204, 100) - full) / base, 0, 4)
-se2 = F(2, 100) ** 2 / 4 + F(3, 100) ** 2 / 4
-se = math.sqrt(float(se2))
-eff = F(166, 100) - full
-key(iid, float(eff) / se, 1, 2)
-wrong(iid, 'sumsd', eff / (F(2, 100) + F(3, 100)), 1, 2)
-wrong(iid, 'nosqrt', float(eff) / math.sqrt(float(F(2, 100) ** 2 + F(3, 100) ** 2)), 1, 2)
-shown(iid, lambda e, s: e / s, (0.04, round(se, 4)), part=1, exact=(0.04, se))
-ex._rec(correct_ids(iid, 2) == ['norm'], 'f-ablation-table: the key reads layer norm as the big part', '')
-for v_ in (4, 2.46, 1.62, 0.02, 1.66, 0.03, 1.63, 2.04, 0.04):
+iid = 'f-answered-only'
+right_s = 900 * F(95, 100) + 100 * F(60, 100)
+right_b = 600 * F(96, 100) + 400 * F(65, 100)
+ex._rec(right_s == 915 and right_b == 836 and F(1500, 2500) == F(3, 5), 'f-answered-only: 915 and 836 right of 1,000 answered; the test set is 60% day', '')
+lead_b = 100 * (right_s / 1000 - right_b / 1000)
+key(iid, lead_b, 0, 1)
+wrong(iid, 'groupmean', 100 * ((F(95, 100) + F(60, 100)) / 2 - (F(96, 100) + F(65, 100)) / 2), 0, 1)
+wrong(iid, 'one', 100 * right_s / 1000, 0, 1)
+mix_s = F(3, 5) * 95 + F(2, 5) * 60
+mix_b = F(3, 5) * 96 + F(2, 5) * 65
+key(iid, mix_b - mix_s, 1, 1)
+wrong(iid, 'sharpmix', (F(9, 10) * 96 + F(1, 10) * 65) - 100 * right_s / 1000, 1, 1)
+wrong(iid, 'equal', (F(96 + 65, 2)) - F(95 + 60, 2), 1, 1)
+ex._rec(F(96, 100) > F(95, 100) and F(65, 100) > F(60, 100) and right_s > right_b, 'f-answered-only: the baseline wins in each group yet loses overall (a reversal by mix)', '')
+ex._rec(correct_ids(iid, 2) == ['mix'], 'f-answered-only: the key reads the mix', '')
+for v_ in (1500, 1000, 900, 95, 100, 60, 600, 96, 400, 65):
     say(iid, 'prose', v_)
-for v_ in (2.46, 1.62, 0.84, 2.04, 0.42, round(float(share_n), 4)):
+for v_ in (855, 60, 1000, float(100 * right_s / 1000), 576, 260, float(100 * right_b / 1000), round(float(lead_b), 1)):
     say(iid, 'feedback.correct', v_, 0)
-say(iid, 'feedback.byKey.overfull', 0.84, 0)
-say(iid, 'feedback.byKey.overbase', 0.84, 0)
-for v_ in (1.66, 1.62, 4):
+for v_ in (60, 40):
     say(iid, 'question', v_, 1)
-for v_ in (round(se, 4), 0.04, round(float(eff) / se, 2)):
+for v_ in (0.6, 95, 0.4, 60, float(mix_s), 96, 65, float(mix_b), round(float(mix_b - mix_s), 1)):
     say(iid, 'feedback.correct', v_, 1)
-say(iid, 'feedback.byKey.sumsd', 4, 1)
-say(iid, 'feedback.byKey.nosqrt', 4, 1)
-ex._rec(abs(float(eff) / se - 2.2) < 0.05, 'f-ablation-table: "about 2.2 standard errors"', '')
-say(iid, 'feedback.correct', 2.2, 2)
-say(iid, 'feedback.correct', 0.84, 2)
-say(iid, 'feedback.correct', 0.04, 2)
-say(iid, 'feedback.correct', 4, 2)
-ex._rec(F(163, 100) - full == F(1, 100), 'f-ablation-table: warm-up moves the loss by 0.01', '')
-say(iid, 'widget.options', 0.01, 2)
-say(iid, 'widget.options', 2.46, 2)
+say(iid, 'feedback.generic', 0.6, 1)
+say(iid, 'feedback.generic', 0.4, 1)
+say(iid, 'feedback.byKey.sharpmix', 60, 1)
+say(iid, 'feedback.byKey.sharpmix', 40, 1)
+say(iid, 'feedback.byKey.equal', 60, 1)
+for v_ in (96, 95):
+    say(iid, 'widget.options', v_, 2)
+say(iid, 'feedback.correct', round(float(mix_b - mix_s), 1), 2)
 
 iid = 'f-policy-kl'
 
@@ -564,74 +602,101 @@ say(iid, 'question', 4, 1)
 say(iid, 'question', 1, 1)
 say(iid, 'feedback.generic', 1, 1)
 
-iid = 'f-memory-horizon'
-nv = next(n for n in range(1, 1000) if F(95, 100) ** n < F(1, 100))
-ne = next(n for n in range(1, 1000) if F(105, 100) ** n > 100)
-key(iid, nv, 0)
-wrong(iid, 'floor', nv - 1, 0)
-wrong(iid, 'linear', next(n for n in range(1, 100) if 1 - F(5, 100) * n < F(1, 100)), 0)
-key(iid, ne, 1)
-wrong(iid, 'floor', ne - 1, 1)
-ex._rec(correct_ids(iid, 2) == ['explode'], 'f-memory-horizon: clipping fixes only the growth', '')
-for v_ in (0.95, 0.01):
+iid = 'f-gate-bias'
+
+
+def sig(z):
+    return 1 / (1 + math.exp(-z))
+
+
+nh = next(n for n in range(1, 100) if F(1, 2) ** n < F(1, 100))
+key(iid, nh, 0)
+wrong(iid, 'floor', nh - 1, 0)
+lo_b, hi_b = -20.0, 20.0
+for _ in range(200):                                   # bisection: (1 - sigma(b))^100 falls as b rises
+    mid = (lo_b + hi_b) / 2
+    if (1 - sig(mid)) ** 100 >= 0.01:
+        lo_b = mid
+    else:
+        hi_b = mid
+key(iid, lo_b, 1, 4)
+wrong(iid, 'sign', -lo_b, 1, 4)
+wrong(iid, 'perstep', math.log(0.01) - math.log(0.99), 1, 4)
+kp = math.exp(math.log(0.01) / 100)
+shown(iid, lambda k: math.log((1 - k) / k), (round(kp, 6),), part=1, exact=(kp,))
+zs = sig(6 + lo_b)
+key(iid, zs, 2, 4)
+wrong(iid, 'nobias', sig(6), 2, 4)
+wrong(iid, 'inword', sig(lo_b), 2, 4)
+shown(iid, lambda b: sig(6 + b), (round(lo_b, 4),), part=2, exact=(lo_b,))
+for v_ in (1, 0, 6):
+    say(iid, 'prose', v_)
+for v_ in (0, 0.01):
     say(iid, 'question', v_, 0)
-for v_ in (0.01, 0.95, round(math.log(0.01) / math.log(0.95), 2), nv):
+for v_ in (1, 0, 0.5, nh - 1, round(0.5 ** (nh - 1), 4), nh, round(0.5 ** nh, 4)):
     say(iid, 'feedback.correct', v_, 0)
-say(iid, 'feedback.generic', 0.95, 0)
+say(iid, 'feedback.generic', 1, 0)
+say(iid, 'feedback.generic', 0, 0)
 say(iid, 'feedback.generic', 0.01, 0)
-say(iid, 'feedback.byKey.floor', nv - 1, 0)
-say(iid, 'feedback.byKey.floor', round(0.95 ** (nv - 1), 4), 0)
-say(iid, 'feedback.byKey.floor', 0.01, 0)
-say(iid, 'feedback.byKey.linear', 5, 0)
-say(iid, 'feedback.byKey.linear', 0.95, 0)
-for v_ in (1.05, 100):
+say(iid, 'feedback.byKey.floor', nh - 1, 0)
+say(iid, 'feedback.byKey.floor', round(0.5 ** (nh - 1), 4), 0)
+for v_ in (1, 100):
     say(iid, 'question', v_, 1)
-for v_ in (100, 1.05, round(math.log(100) / math.log(1.05), 2), ne):
+for v_ in (1, 100, 0.01, round(kp, 6), round(1 - kp, 6), round(lo_b, 4)):
     say(iid, 'feedback.correct', v_, 1)
-say(iid, 'feedback.generic', 1.05, 1)
-say(iid, 'feedback.generic', 100, 1)
-say(iid, 'feedback.byKey.floor', ne - 1, 1)
-say(iid, 'feedback.byKey.floor', round(1.05 ** (ne - 1), 2), 1)
-say(iid, 'feedback.byKey.floor', 100, 1)
-for v_ in (1.05, 0, 0.95):
-    say(iid, 'widget.options', v_, 2)
-say(iid, 'explain.text', nv)
-say(iid, 'explain.text', ne)
-say(iid, 'explain.text', 1)
+say(iid, 'feedback.generic', 1, 1)
+say(iid, 'feedback.byKey.perstep', 99, 1)
+say(iid, 'feedback.byKey.perstep', 1, 1)
+say(iid, 'feedback.byKey.perstep', 100, 1)
+say(iid, 'feedback.byKey.perstep', 0.01, 1)
+say(iid, 'feedback.correct', 6, 2)
+say(iid, 'feedback.correct', round(-lo_b, 4), 2)
+say(iid, 'feedback.correct', round(6 + lo_b, 4), 2)
+say(iid, 'feedback.correct', round(zs, 4), 2)
+say(iid, 'feedback.generic', 6, 2)
+say(iid, 'feedback.byKey.inword', 6, 2)
 
 # ======================================================================= Paper C
-iid = 'f-replay-order'
+iid = 'f-max-bias'
 
 
-def replay_b(order, alpha=F(1, 2), gamma=F(9, 10), passes=1):
-    """The episode as a list of transitions; each update reads the table as it stands."""
-    trans = {'S1': (0, 'S2'), 'S2': (0, 'S3'), 'S3': (10, None)}
-    Q = dict.fromkeys(trans, F(0))
-    for _ in range(passes):
-        for s in order:
-            r, s2 = trans[s]
-            Q[s] = Q[s] + alpha * (r + (gamma * Q[s2] if s2 else 0) - Q[s])
-    return Q
+def emax(k):
+    return sum(max(s) for s in product((F(1, 2), F(-1, 2)), repeat=k)) / 2 ** k
 
 
-qb = replay_b(['S3', 'S2', 'S1'])
-ex._rec(qb == {'S1': F(81, 80), 'S2': F(9, 4), 'S3': F(5)}, 'f-replay-order: one backward pass gives 5, 2.25, 1.0125', str(qb))
-key(iid, qb['S1'], 0, 4)
-wrong(iid, 'forward', replay_b(['S1', 'S2', 'S3'])['S1'], 0)
-wrong(iid, 'alpha1', replay_b(['S3', 'S2', 'S1'], alpha=F(1))['S1'], 0, 4)
-wrong(iid, 'nogamma', replay_b(['S3', 'S2', 'S1'], gamma=F(1))['S1'], 0, 4)
-nf = next(k for k in range(1, 10) if replay_b(['S1', 'S2', 'S3'], passes=k)['S1'] > 0)
-key(iid, nf, 1)
-wrong(iid, 'one', 1, 1)
-for v_ in (10, 0, 0.5, 0.9):
+ex._rec(emax(2) == F(1, 4) and emax(4) == F(7, 16), 'f-max-bias: by enumeration, the expected max is 1/4 for 2 actions and 7/16 for 4', '')
+key(iid, emax(2), 0, 2)
+wrong(iid, 'zero', 0, 0)
+wrong(iid, 'half', F(1, 2), 0)
+key(iid, F(4, 5) * emax(4), 1, 2)
+wrong(iid, 'nogamma', emax(4), 1, 2)
+wrong(iid, 'two', F(4, 5) * emax(2), 1, 2)
+# double estimates: choose with set A, value with an independent set B, enumerated over all 2^8 cases
+dbl = F(0)
+for sa in product((F(1, 2), F(-1, 2)), repeat=4):
+    pick = max(range(4), key=lambda i: sa[i])
+    for sb in product((F(1, 2), F(-1, 2)), repeat=4):
+        dbl += sb[pick]
+ex._rec(dbl / 2 ** 8 == 0, 'f-max-bias: choosing with one set and valuing with another gives an expected target of 0', '')
+ex._rec(correct_ids(iid, 2) == ['double'], 'f-max-bias: the key is two independent sets of estimates', '')
+for v_ in (0, 0.5):
     say(iid, 'prose', v_)
-for v_ in (0.5, 10, 5, 0.9, 2.25, float(qb['S1'])):
+say(iid, 'question', 2, 0)
+for v_ in (-0.5, '\\tfrac14', '\\tfrac34', 0.5, round(float(emax(2)), 2)):
     say(iid, 'feedback.correct', v_, 0)
-say(iid, 'feedback.byKey.alpha1', 0.5, 0)
-say(iid, 'feedback.byKey.nogamma', 0.9, 0)
-say(iid, 'question', 0, 1)
-for v_ in (1, 2, nf):
+say(iid, 'feedback.byKey.zero', 0, 0)
+say(iid, 'feedback.byKey.half', -0.5, 0)
+for v_ in (4, 0, 0.8):
+    say(iid, 'question', v_, 1)
+for v_ in (-0.5, 4, '\\tfrac1{16}', '\\tfrac{15}{16}', 0.5, float(emax(4)), 0.8, round(float(F(4, 5) * emax(4)), 2)):
     say(iid, 'feedback.correct', v_, 1)
+say(iid, 'feedback.generic', 4, 1)
+say(iid, 'feedback.byKey.nogamma', 0.8, 1)
+say(iid, 'feedback.byKey.two', 2, 1)
+say(iid, 'feedback.byKey.two', 4, 1)
+for v_ in (0, float(emax(4)), 4, float(emax(2)), 2):
+    say(iid, 'widget.options', v_, 2)
+say(iid, 'feedback.correct', 0, 2)
 
 iid = 'f-leashed-advantage'
 beta = F(5, 100)
@@ -716,6 +781,8 @@ for v_ in (6, 2, 3, round(float(Tm) / 1e11, 1)):
 say(iid, 'feedback.byKey.six', 2, 1)
 say(iid, 'feedback.byKey.six', 6, 1)
 say(iid, 'question', '10^{21}', 2)
+say(iid, 'question', f'{float(Tm) / 1e11:.1f} \\times 10^{{11}}', 2)
+say(iid, 'question', 2, 2)
 for v_ in (6, '3.5 \\times 10^9', '2.8 \\times 10^{11}', round(tr_s / 1e21, 2), 2, round(float(Tm) / 1e11, 1), round(float(sv_s) / 1e21, 2), round(float(tr_s + sv_s) / 1e21, 2)):
     say(iid, 'feedback.correct', v_, 2)
 say(iid, 'feedback.generic', 6, 2)
@@ -785,9 +852,10 @@ for v_ in (5, 1, 2, '\\tfrac12', '\\tfrac13', 8, round(float(mrr), 4)):
     say(iid, 'feedback.correct', v_, 1)
 say(iid, 'feedback.generic', 8, 1)
 say(iid, 'feedback.generic', 1, 1)
-say(iid, 'explain.text', 0.8)
-ex._rec(1 - float(mrr) < 0.25 and F(3, 8) == F(len([r for r in ranks if r > 1]), len(ranks)), 'f-tool-router: 3 of 8 requests, about one in three, pick a wrong tool first', '')
-say(iid, 'explain.text', 'one request in three')
+say(iid, 'explain.text', 5)
+say(iid, 'explain.text', 8)
+ex._rec(F(len([r for r in ranks if r > 1]), len(ranks)) == F(3, 8) > F(1, 3) and ranks.count(1) == 5, 'f-tool-router: 5 of 8 rank the right tool first, so 3 of 8, more than one in three, start wrong', '')
+say(iid, 'explain.text', 'one in three')
 
 iid = 'f-before-cutoff'
 pa8, pb8, n8 = F(81, 100), F(64, 100), 300
@@ -876,120 +944,151 @@ for v_ in (2, 3):
     say(iid, 'widget.options', v_, 2)
 say(iid, 'explain.text', round(r_both, 1))
 
-iid = 'f-dirt-loop'
+iid = 'f-restore-loop'
 gam = F(9, 10)
-Gs = sum(gam ** (2 * k) for k in range(4000))         # term by term
-Hs = 1 + gam
+
+
+def G_of(c, terms=4000):
+    return sum(gam ** (2 * k) * (1 - gam * c) for k in range(terms))
+
+
+H_b = 1 + gam
+lo_c, hi_c = 0.0, 2.0
+for _ in range(100):                                   # bisection on the term-by-term sum
+    mid = (lo_c + hi_c) / 2
+    if float(G_of(F(mid), 600)) > float(H_b):
+        lo_c = mid
+    else:
+        hi_c = mid
+c_closed = (1 - H_b * (1 - gam ** 2)) / gam
+ex._rec(c_closed == F(71, 100) and abs(lo_c - 0.71) < 1e-9, 'f-restore-loop: the charge that matches H is 0.71, by closed form and by bisection', str(lo_c))
+key(iid, c_closed, 0, 2)
+wrong(iid, 'nodisc', 1 - H_b * (1 - gam ** 2), 0, 2)
+wrong(iid, 'zero', 1 / gam, 0, 2)
 Gfix = sum((-1) ** k * gam ** k for k in range(4000))
-key(iid, float(Gs), 0, 4)
-wrong(iid, 'shift', float(sum(gam ** (2 * k + 1) for k in range(4000))), 0, 4)
-wrong(iid, 'every', float(sum(gam ** k for k in range(4000))), 0, 4)
-ex._rec(correct_ids(iid, 1) == ['state'], 'f-dirt-loop: the key rewards the change in clean squares', '')
-g7 = F(7, 10)
-ex._rec(abs(float(sum(g7 ** (2 * k) for k in range(4000))) - 1.9608) < 5e-5 and 1 + g7 == F(17, 10), 'f-dirt-loop: at gamma 0.7, G 1.9608 still beats H 1.7', '')
-key(iid, float(Gfix), 2, 4)
-wrong(iid, 'cancel', 0, 2)
-wrong(iid, 'old', float(Gs), 2, 4)
+key(iid, float(Gfix), 1, 4)
+wrong(iid, 'cancel', 0, 1)
+wrong(iid, 'old', float(sum(gam ** (2 * k) for k in range(4000))), 1, 4)
+ex._rec(abs(float(Gfix) - float(F(1, 10) / (1 - gam ** 2))) < 1e-12 and float(Gfix) < float(H_b), 'f-restore-loop: 0.1 per round trip over 0.19 gives the same 0.5263, below 1.9', '')
+ex._rec(correct_ids(iid, 2) == ['disc'], 'f-restore-loop: the key is the discount on the later restore', '')
 for v_ in (1, 0.9, 2, 3, 5):
     say(iid, 'prose', v_)
-for v_ in (1, 0.9, 0.81, round(float(Gs), 4), float(Hs)):
+for v_ in (2, 4, 6, 1.9):
+    say(iid, 'question', v_, 0)
+for v_ in (1, 0.9, 2, 0.81, 1.9, 0.361, round(float(c_closed), 2)):
     say(iid, 'feedback.correct', v_, 0)
 say(iid, 'feedback.generic', 2, 0)
-say(iid, 'feedback.byKey.shift', 0, 0)
-say(iid, 'feedback.byKey.shift', 1, 0)
-say(iid, 'feedback.byKey.every', 2, 0)
-for v_ in (1, 2, 0.7, 0.49, 1.9608, 1.7, 100, 50):
-    say(iid, 'widget.options', v_, 1)
-ex._rec(100 // 2 == 50, 'f-dirt-loop: within 100 steps the loop earns about 50 rewards', '')
+say(iid, 'feedback.generic', 1.9, 0)
+say(iid, 'feedback.byKey.nodisc', 0.9, 0)
+say(iid, 'feedback.byKey.zero', 0, 0)
+say(iid, 'feedback.byKey.zero', 1.9, 0)
+say(iid, 'question', 1, 1)
 for v_ in (1, 0.9, 0.81, round(float(Gfix), 4), 1.9):
+    say(iid, 'feedback.correct', v_, 1)
+say(iid, 'feedback.generic', 1, 1)
+say(iid, 'feedback.byKey.cancel', 1, 1)
+say(iid, 'feedback.byKey.old', 1, 1)
+for v_ in (0, 1, 0.9, 0.1, round(float(Gfix), 4), 1.9, 2):
+    say(iid, 'widget.options', v_, 2)
+for v_ in (1, 0.9, 0.1, 2, 0.81, round(float(Gfix), 4), 1.9):
     say(iid, 'feedback.correct', v_, 2)
-say(iid, 'feedback.generic', 1, 2)
-say(iid, 'feedback.byKey.cancel', 1, 2)
+say(iid, 'question', 0, 2)
 
 iid = 'f-five-tries'
-p1 = F(1, 5)
-fail5 = (1 - p1) ** 5
-pass5 = 1 - fail5
-ex._rec(pass5 == F(2101, 3125), 'f-five-tries: 1 - 0.8^5 = 2101/3125', '')
-key(iid, pass5, 0, 4)
-wrong(iid, 'times', 5 * p1, 0)
-wrong(iid, 'all5', p1 ** 5, 0, 4)
-mix = F(1, 2) * (1 - F(3, 5) ** 5) + F(1, 2) * 0
-ex._rec(F(1, 2) * F(2, 5) + F(1, 2) * 0 == p1, 'f-five-tries: the mixed task set still gives 20% in one try', '')
-key(iid, mix, 1, 4)
-wrong(iid, 'nohalf', 1 - F(3, 5) ** 5, 1, 4)
-wrong(iid, 'same', pass5, 1, 4)
-ex._rec(correct_ids(iid, 2) == ['measure'] and mix > F(1, 4) and pass5 > F(1, 4), 'f-five-tries: both 5-try figures pass the 25% line', '')
-for v_ in (25, 20, 5):
+rt5 = [F(9, 10), F(1, 2), F(3, 10), F(1, 10), F(1, 10)] + [F(0)] * 5
+one_ = sum(rt5) / 10
+per = [1 - (1 - p_) ** 5 for p_ in rt5]
+five_ = sum(per) / 10
+ex._rec(one_ == F(19, 100) and sum(per) == F(361969, 100000), 'f-five-tries: one try 0.19; the five-try chances add to 3.61969', '')
+ex._rec([float(x) for x in per[:4]] == [0.99999, 0.96875, 0.83193, 0.40951], 'f-five-tries: the per-task five-try chances', '')
+key(iid, one_, 0, 2)
+wrong(iid, 'solvable', F(1, 2), 0)
+wrong(iid, 'mean5', sum(rt5) / 5, 0, 2)
+key(iid, five_, 1, 4)
+pooled_ = 1 - (1 - one_) ** 5
+wrong(iid, 'pooled', pooled_, 1, 4)
+wrong(iid, 'solvable', five_ * 2, 1, 4)
+ex._rec(one_ < F(1, 4) < five_ < pooled_, 'f-five-tries: one try is under the line, five tries over it, and the pooled guess overstates', '')
+ex._rec(correct_ids(iid, 2) == ['measure'], 'f-five-tries: the key measures the 5-try score', '')
+for v_ in (25, 5, 10, 0.9, 0.5, 0.3, 0.1, 0):
     say(iid, 'prose', v_)
-for v_ in (0.2, 5):
-    say(iid, 'question', v_, 0)
-for v_ in (5, 0.8, round(float(fail5), 4), 1, round(float(pass5), 4)):
+for v_ in (0.9, 0.5, 0.3, 0.1, 0, 5, 10, round(float(one_), 2)):
     say(iid, 'feedback.correct', v_, 0)
-say(iid, 'feedback.generic', 5, 0)
-say(iid, 'feedback.generic', 1, 0)
-say(iid, 'feedback.byKey.times', 5, 0)
-say(iid, 'feedback.byKey.times', 0.2, 0)
-say(iid, 'feedback.byKey.all5', 5, 0)
-for v_ in (0.4, 0, 20, 5):
-    say(iid, 'question', v_, 1)
-for v_ in (5, 0.6, round(float(1 - F(3, 5) ** 5), 4), 0.5, round(float(mix), 4)):
+say(iid, 'feedback.generic', 10, 0)
+say(iid, 'feedback.byKey.mean5', 10, 0)
+say(iid, 'question', 5, 1)
+for v_ in (1, 5, 0.99999, 0.96875, 0.83193, 0.40951, 0, round(10 * float(five_), 5), round(float(five_), 4)):
     say(iid, 'feedback.correct', v_, 1)
-say(iid, 'feedback.byKey.nohalf', 0.5, 1)
+for v_ in (1, 5, 10):
+    say(iid, 'feedback.generic', v_, 1)
+say(iid, 'feedback.byKey.pooled', round(float(one_), 2), 1)
+say(iid, 'feedback.byKey.solvable', 10, 1)
 say(iid, 'question', 25, 2)
-for v_ in (5, round(float(mix), 4), round(float(pass5), 4), 25):
+for v_ in (5, 19, 25, round(float(pooled_), 4), round(float(one_), 2), 0, round(float(five_), 4)):
+    say(iid, 'widget.options', v_, 2)
+for v_ in (round(float(one_), 2), round(float(five_), 4), 5):
     say(iid, 'feedback.correct', v_, 2)
-say(iid, 'widget.options', 20, 2)
-say(iid, 'widget.options', 5, 2)
 
 iid = 'f-gap-noise'
-ws, wk, ce, n6 = F(71, 100), F(62, 100), F(86, 100), 400
+ws, wk, ce, n6 = F(69, 100), F(58, 100), F(83, 100), 500
 pgr = (ws - wk) / (ce - wk)
-ex._rec(pgr == F(3, 8), 'f-gap-noise: the stated share recovered is 0.375', '')
+ex._rec(pgr == F(11, 25), 'f-gap-noise: the share recovered is 0.11/0.25 = 0.44', '')
+key(iid, pgr, 0, 2)
+wrong(iid, 'overstudent', (ws - wk) / ws, 0, 2)
+wrong(iid, 'rest', (ce - ws) / (ce - wk), 0, 2)
 se_s = math.sqrt(float(ws * (1 - ws) / n6))
-key(iid, se_s, 0, 4)
-wrong(iid, 'nop', math.sqrt(float(ws / n6)), 0, 4)
-wrong(iid, 'sd', math.sqrt(float(ws * (1 - ws))), 0, 4)
-# the share is (score - 0.62)/0.24: its standard error by the delta method, checked by a simulated test set
 se_pgr = se_s / float(ce - wk)
 rng = np.random.default_rng(7)
 sims = (rng.binomial(n6, float(ws), 200000) / n6 - float(wk)) / float(ce - wk)
-ex._rec(abs(sims.std() - se_pgr) / se_pgr < 0.01, 'f-gap-noise: a simulation of the 400-example test set agrees with SE/0.24', f'{sims.std()} {se_pgr}')
+ex._rec(abs(sims.std() - se_pgr) / se_pgr < 0.01, 'f-gap-noise: a simulation of the 500-example test set agrees with SE/0.25', f'{sims.std()} {se_pgr}')
 key(iid, se_pgr, 1, 4)
-wrong(iid, 'same', se_s, 1, 4)
+wrong(iid, 'scoreonly', se_s, 1, 4)
 wrong(iid, 'times', se_s * float(ce - wk), 1, 4)
-shown(iid, lambda s: s / 0.24, (round(se_s, 5),), part=1, exact=(se_s,))
-lo, hi = float(pgr) - 1.96 * se_pgr, float(pgr) + 1.96 * se_pgr
-ex._rec(correct_ids(iid, 2) == ['some'] and 0 < lo and hi < 1 and round(lo, 2) == 0.19 and round(hi, 2) == 0.56,
-        'f-gap-noise: the interval runs from 0.19 to 0.56, above 0 and short of claiming half with confidence', f'{lo} {hi}')
-for v_ in (0.62, 0.86, 0.71, 400, 0.375):
+shown(iid, lambda s: s / 0.25, (round(se_s, 4),), part=1, exact=(se_s,))
+nreq = next(n for n in range(1, 100000) if 1.96 * math.sqrt(float(ws * (1 - ws)) / n) / float(ce - wk) <= 0.1)
+n_exact = (F(196, 100) / (F(1, 10) * (ce - wk))) ** 2 * ws * (1 - ws)
+ex._rec(nreq == math.ceil(n_exact) == 1315, 'f-gap-noise: 1,315 examples bring the half-width to 0.1, by search and by formula', str(nreq))
+key(iid, nreq, 2)
+wrong(iid, 'floor', nreq - 1, 2)
+wrong(iid, 'score', next(n for n in range(1, 100000) if 1.96 * math.sqrt(float(ws * (1 - ws)) / n) <= 0.1), 2)
+wrong(iid, 'noz', next(n for n in range(1, 100000) if math.sqrt(float(ws * (1 - ws)) / n) / float(ce - wk) <= 0.1), 2)
+ex._rec(1.96 * math.sqrt(float(ws * (1 - ws)) / (nreq - 1)) / float(ce - wk) > 0.1, 'f-gap-noise: at 1,314 the half-width is still over 0.1', '')
+for v_ in (0.58, 0.83, 0.69, 500):
     say(iid, 'prose', v_)
-say(iid, 'feedback.correct', round(se_s, 4), 0)
-say(iid, 'feedback.byKey.nop', 0.29, 0)
-say(iid, 'feedback.byKey.sd', 400, 0)
-say(iid, 'feedback.generic', 1, 0)
-for v_ in (0.86, 0.62, 0.24, round(se_s, 5), round(se_pgr, 4)):
+for v_ in (0.69, 0.58, 0.83, 0.11, 0.25, round(float(pgr), 2)):
+    say(iid, 'feedback.correct', v_, 0)
+say(iid, 'feedback.byKey.overstudent', 0.25, 0)
+for v_ in (0.31, 500, round(se_s, 4), round(se_s, 5), 0.83, 0.58, 0.25, round(se_pgr, 4)):
     say(iid, 'feedback.correct', v_, 1)
-say(iid, 'feedback.generic', 0.24, 1)
-say(iid, 'feedback.byKey.same', 0.24, 1)
-say(iid, 'feedback.byKey.times', 0.24, 1)
-for v_ in (0.19, 0.56, 37.5, 400):
-    say(iid, 'widget.options', v_, 2)
-ex._rec(round(1.96 * se_pgr, 2) == 0.19, 'f-gap-noise: the error bar is about 0.19 either way', '')
-for v_ in (0.375, 1.96, round(se_pgr, 4), round(lo, 2), round(hi, 2)):
+say(iid, 'feedback.byKey.scoreonly', 0.25, 1)
+say(iid, 'feedback.byKey.times', 0.25, 1)
+for v_ in (95, 0.1, 0.69):
+    say(iid, 'question', v_, 2)
+for v_ in (1.96, 0.31, 0.25, 0.1, 0.025, 0.2139, round(float(n_exact), 2), nreq):
     say(iid, 'feedback.correct', v_, 2)
-say(iid, 'feedback.generic', 95, 2)
+say(iid, 'feedback.generic', 0.1, 2)
+say(iid, 'feedback.byKey.floor', nreq - 1, 2)
+say(iid, 'feedback.byKey.floor', 0.1, 2)
+say(iid, 'feedback.byKey.score', 0.1, 2)
+say(iid, 'feedback.byKey.score', 0.25, 2)
+say(iid, 'feedback.byKey.score', 4, 2)
+say(iid, 'feedback.byKey.noz', 95, 2)
+say(iid, 'feedback.byKey.noz', 1.96, 2)
+ex._rec(F(1, 1) / (ce - wk) == 4, 'f-gap-noise: dividing by 0.25 makes the share 4 times noisier', '')
+say(iid, 'explain.text', 0.25)
+say(iid, 'explain.text', 4)
 
 iid = 'f-critique-note'
-se_lit = math.sqrt(0.72 * 0.28 / 500)
-ex._rec(round(se_lit, 3) == 0.020 and round(100 * se_lit) == 2, 'f-critique-note: one score on 500 questions has SE 0.020, about two points', '')
-for v_ in (200, 71.2, 72.0, 500):
+se_lit = math.sqrt(0.64 * 0.36 / 760)
+ex._rec(round(se_lit, 3) == 0.017 and abs(se_lit - 0.02) < 0.003 and 800 - 40 == 760, 'f-critique-note: one score on 760 questions has SE 0.017, nearly two points; 800 - 40 = 760', '')
+ex._rec(abs((64.5 - 63.4) - 1.1) < 1e-12 and 1.1 / 100 < se_lit, 'f-critique-note: the gain of 1.1 points is inside one standard error', '')
+for v_ in (200, 63.4, 64.5, 800, 40, 760):
     say(iid, 'prompt', v_)
-for v_ in (500, round(se_lit, 3), 0.8, 5, 0, 0.28):
+for v_ in (760, 0.36, round(se_lit, 3), 1.1, 800, 0):
     say(iid, 'model', v_)
-ex._rec(abs((72.0 - 71.2) - 0.8) < 1e-12, 'f-critique-note: the gain is 0.8 points', '')
-for v_ in (0.02, 0.8, 500):
+for v_ in (0.017, 1.1, 800):
     say(iid, 'rubric', v_)
+say(iid, 'explain.text', 1.1)
 ex._rec(sum(r['points'] for r in node(P(iid))['rubric']) == 10, 'f-critique-note: the rubric adds to 10', '')
 
 iid = 'f-blend-signals'
@@ -1022,7 +1121,7 @@ for _ in range(200):                                   # bisection: the blend's 
         hi_r = mid
 key(iid, lo_r, 1, 4)
 wrong(iid, 'noroot', 2 * ((c1 + c2) / 2 / c1) - 1, 1, 4)
-ex._rec(correct_ids(iid, 2) == ['blend'], 'f-blend-signals: the key blends', '')
+ex._rec(correct_ids(iid, 2) == ['test'], 'f-blend-signals: the key tests the blend first', '')
 for v_ in (500, 0.031, 0.029, 0.6, 2, 1):
     say(iid, 'prose', v_)
 for v_ in (0.030, round(math.sqrt(0.8), 4), round(icb, 4)):
@@ -1037,12 +1136,18 @@ for v_ in (0.030, 2, 0.031, round(lo_r, 4)):
 say(iid, 'feedback.generic', 0.031, 1)
 say(iid, 'feedback.byKey.noroot', 0.030, 1)
 say(iid, 'feedback.byKey.noroot', 0.031, 1)
-for v_ in (0.6, round(icb, 4), 0.031, 0.03, 500):
+se_icb = 0.1 / math.sqrt(60)
+gain_b = icb - c1
+ex._rec(0.15 < gain_b / se_icb < 0.25 and round(gain_b, 4) == 0.0025, 'f-blend-signals: the gain of 0.0025 is about a fifth of the 0.0129 standard error', f'{gain_b / se_icb}')
+ex._rec(abs((c1 - c2) - 0.002) < 1e-12, 'f-blend-signals: the net leads boosting by 0.002', '')
+for v_ in (60, 0.1, round(se_icb, 4)):
+    say(iid, 'question', v_, 2)
+for v_ in (0.6, round(icb, 4), 0.031, round(gain_b, 4), round(se_icb, 4), 0.002, 0.03, 500):
     say(iid, 'widget.options', v_, 2)
-say(iid, 'feedback.correct', round(icb, 4), 2)
-say(iid, 'feedback.correct', 0.031, 2)
+say(iid, 'feedback.correct', round(gain_b, 4), 2)
+say(iid, 'feedback.correct', round(se_icb, 4), 2)
 say(iid, 'feedback.correct', round(lo_r, 2), 2)
-say(iid, 'feedback.generic', 0.6, 2)
+say(iid, 'feedback.generic', 60, 2)
 
 # ======================================================================= code items, run in CPython as the page runs them
 with open(os.path.join(APP, 'js', 'engine', 'widgets', 'code.js'), encoding='utf8') as f:
@@ -1130,73 +1235,82 @@ def code_checks(iid, swap):
     return w
 
 
-def ce_route_b(ns):
-    """Cross-entropy in bits from Python floats and math.fsum, and the softmax-minus-one-hot gradient, both by plain
-    loops over the logits with the largest subtracted."""
-    def ce(logits, target):
+def ent_route_b(ns):
+    """The entropy in bits from Python floats: log-chances from a log-sum-exp by math.fsum, then plain loops."""
+    def lp2(logits):
         z = [float(x) for x in logits]
         m = max(z)
-        return (m + math.log(math.fsum(math.exp(x - m) for x in z)) - z[target]) / LN2
+        lse = m + math.log(math.fsum(math.exp(x - m) for x in z))
+        return [(x - lse) / LN2 for x in z]
 
-    def grad(logits, target):
-        z = [float(x) for x in logits]
-        m = max(z)
-        tot = math.fsum(math.exp(zk - m) for zk in z)
-        p = [math.exp(zj - m) / tot for zj in z]
-        return np.array([(pj - (1.0 if j == target else 0.0)) / LN2 for j, pj in enumerate(p)])
-    ns['ce_bits'] = ce
-    ns['ce_bits_grad'] = grad
+    def ent(logits):
+        return -math.fsum((2.0 ** a) * a for a in lp2(logits))
+
+    def grad(logits):
+        lp = lp2(logits)
+        h = -math.fsum((2.0 ** a) * a for a in lp)
+        return np.array([-(2.0 ** a) * (a + h) for a in lp])
+    ns['entropy_from_logits'] = ent
+    ns['entropy_from_logits_grad'] = grad
 
 
-iid = 'f-ce-bits'
-code_checks(iid, ce_route_b)
-say(iid, 'widget.how', 1000)
-say(iid, 'widget.how', '1e-9')
-say(iid, 'widget.how', 'Four')
-say(iid, 'widget.how', 'Two')
+iid = 'f-entropy-bonus'
+code_checks(iid, ent_route_b)
+for v_ in (1000, '1e-9', '1e-12', 0, 'Three', 'Four', 'two', 'three', 'one'):
+    say(iid, 'widget.how', v_)
+say(iid, 'question', 0)
+say(iid, 'feedback.correct', 0)
 say(iid, 'feedback.byKey.test-1', 2)
-say(iid, 'feedback.byKey.test-5', 1)
-say(iid, 'feedback.byKey.test-5', 2)
-say(iid, 'explain.text', 2)
+say(iid, 'feedback.byKey.test-3', 0)
+say(iid, 'feedback.byKey.test-4', 0)
+say(iid, 'feedback.byKey.test-7', 0)
 say(iid, 'explain.text', 0)
-say(iid, 'feedback.correct', 2)
 
 
-def rep_route_b(ns):
-    """A second report: numpy arrays, the paired SE from np.std with ddof=1, the clustered SE by a matrix of
-    cluster indicators, the verdict from the sign of the interval's ends."""
-    def gr(a, b, clusters):
-        d = np.array(a, float) - np.array(b, float)
-        n = d.size
-        gap = d.mean()
-        se_p = d.std(ddof=1) / math.sqrt(n)
+def lg_route_b(ns):
+    """A second league: the line from SciPy's ndtri, the clustered SE by a matrix of cluster indicators in NumPy,
+    the verdict from the ends of the interval."""
+    from scipy.special import ndtri
+
+    def zl(m):
+        return float(ndtri(1 - 0.05 / (2 * m)))
+
+    def lg(base, models, clusters):
+        z = zl(len(models))
         ids = sorted(set(clusters))
         M = np.array([[1.0 if c == g else 0.0 for c in clusters] for g in ids])
-        se_c = math.sqrt(float(((M @ (d - gap)) ** 2).sum())) / n
-        return float(gap), float(se_p), se_c, float(gap) - 1.96 * se_c, float(gap) + 1.96 * se_c
+        out = {}
+        for name, a in models.items():
+            d = np.array(a, float) - np.array(base, float)
+            gap = float(d.mean())
+            se = math.sqrt(float(((M @ (d - gap)) ** 2).sum())) / d.size
+            lo_, hi_ = gap - z * se, gap + z * se
+            out[name] = (gap, lo_, hi_, 'better' if lo_ > 0 else ('worse' if hi_ < 0 else 'unclear'))
+        return out
+    ns['z_line'] = zl
+    ns['league'] = lg
 
-    def vd(r):
-        return 'A' if r[3] > 0 else ('B' if r[4] < 0 else 'unclear')
-    ns['gap_report'] = gr
-    ns['interval_call'] = vd
 
-
-iid = 'f-gap-report'
-wr = code_checks(iid, rep_route_b)
-for v_ in (24, 6, 4, 1, 0, 1.96):
+iid = 'f-league-table'
+wl = code_checks(iid, lg_route_b)
+for v_ in (24, 6, 0, 1, 5, 0.05, '1e-9', 'Two', 'Six', 'four', 'two'):
     say(iid, None, v_)
-say(iid, 'widget.how', '1e-9')
-say(iid, 'widget.how', 'Five')
-say(iid, 'widget.how', 'Three')
-pre = {}
-exec(wr['prelude'], pre)
-ex._rec(pre['blocks'](6, 3) == [0, 0, 0, 1, 1, 1] and pre['bits']('1101') == [1, 1, 0, 1], 'f-gap-report: the prelude docstrings show what the helpers return', '')
-say(iid, 'feedback.byKey.test-2', 1)
+say(iid, 'feedback.byKey.test-1', 2)
+say(iid, 'feedback.byKey.test-1', 1)
+pl = {}
+exec(wl['prelude'], pl)
+exec(wl['solution'], pl)
+exec(wl['tests'][3]['setup'], pl)
+lq = pl['league'](pl['base'], pl['models'], pl['cl'])['Q']
+se_q = (lq[0] - lq[1]) / pl['z_line'](4)
+ex._rec(lq[0] - 1.96 * se_q > 0 > lq[1] and len(set(pl['cl'])) == 6 and len(pl['cl']) == 24, 'f-league-table: Q clears 1.96 but not the line for four models; 24 questions in 6 passages', '')
+ex._rec(sorted(pl['cl'].count(g) for g in set(pl['cl'])) == [2, 3, 4, 4, 5, 6], 'f-league-table: the passages are of unequal size', '')
+say(iid, 'explain.text', 1.96)
 
 
-def patch_route_b(ns):
-    """A second patcher: the model rebuilt from the prelude's EMB, W and U with numpy, each patched run recomputed
-    from the residual stream by hand (h2 recomputed only when h1 is patched)."""
+def paths_route_b(ns):
+    """A second path patcher: the model rebuilt from the prelude's EMB, W and U with NumPy, each path recomputed from
+    the residual stream by hand (h2 recomputed from the clean h1 for the total and the via path only)."""
     E, Wd, U = ns['EMB'], ns['W'], ns['U']
 
     def stream(tokens):
@@ -1212,42 +1326,35 @@ def patch_route_b(ns):
     def ld(r, g, b):
         return float((U[g] - U[b]) @ r)
 
-    def ldf(logits, good, bad):
-        return logits[good] - logits[bad]
-
-    def sh(p, c, k):
-        return (p - k) / (c - k)
-
-    def rec(clean, corrupt, good, bad):
+    def paths(clean, corrupt, good, bad):
         xc, c0, c1, c2 = stream(clean)
         xk, k0, k1, k2 = stream(corrupt)
         Lc, Lk = ld(xc + c0 + c1 + c2, good, bad), ld(xk + k0 + k1 + k2, good, bad)
-        out = {}
-        out['h0'] = sh(ld(xk + c0 + k1 + k2, good, bad), Lc, Lk)
-        out['h1'] = sh(ld(xk + k0 + c1 + np.tanh(Wd['h2'] @ (xk + c1)), good, bad), Lc, Lk)
-        out['h2'] = sh(ld(xk + k0 + k1 + c2, good, bad), Lc, Lk)
-        return out
-    ns['logit_diff'] = ldf
-    ns['share'] = sh
-    ns['recovered'] = rec
+        h2t = np.tanh(Wd['h2'] @ (xk + c1))
+        s = lambda p: (p - Lk) / (Lc - Lk)  # noqa: E731
+        return (s(ld(xk + k0 + c1 + h2t, good, bad)), s(ld(xk + k0 + c1 + k2, good, bad)), s(ld(xk + k0 + k1 + h2t, good, bad)))
+    ns['h1_paths'] = paths
 
 
-iid = 'f-patch-heads'
-wp = code_checks(iid, patch_route_b)
+iid = 'f-two-paths'
+wp = code_checks(iid, paths_route_b)
 say(iid, 'widget.how', '1e-9')
 say(iid, 'widget.how', 'Three')
-say(iid, None, 1)
-say(iid, None, 0)
+say(iid, 'widget.how', 'Two')
 pn = {}
 exec(wp['prelude'], pn)
 ex._rec(len(pn['HEADS']) == 3 and pn['CORRUPT'][0] == 'Cy' and pn['CLEAN'][1:] == pn['CORRUPT'][1:],
-        'f-patch-heads: three heads; CORRUPT is CLEAN with Cy in place of Ann', '')
+        'f-two-paths: three heads; CORRUPT is CLEAN with Cy in place of Ann', '')
 lc, _ = pn['run'](pn['CLEAN'])
 lk, _ = pn['run'](pn['CORRUPT'])
 ldc, ldk = lc['Ann'] - lc['Cy'], lk['Ann'] - lk['Cy']
 say(iid, 'prose', round(ldc, 4))
 say(iid, 'prose', round(ldk, 4))
-ex._rec(ldc > ldk, 'f-patch-heads: the Ann-minus-Cy difference falls from CLEAN to CORRUPT', f'{ldc} {ldk}')
+rbp = {}
+paths_route_b(pn)
+tp, dp, vp = pn['h1_paths'](pn['CLEAN'], pn['CORRUPT'], 'Ann', 'Cy')
+ex._rec(0.4 < vp / tp < 0.6, 'f-two-paths: about half of h1\'s share flows through h2', f'{vp / tp}')
+ex._rec(pn['share'](1.0, 5.0, -1.0) == 1 / 3, 'f-two-paths: the example share is a third', '')
 
 # ======================================================================= exam-wide checks
 allw = set()
@@ -1280,6 +1387,13 @@ ai_courses = {c for c, st in owner.values() if st == 'ai'}
 ex._rec(covered == ai_courses and len(ai_courses) == 17, f'the items reach all {len(ai_courses)} AI courses', str(sorted(ai_courses - covered)))
 joined = sum(1 for it in items if len({owner[s][0] for s in it['skills']}) >= 2)
 ex._rec(joined >= 24, f'{joined} of 31 items join skills from two courses or more', '')
+chw = []
+for it in items:
+    for w_ in [it.get('widget')] + [pt_['widget'] for pt_ in it.get('parts', [])]:
+        if w_ and w_.get('kind') == 'choice':
+            ln = [(len(o['text']), bool(o.get('correct'))) for o in w_['options']]
+            chw.append(max(l_ for l_, c_ in ln if c_) > max(l_ for l_, c_ in ln if not c_))
+ex._rec(len(chw) <= 8 * sum(chw) and sum(chw) * 3 <= len(chw), f'the correct option is the longest in {sum(chw)} of {len(chw)} choice widgets, between an eighth and a third', '')
 code_n = sum(1 for it in items if it.get('widget', {}).get('kind') == 'code')
 ex._rec(code_n == 3, 'three code items, none of which trains', '')
 say_doc = lambda v_: ex.expect('exam', 'description', v_)  # noqa: E731
