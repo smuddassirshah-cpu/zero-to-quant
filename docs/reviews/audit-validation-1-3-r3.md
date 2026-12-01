@@ -162,3 +162,45 @@ Gates at the fix commit.
 - Playthrough desktop and `--mobile` of l5, l6, l7, l9, l10, l11, l12 and `review-3`: all passed.
 
 Counts: fixed 5 (2, 4, 5, 7, 8), fixed differently 4 (1, 3, 6, 9), disputed 0.
+
+## Fix-pass read
+
+Range `d0c2c60..b6fe230`, course folder plus `docs/reports/validation-l10-leak-bars-numbers.py` and the changed lines of the three `validation-L1-3-concepts*.py` scripts. Read blind (nothing above this heading opened). Method: every changed string is a row; each figure was rebuilt with the venv Python from the lesson's own generator by a route that does not import the fixer's script (plain NumPy folds, least squares and SVD for the l10 bars; the lesson preludes for l5, l7 and l11; SciPy quadrature for l12; pandas for l9). Then the fixer's scripts were run: the new number script exits 0 (12 checks), `validation-L1-3-concepts-r3.py` exits 0 (439 checks, 0 failed). Validator 0 errors; voice scan 0 and 0.
+
+The l10 bars, own rebuild (`make_noise(seed, 200, 50)` for scale, PCA and target encoding; `make_noise(seed)` for selection; unshuffled 5 folds; leaky minus honest mean $R^2$):
+
+| Seeds | Scale | PCA | Target encoding | Selection |
+|---|---|---|---|---|
+| 1 to 20 (the lesson's) | 0.0001 | −0.0134 | 0.4452 | 0.7390 |
+| 21 to 60 (fresh) | 0.0002 | −0.0121 | 0.4386 | 0.6863 |
+| 101 to 140 (fresh) | 0.0001 | −0.0113 | 0.4484 | 0.6945 |
+
+Per seed over all 100: scale within ±0.0006; PCA from −0.047 to 0.025; target encoding from 0.39 to 0.48; selection from 0.30 to 1.18. On seeds 1 to 20 the leaky and honest means are 0.14 and −0.31 for target encoding and 0.26 and −0.48 for selection, so "above the honest ones" is the accurate wording and "from nothing" was rightly dropped. The keyed claim (the two large leaks read $y$) holds on every fresh seed.
+
+| # | Site | Claim | Verdict | Basis |
+|---|---|---|---|---|
+| 1 | l10 `screens[5].prose` | Each bar is a mean over seeds 1 to 20 of pure noise; target encoding uses 40 groups of 5 rows | correct | Own rebuild on seeds 1 to 20 gives the four bars; 40 groups of 5 is 200 rows, and each unshuffled test fold holds one row of every group. The seeds are named, as the ruling asks. |
+| 2 | l10 `screens[5].canvas.state.values.pca` | −0.01 | correct | Mean −0.0134 on seeds 1 to 20; −0.012 and −0.011 on fresh seeds. |
+| 3 | l10 `screens[5].canvas.state.caption` | Scale 0.00, PCA −0.01, target encoding 0.45, selection 0.74 | correct | 0.0001, −0.0134, 0.4452, 0.7390; matches the bar values and the prose. |
+| 4 | l10 `screens[5].widget.options[many].why` | PCA uses all 50 columns and does not inflate the score here | correct | PCA mean is below zero on all three seed sets; "here" limits it to the bar. |
+| 5 | l10 `screens[5].feedback.byKey.many` | Same claim | correct | As row 4. |
+| 6 | l10 `screens[5].explain.text` | Scale and PCA bars are 0.00 and −0.01, no inflation; target encoding and selection lift their scores 0.45 and 0.74 above the honest ones | correct | Rebuild; leaky minus honest is what the bars plot. |
+| 7 | l11 `screens[1].explain.text` | The first delisting loss lands at month 31 and the last at month 115, leaving 45 | correct | `make_panel()`: the first −50% return is in panel row 30 and the last in row 114; slider month m compounds rows 0 to m − 1, so they land at months 31 and 115. The caption count is 46 at month 115 and 45 from month 116. |
+| 8 | l12 `screens[8].prose` | The largest of $N$ standard normals averages less than $\sqrt{2 \ln N}$, and for $N = 40$ passes it about one time in eight | correct | $E[\max] \le \sqrt{2 \ln N}$ for every $N$ (Jensen on the moment generating function); by quadrature 2.161 against 2.716 at $N = 40$. $1 - \Phi(2.716)^{40} = 0.1239$, one in 8.07. |
+| 9 | l5 `screens[3].widget.options[luck].why` | Across data seeds 0 to 15 the gap ranges from 1.2 to 3.4 times, always the same way | correct | Lesson's `shuffled_vs_ordered(*make_vol(s), 0)`: ratios 1.221 to 3.355 on seeds 0 to 15; above 1 on all 60 fresh seeds 200 to 259 (1.09 to 4.26). |
+| 10 | l6 `quiz[0].widget.options[fine].why` | Never refitted in over five years | correct | 1,360 days at 252 a year is 5.40 years; the lesson calls its 1,500 days six years. |
+| 11 | l6 `quiz[0].explain.text` | Fitting once on 140 days and predicting the next 1,360 | correct | 1,500 − 140 = 1,360, as in the prose. |
+| 12 | l7 `screens[10].explain.text` | Purging a 20-day label in blocked folds, with an embargo of 5, raised the error from 10.31 to 14.47 | correct | Screen 8 hidden test `purged_cv_mse(X, y, 50, 20, 5)` on `make_vol(7, h=20)` expects [10.3097, 14.467]; that function is blocked `KFold` with the purge and embargo. The wording now separates it from the walk-forward `gap=19` of this item. |
+| 13 | l9 `screens[4].feedback.correct` | The centred column is the trailing one moved $(w - 1) // 2$ days earlier: 10 days for $w = 21$ | correct | pandas 2.2.3: `rolling(w, center=True).std().shift((w - 1) // 2)` equals the trailing column for w = 3, 4, 5, 20, 21; the old `w // 2` fails for even w. |
+| 14 | l9 `screens[4].explain.text` | For a day-0 prediction, this centred 21-day window leaks 10 days of the label | correct | Window is days −10 to 10; the label covers days 1 to 21 (stated in the lesson); overlap is days 1 to 10. Naming the 21-day window removes the clash with `vol_20d`. |
+| 15 | review-3 `r-noise-select` option `pca` why | On the noise data of Lesson 10 PCA did not inflate the score: its bar was −0.01 | correct | Rows 2 and 4. |
+| 16 | review-3 `r-noise-select.explain.text` (unchanged, quotes the bar) | In Lesson 10, 10 of 500 inflated CV $R^2$ by 0.74 on average | correct | 0.7390 on seeds 1 to 20; fresh-seed means are 0.69, so "in Lesson 10" is the right scope. |
+| 17 | homework-3 `items[8]` model answer (unchanged, quotes the bar) | Lesson 10's target-encoding leak added 0.45 to CV $R^2$ on noise | correct | 0.4452; 0.44 and 0.45 on fresh seeds. |
+| 18 | `validation-l10-leak-bars-numbers.py` (new) | Asserts the four bars, caption, prose, explain, the two PCA lines, and the review-3 and homework-3 quotes | correct | Read in full: bars are pinned to the rounded means by equality, not a tolerance band; PCA line needs the rounded bar at or below zero; quoted strings are matched with the computed figures. Two routes per bar. It agrees with my rebuild to four places. Nothing weaker than the prose. |
+| 19 | `validation-L1-3-concepts.py` l5.S3 line | Parses the range after "ranges from" | correct | The seed numbers 0 and 15 no longer shift the parsed figures; the check still compares 1.2 and 3.4 with the run. |
+| 20 | `validation-L1-3-concepts-r2.py` three lines | l5 matches "seeds 0 to 15"; l10 allows a PCA bar within 0.01; l11 matches months first + 1 and last + 1 | correct | Each follows its content row; the l10 line is looser than the bar but row 18 pins the value. |
+| 21 | `validation-L1-3-concepts-r3.py` l11 line and fix block | l11 months and counts 46 then 45; l5, l6, l7, l9, l12 fix sentences | correct | Ran: exit 0. Each assertion states the sentence and recomputes its figure (1,360 / 252, the screen 8 test, the pandas shift, $1 - \Phi^{40}$). |
+
+Counts: 21 rows; 21 correct, 0 wrong, 0 imprecise, 0 misleading, 0 unverified.
+
+Follow-ups: none. One note, not a finding: the new number script runs only seeds 1 to 20. The fresh-seed table above is the evidence that the keyed claim holds beyond them.
