@@ -3078,3 +3078,9 @@ Status block (engine pass AL):
 - 1276: done. `js/engine/widgets/table.js`, `tools/validate.mjs`, `tools/test-grade-all.mjs`, `tools/test-validate-table-wrong.mjs`, AUTHORING "table".
 - 1277: done for the four listed. `graph.js`, `distribution.js`, `matrix.js`, `number-line.js`, README-B and README, `tools/test-canvas-labels.mjs` (CI ui leg), `tools/test-validate-canvas-ai.mjs`. The `plane` log-axis caption was not reproduced (1278).
 - 1278 to 1304: numbered only, not implemented.
+1305. [Must] `fresh-check.mjs`: hard hit on a choice or multi item (or part) whose option set equals that of any course quiz, screen widget, review, homework or other exam item, and on a stem identical to a course stem after normalisation. [reviews: review-exam-3.6 E1, mock-ml-research, review-exam-2.9]
+1306. [Must] `fresh-check.mjs --exam` and `--bank` run the cross-numbers check by default and print its advisory lines ranked. [same reviews]
+1307. [Must] Validator `[band-margin]`: a numeric key rounded to the asked places (or 4 significant figures) outside its band or within 10% of the edge. [review-ps-papers-safety W1 W2, review-ai-papers-3 W3]
+1308. [Should] `numbers_lib` coverage reads a number written straight after `\sqrt{`. [inbox: exam ai-final]
+1309. [Should] `playthrough.mjs` draw checks open each paper in turn and collect its drawn handles. [inbox: exam mock-ml-research]
+1310. [Could] A strand-level exam kind (`strand: "ai"` on a mock, or `exams/strand-ai.json`) that the AI switches hide, with no role `style` or `models`, counted on the census AI line. Numbered only. [inbox: exam ai-final]
