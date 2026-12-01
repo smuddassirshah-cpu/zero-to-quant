@@ -126,3 +126,36 @@ At a8b6f97 plus this audit's three files; no content was edited. Commands run fr
 No playthrough was run: this audit changed no content file.
 
 Inbox: 2 bullets appended to `docs/BACKLOG-INBOX.md` under "Raised later (audit eigen 4-r2)".
+
+## Fix pass
+
+Opus fixer, branch `fix-s15-eigen-4-r2`, base 6365945, content commit 9fc75b4. Each basis below is my own run or derivation (venv NumPy 2.0.2, exact fractions, and the page grader under local Pyodide 0.27.7).
+
+1. fixed differently. Basis: under Pyodide, `len(s)` first fails test 2, while `int(np.linalg.matrix_rank(A))` and `int((s > tol).sum())` both first fail test 11 (KEYED keeps the 0.00008 value under both). New `byKey.test-11`: "Test 11 expects 3 kept at the cut-off 1e-5 times the largest. Count the singular values that cut keeps, not those above `tol` alone or the rank from `np.linalg.matrix_rank`." It names the two mistakes that reach test 11, not the default-cut count the auditor proposed.
+2. fixed. Basis: test 4 checks each weight to 1e-6, so a parity part $c\,\mathbf{p}$ passes it only if $100c < 10^{-6}$; test 5 then sees at most $10003c < 10^{-4}$, and no natural program sits in that window. A parity part of 0.5 first fails test 1 under Pyodide. `byKey.test-5` deleted; `byKey.test-4` now ends "...but it is longer: it has a part along the parity direction $(100, -1, 1, -1)$, which pays nothing." Check: $(0, 1, -1, 0) \cdot \mathbf{p} = -2 \ne 0$, and removing that part gives the test 4 key $(200, 10001, -10001, -2)/10003$.
+3. fixed differently. Choice: exact inputs, because screen 3 squares the same $w_2$ (3.7037 is $1.92450^2$; $1.9246^2 = 3.7041$) and the key $-1.9245$ is exact. The prose now says once that 1.299 is $\sqrt{1.6875}$ rounded and that the figures use the exact root. Hints 1 and 2 and `byKey.r1c1` divide by $\sqrt{1.6875}$; `r1c1` adds that the rounded 1.299 gives $-1.9246$, inside the 0.003 band. Basis: $-2.5/\sqrt{1.6875} = -1.924501$, $-2.5/1.299 = -1.924557$; the Cholesky solve gives $(2, -1.9245009)$.
+4. fixed. Choice: exact inputs, printed to enough places. $0.0432/252 = 0.000171428$ (printed 0.00017143), root $0.0130931$ (printed 0.013093), times £1m is £13,093.07, and $2.33 \times 13{,}093 = 30{,}506.7$, the £30,507 of the key and accept line. No statement is needed, since 0.0432 is exact ($3 \times 0.0144$).
+5. fixed. Choice: exact square. $L_{32}^2 = 0.61^2/0.19 = 3721/1900 = 1.958421$, so the line reads "$1 - 0.81 - L_{32}^2 = 1 - 0.81 - 0.3721/0.19 = 1 - 0.81 - 1.9584 = -1.768$" ($0.19 - 1.958421 = -1.768421$). $1.3994^2 = 1.958320$ is no longer printed.
+6. fixed. Basis: $\mathbf{Q} = \begin{pmatrix} -0.1 & 0.3 \\ 0.1 & -0.3 \end{pmatrix}$ has column sums 0, eigenvalues 0 and $-0.4$ and steady state $(0.75, 0.25)$, matching the canvas (Norris 2.1). The prose prints it and names the two rates.
+7. fixed differently. Basis: tests 3 and 4 call `np.cov`, test 5 `.mean(axis=0)`, test 6 `np.corrcoef`, test 1 the shape, test 2 the seeded draws. The `how` line takes the auditor's sentence and adds "One checks the shape of the output.", so all six tests are described.
+8. fixed. Basis: row 2 minus $\tfrac{3}{9}$ of row 1 of $\begin{pmatrix} 9 & 3 \\ 3 & 5 \end{pmatrix}$ gives the pivot $5 - \tfrac13 \times 3 = 4$ (Strang 2.2).
+9. fixed. Basis: the rotation by $\theta$ has eigenvalues $e^{\pm i\theta}$; at 180 degrees NumPy gives $-1, -1$. The screen's $\mathbf{R}$ is the quarter turn, so the claim now reads "This quarter turn keeps no direction".
+
+Keys and slips changed: none. Recomputed twice: the l16 key $-1.9245$ (exact quotient and Cholesky solve) and the l15 key £30,507 (from 13,093 and from the exact root).
+
+Mutants (homework item 11, `items[10].widget.mutants`, 14 entries, each first failing its test under Pyodide; `grade-all --code --file homework-4.json` 0 failures): full `U` (1, kept), normal equations (1), every singular value counted (2), the fit returned as the residual (3), bond column dropped, giving stock minus a call (4), a dropped singular value guarded with 1 instead of a zero reciprocal (6), fit minus target (7), reciprocals sized by the number of instruments (8), rank as instruments minus dropped values (9), absolute cut-off (10, kept), count from `np.linalg.matrix_rank` (11), count compared with `tol` alone (11), cut-off fixed at 1e-5 (12), `np.linalg.pinv` (13). Every remaining `byKey.test-N` line now has a recorded mutant. The test 6 mutant is new: no earlier read found a program that reaches test 6 first. `byKey.test-6` gains one sentence naming it: "A dropped singular value needs $1/\sigma$ set to zero: any other value adds a part along the parity direction, which pays nothing." The extra term is $(\mathbf{u}_4 \cdot \mathbf{y})\mathbf{v}_4$, zero for an exact fit and not for the digital. Item 10 (`items[9]`) has no code widget; item 9's single line, `byKey.test-7`, keeps its recorded mutant and passes. No hidden tests added.
+
+Checks updated in `docs/reports/eigen-L4-concepts-r2.py` to read the new text: the l15 printed root (now at the printed precision, plus the printed quotient), the l16 quotients (exact and rounded, the stated choice, the hints), the homework printed square, and the item 11 mutant table (test 11's two mistakes, the parity part now expected at test 1, test 6). New checks: `test-5` deleted, and every `byKey.test-N` line has a mutant in the JSON.
+
+Gates (from `app/`):
+
+| gate | result |
+|---|---|
+| `eigen-L4-concepts-r2.py` | 670 checks, 0 failed, 70 mutants through the page grader, exit 0 |
+| `eigen-L4-concepts.py` (round 1) | 350 checks, exit 0 (one fewer: it loops over the `byKey` test lines, and `test-5` is gone) |
+| `eigen-L1-3-concepts.py`, `-r2`, `-r3`, `-r4` | exit 0 each (446, 881, 800, 502) |
+| `run-number-scripts --changed 6365945` | 13 of 514, 13 passed; `--only eigen` 4 passed |
+| `validate.mjs` | 0 errors, no warning at an edited site; manifest restored |
+| voice scan 35 | 0 and 0 |
+| `grade-all --code --file` homework-4, l13, l14, l15, l16 | 0 failures each |
+| playthrough l13, l14, l15, l16, homework-4, desktop and `--mobile` | all passed |
