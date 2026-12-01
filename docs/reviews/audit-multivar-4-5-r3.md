@@ -128,3 +128,18 @@ Paste-ready fixes (old, then new; JSON-escaped):
 - O5, `l17` `screens[9].explain.text`: `this is the Jacobian.` becomes `this is $J\\,du\\,dv$: the Jacobian times the cell's area.`
 - O6, `homework-5` `items[7].feedback.byKey`: add `"fact": "Factoring needs the density of $(U, V)$ first."` (`fact` is before `dens` on all 160 orders that return it).
 - O7, `l19` `screens[9].feedback.byKey`: add `"final": "The final weights need $\\tfrac\\lambda2$ from the budget line first."` (`final` is before `budget` on all 152 orders that return it).
+
+## Follow-up fix
+
+Fixer: Opus, branch `fix14b-multivar-4-5` from `ba2281b`, input the eight paste-ready lines of the fix-pass read. No key, slip value, tolerance, `same` group or hidden test changed; two `byKey` lines added. Order replay: scratch `multivar-4-5-fix/replay2.mjs` mirrors `gk`, `sameOrder` and the first-misplaced key of `app/js/engine/widgets/order.js` over all 720 orders of each widget.
+
+1. Row 2, `l16` `screens[9].explain.text`: fixed | `limits-thm` lessons `l1` to `l6` hold no "normal", "bell" or $\sqrt{2\pi}$; it appears from `l7-bell-curve` on and `l11-sums-look-normal` is the CLT lesson, so "throughout" becomes "meet this density again in".
+2. O1, `l17` `byKey.inverse`: fixed | Reverse map $u = x + y$, $v = x - y$: $u_x v_y - u_y v_x = (1)(-1) - (1)(1) = -2$, so 2 is its size; now "the area factor of the reverse map". Slip $\tfrac23 \cdot 2 \cdot 2 = 2.6667$ unchanged.
+3. O2, `l17` screen 8 prose: fixed | The displayed formula multiplies by $|x_u y_v - x_v y_u| = |J|$; now "multiply by the size of the Jacobian".
+4. O3, `l17` `summary.ideas[1]`: fixed | Screen 2's explanation names $J$ the Jacobian and $|J|$ its size; now "multiply by $|J|$, the size of the Jacobian of $x, y$ in terms of $u, v$".
+5. O4, `homework-5` `items[7].explain.text`: fixed | The item's `jac` line gives $\tfrac12 \cdot (-\tfrac12) - \tfrac12 \cdot \tfrac12 = -\tfrac12$ and $|J| = \tfrac12$; now "The area factor $|J| = \tfrac12$".
+6. O5, `l17` screen 9 explain: fixed | $ad - bc = x_u\,du \cdot y_v\,dv - y_u\,du \cdot x_v\,dv = (x_u y_v - x_v y_u)\,du\,dv = J\,du\,dv$; now "this is $J\,du\,dv$: the Jacobian times the cell's area".
+7. O6, `homework-5` `items[7].feedback.byKey.fact`: fixed | Replay: 2 accepted, `fact` returned on 160 orders and on every one stands before `dens`; `fact` splits the $(U, V)$ density, so "Factoring needs the density of $(U, V)$ first." is true wherever it fires. `jac` and `exp` (120 each, only when before `map`) still take the generic line.
+8. O7, `l19` `screens[9].feedback.byKey.final`: fixed | Replay: 2 accepted, `final` returned on 152 orders and on every one stands before `budget`; `final` substitutes $\tfrac\lambda2$ from the budget line, so the new line is true wherever it fires. `wi` (144) and `cond` (120) still take the generic line.
+
+Gates (from `app/`): validator 0 errors, 6,439 warnings; voice scan 35 on the four files, 0 and 0; concepts script 923 checks, 0 failing, exit 0 (unedited); `run-number-scripts.mjs --only multivar` 2 of 2 passed; playthrough of `l16`, `l17`, `l19` and `homework-5`, desktop and `--mobile`, all passed; `grade-all.mjs --file` on the four files, 0 failures (none has a code widget).
