@@ -853,7 +853,7 @@
       "compare": "equal"
      }
     ],
-    "how": "Submit runs 5 hidden tests on the tiny GPT. `W`, the held-out windows `X` and their cache `C` are defined. The tests check the 14 names in order and their count. Then the sum against the final residual to $10^{-9}$, a one-block model (8 parts), the shape of the position part and L0H2 against its own rows of the output matrix.",
+    "how": "Submit runs 6 hidden tests on the tiny GPT. `W`, the held-out windows `X` and their cache `C` are defined. The tests check the 14 names in order and their count. Then the sum against the final residual to $10^{-9}$, a one-block model (8 parts), the shape of the position part and L0H2 against its own rows of the output matrix.",
     "mutants": [
      {
       "source": "import numpy as np\n\n\ndef stream_parts(weights, idx, cache, n_head=4):\n    idx = np.asarray(idx)\n    shape = idx.shape + (weights['wte'].shape[1],)\n    names = ['tok', 'pos']\n    vecs = [weights['wte'][idx], np.broadcast_to(weights['wpe'][:idx.shape[-1]], shape)]\n    i = 0\n    while f'h{i}.proj_w' in weights:\n        for h, part in enumerate(split_head_writes(cache[f'h{i}.z'], weights[f'h{i}.proj_w'], n_head)):\n            names.append(f'L{i}H{h}')\n            vecs.append(part)\n        names += [f'L{i}.mlp']\n        vecs += [cache[f'h{i}.mlp_out']]\n        i += 1\n    return names, vecs\n",

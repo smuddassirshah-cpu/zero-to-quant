@@ -20,7 +20,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { scanO2, O2_CODES, orderedOptionsWhy } from './o2-rules.mjs';
-import { checkCapstones } from './capstone-rules.mjs';
+import { checkCapstones, AI_CAPSTONE_ROLES } from './capstone-rules.mjs';
 import { statedMinutes, ignoreList as durationIgnore, FLOOR as DURATION_FLOOR } from './duration-prose.mjs';
 import { checkTask, howOf as perfHow, checkLevel as perfCheckLevel, matchVerb, optionalRows } from './perf-rules.mjs';
 import { drillConstraintReport } from './drill-constraints.mjs';   // machine-readable drill constraints (ENGINE-BACKLOG 866)
@@ -979,13 +979,16 @@ const bankCodeRules = (file, where, w) => {
    tests of the parts so far (either is accepted). A count of a subset ("One hidden test checks ...") is not read. */
 const HIDDEN_WORD = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15 };
 const HIDDEN_RE = /\b(?:(runs?)\s+(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)\s+(?:hidden\s+)?tests?|(?:are|has|have)\s+(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)\s+hidden\s+tests?)\b/gi;
+// Files still stating a wrong count, reported as a warning until their owner fixes the text (session AP: backtest belongs to the
+// quant audit session). Every other file gets an error. Remove an entry once its file passes.
+const HIDDEN_COUNT_WAIVED = new Set(['content/courses/backtest/homework-3.json']);
 const hiddenCount = (file, where, w, texts, counts) => {
   if (!Array.isArray(w.tests)) return;
   for (const [k, t] of texts) {
     if (typeof t !== 'string') continue;
     for (const m of t.matchAll(HIDDEN_RE)) {
       const said = m[2] || m[3], n = HIDDEN_WORD[said.toLowerCase()] ?? +said;
-      if (!counts.includes(n)) warn(file, k, `[hidden-count] says "${m[0]}" but Submit runs ${counts.join(' or ')} (${counts.length > 1 ? 'this part\'s tests or the cumulative tests of the parts so far' : 'tests.length'}): the learner counts them`);
+      if (!counts.includes(n)) (HIDDEN_COUNT_WAIVED.has(rel(file).split(path.sep).join('/')) ? warn : err)(file, k, `[hidden-count] says "${m[0]}" but Submit runs ${counts.join(' or ')} (${counts.length > 1 ? 'this part\'s tests or the cumulative tests of the parts so far' : 'tests.length'}): the learner counts them`);
     }
   }
 };
@@ -2315,7 +2318,7 @@ const examStrandManifest = {};
 /* Session V: role ids a mock paper's tracks may name: the prep.json tracks and the capstones.json roles */
 const roleIds = () => {
   const ids = new Set(['trader', 'research', 'strats', 'developer']);
-  try { const c = JSON.parse(fs.readFileSync(path.join(CONTENT, 'capstones.json'), 'utf8')); if (Array.isArray(c)) c.forEach(r => { if (r && typeof r.role === 'string') ids.add(r.role); }); } catch { /* optional */ }
+  try { const c = JSON.parse(fs.readFileSync(path.join(CONTENT, 'capstones.json'), 'utf8')); if (Array.isArray(c)) c.forEach(r => { if (r && typeof r.role === 'string' && !AI_CAPSTONE_ROLES.includes(r.role)) ids.add(r.role); }); } catch { /* optional */ }
   return ids;
 };
 const checkTracks = (file, where, p) => {
