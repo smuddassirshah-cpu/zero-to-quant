@@ -529,7 +529,7 @@ lv.claim(_dd['fewer'].mean() < 0 and _ah['fewer'] <= 1, f'l11 s9 distractor fewe
 lv.claim(np.abs(np.array(_fu['cubed']) - np.array(_fu['linfeat'][:4])).max() == 0, 'l11 s9 explain: the cubed ridge feature gives the identical R2 on seeds 0 to 3, so a tree reads the column\'s order (a direction), not a slope')
 lv.claim(abs(_dd['resid'].mean()) < 0.002 and _ah['resid'] <= 6, f'l11 s9: boosting a ridge fit\'s residuals is no reliable gain ({_dd["resid"].mean():+.4f}, ahead on {_ah["resid"]} of 8), so the key names the feature form')
 
-_fr = {k: [] for k in ('base', 'lin', 'rot', 'cos', 'rotcos')}
+_fr = {k: [] for k in ('base', 'lin', 'rot', 'cos', 'rotcos', 'ridge')}
 _net = []
 for _s in range(100, 140):
     _X, _y, _ = panel('B', _s)
@@ -541,6 +541,7 @@ for _s in range(100, 140):
     _fr['base'].append(r2_score(_yte, HistGradientBoostingRegressor(**_BASE).fit(_Xtr, _ytr).predict(_Xte)))
     _rg = Ridge(alpha=1.0).fit(_Xtr, _ytr)
     _fr['cos'].append(float(_rg.coef_ @ _w / np.linalg.norm(_rg.coef_)))
+    _fr['ridge'].append(r2_score(_yte, _rg.predict(_Xte)))
     _fr['lin'].append(r2_score(_yte, HistGradientBoostingRegressor(**_BASE).fit(np.c_[_Xtr, _rg.predict(_Xtr)], _ytr).predict(np.c_[_Xte, _rg.predict(_Xte)])))
     _R = np.random.default_rng(1000 + _s).standard_normal((8, 3))
     _fr['rotcos'].append(float(np.abs(_w @ (_R / np.linalg.norm(_R, axis=0))).max()))
@@ -564,6 +565,33 @@ lv.claim(int((_dr > 0).sum()) < 35 and float(_dr.mean()) < 0.25 * _gap20 and int
 _opts = {o['id']: o for o in lv.files['l11-when-the-net-wins']['screens'][9]['widget']['options']}
 lv.claim({k for k, o in _opts.items() if o.get('correct')} == {'lin'} and 'feature' in _opts['lin']['text'] and 'three random projections' in _opts['rot']['text'] and _opts['rot'].get('why'),
          'l11 s9 single key lin (the feature form); rot (three random projections, as simulated) and depth are distractors')
+# l11 s5 and quiz q3 (round 3 audit, finding 2): ridge beats boosting on the lesson's seeds 0 and 1, but those are rare draws.
+# Fresh-seed frequency over the 40 world B panels above (seeds 100 to 139): the trees edge ridge on more than nine in ten.
+_rb = _fr['ridge'] - _fr['base']
+print(f'l11 s5 ridge minus boosting on fresh world B seeds 100-139: mean {_rb.mean():+.4f}, ridge ahead on {int((_rb > 0).sum())} of 40')
+lv.claim(all(R2['B', s_, 'ridge'] > R2['B', s_, 'boost'] for s_ in (0, 1)) and float((_rb < 0).mean()) > 0.9,
+         f'l11 s5 explain and q3: ridge is ahead of boosting on seeds 0 and 1; on fresh seeds the trees edge ridge on {int((_rb < 0).sum())} of 40 (more than nine in ten)', covers=[0, 1])
+lv.claim_text('l11-when-the-net-wins', 'screens[5].explain.text', 'more than nine redraws', float((_rb < 0).mean()) > 0.9)
+lv.claim_text('l11-when-the-net-wins', 'quiz[2].widget.options[2].why', 'On most redraws of world B the trees edge it', float((_rb < 0).mean()) > 0.5)
+
+# l9 s5 option agree, its why and feedback (round 3 audit, finding 1): a small search over weight decay, chosen on the last 70 training days
+# and refitted on all 350, lifts the network on world A, recovers only part of the gap, and the trees stay ahead. The lesson's seeds 0 and 1.
+_TG = [{}, dict(alpha=0.3), dict(alpha=3.0)]
+_tune = []
+for _s in (0, 1):
+    _X, _y, _ = panel('A', _s)
+    _va = [r2_score(_y[280:350].ravel(), MLPRegressor(**{**_MLP, **c_}).fit(_X[:280].reshape(-1, 8), _y[:280].ravel()).predict(_X[280:350].reshape(-1, 8))) for c_ in _TG]
+    _k = int(np.argmax(_va))
+    _yte, _pred = FITS['A', _s][0], FITS['A', _s][1]
+    _tp = _pred['mlp'] if _k == 0 else MLPRegressor(**{**_MLP, **_TG[_k]}).fit(_X[:350].reshape(-1, 8), _y[:350].ravel()).predict(_X[350:].reshape(-1, 8))
+    _tune.append((_k, r2_score(_yte, _tp) - r2_score(_yte, _pred['mlp']), r2_score(_yte, _pred['boost']) - r2_score(_yte, _pred['mlp'])))
+print('l9 s5 tuned network, world A seeds 0 and 1 (setting picked, gain, gap):', [(k_, round(g_, 4), round(d_, 4)) for k_, g_, d_ in _tune])
+_tok = all(0 < g_ < d_ for _, g_, d_ in _tune)
+lv.claim(_tok and abs(_tune[0][2] - 0.0104) < 5e-5,
+         f'l9 s5 why: weight decay picked on held-out training days lifts the network by {", ".join(f"{g_:+.4f}" for _, g_, _ in _tune)} against gaps {", ".join(f"{d_:.4f}" for _, _, d_ in _tune)}; only part of the gap, the trees stay ahead', covers=[0.0104])
+lv.claim_text('l9-net-or-boosting', 'screens[5].widget.options[1].why', 'lifts the network here', _tok)
+lv.claim_text('l9-net-or-boosting', 'screens[5].feedback.byKey.agree', 'does not close this gap', _tok)
+lv.claim_text('l9-net-or-boosting', 'screens[5].widget.options[1].why', 'chases noise', not _tok)
 print(f'code widgets {nw}, mutants {nm}')
 lv.check_wrongs()
 lv.report()

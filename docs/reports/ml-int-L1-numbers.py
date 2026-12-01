@@ -552,6 +552,19 @@ for _s in range(200):
 lv.claim(round(_fm, 6) == 10 and round(_fv) == 32 and abs(_shr[0] - 1 / 3) < 0.02 and max(_shr) <= _shr[0] and abs(float(np.median(_warm)) - 1 / 3) < 0.02 and max(_shr) / math.sqrt(1 - 0.999 ** 3001) < 1 / 3,
          f'l2 s8: t reset to 1 multiplies m by {_fm:.0f} and sqrt(v) by {_fv:.2f}; the step is {_shr[0]:.4f} of its warm size at once (median {float(np.median(_warm)):.4f} over 200 warm runs) and between {min(_shr):.3f} and {max(_shr):.3f} over 50 steps',
          covers=[10, 32, 1 / 3])
+# l2 s8 t1 (round 3 audit, finding 3): "a third or less" needs a long warm run. Route A: the reset step over the restored step at true count T + j
+# (morning step j) is (1 - 0.9^(T+j)) / (1 - 0.9^j) * sqrt((1 - 0.999^j) / (1 - 0.999^(T+j))); at j = 1 it reaches 1/3 where 0.999^T = 0.1.
+# Route B: a root search on that ratio. Below about 100 steps the reset enlarges the steps ("early in a run it can enlarge them").
+def _rst(T, j):
+    return (1 - 0.9 ** (T + j)) / (1 - 0.9 ** j) * math.sqrt((1 - 0.999 ** j) / (1 - 0.999 ** (T + j)))
+
+
+_Tstar = math.log(0.1) / math.log(0.999)
+_Troot = next(T for T in range(1, 10000) if max(_rst(T, j) for j in range(1, 51)) <= 1 / 3 + 1e-12)
+lv.claim(abs(_Tstar - _Troot) < 1.5 and round(_Tstar, -2) == 2300 and _rst(50, 1) > 1 and _rst(2000, 1) > 1 / 3,
+         f'l2 s8 t1: the reset shrinks every morning step to a third or less once the run is past {_Tstar:.0f} steps (root search {_Troot}); after 50 steps it enlarges the first by {_rst(50, 1):.2f}', covers=[2300])
+lv.claim_text('l2-why-adam', 'screens[8].widget.options[2].why', 'Past about 2,300 steps', round(_Tstar, -2) == 2300 and _rst(50, 1) > 1)
+lv.claim_text('l2-why-adam', 'screens[8].feedback.byKey.t1', 'Past about 2,300 steps', round(_Tstar, -2) == 2300)
 lv.literal('0.999', why='beta2, a setting of the optimiser stated as the question gives it')
 lv.literal('0.99', why='beta2 in a review question, a setting')
 lv.literal('10^-8', why='epsilon and a tolerance, settings')

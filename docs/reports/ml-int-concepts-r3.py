@@ -5,7 +5,9 @@ Run with the venv Python, one BLAS thread:
     OMP_NUM_THREADS=1 <venv>/bin/python docs/reports/ml-int-concepts-r3.py
 Exit 0 means every simulated claim behaves as the content says. A check tagged
 FINDING encodes what the content says or implies; it fails while the content is
-wrong and names the finding in docs/reviews/audit-ml-int-1-3-r3.md.
+wrong and names the finding in docs/reviews/audit-ml-int-1-3-r3.md. The fix pass
+turned the three finding checks (l2.s8.reset-t, l11.s5.ridge-beats-boosting-is-typical,
+l9.s5.tuning-chases-noise) into checks of the corrected wording; the script exits 0.
 Fresh seeds start at 100, so none is a seed the lessons or the authors' scripts use.
 ZQ_R3_SEEDS (default 10) sets the number of fresh world B panels; ZQ_R3_FAST=1 skips
 the model fits (derivations and the small simulations only).
@@ -67,8 +69,12 @@ def reset_ratio(T, b1=0.9, b2=0.999):
     cm, cv = 1 / (1 - b1 ** T), 1 / (1 - b2 ** T)
     return (10 / math.sqrt(1000)) * math.sqrt(cv) / cm
 rr = {T: reset_ratio(T) for T in (50, 500, 1000, 2300, 10000)}
-check("l2.s8.reset-t", all(r <= 1 / 3 + 1e-9 for r in rr.values()),
-      "reset/true step ratio by true t: " + ", ".join(f"{T}: {r:.2f}" for T, r in rr.items()) + "; content says a third or less", finding="3")
+# fix pass (finding 3): the content now states the condition, "past about 2,300 steps of training"; early in a run the reset enlarges the steps
+l2s8 = lesson("l2-why-adam")["screens"][8]
+t1why = next(o["why"] for o in l2s8["widget"]["options"] if o["id"] == "t1")
+check("l2.s8.reset-t", all(r <= 1 / 3 for T, r in rr.items() if T > 2300) and all(r > 1 / 3 for T, r in rr.items() if T < 2300) and abs(rr[2300] - 1 / 3) < 1e-3 and rr[50] > 1
+      and "2,300 steps" in t1why and "enlarge" in t1why and "2,300 steps" in l2s8["feedback"]["byKey"]["t1"],
+      "reset/true step ratio by true t: " + ", ".join(f"{T}: {r:.2f}" for T, r in rr.items()) + "; content says a third or less past about 2,300 steps, larger early on")
 # homework-1 h4, problems-1 p1
 check("hw1.const-g", close(adam_steps([2.0, 2.0], lr=0.003)[1], 0.003, rel=1e-9))
 s = adam_steps([3.056, -1.0], lr=0.01)
@@ -308,8 +314,10 @@ if not FAST:
           f"63 leaves lower on {((g('deep63') - bb) < 0).mean():.0%}, 31 leaves on {((g('deep31') - bb) < 0).mean():.0%}; 400 rounds identical; most rounds run {g('iters').max()}")
     check("l11.s9.fewer", ((g("fewshallow") - bb) < 0).mean() >= 0.7, f"50 rounds of 7 leaves lower on {((g('fewshallow') - bb) < 0).mean():.0%}")
     rb = g("ridge") - bb
-    check("l11.s5.ridge-beats-boosting-is-typical", (rb > 0).mean() >= 0.5,
-          f"ridge minus boosting on fresh world B panels: mean {rb.mean():+.4f}, ridge ahead on {(rb > 0).mean():.0%}; the lesson shows only seeds 0 and 1, where ridge is ahead", finding="2")
+    # fix pass (finding 2): the explain now says the trees edge ridge on more than nine redraws in ten; the quiz why says on most redraws
+    s5x = l11["screens"][5]["explain"]["text"]; q3w = next(o["why"] for o in l11["quiz"][2]["widget"]["options"] if o["id"] == "luck")
+    check("l11.s5.ridge-beats-boosting-is-typical", (rb < 0).mean() >= 0.8 and "more than nine redraws" in s5x and "on this seed" in s5x and "most redraws" in q3w,
+          f"ridge minus boosting on fresh world B panels: mean {rb.mean():+.4f}, ridge ahead on {(rb > 0).mean():.0%}; the lesson now labels seeds 0 and 1 as rare draws")
 
     # fresh world A panels
     FA = [run("A", 100 + i) for i in range(max(6, NB // 2 + 1))]
@@ -329,8 +337,10 @@ if not FAST:
         pick = int(np.argmax(val)); tuned = r2v(yte, mlp(**grid[pick]).fit(Xtr, ytr).predict(Xte))
         dflt = r2v(yte, mlp().fit(Xtr, ytr).predict(Xte)); bst = r2v(yte, boost().fit(Xtr, ytr).predict(Xte))
         gains.append(tuned - dflt); closed.append((tuned - dflt) / (bst - dflt))
-    check("l9.s5.tuning-chases-noise", np.mean(gains) < 0.001,
-          f"four settings chosen on the last 70 training days lift the network's test R2 by {np.mean(gains):+.4f} on average (each panel: {', '.join(f'{x:+.4f}' for x in gains)}), {np.mean(closed):.0%} of the gap to boosting; the content says more tuning chases noise", finding="1")
+    # fix pass (finding 1): the why and feedback now say tuning lifts the network but recovers only part of the gap
+    l9o = next(o for o in l9["screens"][5]["widget"]["options"] if o["id"] == "agree"); l9f = l9["screens"][5]["feedback"]["byKey"]["agree"]
+    check("l9.s5.tuning-chases-noise", min(gains) > 0 and max(closed) < 1.0 and "noise" not in l9o["why"] + l9f and "lifts the network" in l9o["why"] and "only part" in l9o["why"],
+          f"four settings chosen on the last 70 training days lift the network's test R2 by {np.mean(gains):+.4f} on average (each panel: {', '.join(f'{x:+.4f}' for x in gains)}), {np.mean(closed):.0%} of the gap to boosting; the content says tuning helps, recovers only part, the trees stay ahead")
     check("l9.s5.gap-not-closed", max(closed) < 1.0, "the option stays wrong: the tuned network is still behind on every panel")
 
     # the small panel of l9 s[6] and l11 s[8]
