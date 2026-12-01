@@ -564,3 +564,7 @@ Raised later (audit backtest r2):
 
 Raised later (audit alpha 1-3-fix):
 - `grade-all --code` checks byKey reachability against `mutants` (1269) only in the `ai` strand. The alpha concept audit found 20 `byKey.test-N` lines in eight code widgets that no named mistake reaches first; the fix recorded 42 `mutants` there. Extend the `feedback-unreachable` and `feedback-missing` warnings to every course whose widget has `mutants`, so a stage 2 code course gets the same check.
+
+Raised later (audit alpha r2):
+- `grade-all --code` runs the `feedback-unreachable` and `feedback-missing` checks (1269) only for ai-strand files. In alpha, eight `byKey.test-N` lines on four widgets have no recorded mutant (l2 `screens[5]`, l3 `screens[6]`, l4 `screens[7]`, homework-1 `items[1]`), so nothing guards them, and two of them miss a sibling mistake (audit-alpha-1-3-r2 findings 6 and 7). Run the two checks for every Python code widget that has a `byKey.test-N` line, whatever the strand.
+- `grade-all --code --file <copy outside content/courses/<course>/>` skips the feedback checks ("the strand is unknown"). An auditor's replay copy with extra mutants then cannot run under `--strict-feedback`. Accept `--course <id>` (or read `course` from the file's own JSON) to set the strand for such a copy.
