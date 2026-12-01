@@ -42,7 +42,17 @@ Ledger verdicts: correct 426, imprecise 4, wrong 0, misleading 0, unverified 0.
 
 ## Overlap with earlier reads
 
-Filled after the first commit of this audit; see the end of this file.
+Read after commit `9a5e4a4`: `docs/reviews/review-functions-3-4.md` (second reader, levels 3 and 4, with its fix pass) and the author report `docs/reports/problems-functions-4.md`. No earlier concept audit covers level 4, and `problems-4` has had no second read.
+
+Level 4 conceptual findings of the earlier review (its numbers): 1 (wrong `forward` slip in l17, fixed), 2 (typed left side graded wrong, since fixed in the grader: `grade.js` drops a typed label), 12 ($S$ undefined, fixed), 33 (missing `in-y` slip, fixed), and the notation and continuity items 9, 11, 14, 15 (ln, sold call, GCSE $gf(x)$, GCSE transformation names, all fixed). All eight were fixed before the commit read here, so a blind read of this commit could not find them again; I confirm each fix holds (the slip is 72,887.5, $S$ is defined, the `in-y` slip routes, $gf(x)$ is bridged).
+
+| | count |
+|---|---|
+| found by this audit only | 4 |
+| found by the earlier review only | 8 (all fixed before this read) |
+| found by both | 0 |
+
+Finding 3 is on a sentence the earlier fix pass wrote (the column vectors added for its finding 15). Findings 1, 2 and 4 are on author text the second reader passed. `wrong` new to every earlier read: 0.
 
 ## Gates
 
