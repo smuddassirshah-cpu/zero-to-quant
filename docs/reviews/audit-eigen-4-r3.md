@@ -80,3 +80,38 @@ No `wrong`, `imprecise` or `misleading` in the fix.
 4. `l16-correlated-normals.json` | `screens[0].hints[2].text` | imprecise, minor | "The two stocks moved against their correlation, which almost never happens." Read as stated, two stocks with correlation 0.6 move in opposite directions on about three days in ten. | $P(\text{opposite signs}) = \arccos(0.6)/\pi = 0.295$ (Sheppard’s orthant formula; checked with the SciPy bivariate normal cdf). What is rare is a move this large: at least 1.2 sd each in opposite directions has chance 0.0009, and a day beyond B's contour has chance $e^{-3.6} = 0.027$ (script notes). | Paste: `B is at $(1.2, -1.2)$: the stocks moved 1.2 sd each in opposite directions, against a correlation of 0.6. Very few days do that.`
 
 5. `l17-best-possible-inverse.json` | `screens[5].explain.text` | imprecise, minor | The second sentence, "The pseudoinverse leaves the projection unchanged however you choose $\boldsymbol{\beta}$", does not say what is meant. The pseudoinverse does not choose among several $\boldsymbol{\beta}$; the fact is that every best fit has the same fitted vector. | $\mathbf{X}\boldsymbol{\beta} = \tfrac{11}{14}(1, 2, 3)$ for every $\boldsymbol{\beta}$ with $\beta_1 + \beta_2 = \tfrac{11}{14}$ (Strang 7.3; Golub and Van Loan 5.5.1). | Paste, whole line: `The fitted vector is $\tfrac{11}{14}(1, 2, 3)$, so the fit on day 3 is $\tfrac{33}{14}$. Every best fit $\boldsymbol{\beta}$ gives this same fitted vector. $\mathbf{X}^+\mathbf{X} = \tfrac12\begin{pmatrix} 1 & 1 \\ 1 & 1 \end{pmatrix}$ is the projection onto the row space, the line $(1, 1)$ where the shortest $\boldsymbol{\beta}$ lives.`
+
+## Overlap with earlier reads
+
+Read after the blind commit 69caa3d: `docs/reviews/audit-eigen-4.md` (round 1, with its fix pass), `docs/reviews/audit-eigen-4-r2.md` (round 2, with its fix pass) and the findings list of `docs/reviews/review-problems-eigen-4.md`. Round 1 records the older reads (delta reviews, band triage, percent keys).
+
+| | count | which |
+|---|---|---|
+| found by this audit only | 4 | findings 1, 2, 4 and 5 (1 misleading, 3 imprecise) |
+| found by earlier reads only | 29 | round 1 findings 1 to 16, round 2 findings 1 to 9, and the 4 older ones round 1 lists. All were fixed before this read and read correct here |
+| found by both | 1 | finding 3: round 2 saw the two ties of l14 screen 4 ("Two ties were left as correct") and did not count them. This round lists them as imprecise for a ruling |
+
+New `wrong` (no earlier read named the defect at the site): 0. The round 2 fix adds none.
+
+Notes made by earlier rounds and again here, as notes: "lesson 15's recipe" inside lesson 15; the 160 dots of l16 screen 7 with sample correlation 0.23. Round 2's note that homework item 11 `byKey.test-6` named no mistake is now met: the line names the guard, and two guard programs first fail test 6.
+
+On finding 3 and the session 14 ruling: the printed 0.2088 and 0.1590 lie exactly half a unit from the arithmetic on the printed inputs, so they are not false at their precision. If the orchestrator rules that a tie resolved against round-half-up is false, finding 3 becomes one `wrong`, minor, already seen by round 2.
+
+## Gates
+
+At b103234 plus this audit's three files; no content was edited. Commands run from `app/` unless stated.
+
+| gate | result |
+|---|---|
+| `node tools/validate.mjs` | 0 errors (6,502 warnings), exit 0; `content/manifest.json` unchanged |
+| `run-number-scripts.mjs --only eigen` | 4 of 514 scripts, 4 passed, exit 0 |
+| `docs/reports/eigen-L4-concepts-r3.py` (this round) | 398 checks, 0 failed, exit 0; with `--local-cdn` 473 checks, 0 failed, exit 0, 74 programs through the page grader |
+| `docs/reports/eigen-L4-concepts.py` (round 1) | 350 checks, 0 fail, exit 0 |
+| `docs/reports/eigen-L4-concepts-r2.py --local-cdn` (round 2) | 670 checks, 0 failed, exit 0, 70 programs through the page grader |
+| `grade-all.mjs --code --file` l14, l15, l16, l17 | 2 Python widgets each, 0 failures, exit 0 |
+| `grade-all.mjs --code --file` homework-4 | 3 Python widgets, 0 failures, exit 0 |
+| `grade-all.mjs --file` l13, review-4, problems-4 (keys and slips) | 0 failures, exit 0 |
+
+No playthrough was run: this audit changed no content file.
+
+Inbox: 1 bullet appended to `docs/BACKLOG-INBOX.md` under "Raised later (audit eigen 4-r3)".

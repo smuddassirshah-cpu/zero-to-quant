@@ -518,3 +518,6 @@ Raised later (audit eigen 4-r2):
 Raised later (audit fin-ml r3):
 - `grade-all.mjs --code`: the byKey reachability checks (`feedback-unreachable`, `feedback-missing`, item 1269) run only for strand-ai courses. `fin-ml/course.json` has no strand, so the 12 `byKey.test-N` lines of `homework-2` items[7] are not checked by the tool; the round 3 auditor checked them by hand. Ask: run the check for every code widget that has both `mutants` and `test-N` lines, whatever the strand.
 - Order widget: `same` lists named swaps only. A step that is valid anywhere before another step (l12 `screens[0]`, the cost-levels stage before the walk-forward) cannot be keyed, so a valid plan grades wrong. Ask: an optional `before` list of pairs (a partial order) as the key.
+
+Raised later (audit eigen 4-r3):
+- Shown-arithmetic rule of the validator: also report a printed result that is an exact half-unit tie from its printed inputs (eigen l14 screen 4, `(0.3679 + 0.0498)/2 = 0.20885` printed as 0.2088, and `(0.3679 - 0.0498)/2 = 0.15905` printed as 0.1590). Rounds 2 and 3 of the eigen L4 audit both met it by hand; a rule would let the author print one more place at authoring time.
