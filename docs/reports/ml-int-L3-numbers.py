@@ -488,13 +488,21 @@ k80 = next(k_ for k_ in range(2, 60) if _power(k_, sim=False)[0] >= 0.8)
 lv.claim(abs(p8a - p8b) < 0.005 and abs(p16a - p16b) < 0.005 and 0.4 < p8a < 0.55 and 0.78 < p16a < 0.83 and k80 == 16,
          f'l12 s3: with true gap 0.003 and sd 0.004, 8 seeds clear the t bar in {p8a:.3f} (sim {p8b:.3f}) of runs; the fewest seeds for 0.8 is {k80} ({p16a:.3f}, sim {p16b:.3f})', covers=[k80])
 lv.claim_text('l12-the-case-aloud', 'screens[3].explain.text', 'about half the time', 0.4 < p8a < 0.55)
-lv.claim_text('l12-the-case-aloud', 'summary.formula.note', 'only about half the time', 0.4 < p8a < 0.55)
+# l12 summary note (round 2 fix-pass read, finding 4): at k = (2s/g)^2 exactly the noncentral t has ncp 2, so if the true gap is g the t bar
+# (above 2 for few seeds) is reached at most about half the time. Route A: noncentral t for k = 3 to 200. Route B: 200,000 simulated runs at k = 8.
+_pw2 = {k_: float(1 - stats.nct.cdf(stats.t.ppf(0.975, k_ - 1), k_ - 1, 2.0) + stats.nct.cdf(-stats.t.ppf(0.975, k_ - 1), k_ - 1, 2.0)) for k_ in range(3, 201)}
+_G2 = np.random.default_rng(20261205).normal(2 / math.sqrt(8), 1.0, (200_000, 8))
+_p8sim = float((np.abs(_G2.mean(1) / (_G2.std(1, ddof=1) / math.sqrt(8))) >= stats.t.ppf(0.975, 7)).mean())
+lv.claim_text('l12-the-case-aloud', 'summary.formula.note', 'at most about half the time', max(_pw2.values()) < 0.53 and 0.35 < _pw2[8] < 0.5 and abs(_p8sim - _pw2[8]) < 0.005 and p8a < 0.5,
+              label=f'l12 summary note: at ncp 2 the t bar is reached in {min(_pw2.values()):.3f} to {max(_pw2.values()):.3f} of runs over k = 3 to 200; k = 8 {_pw2[8]:.3f} (sim {_p8sim:.3f}); the case (k = 8, gap 0.003) {p8a:.3f}')
 
-# l11 s9 (round 2 audit, findings 1 and 11): the follow-up's keyed claims, simulated on world B over seeds 0 to 7 with the lesson's settings.
-# Keys: rotated features (random projections) and the ridge prediction as a feature raise test R^2 on most seeds. Distractor 'depth': 63 leaves
-# with early stopping score lower on most seeds, and 1,000 rounds with early stopping equal the baseline because early stopping halts before round 200.
+# l11 s9 (round 2 audit findings 1 and 11; fix-pass read findings 1 to 3): the follow-up, simulated on world B with the lesson's settings.
+# Single key 'lin' (the ridge prediction as a feature), checked on 40 fresh seeds 100 to 139, the network's lead on fresh seeds 100 to 115.
+# Distractor 'rot' (three random projections): positive on 25 of 40 fresh seeds in the fix pass, under the 35 of 40 a key needs.
+# Distractors 'depth' and 'fewer' and the residual form on the case's seeds 0 to 7.
 _BASE = dict(max_iter=200, learning_rate=0.05, max_leaf_nodes=15, random_state=0)
-_fu = {k: [] for k in ('base', 'deeper', 'rounds', 'proj', 'linfeat', 'resid')}
+_MLP = dict(hidden_layer_sizes=(32, 32), alpha=1e-3, learning_rate_init=1e-3, max_iter=300, early_stopping=True, random_state=0)
+_fu = {k: [] for k in ('base', 'deeper', 'rounds', 'fewer', 'linfeat', 'cubed', 'resid')}
 _iters = []
 for _s in range(8):
     _X, _y, _ = panel('B', _s)
@@ -504,22 +512,58 @@ for _s in range(8):
     _fu['base'].append(r2_score(_yte, _m0.predict(_Xte)))
     _fu['deeper'].append(r2_score(_yte, HistGradientBoostingRegressor(max_iter=1000, learning_rate=0.05, max_leaf_nodes=63, early_stopping=True, random_state=0).fit(_Xtr, _ytr).predict(_Xte)))
     _fu['rounds'].append(r2_score(_yte, HistGradientBoostingRegressor(max_iter=1000, learning_rate=0.05, max_leaf_nodes=15, early_stopping=True, random_state=0).fit(_Xtr, _ytr).predict(_Xte)))
-    _R = np.random.default_rng(1000 + _s).standard_normal((8, 8))
-    _fu['proj'].append(r2_score(_yte, HistGradientBoostingRegressor(**_BASE).fit(np.c_[_Xtr, _Xtr @ _R], _ytr).predict(np.c_[_Xte, _Xte @ _R])))
+    _fu['fewer'].append(r2_score(_yte, HistGradientBoostingRegressor(max_iter=50, learning_rate=0.05, max_leaf_nodes=7, random_state=0).fit(_Xtr, _ytr).predict(_Xte)))
     _rg = Ridge(alpha=1.0).fit(_Xtr, _ytr)
-    _fu['linfeat'].append(r2_score(_yte, HistGradientBoostingRegressor(**_BASE).fit(np.c_[_Xtr, _rg.predict(_Xtr)], _ytr).predict(np.c_[_Xte, _rg.predict(_Xte)])))
-    _fu['resid'].append(r2_score(_yte, _rg.predict(_Xte) + HistGradientBoostingRegressor(**_BASE).fit(_Xtr, _ytr - _rg.predict(_Xtr)).predict(_Xte)))
-_dd = {k: np.array(v) - np.array(_fu['base']) for k, v in _fu.items()}
+    _ptr, _pte = _rg.predict(_Xtr), _rg.predict(_Xte)
+    _fu['linfeat'].append(r2_score(_yte, HistGradientBoostingRegressor(**_BASE).fit(np.c_[_Xtr, _ptr], _ytr).predict(np.c_[_Xte, _pte])))
+    if _s < 4:
+        _fu['cubed'].append(r2_score(_yte, HistGradientBoostingRegressor(**_BASE).fit(np.c_[_Xtr, _ptr ** 3], _ytr).predict(np.c_[_Xte, _pte ** 3])))
+    _fu['resid'].append(r2_score(_yte, _pte + HistGradientBoostingRegressor(**_BASE).fit(_Xtr, _ytr - _ptr).predict(_Xte)))
+_dd = {k: np.array(v) - np.array(_fu['base'][:len(v)]) for k, v in _fu.items()}
 _ah = {k: int((d_ > 0).sum()) for k, d_ in _dd.items()}
 print('l11 s9 world B, seeds 0-7, R2 minus boosting:', {k: (round(float(_dd[k].mean()), 4), _ah[k]) for k in _dd if k != 'base'}, 'rounds used', _iters)
 lv.claim(abs(_fu['base'][0] - R2['B', 0, 'boost']) < 1e-9 and abs(_fu['base'][1] - R2['B', 1, 'boost']) < 1e-9, 'l11 s9 sim: the baseline is the case\'s own world B boosting fit on seeds 0 and 1')
-lv.claim(_dd['proj'].mean() > 0 and _ah['proj'] >= 6, f'l11 s9 key rot: random projections raise R2 by {_dd["proj"].mean():+.4f} on average, on {_ah["proj"]} of 8 seeds')
-lv.claim(_dd['linfeat'].mean() > 0.002 and _ah['linfeat'] >= 7, f'l11 s9 key lin: the ridge prediction as a feature raises R2 by {_dd["linfeat"].mean():+.4f}, on {_ah["linfeat"]} of 8 seeds')
 lv.claim(_dd['deeper'].mean() < 0 and _ah['deeper'] <= 2, f'l11 s9 distractor depth: 63 leaves with early stopping change R2 by {_dd["deeper"].mean():+.4f} and lower it on {8 - _ah["deeper"]} of 8 seeds')
 lv.claim(np.abs(_dd['rounds']).max() < 1e-12 and max(_iters) < 200, f'l11 s9 distractor depth: 1,000 rounds with early stopping equal the baseline; early stopping halts at {min(_iters)} to {max(_iters)} of 200 rounds')
+lv.claim(_dd['fewer'].mean() < 0 and _ah['fewer'] <= 1, f'l11 s9 distractor fewer: 7 leaves and 50 rounds change R2 by {_dd["fewer"].mean():+.4f} and lower it on {8 - _ah["fewer"]} of 8 seeds')
+lv.claim(np.abs(np.array(_fu['cubed']) - np.array(_fu['linfeat'][:4])).max() == 0, 'l11 s9 explain: the cubed ridge feature gives the identical R2 on seeds 0 to 3, so a tree reads the column\'s order (a direction), not a slope')
 lv.claim(abs(_dd['resid'].mean()) < 0.002 and _ah['resid'] <= 6, f'l11 s9: boosting a ridge fit\'s residuals is no reliable gain ({_dd["resid"].mean():+.4f}, ahead on {_ah["resid"]} of 8), so the key names the feature form')
+
+_fr = {k: [] for k in ('base', 'lin', 'rot', 'cos', 'rotcos')}
+_net = []
+for _s in range(100, 140):
+    _X, _y, _ = panel('B', _s)
+    _rw = np.random.default_rng(_s)
+    _rw.standard_normal((500, 100, 8))
+    _w = _rw.standard_normal(8)
+    _w /= np.linalg.norm(_w)
+    _Xtr, _ytr, _Xte, _yte = _X[:350].reshape(-1, 8), _y[:350].ravel(), _X[350:].reshape(-1, 8), _y[350:].ravel()
+    _fr['base'].append(r2_score(_yte, HistGradientBoostingRegressor(**_BASE).fit(_Xtr, _ytr).predict(_Xte)))
+    _rg = Ridge(alpha=1.0).fit(_Xtr, _ytr)
+    _fr['cos'].append(float(_rg.coef_ @ _w / np.linalg.norm(_rg.coef_)))
+    _fr['lin'].append(r2_score(_yte, HistGradientBoostingRegressor(**_BASE).fit(np.c_[_Xtr, _rg.predict(_Xtr)], _ytr).predict(np.c_[_Xte, _rg.predict(_Xte)])))
+    _R = np.random.default_rng(1000 + _s).standard_normal((8, 3))
+    _fr['rotcos'].append(float(np.abs(_w @ (_R / np.linalg.norm(_R, axis=0))).max()))
+    _fr['rot'].append(r2_score(_yte, HistGradientBoostingRegressor(**_BASE).fit(np.c_[_Xtr, _Xtr @ _R], _ytr).predict(np.c_[_Xte, _Xte @ _R])))
+    if _s < 116:
+        _net.append(r2_score(_yte, MLPRegressor(**_MLP).fit(_Xtr, _ytr).predict(_Xte)))
+_fr = {k: np.array(v) for k, v in _fr.items()}
+_net = np.array(_net)
+_dl, _dr, _gap20 = _fr['lin'] - _fr['base'], _fr['rot'] - _fr['base'], float((_net - _fr['base'][:16]).mean())
+_ratio = float(_dl[:16].mean()) / _gap20
+_lin_net = int((_fr['lin'][:16] > _net).sum())
+print(f'l11 s9 fresh seeds: lin {_dl.mean():+.4f} ({int((_dl > 0).sum())} of 40), rot (3 projections) {_dr.mean():+.4f} ({int((_dr > 0).sum())} of 40), '
+      f'network lead {_gap20:+.4f} on 16, lin / lead {_ratio:.2f}, lin above the network on {_lin_net} of 16; ridge cosine with w >= {_fr["cos"].min():.4f}; '
+      f'largest |cos| of a projection with w: median {np.median(_fr["rotcos"]):.2f}, max {_fr["rotcos"].max():.2f}')
+lv.claim(int((_dl > 0).sum()) >= 35 and round(float(_dl.mean()), 3) == 0.004, f'l11 s9 key lin on fresh seeds 100-139: +{_dl.mean():.4f}, positive on {int((_dl > 0).sum())} of 40', covers=[round(float(_dl.mean()), 3)])
+lv.claim(round(_gap20, 3) == 0.002 and _ratio > 1.4 and _lin_net >= 9, f'l11 s9 explain: the network leads boosting by {_gap20:.4f} on fresh seeds 100-115; the ridge feature gains {_ratio:.2f} times that (well past it) and passes the network on {_lin_net} of 16', covers=[round(_gap20, 3)])
+lv.claim(_fr['cos'].min() > 0.99, f'l11 s9 explain: the ridge coefficients point along world B\'s direction w (cosine at least {_fr["cos"].min():.4f} on 40 fresh seeds), so the feature hands the trees that direction')
+lv.claim(int((_dr > 0).sum()) < 35 and float(_dr.mean()) < 0.25 * _gap20 and int((_dr <= 0).sum()) >= 10 and int((_fr['rotcos'] >= 0.9).sum()) <= 2,
+         f'l11 s9 distractor rot: three random projections change R2 by {_dr.mean():+.4f} (a {_dr.mean() / _gap20:.2f} share of the network\'s lead), positive on {int((_dr > 0).sum())} of 40 fresh seeds, '
+         f'lower on {int((_dr <= 0).sum())}; a projection lies within cosine 0.9 of w on {int((_fr["rotcos"] >= 0.9).sum())} of 40')
 _opts = {o['id']: o for o in lv.files['l11-when-the-net-wins']['screens'][9]['widget']['options']}
-lv.claim({k for k, o in _opts.items() if o.get('correct')} == {'rot', 'lin'} and 'feature' in _opts['lin']['text'], 'l11 s9 keys are rot and lin (the feature form); depth is a distractor')
+lv.claim({k for k, o in _opts.items() if o.get('correct')} == {'lin'} and 'feature' in _opts['lin']['text'] and 'three random projections' in _opts['rot']['text'] and _opts['rot'].get('why'),
+         'l11 s9 single key lin (the feature form); rot (three random projections, as simulated) and depth are distractors')
 print(f'code widgets {nw}, mutants {nm}')
 lv.check_wrongs()
 lv.report()

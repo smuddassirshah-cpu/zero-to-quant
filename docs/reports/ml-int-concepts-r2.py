@@ -352,7 +352,7 @@ for seed in range(8):
     out['boost'].append(r2(m0.predict(Xte)))
     out['deeper'].append(r2(HGB(max_iter=1000, learning_rate=0.05, max_leaf_nodes=63, early_stopping=True, random_state=0).fit(Xtr, ytr).predict(Xte)))
     out['rounds'].append(r2(HGB(max_iter=1000, learning_rate=0.05, max_leaf_nodes=15, early_stopping=True, random_state=0).fit(Xtr, ytr).predict(Xte)))
-    R = np.random.default_rng(99 + seed).standard_normal((8, 8))
+    R = np.random.default_rng(99 + seed).standard_normal((8, 3))
     out['randproj'].append(r2(HGB(**BASE).fit(np.c_[Xtr, Xtr @ R], ytr).predict(np.c_[Xte, Xte @ R])))
     rg = Ridge(alpha=1.0).fit(Xtr, ytr)
     out['residual'].append(r2(rg.predict(Xte) + HGB(**BASE).fit(Xtr, ytr - rg.predict(Xtr)).predict(Xte)))
@@ -365,7 +365,8 @@ check(not opts9['depth'].get('correct') and 'why' in opts9['depth'] and diff['de
       f"S30 l11 s9 (fix pass): 'depth' is a distractor, and deeper trees or more rounds with early stopping do not help on world B (deeper {diff['deeper'].mean():+.4f}, {wins['deeper']}/8 seeds; more rounds {diff['rounds'].mean():+.4f})")
 check(diff['deeper'].mean() < 0 and wins['deeper'] <= 2 and abs(diff['rounds'].mean()) < 1e-9,
       'S30 corrected: 63 leaves lower the test R2 on most seeds, and extra rounds change nothing because early stopping already halts before round 200')
-check(diff['randproj'].mean() > 0 and wins['randproj'] >= 5, f"S31 l11 s9 key 'rot': extra random projections raise boosting's R2 on most seeds ({diff['randproj'].mean():+.4f}, {wins['randproj']}/8)")
+check(not opts9['rot'].get('correct') and opts9['rot'].get('why') and 'three random projections' in opts9['rot']['text'] and diff['randproj'].mean() < 0.3 * diff['linfeat'].mean(),
+      f"S31 l11 s9 'rot' (fix-pass read): a distractor; three random projections gain {diff['randproj'].mean():+.4f} ({wins['randproj']}/8), under a third of the ridge feature's {diff['linfeat'].mean():+.4f}")
 check(opts9['lin'].get('correct') and 'prediction to the trees as an extra feature' in opts9['lin']['text'] and 'base learner' not in opts9['lin']['text'] and not (diff['residual'].mean() > 0.0005 and wins['residual'] >= 6),
       f"S32 l11 s9 key 'lin' (fix pass): the key names the feature form; boosting the residuals of a ridge fit does not reliably beat plain boosting on world B ({diff['residual'].mean():+.4f}, {wins['residual']}/8)")
 check(diff['linfeat'].mean() > 0.002 and wins['linfeat'] == 8, f"S32 corrected: the ridge prediction added as a feature does help ({diff['linfeat'].mean():+.4f}, {wins['linfeat']}/8)")
@@ -375,6 +376,13 @@ check(small.n_iter_ == 200 and max(n_iter_main) < 150, f'S33 l9 s6: on 2,800 row
 XA = np.random.default_rng(0).standard_normal((200000, 2))
 sigA = 0.6 * ((XA[:, 0] > 0.8).astype(float) - (XA[:, 1] < -0.8)) * ((XA[:, 0] > 0.8) | (XA[:, 1] < -0.8)) + 0.4 * (XA[:, 0] > 0.8) * (XA[:, 1] > 0.5)
 check(len(np.unique(np.round(sigA, 6))) == 4, "S34 l11 s0 (finding 8): world A's signal takes four levels (-0.6, 0, 0.6, 1.0) from three thresholds (0.8 on feature 1; -0.8 and 0.5 on feature 2), not two")
+
+# l12 summary note (fix-pass read, finding 4): at k = (2s/g)^2 the true-gap t statistic has ncp 2; the t bar is reached at most about half the time
+pw = {}
+for k in (4, 8, 16, 40):
+    zk = (2 / math.sqrt(k)) + rng.standard_normal((100000, k))
+    pw[k] = float((np.abs(zk.mean(1) / (zk.std(1, ddof=1) / math.sqrt(k))) >= stats.t.ppf(0.975, k - 1)).mean())
+check(max(pw.values()) < 0.53 and 0.35 < pw[8] < 0.47, f"S35 l12 summary note: if the true gap is g-bar, k = (2s/g-bar)^2 seeds reach the t bar in {', '.join(f'{v:.2f} (k = {k})' for k, v in pw.items())} of runs")
 
 print()
 print(f'{len(XFAILS)} expected failures (findings), {len(FAILS)} unexpected failures')
