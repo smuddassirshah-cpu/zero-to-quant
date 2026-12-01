@@ -7,7 +7,7 @@
 | post-train | L1 to L4 | 1 | 3 | 10 | 3 | 15 | 27 (all fixed before the audit) | 1 | no (3 new wrong in 4 levels; fix pass 16 fixed, 0 disputed; round 2 due) | 3 | 13 | 46 rows, 0 wrong, 2 imprecise (fixed) |
 | ml-int | L1 to L3 | 2 | 3 | 8 | 0 | 11 | 39 (all fixed before the audit) | 0 | no (3 new wrong; fix pass 11 fixed, 0 disputed; read 4 findings fixed, l11 key set now {lin}; round 3 due) | 2 | 9 | 17 rows, 0 wrong, 3 imprecise, 1 misleading (fixed) |
 | post-train | L1 to L4 | 2 | 3 | 7 | 0 | 10 | 45 (all fixed before the audit) | 0 | yes (1 content wrong in 4 levels; 2 miscounted test totals counted minor, DECISIONS session AO; fix pass 10 fixed, 0 disputed) | 0 | 10 | 28 rows, all correct |
-| llm-apps | L1 to L3 | 1 | 1 | 12 | 0 | 12 | 21 (all fixed before the audit) | 1 | pending fix pass and fix-pass read (1 new wrong in 3 levels: rule met) | 2 | 11 |  |
+| llm-apps | L1 to L3 | 1 | 1 | 12 | 0 | 12 | 21 (all fixed before the audit) | 1 | yes (1 new wrong in 3 levels; fix pass 13 fixed, 0 disputed; read findings fixed; voice gate restored, 7 long sentences split) | 2 | 11 | 27 rows, 0 wrong, 4 imprecise (fixed) |
 | interp | L1 to L4 | 1 | 1 | 6 | 2 | 9 | 47 (all fixed before the audit) | 0 | pending fix pass and fix-pass read (1 new wrong in 4 levels: rule met; 24 rows unverified, paper not reachable) | 1 | 8 |  |
 | ml-int | L1 to L3 | 3 | 1 | 2 | 0 | 3 | 54 (all fixed before the audit) | 0 | pending fix pass and fix-pass read (1 new wrong in 3 levels: rule met) | 1 | 2 |  |
 | backprop | L1 to L4 | 1 | 2 | 4 | 1 | 6 | 19 (all fixed before the audit) | 1 | no (2 new wrong in 4 levels; fix pass then round 2) | 2 | 5 |  |
