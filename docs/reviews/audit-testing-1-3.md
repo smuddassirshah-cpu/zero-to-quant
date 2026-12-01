@@ -79,7 +79,19 @@ The three `wrong` findings cover 11 ledger rows: one slip value, one code exampl
 
 ## Overlap with earlier reads
 
-To be filled after the first commit, when the earlier reviews are read.
+Read after commit `415daf2` (the blind ledger, findings and script): `docs/reviews/review-1.6.md` (second read of the topic, testing section and fix pass items 14 to 28), `docs/reviews/review-problems-1.6-b.md` (`problems-1` to `problems-3`), `docs/reviews/review-holes-1.6-2.1.md` (level 4 and its fluency sets only, so out of scope), and the author reports `docs/reports/fluency-testing.md` and `docs/reports/problems-testing.md`. `docs/reports/concept-audit-log.md` has no earlier audit row for testing: this is the first audit of these levels.
+
+Conceptual findings of the earlier reads on this scope, counted from their text: five. `review-problems-1.6-b.md` finding 1 (a threshold asked "at most" but keyed rounded up) and the four parts of its finding 7 (normality left out of two $t$ problems, the $z$ sample-size formula used for a paired $t$ design, independence left out of a family-wise figure, "about 5%" for Bonferroni's "at most 5%"). All five were fixed before commit `09e7679`, and the fixed text is `correct` in my ledger. The 15 testing notes of `review-1.6.md` are arithmetic, provenance, tolerance and voice notes (a table $z$ of 1.46 for 1.45, "$6.18 \times 400 \approx 2{,}473$", "2.6% smaller", unnamed seeds, overlapping bands, missing `byKey` lines); none is a conceptual finding, and all were fixed.
+
+| Conceptual findings | count |
+|---|---|
+| Found by this audit only | 13 |
+| Found by an earlier read only (all fixed before this read) | 5 |
+| Found by both at the same site | 0 |
+
+Same class, different site: two of my findings repeat a class an earlier read had raised elsewhere. Finding 4 (normality for the $t$ distribution, in `l4`) is the class of `review-problems-1.6-b.md` finding 7, which fixed `problems-1` and `problems-2` but did not look at the lesson that teaches the rule. Finding 3 (printed arithmetic) is the class of `review-1.6.md`'s "$6.18 \times 400$" note; with this audit that class has three sightings in `docs/reviews` for this course, and the validator's `[shown-arithmetic]` rule already exists for it.
+
+All three `wrong` findings (1, 2 and 3; 11 ledger rows) are new to every earlier read. The validator already warns on finding 2 and on seven of the eight sites of finding 3, so only finding 1 and the `review-3` site of finding 3 were unknown to every check as well.
 
 ## Gates
 
