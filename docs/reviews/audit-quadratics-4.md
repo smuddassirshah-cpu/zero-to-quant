@@ -67,3 +67,18 @@ New `wrong` findings that no earlier read found: 1 (finding 1, minor). Against t
 - `docs/reports/quadratics-L4-concepts.py` (venv Python): 950 checks passed, 1 failed, 7 notes; exit 1. The failing check is finding 1 and passes once the pointer is corrected. The notes are findings 2 to 8 and vanish when their sentences change.
 - `grade-all.mjs --file`: not run; no file in scope has a code widget.
 - No playthrough (content unchanged).
+
+## Fix pass
+
+Fixer: Opus, branch `fix14-quadratics-4` from `f420a2b`. No key, slip value, tolerance or test changed.
+
+1. fixed | number-sense `course.json` puts `l5-how-many-halves` (the only "upside down" lesson) in level 1; pointer now reads `number-sense l5`.
+2. fixed differently | top $x(x - 1)$, bottom $(x - 1)(x + 1)$: at $x = 0$ the value is $0/(-1) = 0$, at $x = 1$ it is $0/0$; why now says both, and that $x = -1$ is missed, in three sentences.
+3. fixed | sum of $t$ independent daily moves of equal variance has variance $t\sigma^2$, so sd $\sqrt{t}\sigma$; prose now opens with the independence condition (equal volatility is the stated 1% a day).
+4. fixed | bottoms $x - 2$ and $x^2 - 4$ vanish at $2, \pm 2$; at $x = -1$ only the divisor's top $x + 1$ vanishes, so the divisor is 0; sentence now separates the two.
+5. fixed | at $x = -2$ top $4 - 10 + 6 = 0$ and bottom $0$ (hole); at $x = -1$ top is 2 (asymptote); prose now names both zeros.
+6. fixed differently | $x = 3$ meets $y = x^2$ once at $(3, 9)$ where the gradient is 6, so it crosses and is not a tangent. (a) and (c) as the audit; (b) says there is no $y$ to substitute (a vertical line into a circle still gives a quadratic in $y$, so "the count does not cover it" was avoided) and that one point does not always mean a tangent.
+7. fixed (line only) | $8 - 8 - 10 + 6 = -4$; $+10$ for the $-5x$ term gives 16, so slip 4 is the sign lost; line now says the size is right and the sign is not. Slip unchanged.
+8. fixed differently | $y^2 = 25 - x^2$ has two roots iff $x^2 < 25$; prose now says each vertical line $x = c$ with $-5 < c < 5$ meets it twice.
+
+Gates: validator 0 errors (6441 warnings, as before); concepts script 950 passed, 0 failed, 0 notes, exit 0; `run-number-scripts --only quadratics` 7 of 7 passed; voice scan 35: 0 over; playthrough l14, l15, l17, l18, l19 green desktop and `--mobile`; grade-all not run (no code widgets).
