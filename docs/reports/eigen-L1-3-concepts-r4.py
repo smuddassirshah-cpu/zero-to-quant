@@ -681,6 +681,14 @@ with np.errstate(all='ignore'):
     l6 = floats(at('homework-2', 'items[9].feedback.byKey.test-6'))
     Sg5, v5, least5 = g['risk_from_returns'](e5['R'], e5['W'])
     chk('h2.code.test-6-figures', close(round(least5, 4), 0.6608) and 0.6608 in l6 and least5 < np.diag(Sg5).min() and least5 > v5[1] and close(v5[1], 0.6))
+    # the program that reaches the test-6 line (a 2 by 2 closed form): does the line tell its value from the right one?
+    two = (Sg5[0, 0] + Sg5[1, 1]) / 2 - math.sqrt(((Sg5[0, 0] - Sg5[1, 1]) / 2) ** 2 + Sg5[0, 1] ** 2)
+    line6 = at('homework-2', 'items[9].feedback.byKey.test-6')
+    chk('h2.code.test-6-reaching-value', close(round(two, 4), 0.7156), str(two))
+    TEST6_NOTE = None
+    if v5[1] < two < np.diag(Sg5).min() and not re.search(r'two assets|two-asset', line6):
+        TEST6_NOTE = ('NOTE homework-2 items[9].feedback.byKey.test-6: the two-asset program that first fails test 6 returns %.4f, which also lies '
+                      'below every asset variance (%.1f) and above 0.6; the line names no two-asset method (finding 3)' % (two, np.diag(Sg5).min()))
     wr = rng.standard_normal((200000, 3)); wr /= np.linalg.norm(wr, axis=1)[:, None]
     qv = np.einsum('ij,jk,ik->i', wr, Sg5, wr)
     chk('h2.code.least-is-lambda-min-mc', qv.min() >= least5 - 1e-12 and qv.min() < least5 + 2e-3)
@@ -937,9 +945,11 @@ for fn in sorted(x[:-5] for x in os.listdir(C) if x.endswith('.json')):
             prod = float(mm.group(1)) * float(mm.group(2)); c = mm.group(4); nprd += 1
             chk('printed-product %s %s: %s' % (fn, path, mm.group(0)), abs(prod - float(c)) <= 0.5 * 10 ** -dp(c) + 1e-9, 'the product is %.6g' % prod)
 chk('printed-sum.scan-ran', nsum > 100 and nprd > 10, '%d sums, %d products' % (nsum, nprd))
+if TEST6_NOTE:
+    NOTES.append(TEST6_NOTE)
 for n_ in NOTES:
     print(n_)
-print('%d printed sums and %d printed products scanned, %d rounded under "="' % (nsum, nprd, len(NOTES)))
+print('%d printed sums and %d printed products scanned; %d NOTE lines (findings that are not false as stated)' % (nsum, nprd, len(NOTES)))
 
 print('%d checks, %d failed' % (N[0], len(FAILS)))
 sys.exit(1 if FAILS else 0)
