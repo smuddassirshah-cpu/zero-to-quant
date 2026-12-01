@@ -5,5 +5,5 @@
 | ml-int | L1 to L3 | 1 | 2 | 11 | 3 | 16 | 22 (all fixed before the audit) | 0 | no (2 new wrong in 3 levels; fix pass 16 fixed, 0 disputed; round 2 due) | 3 | 13 | 49 rows, 0 wrong, 1 imprecise (fixed) |
 | nn-train | L1 to L4 | 1 | 0 | 9 | 1 | 8 | 17 (all fixed before the audit) | 2 | yes (0 new wrong; fix pass 10 fixed, 0 disputed; read findings fixed; 89 feedback lines added, sampled read pending) | 3 | 7 | 46 rows, 0 wrong, 3 imprecise (fixed) |
 | post-train | L1 to L4 | 1 | 3 | 10 | 3 | 15 | 27 (all fixed before the audit) | 1 | no (3 new wrong in 4 levels; fix pass 16 fixed, 0 disputed; round 2 due) | 3 | 13 | 46 rows, 0 wrong, 2 imprecise (fixed) |
-| ml-int | L1 to L3 | 2 | 3 | 8 | 0 | 11 | 39 (all fixed before the audit) | 0 | no (3 new wrong; fix pass then round 3) | 2 | 9 |  |
+| ml-int | L1 to L3 | 2 | 3 | 8 | 0 | 11 | 39 (all fixed before the audit) | 0 | no (3 new wrong; fix pass 11 fixed, 0 disputed; read 4 findings fixed, l11 key set now {lin}; round 3 due) | 2 | 9 | 17 rows, 0 wrong, 3 imprecise, 1 misleading (fixed) |
 | post-train | L1 to L4 | 2 | 3 | 7 | 0 | 10 | 45 (all fixed before the audit) | 0 | yes (1 content wrong in 4 levels; 2 miscounted test totals counted minor, DECISIONS session AO; fix pass 10 fixed, 0 disputed) | 0 | 10 | 28 rows, all correct |
