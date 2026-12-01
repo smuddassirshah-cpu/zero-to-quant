@@ -93,3 +93,41 @@ Fix-pass `wrong`: 0.
 5. `review-1.json` | `items[1].widget.options[2].why` | wrong, minor | "That is the future return, not the past one." `close.pct_change(-5)` is `close[t] / close[t+5] - 1`, the return measured back from the later bar. Its sign is the opposite of the next five bars' return. | Script check `rev1.vector.neg`: on `make_bars()` the sign matches the forward return on 0% of bars. pandas reference, `pct_change(periods)`. The forward return is `close.shift(-5) / close - 1`. The option is rightly a wrong option; only its reason misnames the quantity. | `"A negative period divides today's close by the close five bars ahead. That reads the future, which the loop cannot see."`
 
 6. `l12-benchmark.json` | `screens[5].explain.text` | imprecise, minor | "The same trap appears when a net strategy is compared with a gross benchmark" names the direction that understates the strategy. The trap of this screen, and of `quiz[3]`, is the comparison that flatters it. | Derivation: costs lower a curve, so net strategy against gross benchmark lowers the strategy's lead; gross strategy against net benchmark raises it, which `quiz[3]` keys as the error. Bacon ch. 3 on like-for-like benchmarks. | Replace the last sentence with `"The same trap appears when a gross strategy is compared with a net benchmark, or a total-return strategy with a price-only index: compare like with like."`
+
+## Overlap with earlier reads
+
+Read after the blind commit `316caf4`: `docs/reviews/audit-backtest-1-3.md` (round 1, with its fix pass), `docs/reviews/review-backtest-1-2.md` and the level 3 part of `docs/reviews/review-backtest-3-4.md`.
+
+| | count | which |
+|---|---|---|
+| Found by this audit only | 6 | findings 1 to 6 |
+| Found by both | 0 | |
+| Found by earlier reads only (conceptual, in scope) | 71 | audit round 1 findings 1 to 35 (all fixed); review-backtest-1-2, 24 findings, and review-backtest-3-4, 12 findings, as counted in round 1 (all fixed) |
+
+Notes on the count.
+
+- New `wrong`, no earlier read at the same site: 3 (findings 1, 2 and 5). The fix-pass read adds 0.
+- Findings 1 and 2 are the class round 1 found twenty times (a `test-N` line its named mistake does not reach). Round 1 replayed mutants at both widgets and passed both lines. At l3 `screens[5]` no truncating program was run; at l8 `screens[7]` only the merged function was. Under the strict count they are new.
+- Finding 5 sits in the item that review-backtest-1-2 finding 20 edited (`items[1].explain.text`); that finding was about naming an option by place, not about `pct_change(-5)`.
+- Every round 1 fix in scope holds: the round 1 concepts script now exits 0, and the fix-pass read above has no `wrong`.
+
+## Gates
+
+At this audit's final commit; content unchanged from base `3981fd4`.
+
+- Validator (`node tools/validate.mjs`): 0 errors, 6,509 warnings. `content/manifest.json` unchanged, not committed.
+- Number scripts (`run-number-scripts.mjs --only backtest`): 7 of 7 passed, 0 new failures.
+- This round's concepts script (`docs/reports/backtest-L1-3-concepts-r2.py`): exit 1, 278 checks, 7 failing, all of them findings 1 to 5. Each should pass once its finding is fixed.
+- Round 1 concepts script (`docs/reports/backtest-L1-3-concepts.py`): exit 0, 505 checks, 0 failed.
+- `grade-all.mjs --code --strict-feedback --file`:
+
+| files | code widgets | result |
+|---|---|---|
+| l1 to l7, l9 to l12, homework-1, homework-2, homework-3 (14 files) | 33 | 0 failures |
+| l8-catching-look-ahead | 2 | 2 failures at `screens[7]`: solution-fails, examples-fail (the pytest widget cannot start under node; known tool limit) |
+| review-1, review-2, review-3 | 0 | 0 failures |
+
+  The l8 `screens[4]` widget and its six mutants pass on a scratch copy with `screens[7]` set aside. The `screens[7]` solution passes all seven tests in the native pytest replay of the script, and the starter fails.
+- Voice and playthrough: not run. This audit edits no content.
+
+Inbox: 2 bullets appended blind under "Raised later (audit backtest r2)".
