@@ -159,6 +159,46 @@ lv.claim(round(SECOND - FIRST, 3) == -2.434 and round(round(SECOND, 4) - round(F
 pm = [two(f'mean loss at position {i}', float(POSA[:, i].mean()), float(POSB[:, i].mean())) for i in range(16)]
 lv.claim(pm[8] > 1 and pm[9] < 1 and all(x > 1 for x in pm[:9]) and max(pm[9:]) < 0.02, 'loss first below 1 at position 9', covers=[max(pm[9:])])
 lv.claim(close(math.log(10), 2.302585, 1e-6), 'ln 10', covers=[math.log(10)])
+# l7 s6 (audit fix pass): the token at 8 has no earlier copy, so the induction circuit cannot help there; but the repeat always
+# starts at 9 with the token at 1, so a positional head could (docs/reports/interp-concepts.py 'L2:position-8-is-predictable')
+lv.claim(bool((SEQS[:, 9] == SEQS[:, 1]).all()) and all(len(set(x[1:9].tolist())) == 8 for x in SEQS) and pm[8] > math.log(10),
+         'l7 s6: position 8 has no earlier copy of its token, the repeat starts at 9 with the token at 1, and the loss at 8 sits above ln 10', covers=[])
+
+
+# l7 s6 (fix-pass read, finding 1): each distractor is false on the shipped model, so the key is the only true option
+def _row8_hook(fn):
+    def hk(l, h, o):
+        if (l, h) == (1, 0):
+            o = o.copy()
+            o[8] = fn(o[8])
+            return o
+    return hk
+
+
+_x5, _nobos, _maxw, _copy = [], [], [], []
+for q, (lg_, c_) in zip(SEQS, RUN_A):
+    _x5.append(float(I2.token_losses(I2.run_model(MOD, q, hook=_row8_hook(lambda v: 5 * v))[0], q)[8]))
+    hd_, r_ = L[1][0], c_['resid'][1]
+    sc_ = ((r_ @ hd_['W_Q']) @ (r_ @ hd_['W_K']).T / math.sqrt(hd_['W_Q'].shape[1]))[8, 1:9]   # L1H0 row 8 with BOS masked out
+    w_ = np.exp(sc_ - sc_.max())
+    w_ /= w_.sum()
+    _maxw.append(float(w_.max()))
+    new8 = w_ @ (r_[1:9] @ hd_['W_V']) @ hd_['W_O']
+    _nobos.append(float(I2.token_losses(I2.run_model(MOD, q, hook=_row8_hook(lambda v, n=new8: n))[0], q)[8]))
+    _copy.append(float(np.mean([c_['pattern'][(1, 0)][i][i - 7] for i in range(9, 16)])))
+_row8 = {hd: np.array([c_['pattern'][hd][8] for _, c_ in RUN_A]) for hd in HEADS}
+# `weak`: five times L1H0's output at row 8 raises the loss there instead of lowering it, while the same head copies at rows 9 to 15
+lv.claim(np.mean(_x5) > pm[8] > 2 and np.mean(_copy) > 0.8,
+         f'l7 s6 `weak` false: L1H0 row-8 output x5 takes the loss at 8 from {pm[8]:.4f} to {np.mean(_x5):.4f}; copy weight at rows 9 to 15 {np.mean(_copy):.4f}', covers=[])
+# `mask`: the causal mask leaves positions 0 to 8 open to row 8 of every head; L0H0 reads position 7
+lv.claim(all(bool((_row8[hd][:, :9] > 0).all()) for hd in HEADS) and float(_row8[(0, 0)][:, 7].min()) > 0.99,
+         'l7 s6 `mask` false: row 8 of every head weights all of positions 0 to 8; L0H0 puts over 0.99 on position 7', covers=[])
+# `bos`: there is no earlier copy to be drawn from. With BOS masked out of L1H0's row 8 the weight spreads (no position above 0.5,
+# against a mean copy weight over 0.8 at rows 9 to 15) and the loss at 8 stays far above the second half's
+lv.claim(all(q[8] not in q[:8] for q in SEQS.tolist()) and float(_row8[(1, 0)][:, 0].min()) > 0.9 and max(_maxw) < 0.5 < 0.8 < np.mean(_copy)
+         and np.mean(_nobos) > 1 > 10 * max(pm[9:]),
+         f'l7 s6 `bos` false: no earlier copy at 8; L1H0 rests on BOS (min {float(_row8[(1, 0)][:, 0].min()):.4f}); without BOS its row 8 '
+         f'puts at most {max(_maxw):.4f} on a position and the loss at 8 is {np.mean(_nobos):.4f}', covers=[])
 SCA = {hd: {k: float(np.mean([rule_scores(a[1]['pattern'][hd])[k] for a in RUN_A])) for k in ('previous', 'bos', 'same_token', 'induction')} for hd in HEADS}
 SCB = {hd: {k: float(np.mean([rule_scores(b[1][hd])[k] for b in RUN_B])) for k in ('previous', 'bos', 'same_token', 'induction')} for hd in HEADS}
 for hd in HEADS:

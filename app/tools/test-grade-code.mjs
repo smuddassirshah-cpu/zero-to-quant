@@ -128,6 +128,14 @@ say(/grade-all: 0 failures/.test(o), 'a fraction expect evaluates without the le
   say(r.code === 0 && /warning feedback-missing: a mutant first fails test 3/.test(r.out), 'a mutant failing test 3 with no line warns', r.out);
   r = go('missing', { byKey: { 'test-1': 'a' } }, ['--strict-feedback']);
   say(r.code === 1 && /feedback-missing/.test(r.out), '--strict-feedback fails a missing line', r.out);
+  /* ENGINE-BACKLOG 1412: the same file copied outside courses/<course>/ cannot have its strand read; the skipped checks are said, and fail under --strict-feedback */
+  const loose = path.join(tmp, 'loose'); fs.mkdirSync(loose, { recursive: true });
+  fs.writeFileSync(path.join(loose, 'missing.json'), JSON.stringify({ screens: [{ widget: w, feedback: { byKey: { 'test-1': 'a' } } }] }));
+  const lg = (extra) => { const q = spawnSync('node', [path.join(HERE, 'grade-all.mjs'), '--local-cdn', cdnDir, '--root', root, '--jobs', '1', '--file', path.join(loose, 'missing.json'), '--code', ...extra], { encoding: 'utf8', timeout: 170000 }); return { out: (q.stdout || '') + (q.stderr || ''), code: q.status }; };
+  r = lg([]);
+  say(r.code === 0 && /warning feedback-skipped: feedback checks not run: its path has no courses\/<course>\//.test(r.out) && /WARNING: feedback checks .* were NOT run for 1 code widget/.test(r.out), 'a file outside courses/<course>/ warns that its feedback checks were skipped', r.out);
+  r = lg(['--strict-feedback']);
+  say(r.code === 1 && /missing\.json#screens\[0\]\.widget: feedback-skipped/.test(r.out), '--strict-feedback fails a file whose feedback checks were skipped', r.out);
 }
 
 console.log(`test-grade-code: ${pass} passed, ${fail} failed`);

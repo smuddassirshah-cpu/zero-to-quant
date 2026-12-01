@@ -40,8 +40,15 @@ is covered when an expect, check_wrongs (answers and wrong values), slip, claim(
 trailing-zero integer to its last non-zero digit; "25%" also by value x 100; sign ignored). Default: print the count and the first five, never fail.
 Strict: Level(course, n, coverage="strict") or ZQ_NUMBERS_STRICT=1 makes an uncovered number fail the run; coverage="off" skips it; --verbose lists them all.
     lv.literal("12,500", why="a round figure from the brief, not a computed result")   # a deliberately unchecked number; why is required
+Literal-only checks (ENGINE-BACKLOG 1411): an expect whose value is typed into the script (a bare constant, arithmetic of typed numbers, `x := 0.95`)
+or a claim/claim_text/stated with covers= whose condition holds only literals (a walrus self-compare included) is read from the script's own call. Under
+strict coverage it covers nothing and report() lists it as "literal-only" (compute the figure or mark it literal()), unless its call site is in
+tools/numbers-literal-baseline.json (checks written before 1411: covered and listed for a second reader). ZQ_NUMBERS_LITERAL_DUMP=<file> appends
+every literal-only site as a JSON line {script, key, kind} (how the baseline was made).
 """
 import ast
+import hashlib
+import inspect
 import json
 import math
 import os
@@ -345,14 +352,27 @@ _SRC_CACHE = {}
 def _typed_only(node):
     """True when an expression holds only number literals, arithmetic, comparisons, `and`/`or`/`not` and a few pure functions of literals
     (`abs(0.70 - 0.55 - 0.15) < 1e-12`, `(6 * 11 + 2 * 2) / 8 == 9.5`, `a == 1 and b == 2` written with literals): a claim that checks the arithmetic of
-    typed operands, never a figure read from the content or computed by the script (ENGINE-BACKLOG 1272)."""
+    typed operands, never a figure read from the content or computed by the script (ENGINE-BACKLOG 1272). An assignment expression counts as
+    its value and its name as that literal (`round(x := 2.4702, 4) == x` compares a typed number with itself; ENGINE-BACKLOG 1411)."""
+    return _literal_kind(node) == 'typed'
+
+
+def _literal_kind(node):
+    """ENGINE-BACKLOG 1411: 'bare' for a constant (a number, a string that states a number, a signed number, `x := 0.95`), 'typed' for
+    arithmetic, comparisons or pure functions of literals only (`32 + 2 * 2 - 5`, `round(0.1 * 0.8896, 4)`, `round(x := 2.4702, 4) == 2.4702`),
+    None for anything that reads a name, a file or a computed figure."""
     seen = {'num': False}
+    bound = {n.target.id for n in ast.walk(node) if isinstance(n, ast.NamedExpr) and isinstance(n.target, ast.Name)}
 
     def ok(n):
         if isinstance(n, ast.Constant):
             if isinstance(n.value, (int, float)) and not isinstance(n.value, bool):
                 seen['num'] = True
             return isinstance(n.value, (int, float, bool))
+        if isinstance(n, ast.NamedExpr):
+            return ok(n.value)
+        if isinstance(n, ast.Name):
+            return n.id in bound
         if isinstance(n, ast.UnaryOp):
             return ok(n.operand)
         if isinstance(n, ast.BinOp):
@@ -368,7 +388,56 @@ def _typed_only(node):
             name = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.value.id in ('math', 'np', 'numpy') else None
             return name in _TYPED_FUNCS and all(ok(a) for a in n.args) and all(ok(k.value) for k in n.keywords)
         return False
-    return ok(node) and seen['num'] and not isinstance(node, ast.Constant)
+    core = node
+    while isinstance(core, (ast.NamedExpr, ast.UnaryOp)):
+        core = core.value if isinstance(core, ast.NamedExpr) else core.operand
+    if isinstance(core, ast.Constant):
+        v = core.value
+        if isinstance(v, str):
+            return 'bare' if node is core and _stated(v) else None
+        return 'bare' if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+    return 'typed' if ok(node) and seen['num'] else None
+
+
+_HERE = os.path.abspath(__file__)
+_REPO = os.path.normpath(os.path.join(os.path.dirname(_HERE), '..', '..'))
+_POS_CACHE = {}
+_BASELINE = os.path.join(os.path.dirname(_HERE), 'numbers-literal-baseline.json')
+
+
+def _call_site():
+    """ENGINE-BACKLOG 1411: the first frame outside this module and the ast.Call it is executing, matched by the call instruction's source span
+    (Python 3.11 or later), as (file, node); node is None when the span names no call (a wrapper, exec, an interactive line)."""
+    f = sys._getframe(1)
+    while f is not None and os.path.abspath(f.f_code.co_filename) == _HERE:
+        f = f.f_back
+    if f is None:
+        return None, None
+    fn = f.f_code.co_filename
+    try:
+        pos = inspect.getframeinfo(f, context=0).positions
+        if fn not in _POS_CACHE:
+            with open(fn, encoding='utf-8') as fh:
+                tree = ast.parse(fh.read())
+            _POS_CACHE[fn] = {(n.lineno, n.end_lineno, n.col_offset, n.end_col_offset): n for n in ast.walk(tree) if isinstance(n, ast.Call)}
+        return fn, _POS_CACHE[fn].get((pos.lineno, pos.end_lineno, pos.col_offset, pos.end_col_offset))
+    except Exception:
+        return fn, None
+
+
+def _site_key(node):
+    return hashlib.sha1(ast.unparse(node).encode('utf-8')).hexdigest()[:12]
+
+
+def _baseline():
+    """The literal-only check sites each existing script may keep (`tools/numbers-literal-baseline.json`, {script path: [site keys]}); read once."""
+    if '_b' not in _POS_CACHE:
+        try:
+            with open(_BASELINE, encoding='utf-8') as fh:
+                _POS_CACHE['_b'] = {k: set(v) for k, v in json.load(fh).items() if not k.startswith('_')}
+        except (OSError, ValueError):
+            _POS_CACHE['_b'] = {}
+    return _POS_CACHE['_b']
 
 
 def _typed_call(frame_info, pos, kw, method='claim'):
@@ -392,6 +461,8 @@ def _typed_call(frame_info, pos, kw, method='claim'):
 
 
 class Level:
+    _OK_POS = 3            # claim_text(ref, path, phrase, ok): the condition's position (Bank drops ref)
+
     def __init__(self, course, n, coverage=None):
         self.course, self.n, self.files, self.results, self.coverage = course, n, {}, [], coverage
         d = os.path.join(COURSES, course)
@@ -421,6 +492,38 @@ class Level:
                 self._cv().extend((x[0], fid, unit) for x in _stated(v))
             elif isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v):
                 self._cv().append((float(v), fid, unit))
+
+    def _mode(self):
+        return getattr(self, 'coverage', None) or ('strict' if os.environ.get('ZQ_NUMBERS_STRICT') == '1' else 'warn')
+
+    def _literal_gate(self, kw, pos, label):
+        """ENGINE-BACKLOG 1411: read the caller's own call. When the compared value (`kw`, else position `pos`, else the last positional argument)
+        is literal-only (`_literal_kind`), record it and return whether it may cover numbers; None when it is not literal-only or cannot be read."""
+        fn, node = _call_site()
+        if node is None:
+            return None
+        arg = next((k.value for k in node.keywords if k.arg == kw), None)
+        if arg is None and node.args:
+            arg = node.args[pos] if pos is not None and len(node.args) > pos else (node.args[-1] if pos is None and len(node.args) >= 2 else None)
+        kind = _literal_kind(arg) if arg is not None else None
+        if kind is None:
+            return None
+        return self._literal_note(kind, (fn, node), label)
+
+    def _literal_note(self, kind, site, label):
+        """A literal-only check covers its numbers only outside strict coverage, or when its site is in the script's baseline (a check written
+        before 1411; listed for a second reader). Under strict coverage a new one covers nothing: compute the figure, or mark it literal()."""
+        rel, key = None, None
+        if site:
+            rel = os.path.relpath(os.path.abspath(site[0]), _REPO).replace(os.sep, '/')
+            key = _site_key(site[1])
+            label = f'{label}  [{os.path.basename(rel)}:{site[1].lineno}]'
+        grand = key is not None and key in _baseline().get(rel, ())
+        refused = self._mode() == 'strict' and not grand
+        self.__dict__.setdefault('_lit_checks', []).append((kind, label, refused, rel, key))
+        if kind == 'typed' and not refused:
+            self.__dict__.setdefault('_const_claims', []).append(label)
+        return not refused
 
     def literal(self, value, why):
         """ENGINE-BACKLOG 1267: mark a number (or the numbers of a string) as deliberately unchecked; `why` is required and listed by report()."""
@@ -476,10 +579,11 @@ class Level:
 
     def expect(self, ref, path, value, fmt=None):
         label = f'{ref} {path} = {value!r}'
-        try:
-            self._cover(value, at=(self._file(ref)[0], path))
-        except KeyError:
-            self._cover(value)
+        if self._literal_gate('value', None, label) is not False:
+            try:
+                self._cover(value, at=(self._file(ref)[0], path))
+            except KeyError:
+                self._cover(value)
         try:
             txt = self.text(ref, path)
         except KeyError as e:
@@ -497,32 +601,29 @@ class Level:
         """Record a claim that is not a single number (an inequality, a coverage statement, what a chart shows). `covers`: the numbers the claim compares (coverage, 1267).
         A claim whose condition is the literal True cannot cover numbers: that marks them checked without checking (use literal() with a reason)."""
         if covers and ok is True:
-            import inspect
             ctx = ''.join((inspect.stack()[1].code_context or []))
             if re.search(r'claim\(\s*True\b', ctx):
                 return self._rec(False, label, 'claim(True, covers=...) covers numbers by fiat: compare them, or mark each with literal(value, why=...)')
         if covers:
-            import inspect
-            ctx = ''.join((inspect.stack()[1].code_context or []))
-            if re.search(r'claim\(\s*[-+*/%().\deE\s]+(==|<=|>=|<|>|!=)[-+*/%().\deE\s]+,', ctx) or _typed_call(inspect.stack()[1], 0, 'ok'):
-                # typed operands only (2 + 6 + 5 - 1 == 12): it checks the arithmetic, not that the operands are the screen's (session AK, three reviews)
-                if not hasattr(self, '_const_claims'):
-                    self._const_claims = []
-                self._const_claims.append(label)
-        self._cover(*covers)
+            gate = self._literal_gate('ok', 0, label)
+            if gate is None:
+                ctx = ''.join((inspect.stack()[1].code_context or []))
+                if re.search(r'claim\(\s*[-+*/%().\deE\s]+(==|<=|>=|<|>|!=)[-+*/%().\deE\s]+,', ctx) or _typed_call(inspect.stack()[1], 0, 'ok'):
+                    gate = self._literal_note('typed', None, label)
+            if gate is not False:
+                self._cover(*covers)
         return self._rec(bool(ok), label, '' if ok else (note or 'claim is false'))
 
     def claim_text(self, ref, path, phrase, ok, label=None, covers=()):
         """A claim tied to its wording: while `phrase` is in the text, `ok` must be true; once a fix rewords it away the check passes,
         so a number script exits 0 after the content is fixed."""
         label = label or f'{ref} {path} says {phrase!r}'
-        self._cover(*covers)
         if covers:
-            import inspect
-            if _typed_call(inspect.stack()[1], 3, 'ok', ('claim_text', 'stated')) or _typed_call(inspect.stack()[2], 3, 'ok', ('claim_text', 'stated')):
-                if not hasattr(self, '_const_claims'):
-                    self._const_claims = []
-                self._const_claims.append(label)
+            gate = self._literal_gate('ok', self._OK_POS, label)
+            if gate is None and (_typed_call(inspect.stack()[1], 3, 'ok', ('claim_text', 'stated')) or _typed_call(inspect.stack()[2], 3, 'ok', ('claim_text', 'stated'))):
+                gate = self._literal_note('typed', None, label)
+            if gate is not False:
+                self._cover(*covers)
         try:
             txt = self.text(ref, path)
         except KeyError as e:
@@ -728,7 +829,8 @@ class Level:
         return ok
 
     def _coverage(self):
-        mode = getattr(self, 'coverage', None) or ('strict' if os.environ.get('ZQ_NUMBERS_STRICT') == '1' else 'warn')
+        mode = self._mode()
+        self._literal_report(mode)
         if mode == 'off':
             return
         miss = self.uncovered()
@@ -742,12 +844,41 @@ class Level:
         if miss and mode == 'strict':
             self.results.append((False, f'coverage: {len(miss)} uncovered number(s)', 'check each with expect, or mark it with literal()'))
 
+    def _literal_report(self, mode):
+        """ENGINE-BACKLOG 1411: count the literal-only checks; list the refused ones (strict, not in the baseline) and the kept ones for a second reader."""
+        lc = self.__dict__.get('_lit_checks', [])
+        dump = os.environ.get('ZQ_NUMBERS_LITERAL_DUMP')
+        if dump and lc:
+            with open(dump, 'a', encoding='utf-8') as fh:
+                for kind, label, refused, rel, key in lc:
+                    if key:
+                        fh.write(json.dumps({'script': rel, 'key': key, 'kind': kind}) + '\n')
+        if not lc or self.__dict__.get('_lit_done'):
+            return
+        self._lit_done = True
+        verbose = '--verbose' in sys.argv or '-v' in sys.argv
+        ref = [x for x in lc if x[2]]
+        kept = [x for x in lc if not x[2]]
+        bare = sum(1 for x in lc if x[0] == 'bare')
+        if ref:
+            print(f'numbers_lib: literal-only: {len(ref)} check(s) compare typed constants and cover nothing under strict coverage; compute each figure, or mark it lv.literal(value, why=...):')
+            for _, label, *_ in (ref if verbose else ref[:8]):
+                print(f'      literal-only: {label}')
+            if len(ref) > 8 and not verbose:
+                print(f'      ... {len(ref) - 8} more (--verbose lists them)')
+        if kept:
+            print(f'numbers_lib: check by hand: {len(kept)} literal-only check(s) cover numbers ({bare} bare constants, {len(lc) - bare} typed arithmetic, of all {len(lc)}); confirm each is the figure on screen' + ('' if verbose else ' (--verbose lists them)'))
+            if verbose:
+                for kind, label, *_ in kept:
+                    if kind == 'bare':                      # typed ones are listed with the typed-operand claims below
+                        print(f'      literal-only: {label}')
+
     def report(self):
         self._coverage()
         self.check_shown_arithmetic('--verbose' in sys.argv or '-v' in sys.argv)
         cc = getattr(self, '_const_claims', [])
         if cc:
-            print(f'numbers_lib: check by hand: {len(cc)} claim(s) with typed operands cover numbers; confirm each operand is the figure on screen:')
+            print(f'numbers_lib: check by hand: {len(cc)} check(s) with typed operands cover numbers; confirm each operand is the figure on screen:')
             for c in cc[:8]:
                 print(f'      typed: {c}')
         bad = [r for r in self.results if not r[0]]
@@ -759,6 +890,7 @@ class Level:
 class Bank(Level):
     """One interview bank file, content/bank/<file id>.json (B2-E4). Paths read items[<item id>].widget.answer; item parts read
     items[<id>].parts[<n>].widget...; the file argument of expect and text may be left out, and claim_text and stated take none."""
+    _OK_POS = 2
 
     def __init__(self, file_id, coverage=None):
         self.course, self.n, self.id, self.results, self.coverage = 'bank', 0, file_id, [], coverage

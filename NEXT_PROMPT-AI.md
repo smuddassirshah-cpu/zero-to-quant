@@ -1,25 +1,15 @@
-NEXT_PROMPT-AI: AI strand sessions (after session AK, 1 Dec)
+NEXT_PROMPT-AI: AI strand sessions (after session AO, 1 Dec)
 
-AI-strand sessions only; audit sessions use `NEXT_PROMPT.md` (DECISIONS "Session AK"). CI run 69 on 3e281956 was green.
+AI-strand sessions only; audit sessions use `NEXT_PROMPT.md`. Read CLAUDE.md, PLAN 8 (A9 to A12), DECISIONS and KNOWN_ISSUES "Session AO" entries, `docs/briefs/ai-wave-ao.md` (setup, worktree and scratch rules), `docs/briefs/ai-audit-ao.md`, `docs/reports/ai-audit-log.md`.
 
-Read CLAUDE.md, PLAN 8 (A9), DECISIONS and KNOWN_ISSUES "Session AK" entries, `docs/briefs/ai-wave-rules.md`, `docs/briefs/ai-strand-interfaces.md`, `docs/briefs/ai-strand-curriculum.md`.
+Setup: the Agent tool's worktree isolation branches from the default branch, not the harness branch: create worktrees yourself (`git worktree add -b <name> /home/user/wt/<name> HEAD`) and give agents the path. Rebuild the venv (`.github/actions/zq-setup/requirements.txt`, Python 3.12) and local CDN (`app/tools/fetch-local-cdn.sh`) in your scratchpad and update the paths in `ai-wave-ao.md`. AI-strand engine items number from 1414 (1401 to 1413 used; audit sessions stay below 1400). Before any fast-forward of `claude/amazing-wright-d4mx7i`, merge it into the harness branch (the audit session pushes there).
 
-Scope: the user authorised maximum concurrency. Run up to six worktree agents at once, each on distinct files, with pipelined second reads and fix passes. Keep going wave after wave while more than half the usage window remains.
+Scope: six worktree agents, readers and fixers pipelined.
 
-Wave 1, in parallel:
-1. Content: `pattern: "ml-from-scratch"` on the six `mi-` drills.
-2. Content: the seven fluency families planned in the curriculum and never built. Main session adds map entries first.
-3. Content, two agents by stage: warn-only backlogs on merged AI levels. First number coverage before wave 4, then feedback lines (1269).
-4. Engine: AST code similarity (after 1314); an AI-strand exam kind; check stage-exam `draw` sources for ai origin (A1 note). Number new items after 1314.
+1. If the Fable limit has reset (after 7 Dec 08:00 UTC), resume A11 in log order: fix-pass reads for ml-int (commit 1c6d6af), ai-safety (efcda06), cnn (57d0444, then cnn round 2); backprop round 2; info (partial ledger uncommitted in worktree `ao-audit-info`), makemore; then ai-basics, ai-use, ai-papers, gpt, representations, rl, sequence. Do not move audits to another model without the user.
+2. Opus or Sonnet meanwhile: fix the six `[hidden-count]` files (KNOWN_ISSUES; leave backtest to the audit session), then make 1413 an error; A12 engine item for an AI capstone role, then briefs and content; gpt l13 `rule-billions` `scale`.
+3. Network-gated: paper claims only if `curl -sI https://arxiv.org` succeeds. Phone timing (A2): ask the user.
 
-Wave 2: a concept audit of all 17 AI courses under `docs/briefs/concept-audit.md`. One auditor per course; log to `docs/reports/ai-audit-log.md`.
+Acceptance: validator 0 errors; touched number scripts pass strict (`--timeout 300`); same-course reuse 0 errors; `curriculum-hours.mjs --check`; green `acceptance.yml` on the pushed HEAD (run 73 failed on a runner checkout, not content).
 
-Wave 3: brief and build AI capstones (`capstones.json` has none), more AI drills, AI warm-up rows.
-
-Network-gated: confirm the KNOWN_ISSUES paper claims only if `curl -sI https://arxiv.org` succeeds. Phone timing (A2) needs the user's phone; ask, never estimate.
-
-Context: exam freshness is judged by setup plus method, capped at about 4 shared setups listed truthfully. Full number runs: `--jobs 3 --timeout 600`. Agents finish playthroughs in the foreground before handing back.
-
-Acceptance: validator 0 errors; touched number scripts pass; same-course reuse 0 errors; `curriculum-hours.mjs --write` then `--check`; green `acceptance.yml` on the pushed HEAD.
-
-Expected census: quant lessons 1,236, levels 283, hours gap 0; AI lessons 252, levels 63, mocks 3; validator 0 errors (6,441 warnings); number scripts 507.
+Expected census: quant lessons 1,236, levels 283, hours gap 0; AI lessons 252, levels 63, mocks 3; fluency sets 107 (families 358); drills 276; validator 0 errors (about 6,477 warnings).

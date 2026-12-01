@@ -176,7 +176,12 @@ for seed in (3, 6):
         for p in msd.parameters():
             p.data -= 0.05 * p.grad
     lv.claim(1.95 < out[-1] < 2.1, f'l11 trap: with no reset, seed {seed} sticks near 2 ({out[-1]:.3f})')
-outs = [mok(x).data for x in X4]
+# l11 s[5] explain (audit-backprop fix pass, Finding 4): seeds 0 to 39, 200 steps at 0.05, final loss of 2 or more
+stuck_nr = sum(np_run([2, 3, 1], s, X4, Y4, 200, 0.05, zero=False)[0][-1] >= 2 for s in range(40))
+stuck_ok = sum(np_run([2, 3, 1], s, X4, Y4, 200, 0.05)[0][-1] >= 2 for s in range(40))
+lv.claim(stuck_nr == 9 and stuck_ok == 3, f'l11 s[5]: from seeds 0 to 39 the loop with no reset ends at 2 or more {stuck_nr} times (nine), the correct loop {stuck_ok} (three)', covers=[0, 39, 2])
+E('l11', 'screens[5].explain.text', 39)
+outs =[mok(x).data for x in X4]
 lv.claim(all((o > 0) == (y > 0) for o, y in zip(outs, Y4)), 'l11 trained network right in sign at all four points')
 for v in outs:
     E('l11', 'screens[6].prose', round(v, 4))

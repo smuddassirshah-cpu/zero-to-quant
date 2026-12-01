@@ -34,3 +34,5 @@ Put the credit line of every data set a lesson uses in that lesson's closing pro
 Code modules: every `*.py` file here (`autograd.py`, `<course>_ops_l<n>.py`, for example `as_ops_l1.py`, `interp_ops_l4.py`, `ai_papers_ops_l2.py`) is code written for this course, no third-party code. Each is shipped byte-identical by the lessons that import it and frozen once merged; its signatures are at the end of the level's report in `docs/reports/`.
 
 Modules: `autograd.softmax` (v1.0) has no gradient; the differentiable one is `seq_ops_l2.softmax`. Import it by name after any `from autograd import *`, never before (see `docs/briefs/ai-strand-interfaces.md`, Attention ops).
+
+`autograd.py` (v1.0): `Tensor(data)` keeps a float64 NumPy array passed in without copying it, so `sgd_step` also changes the caller's array; pass `x.copy()` to keep the original (other dtypes and lists are copied).

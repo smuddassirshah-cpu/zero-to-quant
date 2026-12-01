@@ -314,6 +314,9 @@ lv.expect(l4, 'screens[5].widget.answer', round(se_d, 4))
 lv.expect(l4, 'screens[5].widget.wrong[1].value', round(sd_d / 20, 4))
 lv.expect(l4, 'screens[5].feedback.correct', round(mean_d / se_d, 1))
 lv.expect(l4, 'screens[5].explain.text', round(math.sqrt(20), 4))
+# l4 screens[10].explain: paired standard error against the unpaired one (audit Finding 7)
+lv.expect(l4, 'screens[10].explain.text', round(se_d, 4))
+lv.expect(l4, 'screens[10].explain.text', round(math.sqrt(statistics.variance(tfrec) / 20 + statistics.variance(lsrec) / 20), 4))
 TAB = F[l4]['screens'][4]['canvas']['params']['rows']
 fr = {0: '0', 1: '1/3', 2: '2/3', 3: '1'}
 lv.claim(all(r[1] == fr[round(a * 3)] and r[2] == fr[round(b * 3)] for r, a, b in zip(TAB, tfrec, lsrec)), 'table of 20 per-query recalls matches route B', covers=[1 / 3, 2 / 3])

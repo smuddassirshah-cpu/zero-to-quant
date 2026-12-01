@@ -124,6 +124,21 @@ key(L5, 'screens.6.widget', pk[10])
 slip(L5, 'screens.6.widget', 'naive', nv[10])
 slip(L5, 'screens.6.widget', 'comp', 1 - pk[10])
 lv.claim(math.comb(17, 10) == 19448 and math.comb(20, 10) == 184756 and abs(pk[10] - nv[10] - 0.0916) < 0.0001, 'C(17,10), C(20,10); gap 0.0916 (about 0.09)', covers=[19448, 184756, 0.1053, 0.09])
+# audit fix pass, Finding 3: bias is an expectation over samples. Exact over Binomial(20, 0.15), by Fractions and by SciPy's pmf;
+# the unbiased estimator averages the true pass@k and the plug-in averages about 0.08 under it at k = 10. Never above, on every count and k.
+from fractions import Fraction as _Fr  # noqa: E402
+_p = _Fr(3, 20)
+_pmf = [math.comb(20, c) * _p ** c * (1 - _p) ** (20 - c) for c in range(21)]
+_pl10 = sum(_pmf[c] * (1 - (1 - _Fr(c, 20)) ** 10) for c in range(21))
+_ub10 = sum(_pmf[c] * (1 - _Fr(math.comb(20 - c, 10), math.comb(20, 10))) for c in range(21))
+_true10 = 1 - (1 - _p) ** 10
+_pm_b = stats.binom.pmf(np.arange(21), 20, 0.15)
+_bias10 = two('l5 screens[6]: plug-in pass@10 bias at p = 0.15, Fractions vs SciPy pmf', float(_pl10 - _true10),
+              float(np.array([A.pass_at_k_naive(20, c, 10) for c in range(21)]) @ _pm_b) - (1 - 0.85 ** 10), 1e-9, covers=[])
+lv.claim(_ub10 == _true10 and round(-_bias10, 2) == 0.08 and close(float(_true10), nv[10], 1e-12), f'l5 screens[6]: unbiased averages the truth {float(_true10):.4f}; plug-in bias {_bias10:+.4f}, about 0.08 low',
+         covers=[-_bias10, 0.08, 0.15])
+lv.claim(all(A.pass_at_k_naive(20, c, k) <= A.pass_at_k(20, c, k) + 1e-12 and _Fr(math.comb(20 - c, k), math.comb(20, k)) <= (1 - _Fr(c, 20)) ** k
+             for c in range(21) for k in range(1, 21)), 'l5 screens[1]: the plug-in is never above the unbiased estimate (every c and k for n = 20, module and exact)')
 key(L5, 'screens.7.widget', pk[18])
 slip(L5, 'screens.7.widget', 'seventeen', pk[17])
 slip(L5, 'screens.7.widget', 'naive', nv[18])
@@ -349,6 +364,19 @@ R1b = [[1 if rng.random() < p else 0 for _ in range(10)] for p in [rng.uniform(0
 lv.claim(R1b == nsr['R1'], 'R1 regenerates from random.Random(1)')
 m = np.array([sum(r) / len(r) for r in nsr['R2']])
 two('R2 se: module vs NumPy ddof=1', A.capability_report(nsr['R2'], 0.6, 0.05)['se'], float(m.std(ddof=1) / math.sqrt(len(m))), 1e-12)
+# audit fix pass, Finding 10: with 25 or 40 tasks whose rates are mostly near 0 and a few high (Beta(0.6, 1.4), mean 0.3), 10 samples a task,
+# the bound pass1 + 1.6449 se covers the mean task rate less often than 95%. Vectorised NumPy, checked against the module on the first 200 draws.
+_cov = {}
+for _T in (25, 40):
+    _rg = np.random.default_rng(20261201)
+    _pt = _rg.beta(0.6, 1.4, (20000, _T))
+    _x = _rg.binomial(10, _pt)
+    _ub = _x.mean(1) / 10 + Z95 * (_x / 10).std(1, ddof=1) / math.sqrt(_T)
+    _mod = [A.capability_report([[1] * int(v) + [0] * (10 - int(v)) for v in row], 0.5, 0)['bound'] for row in _x[:200]]
+    lv.claim(np.allclose(_mod, _ub[:200], atol=1e-12), f'homework-2: vectorised bound equals capability_report on 200 draws ({_T} tasks)')
+    _cov[_T] = float((_ub >= 0.3).mean())
+lv.claim(all(c < 0.94 for c in _cov.values()), f'homework-2 explain: with 25 and 40 skewed tasks the normal bound covers {_cov[25]:.3f} and {_cov[40]:.3f}, under 95%',
+         covers=[25, 40, 0.95, 95])
 
 
 # ======================= code widgets =======================
