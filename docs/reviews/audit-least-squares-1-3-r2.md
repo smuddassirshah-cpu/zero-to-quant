@@ -80,7 +80,19 @@ Ledger: 1217 rows. `correct` 1203, `wrong` 8 (two findings: one class of seven `
 
 ## Overlap with earlier reads
 
-Filled after the blind commit; see the end of this file.
+Read after the blind commit `743805b`: `docs/reviews/audit-least-squares-1-3.md` (round 1, its 13 findings and its fix pass) in full; `review-1.4.md`, `review-problems-1.4-a.md`, `-b.md`, `-c.md`, `review-perf-retrofit-13.md` and `review-delta-problems-ac-1.md` searched for each of the eight findings above (no hit).
+
+Every earlier conceptual finding in scope (round 1's 13, and the 6 that round 1 lists from `review-1.4` and `review-problems-1.4-b`) was fixed before the commit read here, so none could be found again. Each fixed text was read blind as part of this round and is `correct` in the ledger, except the `test-7` line (finding 8).
+
+| | count | which |
+|---|---|---|
+| found by this audit only | 7 | 1, 2, 3, 4, 5, 7, 8 |
+| found by both, as a class | 1 | 6: round 1 finding 9 raised the `byKey.error` class on `l12 screens[2]` alone and passed the other seven lines |
+| found by the earlier reads only | 18 | round 1 findings 1 to 8 and 10 to 13 (12), `review-1.4` (4), `review-problems-1.4-b` (2); all fixed in the base |
+
+`wrong` findings new to every earlier read: 2 by this round's verdicts. Finding 8 is on text the round 1 fix pass wrote (its finding 10 changed the `test-7` line; the new line names a mistake that first fails test 8). Finding 6 is seven lines round 1 read and passed.
+
+Calibration note, for the convergence count. Round 1 graded this same class, a code feedback line that names a mistake routed to another key, `imprecise` (its findings 9 and 10). This round grades it `wrong`, by the watch-list rule for slips ("a line naming a mistake that gives another value is `wrong`"). Under round 1's calibration this round has 0 `wrong` and 8 `imprecise`. Under the slip rule it has 2. No false mathematics, key, slip value or printed figure was found under either reading.
 
 ## Gates
 

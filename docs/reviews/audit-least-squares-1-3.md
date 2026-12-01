@@ -110,3 +110,36 @@ Fixer: Opus, branch `fix14-least-squares-1-3` from `29a4b26`. Each basis below i
 Course number script `docs/reports/least-squares-2-perf-numbers.py`: test, factor-set and `how` counts moved from 13 and eight to 14 and nine, plus three checks on test 14 (exact neutral, rank and correlation, byKey text). The concepts script is unchanged.
 
 Gates (from `app/`): validator 0 errors, 6442 warnings (as before); voice scan 35 on the eight changed files 0 and 0; concepts script exit 0 (896 pass, 0 fail); `run-number-scripts --only least-squares` 4 of 4 pass; `grade-all --code --file` on `homework-2.json` and `l12-beta-by-hand.json` 0 failures, mutants included; playthrough desktop and `--mobile` green for l1, l2, l3, l8, l11, l12, `--set homework-2` and `--problems problems-2`.
+
+## Fix-pass read (round 1 fix)
+
+Reader: Fable, the round 2 auditor, 1 Dec 2026. Diff read: `git diff 29a4b26..12e5036 -- app/content/courses/least-squares/` (8 files, 75 insertions, 20 deletions). Every new or changed string was read blind first, as part of the round 2 audit of commit `12e5036` (`docs/reviews/audit-least-squares-1-3-r2.md`, ledger `docs/reports/audit-least-squares-1-3-r2-ledger.md`), then again against this diff. Verdicts and bases follow the auditor brief.
+
+| file | JSON path | new or changed text (short) | verdict | basis |
+|---|---|---|---|---|
+| l1 | `screens[1].feedback.correct` | every non-zero v with u.v = 0 sits at a right angle to u | correct | the origin is a snapped position; "non-zero" covers it |
+| l2 | `screens[1].feedback.byKey.T` | (-2, 1) or (2, -1) would work | correct | -2 + 2 = 0; 2 - 2 = 0 |
+| l2 | `screens[5].canvas.params.y` | y range [-5, 7] | correct | the `on-columns` region about (-2, -4) is now inside the chart; target (-2, 1) and c2 = (3, 6) stay in view |
+| l3 | `screens[0].widget.options[2].why` | the parts are perpendicular sides of the dashed box and v is its diagonal | correct | orthogonal decomposition v = c1 q1 + c2 q2 |
+| l3 | `screens[4].explain.text` | rotations, reflections and permutations are the standard orthogonal matrices | correct | Strang 4.4 |
+| l8 | `screens[8].explain.text` | 0.01^2 + 0.01^2 = 0.0002 | correct | 1 + 1.0201 + 0.9801 = 3.0002 |
+| l11 | `screens[5].widget.wrong[1]` | slip `uncentred`, value 196 | correct | sum of x y on raw values, 3.5 + 6 + 13.5 + 26 + 40 + 51 + 56 |
+| l11 | `screens[5].feedback.byKey.uncentred` | that is the raw sum; use the distances from the means | correct | 196 - 7(4)(6) = 28, the key |
+| l11 | `quiz[3].explain.text` | a trendless random walk gives a trend R^2 near 0.44 on average, above 0.8 about one time in seven | correct | Monte Carlo, 200,000 walks of 252 steps: mean 0.435 (se 0.0007), P(R^2 > 0.8) = 0.146 (se 0.0008); round 2 script C11.4 |
+| l12 | `screens[2].widget.mutants[0..1]` | `*` for `@`, and `A @ A.T`, each first failing test 1 | correct | `grade-all --code`, 0 failures; own runs agree |
+| l12 | `screens[2].feedback.byKey.error` | the code did not load, so no test ran; look for a syntax slip | correct | the grader gives key `error` only for a load failure (own runs: starter `test-1`, syntax error `error`) |
+| l12 | `screens[2].explain.text` | strictly, alpha is the intercept for excess returns; on raw daily returns the gap is tiny | correct | raw intercept = alpha + rf(1 - beta); Jensen's alpha |
+| problems-2 | `items[2].parts[3].question` | where the perpendicular from the prism meets the panel | correct | p = (2, 3, 7) is the foot of the normal; key (2, 3) |
+| homework-2 | `items[9].widget.tests[13]` | test 14, expected neutral (1, -1, -1, 1) | correct | (1, -1, -1, 1) is orthogonal to all three columns and s.n/4 = 1; columns 2 and 3 correlate at 0.99998; normal-equation and QR solutions both pass at 1e-9 |
+| homework-2 | `items[9].widget.how` | 14 hidden tests on nine small factor sets | correct | 14 tests; nine distinct F |
+| homework-2 | `items[9].widget.mutants[0..5]` | first failing tests 1, 1, 1, 2, 3, 14 | correct | `grade-all --code`, 0 failures |
+| homework-2 | `items[9].feedback.byKey.test-1` | check it is s minus fitted; project onto all columns together, with the inverse in the middle | correct | the three named mistakes first fail test 1 (authored mutants, own run) |
+| homework-2 | `items[9].feedback.byKey.test-2` | return Ps, not the factor weights | correct | own program first fails test 2 |
+| homework-2 | `items[9].feedback.byKey.test-3` | `Q @ Q.T`, not `Q.T @ Q` | correct | own program first fails test 3 |
+| homework-2 | `items[9].feedback.byKey.test-7` | "Build it from all three columns of `F`, not only the first two." | wrong | test 7 asks only for a 6 by 6, idempotent, symmetric `P`; a `P` built from the first two columns has all three properties and first fails test 8 (own run). Round 2 finding 8, with a paste-ready fix |
+| homework-2 | `items[9].feedback.byKey.test-13` | nearly parallel but independent | correct | cosine 0.99997, rank 2 |
+| homework-2 | `items[9].feedback.byKey.test-14` | a correlation above 0.9999, still independent | correct | 0.99998, rank 3 |
+
+Rows: 22. `correct` 21, `wrong` 1, `imprecise` 0, `misleading` 0.
+
+The one `wrong` is the `test-7` line, minor. It is the same item as round 2 finding 8 and is counted once, with round 2. Round 1 graded this class of defect `imprecise` (its finding 10); the round 2 file gives the calibration note. No changed sentence states false mathematics, and no key, slip value or printed figure in the diff is wrong. The fix for round 1 finding 9 was applied to `l12 screens[2]` only; seven other `byKey.error` lines of the same class were outside this diff and are round 2 finding 6.
