@@ -83,7 +83,23 @@ Ledger rows: 3,645. Correct 3,631, imprecise 9, misleading 5, wrong 0, unverifie
 
 ## Overlap with earlier reads
 
-Filled after the blind commit; see the section appended below.
+Filled after the ledger, the script and the findings above were committed (`322a225`). Earlier reads then opened: `docs/reviews/audit-eigen-1-3.md` (round 1: 11 findings, 3 `wrong`, 8 `imprecise`, and its fix pass), `docs/reviews/review-1.4.md` (eigen section and fix pass) and `docs/reviews/review-problems-1.4-c.md`, searched for each of the six findings above.
+
+| | Count |
+|---|---|
+| Found by this audit only | 6 (findings 1 to 6) |
+| Found by earlier reads only | 25 (the 11 of round 1 and the 14 earlier-only findings round 1 counted; all fixed before this read, so no longer in the content) |
+| Found by both (same defect) | 0 |
+
+New `wrong` that no earlier read found: **0** in this round, and **0** from the fix-pass read of the round 1 fix (appended to `docs/reviews/audit-eigen-1-3.md`). That is within the convergence limit of one new `wrong` per three levels.
+
+Notes on the overlap.
+
+- None of the 11 round 1 defects survives: each fixed sentence is a `correct` row in this ledger, and a search of the 22 files found no surviving copy of the old wording.
+- Finding 2 is a difference of judgement. Round 1 looked at the four `byKey.error` lines of l12 and homework-3 and passed them as "worded as a load failure, which matches when it fires". Their second sentence ("Replace all three `...` lines") names a run-time cause, which gives `test-1` and never `error` (mutant runs above). Round 1's inbox also noted that these widgets carry only `byKey.error`. The homework-2 `error` line ("Check that `Sigma` is square") was not commented on.
+- Finding 1 sits on text `review-1.4.md` touched for another reason (the PC2 exposure, +£64 against +£63, and the layout of model part (d)). No read questioned the 3.3%.
+- Finding 5 sits on a sentence `review-1.4.md` noted for its length only.
+- Both reads noticed, and neither counted, the wide `axis` and `diag` drag regions of l11 screen 0.
 
 ## Gates
 
