@@ -49,11 +49,30 @@ Two observations that are not findings. `with_returns` on `l8` screen 10 also an
 
 ## Overlap with earlier reads
 
-Filled after the blind commit; see below.
+Read after the blind commit `c9f7df4`: `docs/reviews/audit-numpy-pandas-1-3.md` (round 1 audit and its fix pass), its ledger rows for the five paths below, `docs/reviews/review-numpy-pandas-1-3.md` (second reader and its fix pass), and the numpy-pandas performance-task reports.
+
+Earlier reads raised 36 conceptual findings on these levels: 15 by the second reader and 21 by the round 1 audit (3 `wrong`). All 36 were fixed before the commit read here, so none could be found again; this round's script confirms the fixed text of each one that carries a figure or an error name.
+
+| | count |
+|---|---|
+| Conceptual findings, this audit only | 5 |
+| Conceptual findings, earlier reads only | 36 |
+| Found by both | 0 |
+
+`wrong` findings here that are new to every earlier read: 1 (finding 1). With the fix-pass read of round 1's fix (appended to `docs/reviews/audit-numpy-pandas-1-3.md`: 38 rows, 0 `wrong`), this round counts 1 `wrong` over three levels.
+
+Notes on the gap.
+
+- Finding 1 sits on a line two earlier reads handled. The text first read "12.13 or 12.29 means `mean`". The second reader (its finding 12) replaced it with "12.135 or 12.285", on the ground that "the function does not round". The starter at this commit ends `return me.round(2)`, and the round 1 audit confirmed the two figures as the monthly means without running the starter's last line. So the present error is an earlier fix, and neither figure a learner sees (12.14, 12.28) has ever been in the line. This is the reason the brief asks for a fix-pass read.
+- Findings 2, 3, 4 and 5 are rows the round 1 ledger marks `correct`. Finding 2 is in the explanation of a performance task; round 1's finding 11 rewrote the `test-N` lines of the same task and its programs did not test a single-label lookup. Finding 5 is the other side of round 1's watch-list line "look-ahead programs each fail test 1 of their widget": it checked that `bfill` fails, not which line the learner then reads.
+- Round 1's noted-not-counted program still passes at this commit and I did not find it blind: in `homework-2`, `worst_returns` without the `ffill` passes every hidden test, because `pct_change` pads gaps by itself in pandas 2.2.3. Checked after the read: the same holds for `risk_summary`. Outputs are identical on this version, so no test can separate them; it stays an inbox item, not a finding.
+- This round wrote 171 programs against round 1's 189 and reached the same verdict on the tests: no look-ahead, chained write or wrong estimator passes, and no correct alternative fails.
 
 ## Gates
 
-- `node tools/validate.mjs`: 0 errors, 6,442 warnings (course-wide; on these files only style warnings and seven `[float-example]` notes on example rows).
+- `node tools/validate.mjs`: 0 errors, 6,442 warnings (course-wide; on these files only style and layout warnings and seven `[float-example]` notes on example rows).
 - `node tools/run-number-scripts.mjs --only numpy-pandas`: 5 of 507 scripts, 5 passed, 0 new failures.
 - `node tools/grade-all.mjs --file <each of the 19 files> --code --local-cdn <pkgs>`: 175 widgets checked, 47 Python code widgets run, 0 failures.
 - `docs/reports/numpy-pandas-L1-3-concepts-r2.py`: 1,038 checks, 4 failing, exit 1. The four are findings 1, 2, 3 and 5 and stay failing until the content changes. Finding 4 is wording and has no check.
+- Own programs under the page grader (scratch harness on `tools/code-runner.mjs`, Pyodide 0.27.7): 171 programs, 0 differ from the script's judge.
+- No playthrough: content is unchanged.
