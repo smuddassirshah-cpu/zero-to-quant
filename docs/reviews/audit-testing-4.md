@@ -61,4 +61,31 @@ Round 1: there is no previous fix. Skipped as the task directs.
 
 8. `fluency-l13-matching-moments.json` | `families[1].where` and `families[2].where` | misleading, minor | When the mean cubed equals the variance squared, two different named slips have the same value, and the first line is shown for both. In `gamma-shape` the rate slip and the inverted slip coincide; in `gamma-rate` the inverted slip and the shape slip coincide. A learner who gave the shape is told "You divided the variance by the mean". | Script: the collision occurs at (mean, variance) = (4, 8), (9, 27) and (16, 64), all inside both families' ranges and `where` clauses. Three of about 2,300 draws. | Add `"m^3 != v^2"` to the `where` list of both families.
 
-Engine limits raised: none.
+Engine limits raised: two bullets appended to `docs/BACKLOG-INBOX.md` (a validator rule for `byKey.error` lines that name a run-time cause; a fluency check for two slips with one value).
+
+## Overlap with earlier reads
+
+Read after the blind commit 164b965: `docs/reviews/review-testing-4.md` (the second read of this level, 22 findings, all but a deferred freshness point fixed before the base commit). The two L1 to L3 audits of this course cover other files.
+
+| found by | count | which |
+|---|---|---|
+| this audit only | 8 | findings 1 to 8 |
+| the earlier read only | 22 | its findings 1 to 22: five `wrong` (two on tolerances, a cell count, a "rises" option, a window count), six `unclear`, eleven `minor`; about 17 of the 22 are conceptual, the rest grading tolerances and freshness |
+| both | 0 | none |
+
+No earlier read named any of the eight defects at its site, so all eight are new, and the one `wrong` (finding 1) is a new `wrong`. Two of my sites were touched by the earlier fix pass for a different defect: l17 `screens[4].prose` (its finding 7 added the orientation of the ratio; the missing "when the null is true" is finding 5 here) and l16 `screens[9].explain.text` (its finding 9 rewrote the sentence, and the rewrite kept "known to 5%", finding 7 here). The earlier read's fixes all hold at the base commit: each fixed line is a `correct` row in the ledger, and each fixed number is rechecked in the script (20 cells under 1, 250 windows from 254 returns, the widened tolerances, the 0.6 efficiency).
+
+## Gates
+
+Run at the audit commit, content unchanged.
+
+| gate | result |
+|---|---|
+| validator (`node tools/validate.mjs`) | 0 errors |
+| number scripts (`run-number-scripts.mjs --only testing`) | 4 of 4 passed, exit 0 |
+| `docs/reports/testing-L4-concepts.py` (this audit) | exit 1: 452 checks, 11 failed, all findings 1 to 6 and 8 |
+| `docs/reports/testing-L1-3-concepts.py` | exit 0: 391 checks, 0 failed |
+| `docs/reports/testing-L1-3-concepts-r2.py` | exit 0: 875 checks, 0 failed |
+| `grade-all --code --file` l13, l15, l17, l18, homework-4 | 0 failures each, exit 0 |
+
+No content was edited. Playthrough was not run: no content file changed.
