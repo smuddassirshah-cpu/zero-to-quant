@@ -62,3 +62,17 @@ Unverified, for a networked session (the sandbox cannot reach these):
 ## Inbox bullets
 
 - None for the engine. One for the fix pass: when Findings 2, 3, 6 and 7 are applied, turn the four `FINDING` checks at the end of `docs/reports/nn-train-concepts.py` into checks of the corrected sentences so the script exits 0.
+
+## Overlap with the earlier reviews
+
+Read after the commit `065c64a`: `docs/reviews/review-nn-train.md` (levels 1 to 3, with its fix pass) and `docs/reviews/review-nn-train-4.md` (level 4, with its fix pass). Both were applied before this audit, so this audit read the fixed text. "Conceptual" below leaves out their findings on hidden tests, slip bands, number-script coverage, module hardening and worked arithmetic.
+
+| Conceptual findings | Count | Which |
+|---|---|---|
+| This audit only | 8 | Findings 1, 2, 3, 4, 6, 7, 9, 10 |
+| Both | 2 | Finding 5 (the earlier review's "ReLU halves the variance" in l6; its fix corrected the prose, summary and problems-2 and left this feedback line). Finding 8 (the earlier review's l16 `screens[6]` independence note; the sentence "a little lower" is that review's own proposed text, applied by its fix pass) |
+| Earlier reviews only | 17 | Levels 1 to 3 (7): l4 `screens[6]` trap explain (error); l5 dead units "no step can revive"; l5 `screens[0]` layer-1 factor; l7 `screens[2]` "exactly"; l7 `screens[7]` $\sigma$ against $s$; l4 `screens[4]` step counting; `adamw_step` decaying biases against the lesson. Level 4 (10): l14 `screens[4]` interaction sign (error); l14 `screens[7]` two sign conventions; l14 ranking on noise; l16 `screens[10]` power at 7 seeds; l16 `screens[11]` seed-only interval; l16 "on these seeds" reading of the interval; problems-4 `items[2].parts[3]` key against prose; l15 Karpathy "four steps"; l15 `screens[3]` "as much as"; l15 `screens[6]` prose against key |
+
+Reading of the counts. All 17 earlier-only findings were fixed before this read, and the ledger rows that cover the fixed lines are `correct`, so each fix holds. Of this audit's ten, eight were on text the earlier reviews passed (the earlier review lists "15 and 66" and the double-descent hedging among its sound claims), and both "both" items are residue of an earlier fix: one line the fix missed and one sentence the fix wrote. That is the pattern the fix-pass read exists for.
+
+New `wrong` findings that no earlier read found: 0 in four levels. The course meets the convergence count; it closes after the fix pass for the ten findings above and its fix-pass read.
