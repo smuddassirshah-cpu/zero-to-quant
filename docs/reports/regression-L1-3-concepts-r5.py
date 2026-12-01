@@ -298,7 +298,7 @@ for lab, v in [('Durbin-Watson', durbin_watson(res.resid)), ('Jarque-Bera (JB)',
                ('Omnibus', om[0]), ('Prob(Omnibus)', om[1]), ('Cond. No.', res.condition_number)]:
     mm = re.search(re.escape(lab) + r':?\s+(-?[\d.]+)', lines)
     chk(f + ' | screens[0] summary ' + lab, mm and abs(float(mm.group(1)) - v) <= 6e-4 + (5e-3 if 'Cond' in lab else 0), '%s vs %.6g' % (mm and mm.group(1), v))
-has(f, 'screens[2].steps[4].caption', 'of %s and %s' % (fmt(om[1], 2), fmt(jb[1], 2)))
+has(f, 'screens[2].steps[4].caption', 'of %s and %s' % (fmt(om[1], 3), fmt(jb[1], 3)))  # quotes the table's Prob(Omnibus) and Prob(JB) at their printed 3 places
 has(f, 'screens[2].steps[5].caption', fmt(math.sqrt(res.scale), 2))
 has(f, 'screens[2].steps[1].caption', fmt(2.959 ** 2, 2))
 has(f, 'screens[1].explain.text', fmt(tcrit, 4), fmt(res.bse[1], 4), fmt(res.conf_int()[1][0], 3), fmt(res.conf_int()[1][1], 3))

@@ -108,3 +108,23 @@ At 51bcf7d plus this audit's three files (no content edited).
 | voice scan 35 on the course | 0 sentences over 35 words, 0 explanations over three sentences |
 
 No playthrough was run: this audit changed no content file.
+
+## Fix pass
+
+Fixer (Opus), branch `fix-s15-regression-r5` from d2b5caa. Two findings: 1 fixed, 1 fixed differently, 0 disputed.
+
+1. fixed | True as stated: a statsmodels refit of the 60 hours (screens[8] tests[3] setup) gives Omnibus p 0.634506 (0.63 at two places, so the caption's 0.64 is the table's 0.635 rounded again) and Jarque-Bera p 0.615189. The caption now quotes the table: "$p$ of 0.635 and 0.615". The auditor's text, applied as given.
+2. fixed differently | True as stated: $d = \sum(e_t - e_{t-1})^2 / \sum e_t^2 \approx 2(1 - \hat\rho_1)$, so only the lag-one correlation enters (Durbin and Watson 1950; refit: $d$ 2.343 against $2(1 - \hat\rho_1)$ 2.350). New first sentence: "**Durbin-Watson** near 2 means neighbouring residuals show little correlation; it checks lag one only (level 3)." Departs from the paste: "show little correlation" in place of "are uncorrelated", because a statistic near 2 shows a small sample correlation, not a zero one; "lag one only" matches `l11-assumptions-fail` screens[3].
+
+Keys or slips changed: none (both edits are step captions). Tests added: none (no code finding).
+
+Check updated: `regression-L1-3-concepts-r5.py` steps[4] check now reads the Omnibus and Jarque-Bera p-values at the table's three printed places (it hard-coded two, which the quoted caption no longer uses).
+
+| gate | result |
+|---|---|
+| concepts scripts `regression-L1-3-concepts.py`, `-r2`, `-r3`, `-r4`, `-r5` | exit 0, 0, 0, 0, 0 (r5: 320 checks, 0 failed) |
+| `run-number-scripts.mjs --only regression` | 4 of 514, 4 passed, 0 new failures |
+| `node tools/validate.mjs` | 0 errors |
+| voice scan 35 on the course | 0 over 35 words, 0 explanations over three sentences |
+| `grade-all.mjs --code --file` l7-summary-table | 1 Python code widget, 7 widgets, 0 failures |
+| playthrough `regression/l7-summary-table`, desktop and `--mobile` | ok, 13 checks, quiz 4/4, both |
