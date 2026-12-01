@@ -1,23 +1,25 @@
 NEXT_PROMPT-AI: AI strand sessions (after session AK, 1 Dec)
 
-This file drives AI-strand sessions only. Audit sessions use `NEXT_PROMPT.md`; never mix the two in one session (DECISIONS "Session AK").
+AI-strand sessions only; audit sessions use `NEXT_PROMPT.md` (DECISIONS "Session AK"). CI run 69 on 3e281956 was green.
 
-State: the strand is built and read (PLAN 8 A1 to A8 ticked).
+Read CLAUDE.md, PLAN 8 (A9), DECISIONS and KNOWN_ISSUES "Session AK" entries, `docs/briefs/ai-wave-rules.md`, `docs/briefs/ai-strand-interfaces.md`, `docs/briefs/ai-strand-curriculum.md`.
 
-Read CLAUDE.md, PLAN 8 (A9), DECISIONS "Session AK" entries, KNOWN_ISSUES session AK lines, `docs/briefs/ai-wave-rules.md` and `docs/briefs/ai-strand-interfaces.md` before any agent touches AI content.
+Scope: the user authorised maximum concurrency. Run up to six worktree agents at once, each on distinct files, with pipelined second reads and fix passes. Keep going wave after wave while more than half the usage window remains.
 
-Next task: confirm the last `acceptance.yml` run on `claude/amazing-wright-d4mx7i` is green (fix it first if red). Then PLAN 8 A9, in this order:
-1. `pattern: "ml-from-scratch"` on the six `mi-` drills (content agent; engine 1275 built the slug).
-2. Warn-only backlogs on merged AI levels: number coverage on pre-wave-4 levels, then the feedback lines from 1269.
-3. Engine: an AST version of the code-similarity advisory (1314), then the AI-strand exam kind (numbered after 1305 to 1307).
-4. Unverified claims in KNOWN_ISSUES: only from a session whose network reaches arxiv.org and transformer-circuits.pub.
-5. Phone timing figures (A2), by hand.
+Wave 1, in parallel:
+1. Content: `pattern: "ml-from-scratch"` on the six `mi-` drills.
+2. Content: the seven fluency families planned in the curriculum and never built. Main session adds map entries first.
+3. Content, two agents by stage: warn-only backlogs on merged AI levels. First number coverage before wave 4, then feedback lines (1269).
+4. Engine: AST code similarity (after 1314); an AI-strand exam kind; check stage-exam `draw` sources for ai origin (A1 note). Number new items after 1314.
 
-Context not in state files:
-- Exam freshness is judged by setup plus method; `fresh-check` (now with option sets, stems, cross-numbers) still misses re-skinned setups. Every exam or bank brief caps shared setups at about 4, listed truthfully in the report.
-- Full number-script runs: `--jobs 3 --timeout 600` (timeouts under load are not failures).
-- Agents must finish playthroughs in the foreground before handing back.
+Wave 2: a concept audit of all 17 AI courses under `docs/briefs/concept-audit.md`. One auditor per course; log to `docs/reports/ai-audit-log.md`.
 
-Acceptance: validator 0 errors; touched number scripts pass through the runner; same-course reuse 0 errors (`grep -E "\] (\[[a-z-]+\] )?error "`); `curriculum-hours.mjs --write` then `--check`; a green `acceptance.yml` run on the pushed HEAD.
+Wave 3: brief and build AI capstones (`capstones.json` has none), more AI drills, AI warm-up rows.
 
-Expected census: quant figures unchanged (lessons 1,236; levels 283; hours gap 0); AI lessons 252 of 252, levels 63 of 63; non-sample mocks 16 (the three AI mocks are counted on the AI line).
+Network-gated: confirm the KNOWN_ISSUES paper claims only if `curl -sI https://arxiv.org` succeeds. Phone timing (A2) needs the user's phone; ask, never estimate.
+
+Context: exam freshness is judged by setup plus method, capped at about 4 shared setups listed truthfully. Full number runs: `--jobs 3 --timeout 600`. Agents finish playthroughs in the foreground before handing back.
+
+Acceptance: validator 0 errors; touched number scripts pass; same-course reuse 0 errors; `curriculum-hours.mjs --write` then `--check`; green `acceptance.yml` on the pushed HEAD.
+
+Expected census: quant lessons 1,236, levels 283, hours gap 0; AI lessons 252, levels 63, mocks 3; validator 0 errors (6,441 warnings); number scripts 507.
