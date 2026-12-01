@@ -391,6 +391,9 @@ for x0, m, c, a, b in itertools.product(range(-5, 6), range(-3, 4), range(-9, 10
     y0, e, k = m * x0 + c, a * x0 + b * (m * x0 + c), a + b * m
     if not (k > 0 and x0 != y0 and abs(y0) <= 15 and abs(e) <= 40):
         continue
+    # fix pass: the family's where now carries "xs != y0 or ys != x0"; apply it only if the file has it
+    if 'xs != y0 or ys != x0' in fam['where'] and (F(e - c, k), m * F(e - c, k) + c) == (y0, x0):
+        continue
     n_inst += 1
     if solve(-m, 1, c, a, b, e) != (x0, y0):
         clashes += 1

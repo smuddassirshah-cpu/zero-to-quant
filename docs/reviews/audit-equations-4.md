@@ -68,3 +68,17 @@ One link: finding 3 here comes from the fix of earlier finding 16. That fix repl
 - `node tools/grade-all.mjs --file <path> --local-cdn <pkgs>` on all eight files (none has a code widget; run for the expression and numeric keys): 0 failures each.
 - `docs/reports/equations-L4-concepts.py`: 331 checks, 7 failing, exit 1. Each failing check is tagged FINDING and maps to findings 1 to 7. All 324 other checks pass.
 - No playthrough (content unchanged).
+
+## Fix pass
+
+Fixer (Opus), branch `fix14-equations-4` from `f1f037e`.
+
+1. fixed | A system is simultaneous because one pair of values must satisfy every equation at once (the definition of a system's solution set); the new sentence says so for $t$ and $d$.
+2. fixed differently | Dividing both sides by $u$ is valid exactly when $u \neq 0$, so the rule is conditional; the summary now reads "Never divide by an unknown that could be 0, or you may lose an answer." The auditor's "Dividing by $x$ would lose the answer $x = 0$" is true only of the screen 5 example, not as a general summary line.
+3. fixed differently | $y = 2x + 1$ and $y = 2x + 4$ cross the $y$-axis at 1 and 4 (set $x = 0$); `screens[4].explain.text` now defines **intercept** there in three sentences, reordered from the auditor's text so no sentence reaches 20 words (validator O2 warning count unchanged at 6441).
+4. fixed | `drag-point.js` accepts `hypot(dx, dy) <= tol` and P snaps to 0.5, so 0.6 admits the four neighbours at distance 0.5; `tol` 0.6 to 0.3 (tolerance change), which admits only $(10, 25)$, as the concepts script confirms.
+5. fixed | A pair has exactly one solution iff its coefficient determinant is non-zero, that is iff the left sides (baskets) are not proportional; $2x + y = 5$, $4x + 2y = 11$ shows non-proportional facts can still clash. Display now reads "2 facts whose baskets are not multiples of each other".
+6. fixed | The right option is $x = y + 3$, where 3 is added to $y$; the `flip` line now says "add the 3 to $y$: $x = y + 3$".
+7. fixed differently | Own enumeration: of 17,482 draws the bracket-dropped $x$ equals $y_0$ in 200, but the full pair equals $(y_0, x_0)$ in only 86, so the auditor's condition would remove 200 draws, not 86. Added `"xs != y0 or ys != x0"` to `where` (gen.js supports `or`; both are existing lets), which removes exactly the 86 collisions. Concepts script: the fluency enumeration hard-coded the old `where`, so it now applies the new condition when the file carries it (the check itself is unchanged and still fails without the condition).
+
+Gates: validator 0 errors (6441 warnings, as before); concepts script 331 checks, exit 0; `run-number-scripts --only equations` 6 of 6 passed; voice scan 35: 0 and 0; playthrough l14, l15, l16, l17 and `--fluency equations/fluency-l15-swapping-in`, desktop and `--mobile`, all passed; grade-all on the five changed files, 0 failures. No keys, slips or hidden tests changed; one tolerance changed (finding 4).
