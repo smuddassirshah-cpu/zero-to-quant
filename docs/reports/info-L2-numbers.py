@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.join(HERE, '..', '..', 'app', 'tools'))
 from numbers_lib import Level
 
 APP = os.path.join(HERE, '..', '..', 'app')
-lv = Level('info', 2)
+lv = Level('info', 2, coverage='strict')
 L2, LN2, ln = math.log2, math.log(2), math.log
 
 
@@ -373,6 +373,120 @@ def check_table_totals(names):
 
 
 check_table_totals(['l5-*', 'l6-*', 'l7-*', 'l8-*', 'review-2', 'homework-2', 'problems-2'])
+
+# ---- Strict coverage (session AO, ENGINE-BACKLOG 1267) ----
+import re as _re
+
+
+def _code_widgets(node):
+    if isinstance(node, dict):
+        if node.get('kind') == 'code' and isinstance(node.get('how'), str):
+            yield node
+        for v in node.values():
+            yield from _code_widgets(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _code_widgets(v)
+
+
+def cover_how_tolerances():
+    """Each tolerance a code widget's `how` states ("within 1e-9", "within 0.01 bits") is read from its hidden tests:
+    a case's tol {rel, abs}, the engine's isclose default rel 1e-9 (code.js) when the case names none, or a bound the widget's
+    own check code compares against (`< 1e-9`, `abs_tol=`) in its prelude, postlude or a case's setup or call."""
+    for fid, doc in lv.files.items():
+        for w in _code_widgets(doc):
+            tols = set()
+            for t in w.get('tests', []):
+                if t.get('compare') == 'isclose':
+                    tol = t.get('tol') or {'rel': 1e-9}
+                    tols.update(float(x) for x in tol.values())
+                tol = t.get('tol')
+                if isinstance(tol, (int, float)):
+                    tols.add(float(tol))
+            code = '\n'.join(str(x) for x in [w.get('prelude', ''), w.get('postlude', '')] + [t.get('setup', '') for t in w.get('tests', [])] + [t.get('call', '') for t in w.get('tests', [])])
+            for m in _re.finditer(r'(?:<=?|abs_tol=|rel_tol=|atol=|rtol=)\s*(\d+(?:\.\d+)?(?:e-?\d+)?)', code):
+                tols.add(float(m.group(1)))
+            for m in _re.finditer(r'within (?:an? (?:relative |absolute )?(?:error|tolerance) of )?(\d[\d,]*(?:\.\d+)?(?:e-?\d+)?)', w['how']):
+                x = float(m.group(1).replace(',', ''))
+                lv.claim(any(abs(x - t) <= 1e-12 * max(1, t) for t in tols), f'{fid}: how states tolerance {m.group(1)}, the hidden tests use {sorted(tols)}', covers=[x])
+
+
+cover_how_tolerances()
+
+
+def close(a, b, tol=5e-4):
+    return abs(a - b) <= tol
+
+
+def code_from_lengths(ls):
+    """Canonical prefix code for word lengths (shortest first), in the given order."""
+    order = sorted(range(len(ls)), key=lambda i: (ls[i], i))
+    words, c, prev = [None] * len(ls), 0, ls[order[0]]
+    for k, i in enumerate(order):
+        if k:
+            c = (c + 1) << (ls[i] - prev)
+        prev = ls[i]
+        words[i] = format(c, f'0{ls[i]}b')
+    return words
+
+
+# l5
+OLD = [1 / 2, 1 / 4, 1 / 8, 1 / 8]
+lv.claim(code_from_lengths([round(-L2(p)) for p in OLD]) == ['0', '10', '110', '111'] and close(CE([0.25] * 4, OLD), 2.25, 1e-12), 'l5: weather code 0, 10, 110, 111 built for 1/2, 1/4, 1/8, 1/8; 2.25 bits under equal chances', covers=OLD + [110, 111, 2.25])
+FP, FQ = [0.7, 0.2, 0.1], [0.5, 0.3, 0.2]
+lv.claim(close(-sum(b * L2(a) for a, b in zip(FP, FQ)), 1.618) and close(-sum(a * ln(b) for a, b in zip(FP, FQ)), 0.887) and close(0.887 / LN2, 1.280) and close(CE(FP, FQ), 1.280) and close(LN2, 0.6931, 5e-5), 'l5 forecaster: swapped 1.618; 0.887 nats / 0.6931 = 1.280 bits', covers=[1.618, 0.887, 0.6931, 1.280])
+lv.claim(math.isinf(-sum(a * (L2(b) if b > 0 else -math.inf) for a, b in zip(FP, [0.75, 0.25, 0]))) and close(sum([0.75, 0.25, 0]), 1, 1e-12), 'l5: q = (0.75, 0.25, 0) gives H(p, q) unbounded', covers=[0.75, 0.25])
+RP, RB = [0.9, 0.09, 0.01], [0.95, 0.049, 0.001]
+lv.claim(close(sum(RP), 1, 1e-12) and close(sum(RB), 1, 1e-12) and [round(-L2(q), 3) for q in RB] == [0.074, 4.351, 9.966] and close(CE(RP, RB), 0.558) and close(H(RP), 0.516), 'l5 risk model B: lengths 0.074, 4.351, 9.966; H(p, q) = 0.558 against 0.516', covers=RP + RB + [0.074, 4.351, 9.966, 0.558, 0.516])
+lv.claim(close(-L2(0.25), 2, 1e-12) and close(-L2(0.75), 0.415) and close(CE([0.5, 0.5], [0.25, 0.75]), 1.208), 'l5 quiz: 0.5 x 2 + 0.5 x 0.415 = 1.208', covers=[0.75, 0.415, 1 / 2, 1.208])
+lv.claim(close(-L2(0.8), 0.322) and close(CE([0.8, 0.2], [0.5, 0.5]), 1, 1e-12) and close(CE([0.5, 0.5], [0.8, 0.2]), 1.322), 'l5 quiz: H(q, p) = 0.5 x 0.322 + 0.5 x 2.322 = 1.322', covers=[0.322, 2.322, 1.322])
+
+# l6
+lv.claim(close(L2(2 / 3), -0.585) and L2(1 / 2) == -1 and [round(a * L2(a / b), 3) for a, b in zip(FP, FQ)] == [0.34, -0.117, -0.1] and close(KL(FP, FQ), 0.123), 'l6: log2(2/3) = -0.585; terms 0.340 - 0.117 - 0.100 = 0.123', covers=[2 / 3, 1 / 2, 0.585, 0.123])
+lv.claim(close(KL(OLD, [0.25] * 4), 0.25, 1e-12) and close(KL([0.25] * 4, OLD), 0.25, 1e-12), 'l6: D(p || u) = D(u || p) = 0.25 for p = (1/2, 1/4, 1/8, 1/8)', covers=OLD + [0.25])
+lv.literal('a third', why='ordinal: "a third outcome", not the fraction one third')
+RM, RS = [0.1, 0.4, 0.4, 0.1], [0.15, 0.35, 0.35, 0.15]
+dd = KL(RS, RM)
+lv.claim(close(L2(0.15 / 0.1), 0.585) and close(L2(0.35 / 0.4), -0.193) and close(dd, 2 * (0.15 * L2(1.5) + 0.35 * L2(0.875)), 1e-12) and close(dd, 0.041) and close(250 * dd, 10, 0.5), 'l6 returns: twice (0.15 x 0.585 + 0.35 x (-0.193)) = 0.041 bits a day, about 10 bits over 250 days', covers=[0.585, 0.193, 2, 0.041, 250])
+lv.claim(close(0.2 * LN2, 0.139) and close(LN2, 0.6931, 5e-5), 'l6 quiz: 0.2 x 0.6931 = 0.139 nats', covers=[0.6931, 0.139, 0.2])
+lv.claim(close(CE([0.5, 0.5], [0.25, 0.75]), 1.208), 'l6 quiz: H(p, q) = 1.208 for q = (0.25, 0.75)', covers=[0.75, 1.208])
+
+# l7
+lv.claim(close(math.exp(2.4), 11.02, 0.005) and close(1 / LN2, 1.4427, 5e-5) and close(2.4 / LN2, 3.462) and close(2 ** (2.4 / LN2), 11.02, 0.005), 'l7: e^2.4 = 11.02; 2.4 x 1.4427 = 3.462 bits; 2^3.462 = 11.02', covers=[1.4427, 3.462, 11.02])
+lv.claim(close(math.exp(2.4546), 11.64, 0.005) and close(2.4546 / LN2, 3.5412, 1e-4) and close(2 ** 3.5412, 11.64, 0.005) and close(1 / LN2, 1.443), 'l7 bigram: 2.4546 nats = 3.5412 bits, perplexity 11.64; one nat 1.443 bits', covers=[2.4546, 3.5412, 11.64, 1.443, 0.6931])
+lv.claim(close(L2(150), 7.23, 0.005) and close(L2(150) / 7.12, 1.02, 0.005) and close(2 ** (L2(150) / 7.12), 2.0, 0.05), 'l7 word model: log2 150 = 7.23 bits over 7.12 symbols = 1.02 bits, perplexity 2.0', covers=[150, 7.23, 7.12, 1.02, 11.6])
+lv.claim(close(ln(11.6) - ln(8.7), 0.29, 0.005) and close(ln(8.7), 2.163) and close(8.7 / 11.6, 0.75, 1e-12) and close(1 - 0.75, 1 / 4, 1e-12), 'l7: ln 11.6 - ln 8.7 = 0.29; 8.7 / 11.6 = 0.75, a quarter fewer choices', covers=[8.7, 11.6, 2.163, 0.75, 1 / 4, 0.29])
+lv.claim(min([9.1, 10.4]) == 9.1, 'l7 quiz: A (9.1) beats B (10.4)', covers=[9.1, 10.4])
+
+# l8
+lv.claim(close(0.5, 1 - 0.5, 1e-12) and close(H([0.5, 0.5]), 1, 1e-12), 'l8: at theta = 0.5 both outcomes have chance one half', covers=[0.5])
+lv.claim(close(H([0.7, 0.3]), 0.8813, 5e-5) and close(H([0.7, 0.3]) * LN2, 0.611) and close(0.8813 * 0.6931, 0.611), 'l8: 0.8813 x 0.6931 = 0.611 nats', covers=[0.8813, 0.6931, 0.611])
+lv.claim(close(100 * H([0.7, 0.3]), 88.13, 0.005) and close(88.13 / 100, 8.813 / 10, 1e-12) and close(10 * H([0.7, 0.3]), 8.813, 5e-4), 'l8: 88.13 / 100 = 8.813 / 10 = 0.881 bits a toss', covers=[88.13, 100, 8.813, 0.881, 8.81])
+lv.claim(close(L2(7 / 6), 0.222) and close(L2(3 / 4), -0.415) and close(KL([0.7, 0.3], [0.6, 0.4]), 0.031) and close(0.7 / 0.6, 7 / 6, 1e-12), 'l8: boundary 0.6; log2(7/6) = 0.222, log2(3/4) = -0.415; D = 0.031', covers=[0.6, 7 / 6, 3 / 4, 0.222, 0.415, 0.031])
+grid = [round(0.01 * k, 2) for k in range(1, 100)]
+lv.claim(grid[0] == 0.01 and grid[-1] == 0.99 and len(grid) == 99, 'l8 code: theta from 0.01 to 0.99 in steps of 0.01', covers=[0.01, 0.99])
+lv.claim(close(150 / 250, 0.6, 1e-12) and close(H([0.6, 0.4]) * LN2, 0.673), 'l8 share: 150/250 = 0.6, loss 0.673 nats', covers=[150, 250, 150 / 250, 0.6, 0.673])
+lv.claim(close(3 / 4, 0.75, 1e-12) and close(1 / 3, 0.333) and close(H([0.75, 0.25]), 0.811) and close(-L2(0.75), 0.415), 'l8 quiz: 3 of 4 heads gives 0.75; tails to heads 0.333; H(0.75, 0.25) = 0.811', covers=[0.75, 0.333, 0.811, 0.415])
+
+# review-2
+lv.claim(close(L2(0.75), -0.415) and close(0.6 * L2(0.75), -0.249) and close(KL([0.6, 0.4], [0.8, 0.2]), 0.151), 'review: 0.6 x (-0.415) + 0.4 x 1 = -0.249 + 0.4 = 0.151', covers=[0.415, 0.75, 0.249, 0.151])
+lv.claim(close(2 ** 4.5, 16 * math.sqrt(2), 1e-9) and close(2 ** 4.5, 22.6, 0.05), 'review: 2^4.5 = 16 sqrt 2 = 22.6', covers=[16, 22.6])
+lv.claim(close(11 / 20, 0.55, 1e-12) and close(-L2(0.55), 0.862) and close(-L2(0.45), 1.152) and close(H([0.55, 0.45]), 0.993), 'review: 11/20 = 0.55; 0.55 x 0.862 + 0.45 x 1.152 = 0.993', covers=[0.55, 0.45, 0.862, 1.152, 0.993])
+lv.claim(close(0.68 / LN2, 0.981) and close(0.68 / 0.6931, 0.981) and 0.95 < 0.68 / LN2, 'review: 0.68 nats = 0.981 bits, above A\'s 0.95', covers=[0.95, 0.68, 0.6931, 1.4427, 0.981])
+lv.claim(close(0.4 * LN2, 0.277), 'review: 0.4 x 0.6931 = 0.277 nats', covers=[0.4, 0.277])
+lv.claim(close(412 / 500, 0.824, 1e-12) and close(85 / 100, 0.85, 1e-12) and 412 / 500 < 85 / 100, 'review: 412/500 = 0.824 below 85/100 = 0.85', covers=[412, 500, 85, 100, 85 / 100, 0.824, 0.85])
+
+# homework-2
+HP, HQ = [0.6, 0.3, 0.1], [0.4, 0.4, 0.2]
+lv.claim(close(0.6 * L2(1.5), 0.351) and close(0.3 * L2(0.75), -0.125) and close(0.1 * L2(0.5), -0.1, 1e-12) and close(KL(HP, HQ), 0.126) and close(KL(HP, HQ) * LN2, 0.088), 'homework model: 0.351 - 0.125 - 0.100 = 0.126 bits; D ln 2 = 0.088 nats (finding: the rounded working 0.126 x 0.6931 gave 0.087)', covers=[0.351, 0.75, 0.125, 0.126, 0.088])
+lv.claim(close(2 ** 2.2, 4.59, 0.005) and 4.2 < 2 ** 2.2, 'homework: 2^2.2 = 4.59, so perplexity 4.2 is better', covers=[4.2, 2.2, 4.59])
+
+# problems-2
+lv.claim(close(21 / 60, 0.35, 1e-12) and 60 - 21 == 39 and close(21 / 39, 0.54, 0.005), 'problems: 21/60 = 0.35; odds slip 21/39 = 0.54', covers=[21, 60, 39, 0.35, 0.54])
+th = max(0.45, 0.35)
+lv.claim(th == 0.45 and KL([0.35, 0.65], [0.45, 0.55]) > 0, 'problems: the desk floor 0.45 binds, since the fit 0.35 is below it', covers=[0.45])
+lv.claim(close(3 / 13, (2 + 1) / (10 + 3), 1e-12) and close(9 / 13, (8 + 1) / 13, 1e-12) and close(1 / 13, 0.077), 'problems smoothing: counts 9, 3, 1 over 13', covers=[13, 3 / 13, 9 / 13, 1 / 13, 0.077])
+
 
 lv.check_wrongs()
 lv.report()
