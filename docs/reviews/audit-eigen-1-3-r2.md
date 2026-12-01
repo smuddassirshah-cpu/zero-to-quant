@@ -1,0 +1,94 @@
+# Concept audit: eigen levels 1 to 3, round 2 (blind)
+
+- **Commit read:** `4423b7c` (round 1 and its fix pass are in the base). Branch `audit14-eigen-1-3-r2`.
+- **Scope:** course `eigen` (topic 1.4, Stage 1, full ledger). Lessons `l1` to `l12`, `review-1` to `-3`, `homework-1` to `-3`, `problems-1` to `-3`, `fluency-l2-characteristic`: 22 files.
+- **Blind rule:** the findings below and the ledger were written and committed before any earlier read of these levels was opened (`docs/reviews/audit-eigen-*`, their ledgers, `docs/reports/eigen-L1-3-concepts*.py`, `docs/reviews/review-eigen*`, author reports). The scratch folder for this audit already held files from an earlier reader; I did not open them, and one run of my mutant loop printed three lines naming them (file name and "mutant passes" only, no finding).
+- **Ledger:** `docs/reports/audit-eigen-1-3-r2-ledger.md`, 3,645 rows.
+- **Script:** `docs/reports/eigen-L1-3-concepts-r2.py`, 881 checks, exit 0.
+- **Sources:** Strang, *Introduction to Linear Algebra* (5th ed.) 6.1, 6.2, 6.4, 6.5, 7.1 to 7.3, 10.3; Axler, *Linear Algebra Done Right* 5 and 7; Horn and Johnson, *Matrix Analysis* 4.2.2 (Rayleigh) and 7.2.5 (Sylvester); Golub and Van Loan 2.4 (SVD, Eckart and Young); Jolliffe, *Principal Component Analysis* (2nd ed.) 1.1, 2.3, 3.5; Mardia, Kent and Bibby, *Multivariate Analysis* 1.4 and 2.5; Norris, *Markov Chains* 1.8; Litterman and Scheinkman (1991); the NumPy reference for `linalg.eigh`, `linalg.eig`, `linalg.svd`, `cov`, `var`.
+
+## Verdict
+
+The three levels are sound. Every definition, theorem, method step and convention in the ledger checks out, and every graded key, table cell and slip value (114 numeric widgets with 281 slips, 27 tables, 15 expression keys, 82 choice keys) recomputes. I found no `wrong`. One finding is serious: the capstone hedging screen of lesson 12 reads the 3.3% share of yield variance as what a hedged book keeps, and for the hedge it proposes the book keeps 10.7%. The other five are minor.
+
+| Severity | Serious | Minor | Total |
+|---|---|---|---|
+| wrong | 0 | 0 | 0 |
+| imprecise | 1 | 4 | 5 |
+| misleading | 0 | 1 | 1 |
+| **Total** | 1 | 5 | 6 |
+
+Ledger rows: 3,645. Correct 3,631, imprecise 9, misleading 5, wrong 0, unverified 0. (Several findings cover more than one row.)
+
+## Findings
+
+**1. `l12-yield-curve.json` | `screens[8].explain.text`; also `homework-3.json` | `items[8].model`, part (d) | imprecise, serious**
+
+- **Problem.** The explanation ends "What is left is exposed to PCs 3 to 5: 3.3% of the variance". The 3.3% is the share of the *yields'* variance in PCs 3 to 5. What a hedged book keeps is its own exposure to those components, squared and weighted by their variances, and that depends on the book and on the hedge instruments. A learner carries away "hedge PC1 and PC2 and 3.3% of the risk is left", which is a wrong reading of the statistic. The homework model repeats the inference: "PC1 and PC2 explain 96.7% of the variance, so two instruments remove almost all of it."
+- **Evidence and basis.** With the lesson's data and book $\mathbf{s} = (-100, -200, -300, -200, -100)$: unhedged daily P&L variance $\mathbf{s}^T\mathbf{C}\mathbf{s} = 5{,}804{,}254$ (standard deviation £2,409). The 2y and 30y positions that zero the PC1 and PC2 exposures (597 and 302.5 £ per bp, the homework's own answer) add a PC3 exposure, since the 2y loads 0.73 on PC3. The hedged book has PC3 exposure about −676 per unit and variance 619,492: 10.7% of the unhedged variance, a standard deviation of £787. A 5y and 20y hedge would leave 0.6%. Neither is 3.3%. Derivation: P&L variance is $\sum_i e_i^2\lambda_i$ with $e_i$ the book's exposure to PC $i$ (Jolliffe 2.1; Litterman and Scheinkman 1991, section on hedging). Script: `l12 s8` checks and note.
+- **Exact fix, lesson** (`screens[8].explain.text`): "The book's PC1 exposure is −£399 per unit, and its PC2 exposure is +£63. Two hedges, say 2y and 30y futures, can set both to zero. PCs 3 to 5 hold 3.3% of the yields' variance, but this hedged book keeps about 11% of its own P&L variance, because 2y and 30y positions load on curvature."
+- **Exact fix, homework** (`items[8].model`, part (d)): replace "PC1 and PC2 explain $(36.08 + 7.16)/44.71 = 96.7\%$ of the variance, so two instruments remove almost all of it." with "PC1 and PC2 explain $(36.08 + 7.16)/44.71 = 96.7\%$ of the yields' variance, so two instruments remove most of the book's risk." Replace the first bullet with "- Curvature and the smaller components carry 3.3% of the yields' variance, and the 2y and 30y hedges load on curvature. This hedged book keeps about 11% of its P&L variance, a daily standard deviation near £790."
+- The summary idea "Hedge a book against them, not against five yields" and the rubric need no change.
+
+**2. `l12-yield-curve.json` | `screens[1]`, `screens[2]`, `screens[4]` `.feedback.byKey.error`; `homework-3.json` | `items[7].feedback.byKey.error`; `homework-2.json` | `items[9].feedback.byKey.error` | misleading, minor**
+
+- **Problem.** Each `error` line names a run-time mistake: an unreplaced `...`, or a `Sigma` that is not square. The code widget's key `error` fires only when the code fails to load. An exception raised inside a test gives `test-N`. So these lines never show for the mistake they name, and they do show for a syntax slip, where the advice does not fit.
+- **Evidence and basis.** `docs/AUTHORING.md`, engine pass 7 package 1, point (2). Under the page grader (`grade-all.mjs --code` with a `mutants` entry on a scratch copy): the l12 screen 1 starter with its `...` lines first fails test 1; `return ...` in `low_rank` first fails test 1; a non-square `Sigma` in `risk_from_returns` first fails test 1; a program with a syntax error is reported as not failing test 1 at all (it is the load error).
+- **Exact fix.** In all five places set `"error": "Your code did not load. Look for a syntax slip, such as a missing bracket or colon."` and move the advice to `test-1`:
+  - l12 `screens[1]`: `"test-1": "Test 1 checks the eigenvalues, largest first. Replace all three `...` lines: demean each column, divide by $n - 1$, and reverse the order."`
+  - l12 `screens[2]`: `"test-1": "Test 1 checks the five shares. Replace the `...` with each eigenvalue divided by their sum."`
+  - l12 `screens[4]`: `"test-1": "Test 1 checks all three columns. Replace both `...` lines: find the largest |loading| in each column, and flip the whole column when it is negative."`
+  - homework-3 `items[7]`: `"test-1": "Test 1 checks the rank-1 matrix. Replace the `...` with the product of the first `k` columns of `U`, values of `s` and rows of `Vt`."`
+  - homework-2 `items[9]`: `"test-1": "Test 1 expects $\\boldsymbol{\\Sigma}$ with entries 6.5, 3 and 2, one row and column per asset. Subtract each asset's mean first, and divide by the 4 days, not by 3."`
+- Each proposed `test-1` line fits every mistake I found that first fails test 1 (see the watch list).
+
+**3. `l1-directions-that-stay.json` | `screens[5].feedback.byKey.p` | imprecise, minor**
+
+- **Problem.** "You picked the vector with the longest image." $\mathbf{T}\mathbf{p} = (4, 2)$ and $\mathbf{T}\mathbf{q} = (2, -4)$ have the same length, $\sqrt{20}$. The option the learner chose says "$\mathbf{T}$ stretches it the most", which is true as a factor (4.47 against 2 and 3.16).
+- **Basis.** Direct computation, script note `l1 s5`.
+- **Exact fix.** "You picked the vector with the largest stretch factor. Size does not matter: $(4, 2)$ is not a multiple of $(1, 0)$."
+
+**4. `homework-1.json` | `items[5].explain.text`; `l11-principal-components.json` | `screens[3].explain.text` | imprecise, minor**
+
+- **Problem.** Two printed sums do not follow from their printed operands. "$\approx 217.19 - 11.62 = 205.56$": the operands as printed give 205.57. "$z_1 = 0.894 \times 1.9 + 0.447 \times 1.2 = 2.236$": the operands as printed give 2.235. Every single figure is right at its own precision, and both graded keys (205.56, 2.236) are right. A learner who redoes the line gets a last digit that disagrees.
+- **Basis.** Unrounded: $217.186 - 11.623 = 205.563$; $z_1 = \sqrt5 = 2.2361$. Validator `[shown-arithmetic]` warnings on both lines.
+- **Exact fix.** homework-1: "… $\approx 217.186 - 11.623 = 205.56$." l11: "$z_1 = 0.8944 \times 1.9 + 0.4472 \times 1.2 = 2.236$."
+
+**5. `review-2.json` | `items[6]` (`r-zero-eigenvalue`): `widget.options[0].text`, `options[2].why`, `explain.text` | imprecise, minor**
+
+- **Problem.** The key says a zero eigenvalue means "one ETF is a mix of the others". That drops the added constant, and it fails when the zero-variance portfolio is a single ETF. The distractor "One ETF has zero variance" is told "You took an eigenvector to be a single asset. It is a portfolio", but an eigenvector can be a single asset.
+- **Evidence and basis.** $\boldsymbol{\Sigma} = \operatorname{diag}(2.5, 0.8, 0)$ has the stated eigenvalues; its zero-variance portfolio is $(0, 0, 1)$ and no ETF is a mix of the others. What the eigenvalue 0 does imply is $\operatorname{Var}(\mathbf{w}^T\mathbf{r}) = 0$, so $\mathbf{w}^T\mathbf{r}$ is constant. The key stays the only option that must hold; only the wording overreaches.
+- **Exact fix.** Option text: "Some portfolio of the three has a constant return". Distractor why: "That can happen, but the 0 does not say so. Its eigenvector is a portfolio, and it may mix all three ETFs." Explain: "The eigenvector $\mathbf{w}$ for 0 has $\mathbf{w}^T\boldsymbol{\Sigma}\mathbf{w} = 0$, so its return is constant. If $\mathbf{w}$ holds two or more ETFs, one of them is a combination of the others plus a constant. An example is an ETF that tracks the sum of two others."
+
+**6. `l6-bowls.json` | `screens[5].title` | imprecise, minor**
+
+- **Problem.** The title reads "A matrix times its transpose", and the screen builds $\mathbf{R}^T\mathbf{R}$. A matrix times its transpose is $\mathbf{R}\mathbf{R}^T$, which here is $3 \times 3$ and only semidefinite.
+- **Basis.** Strang 6.5: the test is $\mathbf{A} = \mathbf{R}^T\mathbf{R}$ with independent columns.
+- **Exact fix.** Title: "A transpose times its matrix".
+
+## Watch list
+
+- **Numeric slips.** All 281 `wrong[]` values of the 114 numeric widgets are recomputed from the mistake their `byKey` line names (`num(...)` in the script asserts that no slip is left unchecked). None names a mistake that gives another value. The 12 slips of the three fluency families hold on every draw in range (exhaustive loops).
+- **Keys, accept lines, printed figures.** All recomputed. Accept lines agree with their tolerances. Two shown sums are off by one in the last digit (finding 4). The plotted 40-day cloud of l8 has covariance (2.00, 1.60; 1.60, 2.00) dividing by $n$, as stated. The l11 ten-day cloud has sums 45, 18, 18 exactly; the second cloud has covariance $2\mathbf{I}$ exactly. The l10 pieces are the SVD pieces with $\sigma = 18, 9, 0.9$. The l12 eigenvalues, shares and loadings match an independent `eigh`.
+- **Validator leads.** `[shown-arithmetic]` twice (finding 4). `[wrong-band]` twice on `problems-3` crab part 1: slips 134.4 and 15574.25 have zero tolerance while the part asks for a whole number, so a learner who rounds the slip misses its line. The values themselves are right; widening each `tol` to 0.5 closes it. Not counted as a finding.
+- **Canvas labels and positions.** Every quoted position is reachable: l1 (snap 0.5), l3 screen 0 (snap 1; the slip point (9, 3) sits on the domain edge, and `vectors.js` clamps to the edge), l5, l6, l8 screen 6 (snap 0.25, target (2, 0)), l1 screen 8 (snap 0.05). In l11 screen 0 the `axis` region spans about ±11° of the half-circle, where the caption reads 4.10 to 5.66, while its line quotes 5.00, the on-axis value; the start position renders exactly 5.00. Not counted.
+- **Code widgets** (5 widgets; `grade-all.mjs --file … --code --local-cdn` green on the three files; 45 programs of mine run through `mutants` on scratch copies).
+  - `homework-2` `hw-sigma-code`, each `test-N` line reached by the mistake it names: no demeaning and $n - 1$ first fail test 1; rows of `W` as portfolios and diagonal-only variances first fail test 2; least variance as the smallest diagonal entry, as the budget-constrained minimum, as the largest eigenvalue, or as the least of the given portfolios first fail test 3; a two-asset variance formula first fails test 5; a 2 by 2 closed form for the eigenvalue first fails test 6; looping over `len(W)` first fails test 7; the smallest eigenvalue through the inverse of $\boldsymbol{\Sigma}$ first fails test 8.
+  - Correct alternatives pass: `np.cov(bias=True)` with `einsum` and the last singular value; `min(abs(eigvals))`; `max(0, eigvalsh[0])`; PCA through the SVD of the demeaned data; `low_rank` through `eigh(A.T @ A)` or a sum of outer products.
+  - No wrong program passed every hidden test. l12 `pca_eigen`: dividing by $n$, no demeaning, no sort, demeaning rows fail test 1; sorting values only, or indexing rows, fail test 2. `explained`: no normalising, squares, roots, cumulative all fail test 1. `loadings`: first-entry-positive, sum-positive, `abs`, signed `argmax`, no flip, flipping one entry all fail test 1. `low_rank`: last `k` pieces, no $\sigma$, $\sigma^2$, `V` for `Vt`, keeping the first rows and columns all fail test 1.
+  - `byKey.error`: finding 2.
+- **Lesson pointers.** All match the level map: l1 to "lesson 4"; l2 to "lesson 1" (twice) and "level 3"; l3 to "Lesson 4"; l10 to "the next lesson" (l11); l11 to "the covariance lesson" (l7, divides by $n$) and "the last lesson" (l10); l4 to "the Markov chains course" (`markov` exists); within-lesson "first screen" and "last screen" pointers in l4, l6, l7, l8, l12.
+- **Hypotheses and conventions.** Stated where they first matter: column-stochastic Markov matrices (l3 screen 9, l4); "every other eigenvalue has $|\lambda| < 1$" for convergence (l4); symmetry for the definiteness tests and for perpendicular eigenvectors (l5, l6); leading minors do not carry over to semidefinite (l6 screen 7, with the counterexample); divide by $n$ in level 2, by $n - 1$ from l11 with the `np.cov`, `np.var`, `np.std` defaults said once (l11 screen 1); energy share against variance share (l10 screen 9, l11 screen 7, review-3); sign and order of `eigh` (l12). $\boldsymbol{\Sigma}$ as stretch matrix against covariance is disambiguated in l9 screen 3 and l11 screen 4.
+- **Empirical claims, by Monte Carlo or exhaustive check in the script.** Markov matrices always have eigenvalue 1 and the other eigenvectors sum to 0 (2,000 matrices); spectral theorem (2,000); the eigenvalue, pivot and leading-minor tests agree (4,000); $\mathbf{w}^T\boldsymbol{\Sigma}\mathbf{w}$ is the series variance and never negative (500); rank at most $n - 1$ after demeaning (three sizes); the mass inside $\mathbf{x}^T\boldsymbol{\Sigma}^{-1}\mathbf{x} \le c$ is $1 - e^{-c/2}$ for three covariance matrices (400,000 draws each); no rank-one matrix beats error energy 81.81 (40,000 tries); a negative determinant needs one reflection in the SVD (1,000); correlation of B with the PC1 score is 0.775 (400,000 draws); `np.linalg.eig` returned a complex array on 188 of 200 rank-deficient covariance matrices, `eigh` never.
+
+## Overlap with earlier reads
+
+Filled after the blind commit; see the section appended below.
+
+## Gates
+
+- `node tools/validate.mjs`: 0 errors (6,445 warnings across all content; on these files 2 `[shown-arithmetic]` and 2 `[wrong-band]`, covered above).
+- `node tools/run-number-scripts.mjs --only eigen` with the venv Python: 4 of 507 scripts, 4 passed, 0 new failures.
+- `node tools/grade-all.mjs --file <path> --code --local-cdn <pkgs>`: `homework-2.json` 7 widgets and 1 code widget, 0 failures; `l12-yield-curve.json` 9 widgets and 3 code widgets, 0 failures; `homework-3.json` 6 widgets and 1 code widget, 0 failures.
+- `docs/reports/eigen-L1-3-concepts-r2.py`: 881 checks, exit 0.
+- No playthrough (content unchanged).
