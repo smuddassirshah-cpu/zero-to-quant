@@ -1,0 +1,53 @@
+# Concept audit: functions level 4, round 1 (audit session 14)
+
+- Commit read: `704bd68`, branch `audit14-functions-4`.
+- Scope: `l14-sliding`, `l15-stretching`, `l16-machine-after-machine`, `l17-running-backwards`, `l18-payoff-is-a-function`, `review-4`, `homework-4`, `problems-4` in `app/content/courses/functions/`. No Fluency set is attached to these lessons (the course has one, on l8).
+- Depth: Stage 0 (topic 0.2). The ledger covers definitions, rules, "always / never / every / only" claims, conventions and every graded key, wrong option and slip.
+- Blind: written before opening `docs/reviews/review-functions-3-4.md`, the author reports or any earlier audit of this course.
+- Sources: Stewart, *Calculus*, 1.1 (piecewise functions), 1.3 (transformations and composition), 1.5 (inverse functions); Edexcel A level Pure Mathematics Year 1, 4.5 to 4.6 (translations and stretches); Hull, *Options, Futures and Other Derivatives*, ch. 10 (payoffs and profit diagrams) and ch. 12 (bull spreads); Tsay, *Analysis of Financial Time Series*, 1.1 (log returns add); canvas and widget source in `app/js/engine/` for snap, sketch and payoff behaviour.
+- Ledger: `docs/reports/audit-functions-4-ledger.md` (430 rows). Script: `docs/reports/functions-L4-concepts.py` (572 checks).
+
+## Verdict
+
+The level is sound. Every key, accept figure, numeric slip and printed figure recomputes, and every transformation, composition, inverse and payoff rule holds as stated. There is no `wrong`. Four statements are true only under a condition the text drops; all four are minor and each has a one-sentence fix.
+
+| severity | serious | minor | total |
+|---|---|---|---|
+| wrong | 0 | 0 | 0 |
+| imprecise | 0 | 4 | 4 |
+| misleading | 0 | 0 | 0 |
+| total | 0 | 4 | 4 |
+
+Ledger verdicts: correct 426, imprecise 4, wrong 0, misleading 0, unverified 0.
+
+## Findings
+
+1. `l14-sliding.json` | `summary.ideas[2]` | imprecise, minor | "A premium paid shifts a payoff down, so the break-even sits to the right of the strike." The conclusion holds for a bought call only. | For a bought put the same downward shift puts the break-even to the left: `l18` `screens[8]` finds £97.00 for a strike of £100.00 (Hull ch. 10). The lesson itself only treats a call, so the summary generalises past what was shown; the script check `l14 summary.ideas[2]` fails until the line names the call. | Replace with: `A premium paid shifts a call's payoff down, so its break-even sits to the right of the strike.` Basis: max(S − K, 0) − p = 0 at S = K + p.
+
+2. `l14-sliding.json` | `screens[1].explain.text`, `screens[1].widget.options[same].text`, `screens[1].widget.options[steep].why` | imprecise, minor | "The two segments always have length $a$" and "The vertical gap is $a$ at every $x$". The slider runs from −4 to 4, and a length is never negative. | At $a = -3$ both segments have length 3 and the solid curve is below the dashed one. The signed gap is $a$; the length is the size of $a$. The learner is told to slide across the negative half and then offered "for every value of $a$". | Option `same` text: `The vertical gap is the same size at every $x$`. Option `steep` why, last sentence: `Measured straight up, both segments have the same length.` Explain: `The two segments always have the same length, the size of $a$. Adding $a$ to every output moves each point by $a$, up or down, so the curve moves as one piece. The sides only look closer because the eye measures sideways.` Basis: (x^2 + a) − x^2 = a for every x, with length equal to the size of a.
+
+3. `l14-sliding.json` | `screens[7].prose` | imprecise, minor | The translations are given as column vectors with no reading of the notation. | The vectors are right (Edexcel Pure 1, 4.5). Column vectors are not used anywhere earlier in topics 0.1 or 0.2 (`grep pmatrix` over `equations`, `ratio` and `functions` finds this screen only), so the convention is used where it first matters without being stated. | Append to the prose: ` The top number is the move across and the bottom number the move up.` Basis: standard column vector convention for a translation.
+
+4. `homework-4.json` | `items[h4-long-calls].model`, part (e), last sentence | imprecise, minor | "The inverse exists only if we restrict to $S > 100$." The "only if" is too strong. | On $S \ge 100$ the P&L is also one to one: −200 is taken once, at $S = 100$, and every larger $S$ gives more (script check `P is one to one on S >= 100 as well`). The rubric line is unaffected. | Replace the sentence with: `The inverse exists once we keep only the rising piece, for example $S \ge 100$.` Basis: 50(S − 104) is strictly increasing and equals −200 only at S = 100.
+
+## Watch list
+
+- Numeric slips: every numeric `wrong[]` value recomputed from the mistake their `feedback.byKey` line names (script function `slips`). None gives another value, and none lies inside the key's tolerance.
+- Keys, accept figures, printed figures: all recomputed; every `accept` figure lies inside its own tolerance. The ln table in `l16` `screens[9]` and the logs in `homework-4` `h4-log-return` agree with `math.log` to four places, and the step route (4.8911 + 0.0953) gives the key exactly.
+- Canvas hints that quote a label or position: `l14` `screens[9]` (premium slider reaches 3.50 at step 0.5), `l15` `screens[5]` (slider values include 0.5, 1 and 2), `l17` `screens[1]` (P snaps to x multiples of 0.5 on the line, so (−3, −3) is reachable), `l18` `screens[1]` (K slider reaches 105; P snaps to whole pounds, so the label reads (112, 7)), `l18` `screens[3]` (five control points sit at 80, 90, 100, 110, 120, the prices the step hint names), `l18` `screens[5]` (the graph does stop at £90.00). All drag targets and slip regions lie on the 0.5 snap grid and inside the plotted window.
+- Sketch (`l18` `screens[3]`): the engine draws a Catmull-Rom spline. With the five points placed exactly, the worst error against the put payoff is inside the 1.5 band, and a call sketch routes to the `call` slip. The exact sketch dips to about −0.74 between £100 and £110. That is an engine matter, raised in the inbox, not a content finding.
+- Code widgets: none in these eight files.
+- Lesson pointers: `l17` `screens[0]` "Earlier you undid a machine" matches `l2-table-to-rule`. `l16` `screens[9]` and `h4-log-return` "A later course explains" ln matches topic 0.3. `l16` `screens[6]` "We saw these differ by 3" matches `screens[1]`. "Strike" is used in `l14` after `l3`, `l11` and `l13` introduced it.
+- Dropped hypotheses and conventions: findings 1 to 4. Checked and found stated: payoff against P&L (`l18` `screens[4]`), "above" against "at least" at a jump (`l18` `screens[6]`), the domain "on all numbers" for the no-inverse question (`l17` quiz), simple against log return (`h4-log-return`), equal axis scales on the three mirror canvases of `l17`.
+
+## Overlap with earlier reads
+
+Filled after the first commit of this audit; see the end of this file.
+
+## Gates
+
+- `node tools/validate.mjs`: 0 errors.
+- `node tools/run-number-scripts.mjs --only functions`: 6 of 6 passed.
+- `node tools/grade-all.mjs --file <each of the eight files> --local-cdn <pkgs>`: 94 widgets checked, 0 failures.
+- `docs/reports/functions-L4-concepts.py`: 572 checks, 4 failing, exit 1. The four failures are findings 1 to 4 and pass once the wording is fixed.
+- No playthrough (content unchanged).
