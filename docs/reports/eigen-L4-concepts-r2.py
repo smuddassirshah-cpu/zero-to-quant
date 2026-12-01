@@ -241,7 +241,10 @@ slip('l15.s10.nocov', L15, 'screens[10].widget', 'nocov', 2.33 * 1e6 * math.sqrt
 has('l15.s10.hint', L15, 'screens[10].hints[1].text', f'{pv/252:.6f}', f'{math.sqrt(pv/252):.5f}')
 # printed inputs: the hint takes the root of the printed 0.000171 and then multiplies the printed 0.01309 by 1,000,000
 h1 = re.search(r'= ([\d.]+)\$, whose root is \$([\d.]+)\$', G(L15, 'screens[10].hints[1].text'))
-ck('l15.s10.printed-root', h1 is not None and f'{math.sqrt(float(h1.group(1))):.5f}' == h1.group(2), f'root of the printed {h1.group(1) if h1 else "?"} is {math.sqrt(float(h1.group(1))) if h1 else 0:.5f}, printed {h1.group(2) if h1 else "?"}')
+def dp(t): return len(t.split('.')[1]) if '.' in t else 0
+# fix pass: the root is compared at the printed number of places (round 2 compared at 5 places, the old print)
+ck('l15.s10.printed-root', h1 is not None and f'{math.sqrt(float(h1.group(1))):.{dp(h1.group(2))}f}' == h1.group(2), f'root of the printed {h1.group(1) if h1 else "?"} is {math.sqrt(float(h1.group(1))) if h1 else 0:.7f}, printed {h1.group(2) if h1 else "?"}')
+ck('l15.s10.printed-quotient', h1 is not None and f'{pv / 252:.{dp(h1.group(1))}f}' == h1.group(1), f'0.0432/252 = {pv/252:.9f}, printed {h1.group(1) if h1 else "?"}')
 h2 = re.search(r'\$([\d.]+) \\times 1\{,\}000\{,\}000 = £(\d+)\{,\}(\d+)\$', G(L15, 'screens[10].hints[2].text'))
 ck('l15.s10.printed-product', h2 is not None and round(float(h2.group(1)) * 1e6) == int(h2.group(2) + h2.group(3)), f'{h2.group(1) if h2 else "?"} x 1,000,000 = {float(h2.group(1))*1e6 if h2 else 0:.0f}, printed {h2.group(2)+h2.group(3) if h2 else "?"}')
 has('l15.s10.accept', L15, 'screens[10].widget.accept', f'{2.33*sd1:,.0f}'.replace(',', '{,}') if False else '30,507', f'{sd1:,.0f}'.replace(',', '{,}'))
@@ -281,8 +284,14 @@ ck('l16.s2.Sigma-L', np.allclose(S16, [[1, .5 * 1.5], [.5 * 1.5, 1.5 ** 2]]) and
 x16 = np.array([2., -1.]); w16 = np.linalg.solve(Lx, x16)
 ck('l16.s2.key', all(close(a, b, 0.003) for a, b in zip(table(L16, 'screens[2].widget'), w16)) and close(table(L16, 'screens[2].widget')[1], w16[1], 5e-5))
 # printed inputs (session 14 ruling): the feedback line prints (-1 - 0.75 x 2)/1.299 = -1.9245; with the printed 1.299 the quotient is -1.9246
-q16 = re.search(r'/([\d.]+) = (-[\d.]+)', G(L16, 'screens[2].feedback.byKey.r1c1'))
-ck('l16.s2.printed-quotient', q16 is not None and f'{-2.5 / float(q16.group(1)):.4f}' == q16.group(2), f'(-1 - 0.75*2)/{q16.group(1) if q16 else "?"} = {-2.5/float(q16.group(1)) if q16 else 0:.5f}, printed {q16.group(2) if q16 else "?"}')
+# fix pass: the screen states that 1.299 is sqrt(1.6875) rounded and works with the exact root; every quotient must match its own divisor
+r16 = G(L16, 'screens[2].feedback.byKey.r1c1'); h16 = G(L16, 'screens[2].hints[2].text')
+q16 = re.search(r'/\\sqrt\{1\.6875\} = (-[\d.]+)', r16)
+ck('l16.s2.printed-quotient', q16 is not None and f'{-2.5 / math.sqrt(1.6875):.4f}' == q16.group(1), f'(-1 - 0.75*2)/sqrt(1.6875) = {-2.5/math.sqrt(1.6875):.5f}, printed {q16.group(1) if q16 else "?"}')
+q16r = re.search(r'rounded \$1\.299\$ gives \$(-[\d.]+)\$', r16)
+ck('l16.s2.printed-rounded-quotient', q16r is not None and f'{-2.5 / 1.299:.4f}' == q16r.group(1) and abs(-2.5 / 1.299 - G(L16, 'screens[2].widget.rows')[1][1]['answer']) <= G(L16, 'screens[2].widget.rows')[1][1]['tol']['abs'], f'-2.5/1.299 = {-2.5/1.299:.5f}, printed {q16r.group(1) if q16r else "?"}; it must sit in the key band')
+ck('l16.s2.exact-root-stated', 'is $\\sqrt{1.6875}$ rounded' in G(L16, 'screens[2].prose') and abs(math.sqrt(1.6875) - 1.299) < 5e-4)
+ck('l16.s2.hint-exact', '\\sqrt{1.6875}\\,w_2 = -1 - 1.5 = -2.5$, so $w_2 = ' + f'{-2.5 / math.sqrt(1.6875):.4f}' in h16 and '1.299w_2' not in h16 and '1.299w_2' not in G(L16, 'screens[2].hints[1].text'))
 has('l16.s2.explain', L16, 'screens[2].explain.text', f'{-1/1.5:.2f}', f'{w16[1]:.2f}')
 dm = math.sqrt(d2(x16, S16))
 key('l16.s3.key', L16, 'screens[3].widget', dm)
@@ -471,8 +480,10 @@ ck('hw.lstsq.tests', np.allclose(np.round(np.linalg.pinv(Xh) @ [3.2, 7.1, 3.0, 5
 model = G(HW, 'items[9].model'); Cc = np.array([[1, .9, .9], [.9, 1, .2], [.9, .2, 1]])
 l22 = math.sqrt(1 - .81); l32 = (0.2 - .81) / l22; l33sq = 1 - .81 - l32 ** 2
 for s_ in (f'{l22:.4f}', f'{l32:.4f}', f'{l32**2:.4f}', f'{l33sq:.3f}'): ck(f'hw.long.a:{s_}', s_ in model, 'not in items[9].model')
-sq = re.search(r'([\d.]+)\^2 = 1 - 0\.81 - ([\d.]+)', model)
-ck('hw.long.a.printed-square', sq is not None and f'{float(sq.group(1))**2:.4f}' == sq.group(2), f'{sq.group(1) if sq else "?"}^2 = {float(sq.group(1))**2 if sq else 0:.5f}, printed {sq.group(2) if sq else "?"}')
+# fix pass: L32^2 is printed as 0.3721/0.19 (the exact square), then 1.9584
+sq = re.search(r'- ([\d.]+)/([\d.]+) = 1 - 0\.81 - ([\d.]+) = (-[\d.]+)\$', model)
+ck('hw.long.a.printed-square', sq is not None and np.isclose(float(sq.group(1)), 0.61 ** 2) and np.isclose(float(sq.group(2)), 0.19) and f'{0.61**2/0.19:.4f}' == sq.group(3) and f'{0.19 - 0.61**2/0.19:.3f}' == sq.group(4), f'0.3721/0.19 = {0.61**2/0.19:.5f}, printed {sq.group(3) if sq else "?"}')
+ck('hw.long.a.no-rounded-square', '1.3994^2' not in model)
 pw = np.array([1, -1, -1.]); ew, eV = np.linalg.eigh(Cc)
 ck('hw.long.b', np.isclose(pw @ Cc @ pw, -0.2) and np.isclose(0.81 - math.sqrt(0.19 * 0.19), 0.62) and f'{ew[0]:.3f}' in model and chol_fails(Cc))
 ck('hw.long.b-range', (np.linalg.eigvalsh(np.array([[1, .9, .9], [.9, 1, .62], [.9, .62, 1]])) > -1e-12).all() and np.linalg.eigvalsh(np.array([[1, .9, .9], [.9, 1, .61], [.9, .61, 1]]))[0] < 0)
@@ -608,12 +619,17 @@ MUT = {
   ('count taken at the default cut-off', [("int(keep.sum())", "int((s > 1e-10 * s.max()).sum())")], 11, 'test-11'),
   ('cut-off fixed at 1e-5', [("keep = s > tol * s.max()", "keep = s > 1e-5 * s.max()")], 12, 'test-12'),
   ('np.linalg.pinv', [(SOLVE, "    w = np.linalg.pinv(A, rcond=tol) @ y\n    return w, y - A @ w, int(np.linalg.matrix_rank(A, tol=tol * np.linalg.norm(A, 2)))")], 13, 'test-13'),
-  # the two lines below name a mistake that the grader meets at an earlier test (findings 1 and 2)
-  ('all the singular values counted, the mistake byKey.test-11 names', [("int(keep.sum())", "len(s)")], 11, 'test-11'),
-  ('a part along the parity direction, the mistake byKey.test-5 names', [("return w, y - A @ w,", "w = w + 0.5 * " + PAR + "\n    return w, y - A @ w,")], 5, 'test-5'),
+  # fix pass: byKey.test-11 now names these two mistakes (finding 1); byKey.test-5 is deleted (finding 2)
+  ('count from np.linalg.matrix_rank, a mistake byKey.test-11 names', [("int(keep.sum())", "int(np.linalg.matrix_rank(A))")], 11, 'test-11'),
+  ('count compared with tol alone, a mistake byKey.test-11 names', [("int(keep.sum())", "int((s > tol).sum())")], 11, 'test-11'),
+  ('a part along the parity direction reaches test 1 first, the mistake byKey.test-4 now names', [("return w, y - A @ w,", "w = w + 0.5 * " + PAR + "\n    return w, y - A @ w,")], 1, None),
+  ('a dropped singular value guarded with 1, the mistake byKey.test-6 names', [(WLINE, "    s_inv = 1.0 / np.where(keep, s, 1.0)\n    w = Vt.T @ (s_inv * (U.T @ y))\n")], 6, 'test-6'),
  ],
 }
-# the hw `counts-all` mutant is listed twice on purpose: once at the test it really reaches (2), once at the line that names it (11)
+bk11 = G(HW, 'items[10].feedback.byKey'); rec11 = {m['test'] for m in G(HW, 'items[10].widget.mutants')}
+ck('hw.code.test-5-deleted', 'test-5' not in bk11 and 'parity direction $(100, -1, 1, -1)$' in bk11['test-4'])
+ck('hw.code.every-line-has-a-recorded-mutant', all(int(k[5:]) in rec11 for k in bk11 if k.startswith('test-')), sorted(k for k in bk11 if k.startswith('test-') and int(k[5:]) not in rec11))
+# (fix pass) the hw `counts-all` mutant now sits only at the test it reaches (2): once at the test it really reaches (2), once at the line that names it (11)
 def run_mutants():
     if '--no-mutants' in sys.argv or not shutil.which('node') or not os.path.isdir(PKGS): return None
     items, index, probes = [], [], []
