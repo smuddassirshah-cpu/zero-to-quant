@@ -502,7 +502,8 @@ for t_ in range(1200):
         vg[t_] = rg.var()
     s2g = om + al * rg * rg + be * s2g
 garch_stationary = near(vg[399] / vg[1199], 1, 0.08) and near(vg[1199], om / (1 - al - be), 1e-5)
-said = [p_ for p_, s in all_strings(LEVEL[:6] + ["review-1", "review-2", "homework-1", "homework-2"]) if re.search(r"GARCH", s) and re.search(r"(still|remains?|is) (weakly )?stationary|long-run variance (is|stays) (fixed|constant)|unconditional variance", s)]
+said = [p_ for p_, s in all_strings(LEVEL[:6] + ["review-1", "review-2", "homework-1", "homework-2"]) for snt in re.split(r"(?<=[.?])\s+", s)
+        if re.search(r"GARCH", snt) and re.search(r"(still|remains?|is) (weakly )?stationary|long-run variance (is|stays) (fixed|constant)|unconditional variance", snt)]
 ck("garch-weakly-stationary [F4]", not garch_stationary or bool(said), "the course's own GARCH(1,1) has the same variance on day 400 and day 1,200 (ratio %.3f); levels 1 and 2 present changing volatility only as a failure of stationarity" % (vg[399] / vg[1199]))
 
 # ================================================================ ARIMA-heavy Monte Carlo (--full)
