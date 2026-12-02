@@ -582,3 +582,4 @@ Raised later (audit arma r2-fix):
 Raised in session AQ (AI figures warm-up, `docs/reports/warmup-ai.md`):
 - The warm-up ready screen's example cell is 104 px and `nowrap`: an AI figures prompt wider than about 116 px at 17 px overlaps the words beside it (the content dropped gamma 0.95 and capped v at 90 for it). Let the cell wrap or size to the prompt.
 - `figures.js` fills field values without digit grouping (`1048576`), unlike the courses' `1{,}048{,}576`: group numbers of five or more digits in `tex`.
+- The playthrough `figures` check lays out one random example on the ready screen, so a too-wide prompt fails only when drawn (CI run 46770718420 at 440 px, fixture softmax2; fixed in the fixture). Lay out every kind's widest prompt, from the fixture and from `content/warmup-ai.json`, at each viewport.
