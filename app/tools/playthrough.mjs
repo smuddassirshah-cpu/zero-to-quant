@@ -2888,6 +2888,67 @@ const main = async () => {
         const wideNow = () => page.evaluate(WIDE_PROBE);
         const wideAt = async (what) => { const why = await wideNow(); if (why) fails.push(`${what} at ${(await page.viewportSize()).width} px: ${why}`); };
         const text = () => page.evaluate(() => (document.querySelector('#app') || {}).innerText || '');
+        /* ENGINE-BACKLOG 1441: the widest prompt of every entry, measured. Every entry of the fixture and of content/warmup-ai.json (when present) is drawn
+           WIDE_SEEDS times with ZQ.figures.draw; each distinct tex is set into the real ready-screen cell (or the drill's problem box) and the widest kept,
+           by the width the browser lays out, not by string length. That tex then goes into a row of its own (or the box) and is checked: the text stays
+           inside its cell and its row, clear of the words beside it, and nothing makes the page scroll sideways. A failure names the entry, the tex and the viewport. */
+        const WIDE_SEEDS = 300;
+        const contentFile = path.join(APP, 'content', 'warmup-ai.json');
+        const entries = [...fixture.kinds.map(e => ({ label: `fixture ${e.id}`, e })),
+          ...(fs.existsSync(contentFile) ? (readJSON(contentFile).kinds || []).map(e => ({ label: `content ${e.id}`, e })) : [])];
+        const widestOf = (mode) => page.evaluate(({ entries, mode, seeds }) => {
+          const host = document.querySelector(mode === 'cell' ? '.zw-kinds li .zw-ex' : '.zw-prob');
+          return entries.map(({ label, e }) => {
+            const rng = ZQ.figures.rng(11), seen = new Set(); let best = null;
+            for (let i = 0; i < seeds; i++) {
+              let p; try { p = ZQ.figures.draw(e, rng); } catch (x) { return { label, error: String(x.message || x) }; }
+              if (seen.has(p.tex)) continue;
+              seen.add(p.tex);
+              host.innerHTML = ZQ.tex(p.tex);
+              const w = Math.max(host.scrollWidth, ...[...host.querySelectorAll('.katex')].filter(k => !k.parentElement.closest('.katex')).map(k => k.getBoundingClientRect().width));
+              if (!best || w > best.w) best = { w, tex: p.tex, plain: p.plain };
+            }
+            return { label, ...best };
+          });
+        }, { entries, mode, seeds: WIDE_SEEDS });
+        const widestCells = async (at) => {
+          const wide = await widestOf('cell');
+          const bad = await page.evaluate((wide) => {
+            const ul = document.querySelector('.zw-kinds'), proto = ul.querySelector('li'), out = [];
+            ul.innerHTML = '';
+            wide.forEach(w => { if (w.error) return; const li = proto.cloneNode(true); li.querySelector('.zw-ex').innerHTML = ZQ.tex(w.tex); li.querySelector('.t-body').textContent = w.plain; ul.appendChild(li); });
+            const rows = [...ul.querySelectorAll('li')]; let k = 0;
+            wide.forEach(w => {
+              if (w.error) { out.push(`${w.label}: could not be drawn (${w.error})`); return; }
+              const li = rows[k++], ex = li.querySelector('.zw-ex'), words = li.querySelector('.t-body');
+              const a = ex.getBoundingClientRect(), b = words.getBoundingClientRect(), l = li.getBoundingClientRect();
+              const kt = [...ex.querySelectorAll('.katex')].filter(x => !x.parentElement.closest('.katex')).map(x => x.getBoundingClientRect());
+              const inkR = Math.max(a.right, ...kt.map(r => r.right));
+              let why = '';
+              if (ex.scrollWidth > ex.clientWidth + 3 || inkR > a.right + 3) why = `runs out of its cell (${Math.round(Math.max(ex.scrollWidth, inkR - a.left))} px of ${Math.round(a.width)} px)`;
+              else if (inkR > l.right) why = 'runs out of its row';
+              else if (a.right > b.left + 1 && a.bottom > b.top + 1 && a.top < b.bottom - 1) why = 'overlaps the words beside it';
+              if (why) out.push(`${w.label} "${w.tex}" ${why}`);
+            });
+            return out;
+          }, wide);
+          bad.forEach(b => fails.push(`the ready screen at ${at}: ${b}`));
+          await wideAt(`the ready screen with every entry's widest prompt`);
+        };
+        const widestProblems = async (at) => {
+          const wide = await widestOf('prob');
+          for (const w of wide) {
+            if (w.error) { fails.push(`the round at ${at}: ${w.label} could not be drawn (${w.error})`); continue; }
+            const r = await page.evaluate((tex) => {
+              const box = document.querySelector('.zw-prob'); box.innerHTML = ZQ.tex(tex);
+              const vw = window.innerWidth, k = [...box.querySelectorAll('.katex')].filter(x => !x.parentElement.closest('.katex')).map(x => x.getBoundingClientRect());
+              const l = Math.min(box.getBoundingClientRect().left, ...k.map(x => x.left)), rr = Math.max(...k.map(x => x.right));
+              return box.scrollWidth > box.clientWidth + 3 ? 'runs out of the problem box' : (rr > vw + 1 || l < -1) ? 'runs past the window' : '';
+            }, w.tex);
+            const probe = await wideNow();
+            if (r || probe) fails.push(`the round at ${at}: ${w.label} "${w.tex}" ${r || probe}`);
+          }
+        };
         /* one pass: everything that depends on the viewport */
         const pass = async (vp) => {
           const at = vp === DESKTOP ? 'desktop' : `${vp.w} px`;
@@ -2917,6 +2978,15 @@ const main = async () => {
           const nEx = await page.evaluate(() => document.querySelectorAll('.zw-kinds li').length);
           if (nEx !== fixture.kinds.length) fails.push(`${at}: the ready screen lists ${nEx} example figures, expected ${fixture.kinds.length}`);
           await shot('figures-ready'); await wideAt('the AI figures ready screen');
+          await widestCells(at);
+          /* the round's problem box needs a round that outlasts the probe: a long demo, left by going back to Today */
+          await page.evaluate((d) => ZQ.content._setWarmupAi({ ...d, demoSeconds: 600 }), fixture);
+          await page.click('[data-demo]');
+          await page.waitForSelector('[data-answer]', { timeout: opt.timeout });
+          await widestProblems(at);
+          await page.evaluate((d) => ZQ.content._setWarmupAi(d), fixture);
+          await go('today'); await go('warmup-ai');
+          await page.waitForSelector('[data-start]', { timeout: opt.timeout });
           const play = async (n, label) => {
             let seenKinds = new Set();
             for (let i = 0; i < n; i++) {

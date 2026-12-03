@@ -579,7 +579,7 @@ Raised later (audit arma r2):
 Raised later (audit arma r2-fix):
 - Validator `shown-arithmetic` misses two forms the arma r2 fixer found false at printed precision: a log ratio with a rounded input (`\ln 0.225/\ln 0.82 = 7.51`, which is 7.52 from the printed 0.225; problems-3 p-inflation part 4) and a square written with `\approx` (`0.84^2 \approx 0.70`, which is 0.71; l10 screens[1] option why). Extend it to `\ln a/\ln b`, `\ln(a/b)` and `\approx` before the next wave.
 
-Raised in session AQ (AI figures warm-up, `docs/reports/warmup-ai.md`):
-- The warm-up ready screen's example cell is 104 px and `nowrap`: an AI figures prompt wider than about 116 px at 17 px overlaps the words beside it (the content dropped gamma 0.95 and capped v at 90 for it). Let the cell wrap or size to the prompt.
-- `figures.js` fills field values without digit grouping (`1048576`), unlike the courses' `1{,}048{,}576`: group numbers of five or more digits in `tex`.
-- The playthrough `figures` check lays out one random example on the ready screen, so a too-wide prompt fails only when drawn (CI run 46770718420 at 440 px, fixture softmax2; fixed in the fixture). Lay out every kind's widest prompt, from the fixture and from `content/warmup-ai.json`, at each viewport.
+Raised in session AQ (AI figures warm-up, `docs/reports/warmup-ai.md`; numbered 1439 to 1441 by engine pass AQ part 2):
+- The warm-up ready screen's example cell is 104 px and `nowrap`: an AI figures prompt wider than about 116 px at 17 px overlaps the words beside it (the content dropped gamma 0.95 and capped v at 90 for it). Let the cell wrap or size to the prompt. (numbered 1439)
+- `figures.js` fills field values without digit grouping (`1048576`), unlike the courses' `1{,}048{,}576`: group numbers of five or more digits in `tex`. (numbered 1440)
+- The playthrough `figures` check lays out one random example on the ready screen, so a too-wide prompt fails only when drawn (CI run 46770718420 at 440 px, fixture softmax2; fixed in the fixture). Lay out every kind's widest prompt, from the fixture and from `content/warmup-ai.json`, at each viewport. (numbered 1441)

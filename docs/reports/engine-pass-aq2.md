@@ -1,0 +1,13 @@
+# Engine pass AQ part 2 (AI figures: 1439, 1440, 1441)
+
+Report (under 200 words). 1439: the ready screen's example cell now sizes to its prompt (`css/screens/today.css`), so wide AI prompts no longer overlap the words; the quant warm-up's ready screen is pixel-identical before and after at 320, 375, 440 and 1280 px. 1440: `figures.js` groups whole numbers of five or more digits in `tex` only (`1{,}048{,}576`); `plain` and four digits stay bare; `test-figures.mjs` 84 of 84. 1441: the playthrough `figures` check draws every entry of the fixture and of `content/warmup-ai.json` 300 times, renders each distinct tex into the real cell and the problem box, keeps the widest by measured width and checks it at every viewport (under 2 s a viewport). It bites: on the old cell it failed with entry id, tex and viewport; with 1439 it passes. Bellman gamma 0.95 with v up to 100 (`10 + 0.95 \times 100`, 138 px) fits at 320 px (cell ends at 176 px, row at 300 px). Validator 0 errors; routes-only green desktop and `--mobile`.
+
+## Detail
+
+- 1439 design: `.zw-kinds li` is a wrapping flex row; `.zw-ex` has `min-width: 104px`; the words have `flex: 1 1 0; min-width: 9ch`. Words start further right on a wide row (alignment across rows is not kept), and drop below the cell only when under 9ch remains.
+- Screenshots (deviceScaleFactor 1, viewed): quant ready screen before/after pixel difference none at all four widths; AI ready screen at 320 px shows the 138 px prompt with its words beside it.
+- 1441 bite proof (unfixed cell, scratch entry bellman gamma 0.95, v 10 to 100): `figures: the ready screen at desktop: fixture scratch-bwide "10 + 0.95\times 100" runs out of its cell (138 px of 104 px)`, also at 440 px. On the unfixed cell it also flagged content entries: log2 `\log_2 1{,}048{,}576` (122 px), bellman 118 px, and gathered (two-line) prompts of 109 to 114 px. With 1439 in place the same run reported only the scratch entry count mismatch (the ready screen lists 8, the scratch run expected 9); no width failure. The scratch lines are removed.
+- The problem box check runs in a 600 s demo round left by going back to Today; the box's own widest tex is measured at 48 px (40 px on phones). No content entry failed it.
+- Tolerance: 3 px for KaTeX italic overhang (a gathered cell reports 110 px scroll in 108 px).
+- Content agent: the `tex` of `\log_2 N` etc. now carries `{,}`. `docs/reports/warmup-ai-numbers.py` must compare `plain` or group the figure before comparing `tex` (not edited). Entries dropped for width (gamma 0.95, v above 90) can be restored.
+- Not done: commits were not made (this agent runs without git write access); the changes are in the working tree.
