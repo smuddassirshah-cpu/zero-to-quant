@@ -75,12 +75,14 @@
   /* {name} placeholders, no spaces inside the braces. Only a name that some kind fills counts as a placeholder; any other brace group
      (\tfrac{1}{2}, \text{share}) is TeX and passes through. TeX braces that hold a bare field name are written with spaces: 2^{ {k} }. */
   const ALL = new Set(KINDS.flatMap(k => SPEC[k].fields));
-  const fill = (t, f) => String(t).replace(/\{(\w+)\}/g, (m, k) => (ALL.has(k) && Object.prototype.hasOwnProperty.call(f, k) ? String(f[k]) : m));
+  /* tex groups a whole number of five or more digits as the courses do (1{,}048{,}576, ENGINE-BACKLOG 1440); plain and four digits stay bare */
+  const group = (v) => (/^-?\d{5,}$/.test(String(v)) ? String(v).replace(/\B(?=(\d{3})+$)/g, '{,}') : String(v));
+  const fill = (t, f, grouped) => String(t).replace(/\{(\w+)\}/g, (m, k) => (ALL.has(k) && Object.prototype.hasOwnProperty.call(f, k) ? (grouped ? group(f[k]) : String(f[k])) : m));
   const slots = (t) => [...String(t).matchAll(/\{(\w+)\}/g)].map(m => m[1]).filter(k => ALL.has(k));
 
   const draw = (e, rng = Math.random) => {
     const f = fieldsOf(e.kind, e, rng), ans = answer(e.kind, f);
-    return { id: e.id, kind: e.kind, fields: f, tex: fill(e.tex, f), plain: fill(e.plain, f), ans, lesson: e.lesson };
+    return { id: e.id, kind: e.kind, fields: f, tex: fill(e.tex, f, true), plain: fill(e.plain, f), ans, lesson: e.lesson };
   };
 
   /* The static problems of one entry; the 500-seed answer sweep is last so structural messages come first */

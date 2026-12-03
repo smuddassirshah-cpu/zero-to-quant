@@ -128,6 +128,15 @@ ok(F.KINDS.length === 8 && F.KINDS.every((k) => fixture.kinds.some((e) => e.kind
   /* TeX braces: digits and other words pass through; only a field name written bare is a placeholder */
   const e = { ...kind('log2'), tex: '\\frac{1}{ {N} }\\text{share}', plain: 'log2 of {N}' };
   ok(F.check(e, 60).length === 0 && F.draw(e, F.rng(1)).tex.startsWith('\\frac{1}{ ') && /\\text\{share\}$/.test(F.draw(e, F.rng(1)).tex), 'TeX groups \\frac{1} and \\text{share} pass through, {N} fills');
+  /* digit grouping (ENGINE-BACKLOG 1440): tex groups a whole number of five or more digits, plain never does, four digits stay bare, a non-numeric field is untouched */
+  const gr = (r) => F.draw({ ...kind('bellman'), gamma: [0.5], v: [10, 10], r: [r, r], tex: 'R {r}', plain: 'R {r}' }, F.rng(1));
+  ok(gr(10000).tex === 'R 10{,}000' && gr(10000).plain === 'R 10000', 'tex groups 10000 as 10{,}000, plain stays 10000', gr(10000).tex + ' | ' + gr(10000).plain);
+  ok(gr(1048576).tex === 'R 1{,}048{,}576' && gr(1048576).plain === 'R 1048576', 'tex groups 1048576 as 1{,}048{,}576, plain stays bare', gr(1048576).tex);
+  ok(gr(9999).tex === 'R 9999' && gr(100).tex === 'R 100', 'four digits and fewer stay ungrouped in tex', gr(9999).tex);
+  { const p = F.draw({ ...kind('bytes'), dtype: { fp32: 4 }, n: [70], tex: '{n}B {dtype} {bytes}', plain: '{n}B {dtype}' }, F.rng(1));
+    ok(p.tex === '70B fp32 4', 'a non-numeric field (dtype) is written as it is', p.tex); }
+  { const p = F.draw({ ...kind('log2'), k: [20, 20], tex: '\\log_2 {N}', plain: 'log2 of {N}' }, F.rng(1));
+    ok(p.tex === '\\log_2 1{,}048{,}576' && p.plain === 'log2 of 1048576', 'a log2 of 2^20 reads 1{,}048{,}576 in tex only', p.tex); }
 }
 
 /* ---- D. the state ---- */
