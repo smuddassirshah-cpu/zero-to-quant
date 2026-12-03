@@ -11,7 +11,7 @@ Eight entries, all eight engine kinds, `seconds: 120`, `demoSeconds: 10`. The fi
 | pow2 | pow2 | info/l1-surprise-in-bits | 1 | k 3 to 20 | 1,048,576 | 18 |
 | softmax | softmax2 | backprop/l15-softmax-cross-entropy | 1.5 | 20 pairs, a + b in {2, 4, 5, 10, 20, 25} | 90 | 20 |
 | scale | scale | sequence/l8-scaled-dot-product | 2 | d in {4, 9, ..., 100}, s 2 to 12 | 12 | 99 |
-| backup | bellman | rl/l7-value-iteration | 2 | r 0 to 9, gamma {0.5, 0.8, 0.9}, v 10 to 90 | 90 | 670 |
+| backup | bellman | rl/l7-value-iteration | 2 | r 0 to 9, gamma {0.5, 0.8, 0.9, 0.95}, v 10 to 100 | 104 | 800 |
 | linear | dense | gpt/l13-counting-parameters | 2 | nin 4 to 32, nout 2 to 16, bias on | 528 | 435 |
 | weights-gb | bytes | gpt/l19-what-fits | 1.5 | n {3, 7, 8, 13, 20, 34, 70}, bf16 2, float32 4, 8-bit 1 | 280 | 21 |
 
@@ -27,7 +27,7 @@ Weights favour variety: the three kinds with 99 to 670 problems take 2 each (hal
 
 **scale.** Screen 6: "At $d = 64$ a raw score of 16 is two standard deviations high. What does that score become after scaling?", answered "$16/\sqrt{64} = 2$". Template `{score}/\sqrt{ {d} }`, the lesson's slash form. d covers the lesson's 4, 16, 64 and 100 and the squares between; scores stay at most 120.
 
-**backup.** Screen 3: "$V(s) \leftarrow \max_a \sum_{s'} p(s' \mid s, a)\,[\,r + \gamma V(s')\,]$"; screen 1 scores a move "by reward plus $0.9 \times$ the value of the cell it lands in". Template: `r + \gamma V(s')` over `{r} + {gamma} \times {v}` (one deterministic move). Gammas are the rl course's: 0.9 (screen 1 here), 0.8 (l6), 0.5 (l5 to l7). 0.95 was dropped: `9 + 0.95 × 100` overflowed the ready screen's example cell, and v 10 to 90 leaves 0.95 only multiples of 20. Answers 0 to 90.
+**backup.** Screen 3: "$V(s) \leftarrow \max_a \sum_{s'} p(s' \mid s, a)\,[\,r + \gamma V(s')\,]$"; screen 1 scores a move "by reward plus $0.9 \times$ the value of the cell it lands in". Template: `r + \gamma V(s')` over `{r} + {gamma} \times {v}` (one deterministic move). Gammas are the rl course's: 0.9 (screen 1 here), 0.8 (l6), 0.5 (l5 to l7), 0.95 (rl l6, "It discounts by $\\gamma = 0.95$."; also l8 and l11). 0.95 and v up to 100 are back since engine 1439 widened the ready screen's example cell (session AQ had dropped them for `9 + 0.95 × 100`). 0.95 draws only v that are multiples of 20 (20, 40, 60, 80, 100); the script counts 800 problems and the largest answer is 104 (r 9, gamma 0.95, v 100). Answers 0 to 104.
 
 **linear.** The course counts biases. Screen 4: "every linear layer and layer norm has its biases"; screen 6: "an untied head adds $dV + V$"; shapes are input by output, screen 1: "`fc` ($d \times 4d$)". Template `{nin} \times {nout}` over `\text{+ biases}`, answer nin·nout + nout. Ranges keep it two digits by two digits at most, (nin + 1)·nout up to 33 × 16.
 
@@ -48,4 +48,8 @@ Nothing was dropped: all six candidate hosts fit, and pow2 joins log2 and surpri
 
 - The warm-up problem is 40 px on a phone with no question line, so a prompt must carry its question in about 14 characters a line; two-line prompts use `gathered`.
 - The ready screen's example cell is 104 px and `nowrap`: an AI prompt wider than about 116 px at 17 px overlaps the words beside it.
-- Field values print without digit grouping (`1048576`), unlike the courses' `1{,}048{,}576`.
+- Field values printed without digit grouping in session AQ (`1048576`); engine 1440 now groups them in `tex`.
+
+## Session AR
+
+Restored gamma 0.95 and v to 100 on `backup` (engine 1439 to 1441). Engine 1440 groups whole numbers of five or more digits in `tex` (`1{,}048{,}576`), so the log2 and pow2 figures above, such as `\log_2 1048576`, print grouped in `tex` and bare in `plain`. The number script now groups in its own tex fill (written without figures.js); a deliberately broken grouping made it fail with 74 failures, then it was restored to 0.

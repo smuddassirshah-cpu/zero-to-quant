@@ -92,8 +92,24 @@ def recompute(e, f):
 FIELD_NAMES = {'k', 'N', 'a', 'b', 'd', 's', 'score', 'root', 'nin', 'nout', 'n', 'dtype', 'bytes', 'r', 'gamma', 'v'}
 
 
-def fill(t, f):
-    return re.sub(r'\{(\w+)\}', lambda m: str(f[m.group(1)]) if m.group(1) in FIELD_NAMES and m.group(1) in f else m.group(0), t)
+def group3(n):
+    """whole numbers of five or more digits get {,} every three digits from the right (the courses' 1{,}048{,}576)"""
+    d = str(n)
+    if len(d) < 5:
+        return d
+    parts = []
+    while d:
+        parts.insert(0, d[-3:])
+        d = d[:-3]
+    return '{,}'.join(parts)
+
+
+def fmt(v, grouped):
+    return group3(v) if grouped and isinstance(v, int) and not isinstance(v, bool) else str(v)
+
+
+def fill(t, f, grouped=False):
+    return re.sub(r'\{(\w+)\}', lambda m: fmt(f[m.group(1)], grouped) if m.group(1) in FIELD_NAMES and m.group(1) in f else m.group(0), t)
 
 
 NUM = re.compile(r'\d+(?:\.\d+)?')
@@ -111,7 +127,7 @@ for it in items:
     if Fraction(it['ans']) != ans:
         fail(f"{tag}: printed {it['ans']}, recomputed {ans}")
     for t in ('tex', 'plain'):
-        if fill(e[t], f) != it[t]:
+        if fill(e[t], f, grouped=(t == 'tex')) != it[t]:
             fail(f'{tag}: {t} "{it[t]}" is not the template filled with the fields')
     # every numeral a learner reads is a field value or a literal of the template
     allowed = set(NUM.findall(re.sub(r'\{\w+\}', ' ', e['plain']))) | {str(v) for v in f.values()}
@@ -143,7 +159,7 @@ MENTAL = {
     'scale': lambda e: max(e['d']) <= 100 and e['s'][1] <= 12,
     'dense': lambda e: e['nin'][1] <= 99 and e['nout'][1] <= 99,
     'bytes': lambda e: max(e['n']) <= 99 and max(e['dtype'].values()) <= 9,
-    'bellman': lambda e: e['r'][1] <= 99 and e['v'][1] <= 99 and all(g in (0.5, 0.8, 0.9, 0.95, 0.99) for g in e['gamma']),
+    'bellman': lambda e: e['r'][1] <= 99 and e['v'][1] <= 100 and all(g in (0.5, 0.8, 0.9, 0.95, 0.99) for g in e['gamma']),
 }
 for e in cfg['kinds']:
     if not MENTAL[e['kind']](e):
